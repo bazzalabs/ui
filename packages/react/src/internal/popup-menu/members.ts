@@ -25,6 +25,7 @@ export {
   DataPopupProvider,
   DataSubpagesContent,
 } from './data-first/data-subpages.js'
+export { useMaybeSurfaceData } from './data-first/surface-data-context.js'
 export type { LoaderState, QueryToken } from './data-first/types.js'
 export { useLoader, useLoadersSettled } from './data-first/use-loader.js'
 export type { PopupMenuOpenChangeReason } from './events.js'

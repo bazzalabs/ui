@@ -81,9 +81,6 @@ export interface DataPopupContextValue {
 export const DataPopupContext =
   React.createContext<DataPopupContextValue | null>(null)
 
-/** The setters of the engine's own `DataPopupContext` values. */
-export const ENGINE_SETTERS = new WeakSet<object>()
-
 export function useDataSurfaceContext(): DataSurfaceContextValue {
   const context = React.useContext(DataSurfaceContext)
   if (!context) {

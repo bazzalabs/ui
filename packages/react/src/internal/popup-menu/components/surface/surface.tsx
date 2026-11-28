@@ -33,6 +33,7 @@ import { useMaybeFocusZoneRegistry } from '../../contexts/focus-zone-context.js'
 import { useGraftPoint } from '../../contexts/graft-point-context.js'
 import { useMenuTree } from '../../contexts/menu-tree-context.js'
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
+import { SubpageHostContext } from '../../contexts/subpage-host-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import {
   EnclosingSurfaceContext,
@@ -43,10 +44,10 @@ import {
   useLoaderScope,
 } from '../../data-first/async-coordinator.js'
 import {
-  DataPopupContext,
   DataSurfaceContext,
   type DataSurfaceContextValue,
 } from '../../data-first/context.js'
+import { SurfaceDataContext } from '../../data-first/surface-data-context.js'
 import type {
   DataSurfaceProps,
   DeepSearchConfig,
@@ -357,13 +358,13 @@ export const PopupMenuSurface = React.forwardRef<
     ],
   )
 
-  const setDataSurfaceContext =
-    React.useContext(DataPopupContext)?.setDataSurfaceContext
+  // The popup the Surface renders in, if any, by its surface id.
+  const popupHost = React.useContext(SubpageHostContext)
 
-  // Only the popup's root data surface registers into DataPopupContext (the
-  // popup's, which keeps it in the menu tree, or a consumer's) — the popup's
-  // subpage outlet renders the subpages of the nodes its list resolves while
-  // it is registered. A data-mode Surface nested inside a Subpage of THIS
+  // Only the popup's root data surface registers as its popup's data
+  // surface, which the popup keeps in the menu tree (`tree.updatePopup`) —
+  // the popup's subpage outlet renders the subpages of the nodes its list
+  // resolves while it is registered. A data-mode Surface nested inside a Subpage of THIS
   // popup (e.g. an async page passing `asyncContent` per
   // SubpageContentRenderParams) must not clobber the root registration. A
   // subpage context inherited across a submenu boundary (not registered in
@@ -388,18 +389,19 @@ export const PopupMenuSurface = React.forwardRef<
   )
 
   React.useLayoutEffect(() => {
-    if (!isDataMode || !setDataSurfaceContext || isSubpageSurfaceInThisPopup) {
+    if (!isDataMode || popupHost === null || isSubpageSurfaceInThisPopup) {
       return
     }
-    setDataSurfaceContext(dataSurfaceContextValue)
+    tree.updatePopup(popupHost, { surface: dataSurfaceContextValue })
     return () => {
-      setDataSurfaceContext((current) =>
-        current === dataSurfaceContextValue ? null : current,
-      )
+      if (tree.select('popup', popupHost).surface === dataSurfaceContextValue) {
+        tree.updatePopup(popupHost, { surface: null })
+      }
     }
   }, [
+    tree,
     isDataMode,
-    setDataSurfaceContext,
+    popupHost,
     dataSurfaceContextValue,
     isSubpageSurfaceInThisPopup,
   ])
@@ -703,9 +705,11 @@ export const PopupMenuSurface = React.forwardRef<
 
   const renderedChildren = isDataMode ? (
     <DataSurfaceContext.Provider value={dataSurfaceContextValue}>
-      <LoaderScopeContext.Provider value={loaderScope}>
-        {children}
-      </LoaderScopeContext.Provider>
+      <SurfaceDataContext.Provider value={dataSurfaceContextValue}>
+        <LoaderScopeContext.Provider value={loaderScope}>
+          {children}
+        </LoaderScopeContext.Provider>
+      </SurfaceDataContext.Provider>
     </DataSurfaceContext.Provider>
   ) : (
     children

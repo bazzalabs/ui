@@ -34,6 +34,7 @@ import {
   useGraftPoint,
 } from '../contexts/graft-point-context.js'
 import { useMenuTree } from '../contexts/menu-tree-context.js'
+import { SubpageHostContext } from '../contexts/subpage-host-context.js'
 import { useMenuSurfaceTier } from '../contexts/surface-tier-context.js'
 import { useResolution } from '../hooks/use-resolution.js'
 import { staticChildrenOf } from '../menu-tree/resolve.js'
@@ -46,12 +47,11 @@ import {
 } from './async-coordinator.js'
 import {
   DataListContext,
-  DataPopupContext,
-  ENGINE_SETTERS,
   type RenderNodeFn,
-  useDataSurfaceContext,
+  type useDataSurfaceContext,
 } from './context.js'
 import { DataGroupContainer } from './group-container.js'
+import { useSurfaceData } from './surface-data-context.js'
 import { isRowMenuNode } from './type-guards.js'
 import type {
   AsyncContentMode,
@@ -938,7 +938,7 @@ interface RootAsyncLoaderProps {
  * Renders the root async content loader if configured.
  */
 function RootAsyncLoader({ query }: RootAsyncLoaderProps) {
-  const { asyncContent } = useDataSurfaceContext()
+  const { asyncContent } = useSurfaceData()
 
   const given = useLoaderTarget(null, asyncContent, query)
 
@@ -1035,35 +1035,26 @@ export const DataListInner = React.forwardRef<
     disabledBranchBehavior: deepSearchConfig.disabledBranchBehavior,
   })
 
-  // The popup's subpages render from the tree, so the root list only tells
-  // it which content it resolved, which replaces a slot a consumer set. A
-  // consumer's own `DataPopupContext` gets the list's nodes, as it always did.
-  // Both happen again after every graft: a store-time graft re-renders the
+  // The popup's subpages render from the tree, so the root list in a popup
+  // only tells it which content it resolved, which replaces a slot a
+  // consumer set. Again after every graft: a store-time graft re-renders the
   // list (its scope changed) with a new tree version.
-  const setResolvedNodes = React.useContext(DataPopupContext)?.setResolvedNodes
+  const inPopup = React.useContext(SubpageHostContext) !== null
   const treeVersion = tree.state.version
-  // biome-ignore lint/correctness/useExhaustiveDependencies: treeVersion is the signal that a graft changed nodes under the list without a new slice
+  // biome-ignore lint/correctness/useExhaustiveDependencies: treeVersion and slice are the signals that a graft or a resolution changed nodes under the list
   React.useLayoutEffect(() => {
-    if (isSubpageSurface || !setResolvedNodes) return
-    if (ENGINE_SETTERS.has(setResolvedNodes)) {
-      tree.updatePopup(popupId ?? '', {
-        content,
-        loaded,
-        loadedBy: asyncContent,
-        slot: undefined,
-      })
-    } else {
-      setResolvedNodes({
-        nodes: slice.nodes,
-        graftVersion: tree.state.version,
-        content,
-      })
-    }
+    if (isSubpageSurface || !inPopup) return
+    tree.updatePopup(popupId ?? '', {
+      content,
+      loaded,
+      loadedBy: asyncContent,
+      slot: undefined,
+    })
   }, [
     tree,
     popupId,
     isSubpageSurface,
-    setResolvedNodes,
+    inPopup,
     slice,
     content,
     loaded,
