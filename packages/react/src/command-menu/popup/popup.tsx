@@ -4,18 +4,11 @@ import { Dialog } from '@base-ui/react/dialog'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
-  PopupSurfaceIdContext,
-  SubpageStackContext,
-  useSubpageStackState,
-} from '../../internal/popup-menu/index.js'
-import {
-  DataPopupProvider,
-  SubpageHostContext,
-  SubpageOutlet,
-  useCloseInOneFrame,
-  useMenuElement,
+  PopupBodyContent,
+  PopupBodyProviders,
   useMenuSurfaceTier,
-  usePressClaim,
+  usePopupBody,
+  usePopupStateProps,
 } from '../../internal/popup-menu/members.js'
 import type { ComponentRenderFn } from '../../utils/types.js'
 
@@ -69,23 +62,15 @@ export const CommandMenuPopup = React.forwardRef<
   const tier = useMenuSurfaceTier()
   // The popup's surface id: its root level's, which its Surface has too.
   const { surfaceId } = tier
-  const popupRef = useMergedRefs(
-    forwardedRef,
-    useMenuElement('popup', surfaceId),
-    // With nothing to animate, the close completes in the frame it closes.
-    useCloseInOneFrame(tier),
-  )
-  const claimPress = usePressClaim(rest.onPointerDownCapture)
-
-  const {
-    subpageStackContextValue,
-    isSubpageNavigating,
-    hasOpenSubpage,
-    subpageId,
-  } = useSubpageStackState({
+  // What every popup does: its subpages, its element's registration, its
+  // close in one frame, its press claim.
+  const { subpages, registerPopup, observeClose, claimPress } = usePopupBody(
+    tier,
     surfaceId,
-    store: tier.store,
-  })
+    rest.onPointerDownCapture,
+  )
+  const popupRef = useMergedRefs(forwardedRef, registerPopup, observeClose)
+  const { isSubpageNavigating, hasOpenSubpage, subpageId } = subpages
 
   const toPopupState = React.useCallback(
     (baseState: Dialog.Popup.State): CommandMenuPopupState => ({
@@ -95,49 +80,27 @@ export const CommandMenuPopup = React.forwardRef<
     }),
     [hasOpenSubpage, subpageId],
   )
-
-  const className = React.useMemo(() => {
-    if (typeof classNameProp === 'function') {
-      return (baseState: Dialog.Popup.State) => {
-        return classNameProp(toPopupState(baseState))
-      }
-    }
-    return classNameProp
-  }, [classNameProp, toPopupState])
-
-  const render = React.useMemo(() => {
-    if (typeof renderProp === 'function') {
-      return (
-        popupProps: React.HTMLAttributes<HTMLElement>,
-        baseState: Dialog.Popup.State,
-      ) => renderProp(popupProps, toPopupState(baseState))
-    }
-
-    return renderProp
-  }, [renderProp, toPopupState])
+  const { className, render } = usePopupStateProps(
+    classNameProp,
+    renderProp,
+    toPopupState,
+  )
 
   return (
-    <PopupSurfaceIdContext.Provider value={surfaceId}>
-      <SubpageStackContext.Provider value={subpageStackContextValue}>
-        <SubpageHostContext.Provider value={surfaceId}>
-          <DataPopupProvider>
-            <Dialog.Popup
-              ref={popupRef}
-              className={className}
-              render={render}
-              data-command-menu-popup=""
-              data-navigating={isSubpageNavigating ? '' : undefined}
-              data-has-open-subpage={hasOpenSubpage ? '' : undefined}
-              {...rest}
-              onPointerDownCapture={claimPress}
-            >
-              {children}
-              <SubpageOutlet />
-            </Dialog.Popup>
-          </DataPopupProvider>
-        </SubpageHostContext.Provider>
-      </SubpageStackContext.Provider>
-    </PopupSurfaceIdContext.Provider>
+    <PopupBodyProviders surfaceId={surfaceId} subpages={subpages}>
+      <Dialog.Popup
+        ref={popupRef}
+        className={className}
+        render={render}
+        data-command-menu-popup=""
+        data-navigating={isSubpageNavigating ? '' : undefined}
+        data-has-open-subpage={hasOpenSubpage ? '' : undefined}
+        {...rest}
+        onPointerDownCapture={claimPress}
+      >
+        <PopupBodyContent>{children}</PopupBodyContent>
+      </Dialog.Popup>
+    </PopupBodyProviders>
   )
 })
 

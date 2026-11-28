@@ -13,20 +13,16 @@ import {
   useMaybeMenuTreeTier,
   useMenuTree,
 } from '../../contexts/menu-tree-context.js'
-import { PopupSurfaceIdContext } from '../../contexts/popup-surface-id-context.js'
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
-import { SubpageHostContext } from '../../contexts/subpage-host-context.js'
-import { SubpageStackContext } from '../../contexts/subpage-stack-context.js'
 import { useMaybeMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMaybeMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
-import {
-  DataPopupProvider,
-  SubpageOutlet,
-} from '../../data-first/data-subpages.js'
-import { useCloseInOneFrame } from '../../hooks/use-close-in-one-frame.js'
-import { useMenuElement, usePressClaim } from '../../hooks/use-menu-element.js'
-import { useSubpageStackState } from '../../hooks/use-subpage-stack-state.js'
 import { PopupMenuPopupDataAttributes } from './popup.data-attrs.js'
+import {
+  PopupBodyContent,
+  PopupBodyProviders,
+  usePopupBody,
+  usePopupStateProps,
+} from './popup-body.js'
 
 // ============================================================================
 // Types
@@ -121,16 +117,20 @@ export const PopupMenuPopup = React.forwardRef<
   const generatedSurfaceId = React.useId()
   const surfaceId = tier?.surfaceId ?? generatedSurfaceId
 
+  // What every popup does: its subpages, its element's registration, its
+  // close in one frame, its press claim.
+  const { subpages, registerPopup, observeClose, claimPress } = usePopupBody(
+    tier,
+    surfaceId,
+    rest.onPointerDownCapture,
+  )
   const {
     subpageStackContextValue,
     isSubpageNavigating,
     hasOpenSubpage,
     subpageId,
     openSubpageIds,
-  } = useSubpageStackState({
-    surfaceId,
-    store: popupStore,
-  })
+  } = subpages
 
   const activeSurfaceId = subpageStackContextValue.activeSurfaceId
 
@@ -153,11 +153,6 @@ export const PopupMenuPopup = React.forwardRef<
 
   // Local ref for the popup element
   const popupRef = React.useRef<HTMLDivElement>(null)
-  // With nothing to animate, the close completes in the frame it closes.
-  const observeClose = useCloseInOneFrame(tier)
-
-  const registerPopup = useMenuElement('popup', surfaceId)
-  const claimPress = usePressClaim(rest.onPointerDownCapture)
 
   // Combine refs
   const combinedRef = React.useCallback(
@@ -269,80 +264,54 @@ export const PopupMenuPopup = React.forwardRef<
     [hasOpenSubpage, isSubmenu, openSubpageIds, subpageId],
   )
 
-  // Wrap className to include isSubmenu in the state
-  const className = React.useMemo(() => {
-    if (typeof classNameProp === 'function') {
-      return (baseState: Popover.Popup.State) => {
-        return classNameProp(toPopupState(baseState))
-      }
-    }
-    return classNameProp
-  }, [classNameProp, toPopupState])
-
-  const render = React.useMemo(() => {
-    if (typeof renderProp === 'function') {
-      return (
-        popupProps: React.HTMLAttributes<HTMLElement>,
-        baseState: Popover.Popup.State,
-      ) => renderProp(popupProps, toPopupState(baseState))
-    }
-
-    return renderProp
-  }, [renderProp, toPopupState])
+  const { className, render } = usePopupStateProps(
+    classNameProp,
+    renderProp,
+    toPopupState,
+  )
 
   // Get component name for slot attribute
   const componentName = useMaybeComponentName()
   const slotAttr = getSlotAttribute(componentName, 'popup')
 
   return (
-    <PopupSurfaceIdContext.Provider value={surfaceId}>
-      <SubpageStackContext.Provider value={subpageStackContextValue}>
-        <SubpageHostContext.Provider value={surfaceId}>
-          <DataPopupProvider>
-            <Popover.Popup
-              ref={combinedRef}
-              initialFocus={initialFocus}
-              finalFocus={finalFocus}
-              className={className}
-              render={render}
-              data-input-embedded={isInputEmbedded ? '' : undefined}
-              {...(slotAttr ? { [slotAttr]: '' } : {})}
-              {...{
-                [PopupMenuPopupDataAttributes.focused]: isFocused
-                  ? ''
-                  : undefined,
-                [PopupMenuPopupDataAttributes.hasOpenSubmenu]: hasOpenSubmenu
-                  ? ''
-                  : undefined,
-                [PopupMenuPopupDataAttributes.submenu]: isSubmenu
-                  ? ''
-                  : undefined,
-                [PopupMenuPopupDataAttributes.navigating]: isSubpageNavigating
-                  ? ''
-                  : undefined,
-              }}
-              {...rest}
-              // After the consumer's props, so theirs can't replace these: the
-              // engine's part runs first, as `onPointerMove` always has, then
-              // the consumer's handler
-              onPointerEnter={(event) => {
-                handlePointerInPopup()
-                rest.onPointerEnter?.(event)
-              }}
-              onPointerMove={(event) => {
-                handlePointerInPopup()
-                handleFocusTransferOnMove(event)
-                rest.onPointerMove?.(event)
-              }}
-              onPointerDownCapture={claimPress}
-            >
-              {children}
-              <SubpageOutlet />
-            </Popover.Popup>
-          </DataPopupProvider>
-        </SubpageHostContext.Provider>
-      </SubpageStackContext.Provider>
-    </PopupSurfaceIdContext.Provider>
+    <PopupBodyProviders surfaceId={surfaceId} subpages={subpages}>
+      <Popover.Popup
+        ref={combinedRef}
+        initialFocus={initialFocus}
+        finalFocus={finalFocus}
+        className={className}
+        render={render}
+        data-input-embedded={isInputEmbedded ? '' : undefined}
+        {...(slotAttr ? { [slotAttr]: '' } : {})}
+        {...{
+          [PopupMenuPopupDataAttributes.focused]: isFocused ? '' : undefined,
+          [PopupMenuPopupDataAttributes.hasOpenSubmenu]: hasOpenSubmenu
+            ? ''
+            : undefined,
+          [PopupMenuPopupDataAttributes.submenu]: isSubmenu ? '' : undefined,
+          [PopupMenuPopupDataAttributes.navigating]: isSubpageNavigating
+            ? ''
+            : undefined,
+        }}
+        {...rest}
+        // After the consumer's props, so theirs can't replace these: the
+        // engine's part runs first, as `onPointerMove` always has, then
+        // the consumer's handler
+        onPointerEnter={(event) => {
+          handlePointerInPopup()
+          rest.onPointerEnter?.(event)
+        }}
+        onPointerMove={(event) => {
+          handlePointerInPopup()
+          handleFocusTransferOnMove(event)
+          rest.onPointerMove?.(event)
+        }}
+        onPointerDownCapture={claimPress}
+      >
+        <PopupBodyContent>{children}</PopupBodyContent>
+      </Popover.Popup>
+    </PopupBodyProviders>
   )
 })
 
