@@ -1,6 +1,6 @@
 'use client'
 
-import { Dialog } from '@base-ui/react/dialog'
+import type { Dialog } from '@base-ui/react/dialog'
 import * as React from 'react'
 import {
   type GetResolvedIdFn,
@@ -10,7 +10,8 @@ import {
 } from '../../internal/popup-menu/index.js'
 import {
   askFromBaseUI,
-  popupActionsOf,
+  DIALOG,
+  OverlayShell,
 } from '../../internal/popup-menu/members.js'
 import { REASONS } from '../../utils/events/index.js'
 import { useHotkey } from '../../utils/keybinding/use-hotkey.js'
@@ -164,24 +165,6 @@ export function CommandMenuRoot(props: CommandMenuRoot.Props) {
     [store],
   )
 
-  const handleDialogOpenChangeComplete = React.useCallback(
-    (nextOpen: boolean) => {
-      if (!nextOpen && store.context.clearSearchOnClose === 'after-exit') {
-        store.clearSearch()
-        store.setInputActive(false)
-      }
-
-      if (!nextOpen) {
-        store.clearHighlight()
-        store.context.onCloseComplete?.()
-        store.context.onPopupCloseComplete?.()
-      }
-
-      onOpenChangeComplete?.(nextOpen)
-    },
-    [store, onOpenChangeComplete],
-  )
-
   return (
     <PopupMenuProviders
       menuTreeResolver={menuTreeResolver}
@@ -201,17 +184,16 @@ export function CommandMenuRoot(props: CommandMenuRoot.Props) {
       getAriaSelectionText={getAriaSelectionText}
       componentName="command-menu"
     >
-      <Dialog.Root
+      <OverlayShell
+        kind={DIALOG}
+        store={store}
         open={openState}
         onOpenChange={handleDialogOpenChange}
-        onOpenChangeComplete={handleDialogOpenChangeComplete}
+        onOpenChangeComplete={onOpenChangeComplete}
         modal={modal}
-        // The popup completes a close with nothing to animate in the frame it
-        // closes through these (`useCloseInOneFrame`).
-        actionsRef={popupActionsOf(store)}
       >
         {children}
-      </Dialog.Root>
+      </OverlayShell>
     </PopupMenuProviders>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { Popover, type PopoverRootProps } from '@base-ui/react/popover'
+import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
 import {
@@ -13,6 +13,8 @@ import {
 } from '../../internal/popup-menu/index.js'
 import {
   askFromBaseUI,
+  OverlayShell,
+  POPOVER,
   popupActionsOf,
 } from '../../internal/popup-menu/members.js'
 import {
@@ -564,30 +566,13 @@ export function SelectRoot<
     [store],
   )
 
-  // Handle animation complete - reset positioning state after close animation
-  const handleOpenChangeComplete = React.useCallback(
-    (nextOpen: boolean) => {
-      // Clear search and deactivate the input after the exit animation
-      // completes, matching the other menu roots. `clearSearchOnClose="after-exit"`
-      // defers this cleanup from the store's close handler to here; without it a
-      // `hideUntilActive` input stays activated (visible) on reopen.
-      if (!nextOpen && store.context.clearSearchOnClose === 'after-exit') {
-        store.clearSearch()
-        store.setInputActive(false)
-      }
-      // Reset positioning state after close animation completes
-      // This preserves the aligned position during the exit animation
-      if (!nextOpen) {
-        store.clearHighlight()
-        resetPositioningCallbackRef.current?.()
-        // Clear first item text ref so it can be set fresh on next open
-        firstItemTextRef.current = null
-      }
-      // Call user's callback
-      onOpenChangeComplete?.(nextOpen)
-    },
-    [store, onOpenChangeComplete],
-  )
+  // Select's own cleanup when a close completes, after the shell's: the
+  // positioning state, kept through the exit animation so the popup stays
+  // aligned, resets, and the first item's text is set fresh on the next open.
+  const handleCloseComplete = React.useCallback(() => {
+    resetPositioningCallbackRef.current?.()
+    firstItemTextRef.current = null
+  }, [])
 
   return (
     <SelectContext.Provider
@@ -609,16 +594,18 @@ export function SelectRoot<
         debug={debug}
       >
         {hiddenInputs}
-        <Popover.Root
+        <OverlayShell
           {...rest}
+          kind={POPOVER}
+          store={store}
+          onCloseComplete={handleCloseComplete}
           open={open}
           onOpenChange={handlePopoverOpenChange}
-          onOpenChangeComplete={handleOpenChangeComplete}
+          onOpenChangeComplete={onOpenChangeComplete}
           modal={modal}
-          actionsRef={popoverActionsRef}
         >
           {children}
-        </Popover.Root>
+        </OverlayShell>
       </PopupMenuProviders>
     </SelectContext.Provider>
   )

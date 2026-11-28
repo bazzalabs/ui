@@ -215,23 +215,15 @@ export function DataPopupProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
-export interface DataSubpagesContentProps extends DataSubpagesProps {}
+export interface SubpageOutletProps extends DataSubpagesProps {}
 
 /**
- * DataSubpages renders subpage content alongside the root Surface inside Popup.
- *
- * Place it as a sibling to DataSurface within Popup:
- *
- * ```tsx
- * <Popup>
- *   <DataSurface ...>
- *     ...
- *   </DataSurface>
- *   <DataSubpages />
- * </Popup>
- * ```
+ * A popup's **Subpage Outlet**: renders the data-first subpages of the nodes
+ * its root list resolved, read from the menu tree, after the popup's content.
+ * One part, which every popup (`PopupMenu.Popup`, `CommandMenu.Popup`)
+ * renders once, inside its element.
  */
-export function DataSubpagesContent(props: DataSubpagesContentProps) {
+export function SubpageOutlet(props: SubpageOutletProps) {
   const { children } = props
   const coordinator = useAsyncMenuCoordinator()
   const searchQuery = coordinator?.searchQuery ?? ''
