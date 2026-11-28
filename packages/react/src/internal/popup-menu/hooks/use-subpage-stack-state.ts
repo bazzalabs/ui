@@ -2,7 +2,10 @@
 
 import * as React from 'react'
 import type { ListboxStore } from '../../listbox/index.js'
+import { useMaybeMenuTree } from '../contexts/menu-tree-context.js'
 import type { SubpageStackContextValue } from '../contexts/subpage-stack-context.js'
+import { createMenuTreeResolver } from '../menu-tree/resolver.js'
+import { MenuTreeStore } from '../store/MenuTreeStore.js'
 
 const SUBPAGE_NAVIGATING_MS = 140
 
@@ -26,6 +29,14 @@ export interface UseSubpageStackStateReturn {
   openSubpageIds: string[]
 }
 
+// A popup's subpages: its stack and pages live in the menu tree
+// (`MenuTreeStore`, by the popup's surface id), which the engine's parts
+// read through their tiers. This builds the published `SubpageStackContext`
+// value from it, marks the popup navigating for a moment after each
+// navigation, goes back to the root surface when the popup's close
+// completes (`onPopupCloseComplete`), and forgets the popup's subpages when
+// it unmounts. Outside a menu tree it keeps a tree of its own.
+
 /**
  * Centralized subpage stack state for popup menu surfaces.
  */
@@ -34,21 +45,19 @@ export function useSubpageStackState(
 ): UseSubpageStackStateReturn {
   const { surfaceId, store } = params
 
-  // Subpage stack state (per popup instance)
-  const [subpageStack, setSubpageStack] = React.useState<string[]>([])
-  const subpageStackRef = React.useRef(subpageStack)
-  React.useEffect(() => {
-    subpageStackRef.current = subpageStack
-  }, [subpageStack])
+  const menuTree = useMaybeMenuTree()
+  const ownTreeRef = React.useRef<MenuTreeStore | null>(null)
+  if (!menuTree && !ownTreeRef.current) {
+    ownTreeRef.current = new MenuTreeStore({
+      resolver: createMenuTreeResolver(),
+    })
+  }
+  const tree = menuTree ?? (ownTreeRef.current as MenuTreeStore)
 
-  const subpagesRef = React.useRef<
-    Map<string, { surfaceId: string; closeRootOnEsc: boolean }>
-  >(new Map())
-  const warnedDuplicatePageIdsRef = React.useRef(new Set<string>())
-  const pageRegistrantsRef = React.useRef(
-    new Map<string, Array<{ surfaceId: string; closeRootOnEsc: boolean }>>(),
-  )
-  const [, setSubpageRegistryVersion] = React.useState(0)
+  const subpages = tree.useState('subpages', surfaceId)
+
+  // Navigating: for a moment after each navigation, marked as it happens
+  // (in the update that navigates).
   const [isSubpageNavigating, setIsSubpageNavigating] = React.useState(false)
   const subpageNavigatingTimerRef = React.useRef<ReturnType<
     typeof setTimeout
@@ -61,122 +70,30 @@ export function useSubpageStackState(
     }
   }, [])
 
-  const beginSubpageNavigation = React.useCallback(() => {
-    setIsSubpageNavigating(true)
-    clearSubpageNavigatingTimer()
-    subpageNavigatingTimerRef.current = setTimeout(() => {
-      subpageNavigatingTimerRef.current = null
-      setIsSubpageNavigating(false)
-    }, SUBPAGE_NAVIGATING_MS)
-  }, [clearSubpageNavigatingTimer])
-
-  React.useEffect(
-    () => clearSubpageNavigatingTimer,
-    [clearSubpageNavigatingTimer],
-  )
-
-  const registerPage = React.useCallback(
-    (registration: {
-      pageId: string
-      surfaceId: string
-      closeRootOnEsc: boolean
-    }) => {
-      const entry = {
-        surfaceId: registration.surfaceId,
-        closeRootOnEsc: registration.closeRootOnEsc,
-      }
-      const queue = pageRegistrantsRef.current.get(registration.pageId)
-      if (queue) {
-        // Duplicate page ID: the first registration wins; later registrants
-        // queue so one of them is promoted if the owner unmounts.
-        if (
-          process.env.NODE_ENV !== 'production' &&
-          !warnedDuplicatePageIdsRef.current.has(registration.pageId)
-        ) {
-          warnedDuplicatePageIdsRef.current.add(registration.pageId)
-          console.warn(
-            `PopupMenu: page ID "${registration.pageId}" is registered more than once in this popup. The first registration wins. Give each Subpage a unique pageId; data-first subpages use the node's Resolved ID.`,
-          )
-        }
-        queue.push(entry)
-      } else {
-        pageRegistrantsRef.current.set(registration.pageId, [entry])
-        subpagesRef.current.set(registration.pageId, entry)
-        setSubpageRegistryVersion((v) => v + 1)
-      }
-
-      return () => {
-        const registrants = pageRegistrantsRef.current.get(registration.pageId)
-        if (!registrants) return
-        const index = registrants.indexOf(entry)
-        if (index === -1) return
-        const wasOwner = index === 0
-        registrants.splice(index, 1)
-        if (!wasOwner) return
-
-        const promoted = registrants[0]
-        if (promoted) {
-          subpagesRef.current.set(registration.pageId, promoted)
-          setSubpageRegistryVersion((v) => v + 1)
-          return
-        }
-
-        pageRegistrantsRef.current.delete(registration.pageId)
-        subpagesRef.current.delete(registration.pageId)
-        setSubpageRegistryVersion((v) => v + 1)
-
-        setSubpageStack((prev) => {
-          if (!prev.includes(registration.pageId)) {
-            return prev
-          }
-          const next = prev.filter((id) => id !== registration.pageId)
-          return next
-        })
-      }
-    },
-    [],
-  )
-
-  const openPage = React.useCallback(
-    (pageId: string) => {
-      if (!subpagesRef.current.has(pageId)) {
-        return false
-      }
-
-      const currentStack = subpageStackRef.current
-      const currentPageId = currentStack[currentStack.length - 1]
-      if (currentPageId === pageId) {
-        return false
-      }
-
-      setSubpageStack((prev) => [...prev, pageId])
-      beginSubpageNavigation()
-      return true
-    },
-    [beginSubpageNavigation],
-  )
-
-  const goBack = React.useCallback(() => {
-    const currentStack = subpageStackRef.current
-    if (currentStack.length === 0) {
-      return false
+  React.useLayoutEffect(() => {
+    let navigations = tree.select('subpages', surfaceId).navigations
+    const unsubscribe = tree.subscribe(() => {
+      const next = tree.select('subpages', surfaceId).navigations
+      if (next === navigations) return
+      navigations = next
+      setIsSubpageNavigating(true)
+      clearSubpageNavigatingTimer()
+      subpageNavigatingTimerRef.current = setTimeout(() => {
+        subpageNavigatingTimerRef.current = null
+        setIsSubpageNavigating(false)
+      }, SUBPAGE_NAVIGATING_MS)
+    })
+    return () => {
+      unsubscribe()
+      clearSubpageNavigatingTimer()
     }
+  }, [tree, surfaceId, clearSubpageNavigatingTimer])
 
-    setSubpageStack((prev) => prev.slice(0, -1))
-    beginSubpageNavigation()
-    return true
-  }, [beginSubpageNavigation])
-
-  const getSurfaceId = React.useCallback(
-    (pageId: string) => subpagesRef.current.get(pageId)?.surfaceId ?? null,
-    [],
+  // The popup's subpages go when it does.
+  React.useLayoutEffect(
+    () => () => tree.dropSubpages(surfaceId),
+    [tree, surfaceId],
   )
-
-  const resetSubpageNavigationState = React.useCallback(() => {
-    setSubpageStack([])
-    setIsSubpageNavigating(false)
-    clearSubpageNavigatingTimer()
-  }, [clearSubpageNavigatingTimer])
 
   React.useEffect(() => {
     if (!store) {
@@ -186,7 +103,9 @@ export function useSubpageStackState(
     const previous = store.context.onPopupCloseComplete
     const handlePopupCloseComplete = () => {
       previous?.()
-      resetSubpageNavigationState()
+      tree.resetSubpages(surfaceId)
+      setIsSubpageNavigating(false)
+      clearSubpageNavigatingTimer()
     }
 
     store.context.onPopupCloseComplete = handlePopupCloseComplete
@@ -197,11 +116,31 @@ export function useSubpageStackState(
       }
       clearSubpageNavigatingTimer()
     }
-  }, [store, resetSubpageNavigationState, clearSubpageNavigatingTimer])
+  }, [store, tree, surfaceId, clearSubpageNavigatingTimer])
 
+  const actions = React.useMemo(
+    () => ({
+      registerPage: (registration: {
+        pageId: string
+        surfaceId: string
+        closeRootOnEsc: boolean
+      }) =>
+        tree.registerPage(surfaceId, registration.pageId, {
+          surfaceId: registration.surfaceId,
+          closeRootOnEsc: registration.closeRootOnEsc,
+        }),
+      openPage: (pageId: string) => tree.openPage(surfaceId, pageId),
+      goBack: () => tree.goBack(surfaceId),
+      getSurfaceId: (pageId: string) =>
+        tree.select('pageSurfaceId', surfaceId, pageId),
+    }),
+    [tree, surfaceId],
+  )
+
+  const subpageStack = subpages.stack as string[]
   const activePageId = subpageStack[subpageStack.length - 1] ?? null
   const activePageRegistration =
-    activePageId === null ? undefined : subpagesRef.current.get(activePageId)
+    activePageId === null ? undefined : subpages.pages.get(activePageId)
   const activeSurfaceId =
     activePageId === null
       ? surfaceId
@@ -223,10 +162,7 @@ export function useSubpageStackState(
       canGoBack,
       shouldCloseRootOnEsc,
       stack: subpageStack,
-      registerPage,
-      openPage,
-      goBack,
-      getSurfaceId,
+      ...actions,
     }),
     [
       activePageId,
@@ -235,10 +171,7 @@ export function useSubpageStackState(
       canGoBack,
       shouldCloseRootOnEsc,
       subpageStack,
-      registerPage,
-      openPage,
-      goBack,
-      getSurfaceId,
+      actions,
     ],
   )
 

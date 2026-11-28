@@ -14,13 +14,13 @@ import {
 } from '../../contexts/component-name-context.js'
 import { useFocusOwner } from '../../contexts/focus-owner-context.js'
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
-import { useMaybeSubpageContext } from '../../contexts/subpage-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import {
   useMenuEnclosingSurface,
   useMenuSurfaceTier,
 } from '../../contexts/surface-tier-context.js'
 import { usePopupMenuKeyboard } from '../../hooks/use-popup-menu-keyboard.js'
+import { useTierSubpage } from '../../hooks/use-tier-subpage.js'
 
 export interface PopupMenuInputState extends Record<string, unknown> {
   /**
@@ -85,11 +85,12 @@ export const PopupMenuInput = React.forwardRef<
   } = props
 
   const { store, surfaceId } = useMenuEnclosingSurface()
-  const { depth } = useMenuSurfaceTier('listbox')
+  const levelTier = useMenuSurfaceTier('listbox')
+  const { depth } = levelTier
   const settings = useMenuSurfaceSettings('listbox')
   const { closeAll } = settings
   const submenuContext = useMaybeSubmenuContext()
-  const subpageContext = useMaybeSubpageContext()
+  const subpageContext = useTierSubpage(levelTier)
   const popupMenuDisabled = settings.disabled
   const disabled = popupMenuDisabled || disabledProp
   const focusOwnerStore = useFocusOwner()

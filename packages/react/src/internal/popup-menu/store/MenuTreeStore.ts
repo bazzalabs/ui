@@ -37,6 +37,19 @@ import type {
 import type { MenuTreeResolver } from '../menu-tree/resolver.js'
 import { FocusOwnerStore } from './FocusOwnerStore.js'
 import { OpenChainStore } from './OpenChainStore.js'
+import {
+  type PopupSubpages,
+  type SubpageEntry,
+  type SubpagesState,
+  selectActiveSubpage,
+  selectCanGoBack,
+  selectPageActive,
+  selectPageClosesRoot,
+  selectPageParentSurfaceId,
+  selectPageSurfaceId,
+  selectSubpages,
+  selectSurfaceShows,
+} from './subpage-stack.js'
 
 // ============================================================================
 // Types
@@ -128,6 +141,8 @@ export interface MenuTreeState {
   loaders: Readonly<Record<string, LoaderScope>>
   /** Each popup's data, by the popup's surface id. */
   popups: Readonly<Record<string, PopupData>>
+  /** Each popup's subpages, by the popup's surface id (`subpage-stack.ts`). */
+  subpages: SubpagesState
   /**
    * The resolved tree's version: it changes, in the same update, with every
    * graft or content change that alters a node's children.
@@ -153,6 +168,14 @@ const selectors = {
   loaders: selectLoaders,
   popup: (state: MenuTreeState, popupId: string) =>
     state.popups[popupId] ?? EMPTY_POPUP,
+  subpages: selectSubpages,
+  activeSubpage: selectActiveSubpage,
+  canGoBack: selectCanGoBack,
+  pageSurfaceId: selectPageSurfaceId,
+  pageActive: selectPageActive,
+  pageParentSurfaceId: selectPageParentSurfaceId,
+  pageClosesRoot: selectPageClosesRoot,
+  surfaceShows: selectSurfaceShows,
   version: (state: MenuTreeState) => state.version,
 }
 
@@ -239,6 +262,10 @@ export class MenuTreeStore extends ReactStore<
   readonly #surfaces = new Set<{ depth: number; setOpen: TreeSurfaceSetOpen }>()
   readonly #onOpenChange: MenuTreeOptions['onOpenChange']
   readonly #grafters = new Map<string, Grafter>()
+  // Each popup's registrants of each page id, the first one its page; and
+  // the duplicate page ids it has warned of.
+  readonly #pageRegistrants = new Map<string, Map<string, SubpageEntry[]>>()
+  readonly #warnedPageIds = new Map<string, Set<string>>()
   #loaderManager: TreeLoaderManager | undefined
 
   // The root's controlled open. The root surface's store mirrors it, written
@@ -255,6 +282,7 @@ export class MenuTreeStore extends ReactStore<
         disabledByActions: options.defaultDisabled ?? false,
         loaders: {},
         popups: {},
+        subpages: {},
         version: 0,
       },
       {},
@@ -445,6 +473,124 @@ export class MenuTreeStore extends ReactStore<
       return
     }
     this.set('popups', next ? { ...popups, [popupId]: next } : popups)
+  }
+
+  // ==========================================================================
+  // Subpages
+  // ==========================================================================
+
+  #updateSubpages(popupId: string, changes: Partial<PopupSubpages>) {
+    const current = this.select('subpages', popupId)
+    this.set('subpages', {
+      ...this.state.subpages,
+      [popupId]: { ...current, ...changes },
+    })
+  }
+
+  /**
+   * Registers a popup's page, and returns its removal. The first registrant
+   * of a page id is its page (a later one is warned of once, in
+   * development); when it goes, the next one takes its place, and when the
+   * last one goes, the page leaves the popup's stack.
+   */
+  registerPage(popupId: string, pageId: string, entry: SubpageEntry) {
+    let registrants = this.#pageRegistrants.get(popupId)
+    if (!registrants) {
+      registrants = new Map()
+      this.#pageRegistrants.set(popupId, registrants)
+    }
+    const popupRegistrants = registrants
+    const queue = popupRegistrants.get(pageId)
+    if (queue) {
+      let warned = this.#warnedPageIds.get(popupId)
+      if (!warned) {
+        warned = new Set()
+        this.#warnedPageIds.set(popupId, warned)
+      }
+      if (process.env.NODE_ENV !== 'production' && !warned.has(pageId)) {
+        warned.add(pageId)
+        console.warn(
+          `PopupMenu: page ID "${pageId}" is registered more than once in this popup. The first registration wins. Give each Subpage a unique pageId; data-first subpages use the node's Resolved ID.`,
+        )
+      }
+      queue.push(entry)
+    } else {
+      popupRegistrants.set(pageId, [entry])
+      this.#setPage(popupId, pageId, entry)
+    }
+
+    return () => {
+      // The popup forgot its subpages (it unmounted) when this is gone too.
+      if (this.#pageRegistrants.get(popupId) !== popupRegistrants) return
+      const queue = popupRegistrants.get(pageId)
+      const index = queue?.indexOf(entry) ?? -1
+      if (!queue || index === -1) return
+      queue.splice(index, 1)
+      if (index !== 0) return
+      const promoted = queue[0]
+      if (promoted) {
+        this.#setPage(popupId, pageId, promoted)
+        return
+      }
+      popupRegistrants.delete(pageId)
+      const { stack } = this.select('subpages', popupId)
+      this.#setPage(popupId, pageId, null, {
+        stack: stack.includes(pageId)
+          ? stack.filter((id) => id !== pageId)
+          : stack,
+      })
+    }
+  }
+
+  #setPage(
+    popupId: string,
+    pageId: string,
+    entry: SubpageEntry | null,
+    changes: Partial<PopupSubpages> = {},
+  ) {
+    const pages = new Map(this.select('subpages', popupId).pages)
+    if (entry) pages.set(pageId, entry)
+    else pages.delete(pageId)
+    this.#updateSubpages(popupId, { ...changes, pages })
+  }
+
+  /**
+   * Opens a popup's page on top of its stack: not one it doesn't have, nor
+   * the one open. Returns whether it navigated.
+   */
+  openPage(popupId: string, pageId: string): boolean {
+    const { stack, pages, navigations } = this.select('subpages', popupId)
+    if (!pages.has(pageId) || stack.at(-1) === pageId) return false
+    this.#updateSubpages(popupId, {
+      stack: [...stack, pageId],
+      navigations: navigations + 1,
+    })
+    return true
+  }
+
+  /** Goes back one page in a popup. Returns whether it navigated. */
+  goBack(popupId: string): boolean {
+    const { stack, navigations } = this.select('subpages', popupId)
+    if (stack.length === 0) return false
+    this.#updateSubpages(popupId, {
+      stack: stack.slice(0, -1),
+      navigations: navigations + 1,
+    })
+    return true
+  }
+
+  /** Back to a popup's root surface: its close completed. */
+  resetSubpages(popupId: string) {
+    if (this.select('subpages', popupId).stack.length === 0) return
+    this.#updateSubpages(popupId, { stack: [] })
+  }
+
+  /** Forgets a popup's subpages: it unmounted. */
+  dropSubpages(popupId: string) {
+    this.#pageRegistrants.delete(popupId)
+    this.#warnedPageIds.delete(popupId)
+    const { [popupId]: dropped, ...subpages } = this.state.subpages
+    if (dropped) this.set('subpages', subpages)
   }
 
   /**

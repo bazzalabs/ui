@@ -34,12 +34,11 @@ import {
   useGraftPoint,
 } from '../contexts/graft-point-context.js'
 import { useMenuTree } from '../contexts/menu-tree-context.js'
-import { useMaybeSubpageContext } from '../contexts/subpage-context.js'
-import { useMaybeSubpageStack } from '../contexts/subpage-stack-context.js'
 import { useMenuSurfaceTier } from '../contexts/surface-tier-context.js'
 import { useResolution } from '../hooks/use-resolution.js'
 import { staticChildrenOf } from '../menu-tree/resolve.js'
 import type { PopupMenuNode } from '../menu-tree/types.js'
+import { isPageOfPopup } from '../store/subpage-stack.js'
 import {
   LoaderScopeContext,
   useAsyncMenuCoordinator,
@@ -1008,16 +1007,11 @@ export const DataListInner = React.forwardRef<
   const scopeId = loaderScope?.id ?? null
   const graftParent = useGraftPoint()
   // The popup's id is its level's surface id.
-  const { depth: surfaceDepth, surfaceId: popupId } =
-    useMenuSurfaceTier('listbox')
-  const resolverSubpageContext = useMaybeSubpageContext()
-  const resolverSubpageStack = useMaybeSubpageStack()
+  const levelTier = useMenuSurfaceTier('listbox')
+  const { depth: surfaceDepth, surfaceId: popupId } = levelTier
   // Mirrors surface.tsx's isSubpageSurfaceInThisPopup: a data surface
   // rendered as a subpage of this popup must never feed resolution.
-  const isSubpageSurface = Boolean(
-    resolverSubpageContext &&
-      resolverSubpageStack?.getSurfaceId(resolverSubpageContext.pageId),
-  )
+  const isSubpageSurface = isPageOfPopup(levelTier)
   const isResolutionRoot = surfaceDepth === 0 && !isSubpageSurface
 
   // Get coordinator for async state

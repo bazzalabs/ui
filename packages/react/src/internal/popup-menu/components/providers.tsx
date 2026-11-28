@@ -292,8 +292,9 @@ export function PopupMenuProviders(props: PopupMenuProvidersProps) {
       new MenuSurfaceTier(store, outerTier, depth, surfaceId, {
         isOwnDisabled: () => disabledRef.current,
         isRoot: true,
+        tree,
       }),
-    [store, outerTier, depth, surfaceId],
+    [store, outerTier, depth, surfaceId, tree],
   )
 
   // PopupMenu context value (published; the engine's parts read the tier)

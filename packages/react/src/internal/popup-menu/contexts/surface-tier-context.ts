@@ -9,6 +9,8 @@ import {
 } from '../../listbox/contexts/surface-tier-context.js'
 import type { ListboxStore } from '../../listbox/store/ListboxStore.js'
 import type { CheckboxSelectionStore } from '../store/CheckboxSelectionStore.js'
+import type { MenuTreeStore } from '../store/MenuTreeStore.js'
+import type { SubpagePlace } from '../store/subpage-stack.js'
 import type { SubmenuHandle } from './submenu-context.js'
 
 // ============================================================================
@@ -70,6 +72,21 @@ export class MenuSurfaceTier extends ListboxSurfaceTier {
   /** Whether this is a menu root's tier, where a level's `disabled` ends. */
   readonly isRoot: boolean
 
+  /** The menu tree the level is in: its root's. */
+  readonly tree: MenuTreeStore
+  /**
+   * The popup whose subpages the level's pages are in, by its surface id:
+   * the level's own for a root or a submenu, its popup's for a subpage. Its
+   * stack is in `tree` (`MenuTreeStore.registerPage`).
+   */
+  readonly popupId: string
+  /**
+   * The subpage the level is in: a subpage's own, or the one around it for
+   * a level inside one (a submenu or a menu nested in its content), as the
+   * published `SubpageContext` reaches them; `null` outside any.
+   */
+  readonly page: SubpagePlace | null
+
   constructor(
     store: ListboxStore,
     parent: MenuSurfaceTier | null,
@@ -79,12 +96,31 @@ export class MenuSurfaceTier extends ListboxSurfaceTier {
       submenu?: SubmenuHandle
       isOwnDisabled?: () => boolean
       isRoot?: boolean
+      /** A root's tree; a submenu's and a subpage's are their parent's. */
+      tree?: MenuTreeStore
+      /** A subpage's page id: the level is that page of its parent's popup. */
+      pageId?: string
     } = {},
   ) {
     super(store, parent, depth, surfaceId)
     this.submenu = options.submenu ?? parent?.submenu ?? null
     this.isOwnDisabled = options.isOwnDisabled ?? (() => false)
     this.isRoot = options.isRoot ?? false
+    const tree = options.tree ?? parent?.tree
+    if (!tree) throw new Error('A menu surface tier needs a menu tree')
+    this.tree = tree
+    if (options.pageId !== undefined && parent) {
+      this.popupId = parent.popupId
+      this.page = {
+        tree,
+        popupId: parent.popupId,
+        pageId: options.pageId,
+        surfaceId,
+      }
+    } else {
+      this.popupId = surfaceId
+      this.page = parent?.page ?? null
+    }
   }
 }
 

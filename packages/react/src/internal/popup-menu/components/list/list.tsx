@@ -16,7 +16,6 @@ import {
 import { useFocusOwner } from '../../contexts/focus-owner-context.js'
 import { useMenuTree } from '../../contexts/menu-tree-context.js'
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
-import { useMaybeSubpageContext } from '../../contexts/subpage-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import {
   useMenuEnclosingSurface,
@@ -25,6 +24,7 @@ import {
 import { useMaybeDataSurfaceContext } from '../../data-first/context.js'
 import { DataListInner } from '../../data-first/data-list.js'
 import { usePopupMenuKeyboard } from '../../hooks/use-popup-menu-keyboard.js'
+import { useTierSubpage } from '../../hooks/use-tier-subpage.js'
 import { PopupMenuListCssVars } from './list.css-vars.js'
 import { PopupMenuListDataAttributes } from './list.data-attrs.js'
 
@@ -119,11 +119,12 @@ export const PopupMenuListPrimitive = React.forwardRef<
   } = props
 
   const { store, surfaceId, rowWidth } = useMenuEnclosingSurface()
-  const { depth } = useMenuSurfaceTier('listbox')
+  const levelTier = useMenuSurfaceTier('listbox')
+  const { depth } = levelTier
   const settings = useMenuSurfaceSettings('listbox')
   const { closeAll } = settings
   const submenuContext = useMaybeSubmenuContext()
-  const subpageContext = useMaybeSubpageContext()
+  const subpageContext = useTierSubpage(levelTier)
   const popupMenuDisabled = settings.disabled
   const isInputEmbedded = settings.inputEmbedded
   const focusOwnerStore = useFocusOwner()

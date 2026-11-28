@@ -5,13 +5,14 @@ import { ListboxContextProvider, ListboxStore } from '../../../listbox/index.js'
 import { PopupMenuContext } from '../../contexts/popup-menu-context.js'
 import { PopupSurfaceIdContext } from '../../contexts/popup-surface-id-context.js'
 import { SubpageContext } from '../../contexts/subpage-context.js'
-import { useSubpageStack } from '../../contexts/subpage-stack-context.js'
+import { SubpageHostContext } from '../../contexts/subpage-host-context.js'
 import { useMaybeMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import {
   MenuSurfaceTier,
   SurfaceTierContext,
   useMaybeMenuSurfaceTier,
 } from '../../contexts/surface-tier-context.js'
+import type { SubpagePlace } from '../../store/subpage-stack.js'
 
 export interface PopupMenuSubpageProps {
   /** Unique page ID for stack navigation. */
@@ -37,9 +38,13 @@ export function PopupMenuSubpage(props: PopupMenuSubpageProps) {
   // The page shares its popup's level: its depth and its settings.
   const parentTier = useMaybeMenuSurfaceTier()
   const parentSettings = useMaybeMenuSurfaceSettings()
-  const subpageStack = useSubpageStack()
 
-  if (!parentTier || !parentSettings) {
+  // A page renders in its popup: none outside one.
+  const host = React.useContext(SubpageHostContext)
+  if (host === null || !parentTier) {
+    throw new Error('Subpage components must be used within a PopupMenu.Popup')
+  }
+  if (!parentSettings) {
     throw new Error('PopupMenu.Subpage must be used within PopupMenu.Popup')
   }
 
@@ -52,25 +57,28 @@ export function PopupMenuSubpage(props: PopupMenuSubpageProps) {
   // Parent popup open state.
   const parentOpen = parentTier.store.useState('open')
 
-  const activePageId = subpageStack.activePageId
-  const stack = subpageStack.stack
-  const registerPage = subpageStack.registerPage
-  const goBack = subpageStack.goBack
-  const getSurfaceId = subpageStack.getSurfaceId
-  const rootSurfaceId = subpageStack.rootSurfaceId
+  // The page's surface tier: a page of its popup, whose subpages are in the
+  // menu tree. The submenu around it stays its submenu, and its settings
+  // are its popup's (`SurfaceSettingsContext` around it): none of its own.
+  const surfaceTier = React.useMemo(
+    () =>
+      new MenuSurfaceTier(store, parentTier, parentTier.depth, surfaceId, {
+        pageId,
+      }),
+    [store, parentTier, surfaceId, pageId],
+  )
+  const page = surfaceTier.page as SubpagePlace
+  const { tree, popupId } = page
 
-  const isActive = activePageId === pageId && getSurfaceId(pageId) === surfaceId
+  const isActive = tree.useState('pageActive', page)
 
   // Register this page in the popup's page registry. Duplicate IDs: the
   // first registration wins (warned once in development); if it unmounts a
   // surviving duplicate is promoted by the registry.
-  React.useEffect(() => {
-    return registerPage({
-      pageId,
-      surfaceId,
-      closeRootOnEsc,
-    })
-  }, [registerPage, pageId, surfaceId, closeRootOnEsc])
+  React.useEffect(
+    () => tree.registerPage(popupId, pageId, { surfaceId, closeRootOnEsc }),
+    [tree, popupId, pageId, surfaceId, closeRootOnEsc],
+  )
 
   // Sync this page's store open state with popup open + page activity.
   React.useEffect(() => {
@@ -84,18 +92,10 @@ export function PopupMenuSubpage(props: PopupMenuSubpageProps) {
     return registerSurface(parentDepth, (nextOpen) => store.setOpen(nextOpen))
   }, [registerSurface, parentDepth, store])
 
-  const parentSurfaceId = React.useMemo(() => {
-    const currentIndex = stack.lastIndexOf(pageId)
+  const parentSurfaceId = tree.useState('pageParentSurfaceId', page)
+  const goBack = React.useCallback(() => tree.goBack(popupId), [tree, popupId])
 
-    if (currentIndex <= 0) {
-      return rootSurfaceId
-    }
-
-    // Every string is a valid page ID, including the empty string.
-    const previousPageId = stack[currentIndex - 1]
-    return previousPageId === undefined ? null : getSurfaceId(previousPageId)
-  }, [stack, pageId, getSurfaceId, rootSurfaceId])
-
+  // The published subpage context.
   const subpageContextValue = React.useMemo(
     () => ({
       pageId,
@@ -124,15 +124,6 @@ export function PopupMenuSubpage(props: PopupMenuSubpageProps) {
   const popupMenuContextValue = React.useMemo(
     () => ({ store, depth: parentDepth, ...parentSettings }),
     [store, parentDepth, parentSettings],
-  )
-
-  // The page's surface tier; the submenu around it stays its submenu, and
-  // its settings are its popup's (`SurfaceSettingsContext` around it).
-  const surfaceTier = React.useMemo(
-    () =>
-      // Its settings and its `disabled` are its popup's: none of its own.
-      new MenuSurfaceTier(store, parentTier, parentTier.depth, surfaceId),
-    [store, parentTier, surfaceId],
   )
 
   const shouldRenderChildren = isActive

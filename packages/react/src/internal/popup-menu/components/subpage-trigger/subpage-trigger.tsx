@@ -14,7 +14,7 @@ import {
   useMaybeComponentName,
 } from '../../contexts/component-name-context.js'
 import { useFocusOwner } from '../../contexts/focus-owner-context.js'
-import { useSubpageStack } from '../../contexts/subpage-stack-context.js'
+import { useMenuEnclosingSurface } from '../../contexts/surface-tier-context.js'
 import { usePopupMenuItem } from '../../hooks/use-popup-menu-item.js'
 import { PopupMenuSubpageTriggerDataAttributes } from './subpage-trigger.data-attrs.js'
 
@@ -91,22 +91,22 @@ export const PopupMenuSubpageTrigger = React.forwardRef<
   } = props
 
   const focusOwnerStore = useFocusOwner()
-  const subpageStack = useSubpageStack()
-  const activePageId = subpageStack.activePageId
-  const openPage = subpageStack.openPage
-  const getSurfaceId = subpageStack.getSurfaceId
+  // The trigger's pages are its popup's: the popup of the Surface it's a
+  // row of, whose subpages are in the menu tree.
+  const { tree, popupId } = useMenuEnclosingSurface()
+  const activePageId = tree.useState('activeSubpage', popupId)
 
   const openTargetPage = React.useCallback(() => {
-    const didOpen = openPage(targetPageId)
+    const didOpen = tree.openPage(popupId, targetPageId)
     if (!didOpen) {
       return
     }
 
-    const targetSurfaceId = getSurfaceId(targetPageId)
+    const targetSurfaceId = tree.select('pageSurfaceId', popupId, targetPageId)
     if (targetSurfaceId) {
       focusOwnerStore.setOwnerId(targetSurfaceId)
     }
-  }, [openPage, getSurfaceId, targetPageId, focusOwnerStore])
+  }, [tree, popupId, targetPageId, focusOwnerStore])
 
   const item = usePopupMenuItem({
     id: idProp,
@@ -126,7 +126,8 @@ export const PopupMenuSubpageTrigger = React.forwardRef<
   const disabled = item.disabled
 
   const isTargetOpen = activePageId === targetPageId
-  const targetSurfaceId = getSurfaceId(targetPageId)
+  // Read as it renders, which it does whenever the open page changes.
+  const targetSurfaceId = tree.select('pageSurfaceId', popupId, targetPageId)
   const isPopupFocused = focusOwnerStore.useState(
     'isOwner',
     targetSurfaceId ?? '',

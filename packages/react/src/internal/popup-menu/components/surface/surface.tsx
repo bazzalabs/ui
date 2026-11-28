@@ -33,8 +33,6 @@ import { useMaybeFocusZoneRegistry } from '../../contexts/focus-zone-context.js'
 import { useGraftPoint } from '../../contexts/graft-point-context.js'
 import { useMenuTree } from '../../contexts/menu-tree-context.js'
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
-import { useMaybeSubpageContext } from '../../contexts/subpage-context.js'
-import { useMaybeSubpageStack } from '../../contexts/subpage-stack-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import {
   EnclosingSurfaceContext,
@@ -56,6 +54,7 @@ import type {
 import { useMenuElement } from '../../hooks/use-menu-element.js'
 import { useInactiveRootResolution } from '../../hooks/use-resolution.js'
 import { isPopupMenuNode } from '../../menu-tree/resolve.js'
+import { isPageOfPopup } from '../../store/subpage-stack.js'
 import { getTabbables } from '../../utils/tabbables.js'
 import { PopupMenuCheckboxSelectionStatus } from './checkbox-selection-status.js'
 
@@ -236,10 +235,6 @@ export const PopupMenuSurface = React.forwardRef<
   // Get submenu context (if inside a submenu)
   const submenuContext = useMaybeSubmenuContext()
 
-  // Get subpage context/stack (if inside a popup with subpage navigation)
-  const subpageContext = useMaybeSubpageContext()
-  const subpageStack = useMaybeSubpageStack()
-
   // Get focus owner store
   const focusOwnerStore = useFocusOwner()
 
@@ -255,25 +250,10 @@ export const PopupMenuSurface = React.forwardRef<
 
   const focusZoneRegistry = useMaybeFocusZoneRegistry()
 
-  // Only render/activate the surface for the currently active page.
-  const isSurfaceActive = React.useMemo(() => {
-    if (!subpageStack) {
-      return true
-    }
-
-    if (subpageContext) {
-      // If this page is registered in the current popup stack, use it.
-      // Otherwise (e.g., nested submenu popup), treat this surface as root surface.
-      const registeredSurfaceId = subpageStack.getSurfaceId(
-        subpageContext.pageId,
-      )
-      if (registeredSurfaceId) {
-        return subpageStack.activePageId === subpageContext.pageId
-      }
-    }
-
-    return subpageStack.activePageId === null
-  }, [subpageStack, subpageContext])
+  // Only render/activate the surface for the currently active page: its
+  // page, if it's one of its popup's, or else its popup's root surface
+  // (a submenu's surface inside a page is its own popup's root).
+  const isSurfaceActive = tier.tree.useState('surfaceShows', tier)
 
   // Subscribe to focus ownership
   const isOwner = focusOwnerStore.useState('isOwner', surfaceId)
@@ -389,9 +369,7 @@ export const PopupMenuSurface = React.forwardRef<
   // subpage context inherited across a submenu boundary (not registered in
   // this popup's stack) still counts as this popup's root surface — mirrors
   // the isSurfaceActive resolution above.
-  const isSubpageSurfaceInThisPopup = Boolean(
-    subpageContext && subpageStack?.getSurfaceId(subpageContext.pageId),
-  )
+  const isSubpageSurfaceInThisPopup = isPageOfPopup(tier)
 
   // The root list unmounts while a subpage is open: new content resolves here
   // meanwhile, so the open page stays while its id is still there.
