@@ -62,11 +62,13 @@ const PUBLISHED: Record<string, Published> = {
     names: ['SubpageStackContext'],
     hooks: ['useSubpageStack', 'useMaybeSubpageStack'],
     module: 'internal/popup-menu/contexts/subpage-stack-context.ts',
+    members: true,
   },
   SubpageContext: {
     names: ['SubpageContext'],
     hooks: ['useSubpageContext', 'useMaybeSubpageContext'],
     module: 'internal/popup-menu/contexts/subpage-context.ts',
+    members: true,
   },
   DataPopupContext: {
     names: ['DataPopupContext'],
@@ -97,39 +99,15 @@ const PUBLISHED: Record<string, Published> = {
 
 /** The reads that remain: who removes them, why they're there, and where. */
 interface Allowed {
-  removedBy: 'UI-690' | 'permanent'
+  removedBy: 'UI-758' | 'permanent'
   reason: string
   /** Each engine file's direct reads, by its path from `src`. */
   reads: Record<string, number>
 }
 
 const ALLOWED: Record<string, Allowed> = {
-  SubpageStackContext: {
-    removedBy: 'UI-690',
-    reason: 'The subpage stack, until it lives in a store.',
-    reads: {
-      'internal/popup-menu/components/subpage-back/subpage-back.tsx': 1,
-      'internal/popup-menu/components/subpage-trigger/subpage-trigger.tsx': 1,
-      'internal/popup-menu/components/subpage/subpage.tsx': 1,
-      'internal/popup-menu/components/surface/surface.tsx': 1,
-      'internal/popup-menu/data-first/data-list.tsx': 1,
-    },
-  },
-  SubpageContext: {
-    removedBy: 'UI-690',
-    reason:
-      'The subpage a part is in, folded into the tier once the subpage stack lives in a store.',
-    reads: {
-      'internal/popup-menu/components/input/input.tsx': 1,
-      'internal/popup-menu/components/list/list.tsx': 1,
-      'internal/popup-menu/components/subpage-back-item/subpage-back-item.tsx': 1,
-      'internal/popup-menu/components/subpage-back/subpage-back.tsx': 1,
-      'internal/popup-menu/components/surface/surface.tsx': 1,
-      'internal/popup-menu/data-first/data-list.tsx': 1,
-    },
-  },
   DataPopupContext: {
-    removedBy: 'UI-690',
+    removedBy: 'UI-758',
     reason: "A popup's data-first subpages, which move with the subpage stack.",
     reads: {
       'internal/popup-menu/components/surface/surface.tsx': 1,
@@ -138,7 +116,7 @@ const ALLOWED: Record<string, Allowed> = {
     },
   },
   DataSurfaceContext: {
-    removedBy: 'UI-690',
+    removedBy: 'UI-758',
     reason: 'A data-first surface, which moves with the subpage stack.',
     reads: {
       'internal/popup-menu/components/list/list.tsx': 1,

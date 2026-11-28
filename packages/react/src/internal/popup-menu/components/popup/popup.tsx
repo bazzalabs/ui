@@ -15,6 +15,7 @@ import {
 } from '../../contexts/menu-tree-context.js'
 import { PopupSurfaceIdContext } from '../../contexts/popup-surface-id-context.js'
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
+import { SubpageHostContext } from '../../contexts/subpage-host-context.js'
 import { SubpageStackContext } from '../../contexts/subpage-stack-context.js'
 import { useMaybeMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMaybeMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
@@ -296,48 +297,50 @@ export const PopupMenuPopup = React.forwardRef<
   return (
     <PopupSurfaceIdContext.Provider value={surfaceId}>
       <SubpageStackContext.Provider value={subpageStackContextValue}>
-        <DataPopupProvider>
-          <Popover.Popup
-            ref={combinedRef}
-            initialFocus={initialFocus}
-            finalFocus={finalFocus}
-            className={className}
-            render={render}
-            data-input-embedded={isInputEmbedded ? '' : undefined}
-            {...(slotAttr ? { [slotAttr]: '' } : {})}
-            {...{
-              [PopupMenuPopupDataAttributes.focused]: isFocused
-                ? ''
-                : undefined,
-              [PopupMenuPopupDataAttributes.hasOpenSubmenu]: hasOpenSubmenu
-                ? ''
-                : undefined,
-              [PopupMenuPopupDataAttributes.submenu]: isSubmenu
-                ? ''
-                : undefined,
-              [PopupMenuPopupDataAttributes.navigating]: isSubpageNavigating
-                ? ''
-                : undefined,
-            }}
-            {...rest}
-            // After the consumer's props, so theirs can't replace these: the
-            // engine's part runs first, as `onPointerMove` always has, then
-            // the consumer's handler
-            onPointerEnter={(event) => {
-              handlePointerInPopup()
-              rest.onPointerEnter?.(event)
-            }}
-            onPointerMove={(event) => {
-              handlePointerInPopup()
-              handleFocusTransferOnMove(event)
-              rest.onPointerMove?.(event)
-            }}
-            onPointerDownCapture={claimPress}
-          >
-            {children}
-            <DataSubpagesContent />
-          </Popover.Popup>
-        </DataPopupProvider>
+        <SubpageHostContext.Provider value={surfaceId}>
+          <DataPopupProvider>
+            <Popover.Popup
+              ref={combinedRef}
+              initialFocus={initialFocus}
+              finalFocus={finalFocus}
+              className={className}
+              render={render}
+              data-input-embedded={isInputEmbedded ? '' : undefined}
+              {...(slotAttr ? { [slotAttr]: '' } : {})}
+              {...{
+                [PopupMenuPopupDataAttributes.focused]: isFocused
+                  ? ''
+                  : undefined,
+                [PopupMenuPopupDataAttributes.hasOpenSubmenu]: hasOpenSubmenu
+                  ? ''
+                  : undefined,
+                [PopupMenuPopupDataAttributes.submenu]: isSubmenu
+                  ? ''
+                  : undefined,
+                [PopupMenuPopupDataAttributes.navigating]: isSubpageNavigating
+                  ? ''
+                  : undefined,
+              }}
+              {...rest}
+              // After the consumer's props, so theirs can't replace these: the
+              // engine's part runs first, as `onPointerMove` always has, then
+              // the consumer's handler
+              onPointerEnter={(event) => {
+                handlePointerInPopup()
+                rest.onPointerEnter?.(event)
+              }}
+              onPointerMove={(event) => {
+                handlePointerInPopup()
+                handleFocusTransferOnMove(event)
+                rest.onPointerMove?.(event)
+              }}
+              onPointerDownCapture={claimPress}
+            >
+              {children}
+              <DataSubpagesContent />
+            </Popover.Popup>
+          </DataPopupProvider>
+        </SubpageHostContext.Provider>
       </SubpageStackContext.Provider>
     </PopupSurfaceIdContext.Provider>
   )

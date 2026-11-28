@@ -11,6 +11,7 @@ export {
   type PopupActions,
   popupActionsOf,
 } from '../listbox/store/ListboxStore.js'
+export { SubpageHostContext } from './contexts/subpage-host-context.js'
 export {
   useMaybeMenuSurfaceSettings,
   useMenuSurfaceSettings,

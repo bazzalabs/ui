@@ -11,6 +11,7 @@ import {
 import {
   DataPopupProvider,
   DataSubpagesContent,
+  SubpageHostContext,
   useCloseInOneFrame,
   useMenuElement,
   useMenuSurfaceTier,
@@ -118,21 +119,23 @@ export const CommandMenuPopup = React.forwardRef<
   return (
     <PopupSurfaceIdContext.Provider value={surfaceId}>
       <SubpageStackContext.Provider value={subpageStackContextValue}>
-        <DataPopupProvider>
-          <Dialog.Popup
-            ref={popupRef}
-            className={className}
-            render={render}
-            data-command-menu-popup=""
-            data-navigating={isSubpageNavigating ? '' : undefined}
-            data-has-open-subpage={hasOpenSubpage ? '' : undefined}
-            {...rest}
-            onPointerDownCapture={claimPress}
-          >
-            {children}
-            <DataSubpagesContent />
-          </Dialog.Popup>
-        </DataPopupProvider>
+        <SubpageHostContext.Provider value={surfaceId}>
+          <DataPopupProvider>
+            <Dialog.Popup
+              ref={popupRef}
+              className={className}
+              render={render}
+              data-command-menu-popup=""
+              data-navigating={isSubpageNavigating ? '' : undefined}
+              data-has-open-subpage={hasOpenSubpage ? '' : undefined}
+              {...rest}
+              onPointerDownCapture={claimPress}
+            >
+              {children}
+              <DataSubpagesContent />
+            </Dialog.Popup>
+          </DataPopupProvider>
+        </SubpageHostContext.Provider>
       </SubpageStackContext.Provider>
     </PopupSurfaceIdContext.Provider>
   )

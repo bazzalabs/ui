@@ -12,9 +12,9 @@ import {
   useMaybeComponentName,
 } from '../../contexts/component-name-context.js'
 import { useFocusOwner } from '../../contexts/focus-owner-context.js'
-import { useSubpageContext } from '../../contexts/subpage-context.js'
-import { useSubpageStack } from '../../contexts/subpage-stack-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
+import { useMaybeMenuEnclosingSurface } from '../../contexts/surface-tier-context.js'
+import { goBackFrom, useTierPage } from '../../hooks/use-tier-subpage.js'
 import { PopupMenuSubpageBackDataAttributes } from './subpage-back.data-attrs.js'
 
 export { PopupMenuSubpageBackDataAttributes }
@@ -57,8 +57,12 @@ export const PopupMenuSubpageBack = React.forwardRef<
     ...rest
   } = props
 
-  const subpageContext = useSubpageContext()
-  const subpageStack = useSubpageStack()
+  const { tier, page } = useTierPage()
+  // Its popup's stack: the popup of the Surface it's in (beside a submenu's
+  // trigger, the popup it's in, not the submenu's), or its level's in a
+  // header outside any Surface.
+  const stackTier = useMaybeMenuEnclosingSurface() ?? tier
+  const canGoBack = stackTier.tree.useState('canGoBack', stackTier.popupId)
   const focusOwnerStore = useFocusOwner()
   const menuDisabled = useMenuSurfaceSettings().disabled
 
@@ -70,20 +74,17 @@ export const PopupMenuSubpageBack = React.forwardRef<
         return
       }
 
-      const didGoBack = subpageContext.goBack()
-      if (didGoBack && subpageContext.parentSurfaceId) {
-        focusOwnerStore.setOwnerId(subpageContext.parentSurfaceId)
-      }
+      goBackFrom(page, focusOwnerStore)
     },
-    [disabled, subpageContext, focusOwnerStore],
+    [disabled, page, focusOwnerStore],
   )
 
   const state: PopupMenuSubpageBack.State = React.useMemo(
     () => ({
-      canGoBack: subpageStack.canGoBack,
+      canGoBack,
       disabled,
     }),
-    [subpageStack.canGoBack, disabled],
+    [canGoBack, disabled],
   )
 
   const componentName = useMaybeComponentName()

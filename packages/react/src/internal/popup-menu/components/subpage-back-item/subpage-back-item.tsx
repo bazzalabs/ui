@@ -13,8 +13,8 @@ import {
   useMaybeComponentName,
 } from '../../contexts/component-name-context.js'
 import { useFocusOwner } from '../../contexts/focus-owner-context.js'
-import { useSubpageContext } from '../../contexts/subpage-context.js'
 import { usePopupMenuItem } from '../../hooks/use-popup-menu-item.js'
+import { goBackFrom, useTierPage } from '../../hooks/use-tier-subpage.js'
 import { PopupMenuSubpageBackItemDataAttributes } from './subpage-back-item.data-attrs.js'
 
 export { PopupMenuSubpageBackItemDataAttributes }
@@ -105,7 +105,7 @@ export const PopupMenuSubpageBackItem = React.forwardRef<
     ...rest
   } = props
 
-  const subpageContext = useSubpageContext()
+  const { page } = useTierPage()
   const focusOwnerStore = useFocusOwner()
   const [isPending, setIsPending] = React.useState(false)
   const abortControllerRef = React.useRef<AbortController | null>(null)
@@ -117,14 +117,10 @@ export const PopupMenuSubpageBackItem = React.forwardRef<
     [],
   )
 
-  const goBack = React.useCallback(() => {
-    const didGoBack = subpageContext.goBack()
-    if (didGoBack && subpageContext.parentSurfaceId) {
-      focusOwnerStore.setOwnerId(subpageContext.parentSurfaceId)
-    }
-
-    return didGoBack
-  }, [subpageContext, focusOwnerStore])
+  const goBack = React.useCallback(
+    () => goBackFrom(page, focusOwnerStore),
+    [page, focusOwnerStore],
+  )
 
   // biome-ignore lint/correctness/useExhaustiveDependencies(PopupMenuSubpageBackItem): only the type-level namespace (`PopupMenuSubpageBackItem.OnSelectAsyncContext`) is referenced — erased at runtime, not a real dependency
   const handleBack = React.useCallback(() => {

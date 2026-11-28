@@ -6,6 +6,7 @@ import * as Listbox from '../listbox/index.js'
 import { GraftPointContext } from './contexts/graft-point-context.js'
 import { MenuTreeContext } from './contexts/menu-tree-context.js'
 import { SubpageContext } from './contexts/subpage-context.js'
+import { SubpageHostContext } from './contexts/subpage-host-context.js'
 import { SurfaceSettingsContext } from './contexts/surface-settings-context.js'
 import {
   EnclosingSurfaceContext,
@@ -26,6 +27,7 @@ const ENGINE_CONTEXTS = new Map<unknown, string>([
   [EnclosingSurfaceContext, 'EnclosingSurface'],
   [SurfaceSettingsContext, 'SurfaceSettings'],
   [SubpageContext, 'Subpage'],
+  [SubpageHostContext, 'SubpageHost'],
   [GraftPointContext, 'GraftPoint'],
   [LoaderScopeContext, 'LoaderScope'],
   [CollectionRowsContext, 'CollectionRows'],
@@ -206,7 +208,11 @@ function DataMenu() {
 // level and mounted in the surface above. Its value never changes; one more
 // provider per Surface (a JSX root row 11 -> 12, an open JSX submenu
 // 10 -> 11, a data-first root row 15 -> 16, an open data-first submenu
-// 13 -> 14).
+// 13 -> 14). Each popup marks its content as its own (`SubpageHost`,
+// UI-757), so a Subpage outside any popup throws; its value never changes.
+// One more provider per popup (a JSX root row 12 -> 13, an open JSX submenu
+// 11 -> 12, a data-first root row 16 -> 17, an open data-first submenu
+// 14 -> 15).
 describe('popup menu provider nest', () => {
   it('a JSX root row sits under the tree tier, the root surface tier and the published contexts', async () => {
     render(<JsxMenu />)
@@ -219,6 +225,7 @@ describe('popup menu provider nest', () => {
       'SurfaceSettings',
       'PopupSurfaceId',
       'SubpageStack',
+      'SubpageHost',
       'DataPopup',
       'Surface',
       'EnclosingSurface',
@@ -240,6 +247,7 @@ describe('popup menu provider nest', () => {
       'Listbox',
       'PopupSurfaceId',
       'SubpageStack',
+      'SubpageHost',
       'DataPopup',
       'Surface',
       'EnclosingSurface',
@@ -247,7 +255,7 @@ describe('popup menu provider nest', () => {
       'RowWidth',
     ])
     // Base UI's popover adds its own six.
-    expect(level).toHaveLength(17)
+    expect(level).toHaveLength(18)
   })
 
   // A data-first Surface keeps one provider for its loader scope, and its
@@ -262,6 +270,7 @@ describe('popup menu provider nest', () => {
       'SurfaceSettings',
       'PopupSurfaceId',
       'SubpageStack',
+      'SubpageHost',
       'DataPopup',
       'Surface',
       'EnclosingSurface',
@@ -288,6 +297,7 @@ describe('popup menu provider nest', () => {
       'Listbox',
       'PopupSurfaceId',
       'SubpageStack',
+      'SubpageHost',
       'DataPopup',
       'Surface',
       'EnclosingSurface',
