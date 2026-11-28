@@ -11,7 +11,13 @@ export {
   type PopupActions,
   popupActionsOf,
 } from '../listbox/store/ListboxStore.js'
-export { SubpageHostContext } from './contexts/subpage-host-context.js'
+export {
+  type PopupBody,
+  PopupBodyContent,
+  PopupBodyProviders,
+  usePopupBody,
+  usePopupStateProps,
+} from './components/popup/popup-body.js'
 export {
   useMaybeMenuSurfaceSettings,
   useMenuSurfaceSettings,
@@ -21,16 +27,11 @@ export {
   useMaybeMenuSurfaceTier,
   useMenuSurfaceTier,
 } from './contexts/surface-tier-context.js'
-export {
-  DataPopupProvider,
-  SubpageOutlet,
-} from './data-first/data-subpages.js'
 export { useMaybeSurfaceData } from './data-first/surface-data-context.js'
 export type { LoaderState, QueryToken } from './data-first/types.js'
 export { useLoader, useLoadersSettled } from './data-first/use-loader.js'
 export type { PopupMenuOpenChangeReason } from './events.js'
-export { useCloseInOneFrame } from './hooks/use-close-in-one-frame.js'
-export { useMenuElement, usePressClaim } from './hooks/use-menu-element.js'
+export { useMenuElement } from './hooks/use-menu-element.js'
 export { DIALOG } from './shell/dialog.js'
 export {
   ANCHORED,
