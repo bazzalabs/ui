@@ -10,11 +10,11 @@ import { useMenuTree } from '../contexts/menu-tree-context.js'
 import { useMaybeMenuSurfaceTier } from '../contexts/surface-tier-context.js'
 import { staticChildrenOf } from '../menu-tree/resolve.js'
 import type { PopupMenuNode } from '../menu-tree/types.js'
+import type { PopupData } from '../store/MenuTreeStore.js'
 import { useAsyncMenuCoordinator } from './async-coordinator.js'
 import {
   DataPopupContext,
   type DataPopupContextValue,
-  ENGINE_SETTERS,
   type ResolvedNodesSlot,
 } from './context.js'
 import {
@@ -136,7 +136,24 @@ function usePopupNodes(): () => readonly PopupMenuNode[] {
 const EMPTY_NODES: readonly PopupMenuNode[] = []
 
 /**
- * Provides `DataPopupContext` for a popup, derived from the menu tree: the
+ * A popup's slot of resolved nodes, as the tree has its data: the slot a
+ * consumer set, or the one derived from the content its root list resolved
+ * (`nodes`, at the tree's `version`), or none.
+ */
+function popupSlot(
+  data: PopupData,
+  nodes: readonly PopupMenuNode[],
+  version: number,
+): ResolvedNodesSlot | null {
+  if (data.slot !== undefined) return data.slot
+  return data.content
+    ? { nodes, graftVersion: version, content: data.content }
+    : null
+}
+
+/**
+ * Provides the published `DataPopupContext` for a popup, derived from the
+ * menu tree (the engine's parts read the tree): the
  * popup's root data surface, and a slot of the nodes its root list resolved
  * (kept while the list is unmounted), or the slot a consumer set, until the
  * root list republishes (after every content change and every graft).
@@ -179,7 +196,6 @@ export function DataPopupProvider({ children }: { children: React.ReactNode }) {
           slot: typeof action === 'function' ? action(current()) : action,
         }),
     }
-    ENGINE_SETTERS.add(value.setResolvedNodes)
     return value
   }, [tree, popupId, getNodes])
 
@@ -187,12 +203,7 @@ export function DataPopupProvider({ children }: { children: React.ReactNode }) {
     (): DataPopupContextValue => ({
       ...setters,
       dataSurfaceContext: data.surface ?? null,
-      resolvedNodes:
-        data.slot !== undefined
-          ? data.slot
-          : data.content
-            ? { nodes, graftVersion: version, content: data.content }
-            : null,
+      resolvedNodes: popupSlot(data, nodes, version),
     }),
     [setters, data, nodes, version],
   )
@@ -225,12 +236,14 @@ export function DataSubpagesContent(props: DataSubpagesContentProps) {
   const coordinator = useAsyncMenuCoordinator()
   const searchQuery = coordinator?.searchQuery ?? ''
 
-  const dataPopup = React.useContext(DataPopupContext)
-  const dataSurfaceContext = dataPopup?.dataSurfaceContext
-  const resolvedNodes = dataPopup?.resolvedNodes
+  // The popup's data, from the tree.
   const tree = useMenuTree()
   const popupId = useMaybeMenuSurfaceTier()?.surfaceId ?? ''
+  const data = tree.useState('popup', popupId)
+  const version = tree.useState('version')
   const getNodes = usePopupNodes()
+  const dataSurfaceContext = data.surface
+  const resolvedNodes = popupSlot(data, getNodes(), version)
   // A retained slot is only valid while the root surface still supplies the
   // content it was published for (the root list unmounts while a subpage is
   // active, so it cannot resolve the new content on its own).
@@ -240,14 +253,10 @@ export function DataSubpagesContent(props: DataSubpagesContentProps) {
       resolvedNodes.content === dataSurfaceContext.content)
       ? resolvedNodes
       : null
-  // A slot derived from the tree (no consumer set one) takes its nodes from
+  // A slot derived from the tree (no consumer set one) took its nodes from
   // the tree as the outlet renders, after the root list resolved them in the
-  // same render.
-  const roots = slot
-    ? tree.select('popup', popupId).slot === undefined
-      ? getNodes()
-      : slot.nodes
-    : EMPTY_NODES
+  // same render (`popupSlot`).
+  const roots = slot?.nodes ?? EMPTY_NODES
   const graftVersion = slot?.graftVersion ?? 0
   // biome-ignore lint/correctness/useExhaustiveDependencies: graftVersion changes with grafts under branch nodes, which do not change `roots` identity
   const subpages = React.useMemo(

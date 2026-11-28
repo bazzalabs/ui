@@ -21,8 +21,8 @@ import {
   useMenuEnclosingSurface,
   useMenuSurfaceTier,
 } from '../../contexts/surface-tier-context.js'
-import { useMaybeDataSurfaceContext } from '../../data-first/context.js'
 import { DataListInner } from '../../data-first/data-list.js'
+import { useMaybeSurfaceData } from '../../data-first/surface-data-context.js'
 import { usePopupMenuKeyboard } from '../../hooks/use-popup-menu-keyboard.js'
 import { useTierSubpage } from '../../hooks/use-tier-subpage.js'
 import { PopupMenuListCssVars } from './list.css-vars.js'
@@ -347,7 +347,7 @@ export const PopupMenuList = React.forwardRef<
   HTMLDivElement,
   PopupMenuList.Props
 >(function PopupMenuList(props, forwardedRef) {
-  const dataSurfaceCtx = useMaybeDataSurfaceContext()
+  const dataSurfaceCtx = useMaybeSurfaceData()
   const { store } = useMenuEnclosingSurface()
   const search = store.useState('search')
   const normalizedSearch = store.useState('normalizedSearch')

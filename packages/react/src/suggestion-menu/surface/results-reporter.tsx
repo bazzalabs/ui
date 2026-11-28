@@ -2,12 +2,10 @@
 
 import * as React from 'react'
 import type { ListboxStore } from '../../internal/listbox/index.js'
-import {
-  useMaybeAsyncMenuCoordinator,
-  useMaybeDataSurfaceContext,
-} from '../../internal/popup-menu/index.js'
+import { useMaybeAsyncMenuCoordinator } from '../../internal/popup-menu/index.js'
 import {
   useLoadersSettled,
+  useMaybeSurfaceData,
   useMenuSurfaceTier,
 } from '../../internal/popup-menu/members.js'
 import { useSuggestionMenuRootContext } from '../root/root-context.js'
@@ -58,7 +56,7 @@ function rowLabel(
  */
 export function SuggestionMenuResultsReporter() {
   const { store } = useMenuSurfaceTier('listbox')
-  const dataFirst = useMaybeDataSurfaceContext() !== null
+  const dataFirst = useMaybeSurfaceData() !== null
   const { query, reportResults } = useSuggestionMenuRootContext()
   const open = store.useState('open')
   const highlightedId = store.useState('highlightedId')

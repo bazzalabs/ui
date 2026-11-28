@@ -13,6 +13,7 @@ import {
   SurfaceTierContext,
 } from './contexts/surface-tier-context.js'
 import { LoaderScopeContext } from './data-first/async-coordinator.js'
+import { SurfaceDataContext } from './data-first/surface-data-context.js'
 import * as PopupMenu from './index.js'
 
 /**
@@ -30,6 +31,7 @@ const ENGINE_CONTEXTS = new Map<unknown, string>([
   [SubpageHostContext, 'SubpageHost'],
   [GraftPointContext, 'GraftPoint'],
   [LoaderScopeContext, 'LoaderScope'],
+  [SurfaceDataContext, 'SurfaceData'],
   [CollectionRowsContext, 'CollectionRows'],
   [PopupMenu.PopupMenuContext, 'PopupMenu'],
   [PopupMenu.PopupSurfaceIdContext, 'PopupSurfaceId'],
@@ -212,7 +214,11 @@ function DataMenu() {
 // UI-757), so a Subpage outside any popup throws; its value never changes.
 // One more provider per popup (a JSX root row 12 -> 13, an open JSX submenu
 // 11 -> 12, a data-first root row 16 -> 17, an open data-first submenu
-// 14 -> 15).
+// 14 -> 15). A data-first Surface's data rides a context of its own next to
+// the published `DataSurface` (`SurfaceData`, UI-758), whose value changes
+// with the Surface's props: one more provider on a data-first Surface's rows
+// (a data-first root row 17 -> 18; an open data-first submenu's rows are a
+// List's, under no data-first Surface of their own, so it stays 15).
 describe('popup menu provider nest', () => {
   it('a JSX root row sits under the tree tier, the root surface tier and the published contexts', async () => {
     render(<JsxMenu />)
@@ -276,6 +282,7 @@ describe('popup menu provider nest', () => {
       'EnclosingSurface',
       'Group',
       'DataSurface',
+      'SurfaceData',
       'LoaderScope',
       'DataList',
       'CollectionRows',

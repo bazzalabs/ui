@@ -74,11 +74,13 @@ const PUBLISHED: Record<string, Published> = {
     names: ['DataPopupContext'],
     hooks: [],
     module: 'internal/popup-menu/data-first/context.ts',
+    members: true,
   },
   DataSurfaceContext: {
     names: ['DataSurfaceContext'],
     hooks: ['useDataSurfaceContext', 'useMaybeDataSurfaceContext'],
     module: 'internal/popup-menu/data-first/context.ts',
+    members: true,
   },
   DataListContext: {
     names: ['DataListContext'],
@@ -99,30 +101,13 @@ const PUBLISHED: Record<string, Published> = {
 
 /** The reads that remain: who removes them, why they're there, and where. */
 interface Allowed {
-  removedBy: 'UI-758' | 'permanent'
+  removedBy: 'permanent'
   reason: string
   /** Each engine file's direct reads, by its path from `src`. */
   reads: Record<string, number>
 }
 
 const ALLOWED: Record<string, Allowed> = {
-  DataPopupContext: {
-    removedBy: 'UI-758',
-    reason: "A popup's data-first subpages, which move with the subpage stack.",
-    reads: {
-      'internal/popup-menu/components/surface/surface.tsx': 1,
-      'internal/popup-menu/data-first/data-list.tsx': 1,
-      'internal/popup-menu/data-first/data-subpages.tsx': 1,
-    },
-  },
-  DataSurfaceContext: {
-    removedBy: 'UI-758',
-    reason: 'A data-first surface, which moves with the subpage stack.',
-    reads: {
-      'internal/popup-menu/components/list/list.tsx': 1,
-      'internal/popup-menu/data-first/data-list.tsx': 1,
-    },
-  },
   GroupContext: {
     removedBy: 'permanent',
     reason: "One per group: a row reads the group it's in.",

@@ -626,7 +626,7 @@ describe('DataPopupContext', () => {
     expect(await screen.findByTestId('page-grafted')).toBeInTheDocument()
   })
 
-  it("gives a consumer's own provider the root surface and its nodes", async () => {
+  it("leaves a consumer's own provider to the consumer: the popup's subpages render from the tree", async () => {
     let value: DataPopupContextValue | null = null
     function ConsumerProvider({ children }: { children: React.ReactNode }) {
       const [dataSurfaceContext, setDataSurfaceContext] =
@@ -662,15 +662,16 @@ describe('DataPopupContext', () => {
       </CommandMenu.Root>,
     )
 
-    await waitFor(() => {
-      expect(value?.resolvedNodes?.nodes[0]?.def).toBe(a)
-    })
+    // The popup's outlet renders the page from the tree, and the consumer's
+    // provider hears nothing from the menu's surface or list.
+    await screen.findByTestId('content-a')
+    await act(async () => {})
     const current = value as DataPopupContextValue | null
-    expect(current?.dataSurfaceContext?.content).toEqual([a])
-    expect(current?.resolvedNodes?.content).toEqual([a])
+    expect(current?.dataSurfaceContext).toBeNull()
+    expect(current?.resolvedNodes).toBeNull()
   })
 
-  it("republishes into a consumer's own provider after a branch graft", async () => {
+  it("doesn't republish into a consumer's own provider after a branch graft", async () => {
     const user = userEvent.setup()
     const loader = createLoader()
     let value: DataPopupContextValue | null = null
@@ -712,14 +713,11 @@ describe('DataPopupContext', () => {
     )
     await user.type(screen.getByTestId('input'), 'set')
     await waitFor(() => expect(loader.mounted()).toBe(true))
-    const before = (value as DataPopupContextValue | null)?.resolvedNodes
-    expect(before).not.toBeNull()
 
     await loader.resolve([settings])
     await screen.findByTestId('settings-row')
 
-    const after = (value as DataPopupContextValue | null)?.resolvedNodes
-    expect(after!.graftVersion).toBeGreaterThan(before!.graftVersion)
+    expect((value as DataPopupContextValue | null)?.resolvedNodes).toBeNull()
   })
 })
 
