@@ -1,6 +1,6 @@
 'use client'
 
-import { Popover, type PopoverRootProps } from '@base-ui/react/popover'
+import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
 import {
@@ -15,10 +15,11 @@ import {
   usePopupMenuRoot,
 } from '../../internal/popup-menu/index.js'
 import {
+  ANCHORED,
   askFromBaseUI,
   getRequestReason,
+  OverlayShell,
   type PopupMenuOpenChangeReason,
-  popupActionsOf,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
 } from '../../internal/popup-menu/members.js'
@@ -462,18 +463,6 @@ export function SuggestionMenuRoot<Payload = unknown>(
     measureKey,
   )
 
-  const handleOpenChangeComplete = React.useCallback(
-    (nextOpen: boolean) => {
-      if (!nextOpen) {
-        store.clearHighlight()
-        store.context.onCloseComplete?.()
-        store.context.onPopupCloseComplete?.()
-      }
-      onOpenChangeCompleteProp?.(nextOpen)
-    },
-    [store, onOpenChangeCompleteProp],
-  )
-
   const handlePopoverOpenChange = React.useCallback(
     (nextOpen: boolean, details: Popover.Root.ChangeEventDetails) => {
       // Through the root's gate; a change that doesn't go through cancels
@@ -515,20 +504,18 @@ export function SuggestionMenuRoot<Payload = unknown>(
       <KeyboardBridge forwardKeyDownRef={forwardKeyDownRef} />
       <SuggestionMenuResultsStatus announcement={announcement} />
       <SuggestionMenuRootContext.Provider value={rootContext}>
-        <Popover.Root
+        <OverlayShell
           {...rest}
+          kind={ANCHORED}
+          store={store}
           open={open}
           onOpenChange={handlePopoverOpenChange}
-          onOpenChangeComplete={handleOpenChangeComplete}
-          modal={false}
-          // The popup completes a close with nothing to animate in the frame
-          // it closes through these (`useCloseInOneFrame`).
-          actionsRef={popupActionsOf(store)}
+          onOpenChangeComplete={onOpenChangeCompleteProp}
         >
           {typeof children === 'function'
             ? children({ payload, query })
             : children}
-        </Popover.Root>
+        </OverlayShell>
       </SuggestionMenuRootContext.Provider>
     </PopupMenuProviders>
   )

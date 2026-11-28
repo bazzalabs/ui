@@ -1,6 +1,6 @@
 'use client'
 
-import { Popover, type PopoverRootProps } from '@base-ui/react/popover'
+import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
@@ -15,6 +15,8 @@ import {
 import {
   askRootOpen,
   mirrorToBaseUI,
+  OverlayShell,
+  POPOVER,
   type PopupMenuOpenChangeReason,
   popupActionsOf,
 } from '../../internal/popup-menu/members.js'
@@ -494,23 +496,6 @@ export function ComboboxRoot<
     [store],
   )
 
-  // Handle animation complete - clear search and hide input if clearSearchOnClose is 'after-exit'
-  const handleOpenChangeComplete = React.useCallback(
-    (nextOpen: boolean) => {
-      // Clear search and hide input after exit animation completes
-      if (!nextOpen && store.context.clearSearchOnClose === 'after-exit') {
-        store.clearSearch()
-        store.setInputActive(false)
-      }
-      if (!nextOpen) {
-        store.clearHighlight()
-      }
-      // Call user's callback
-      onOpenChangeCompleteProp?.(nextOpen)
-    },
-    [store, onOpenChangeCompleteProp],
-  )
-
   // Wrapper to adapt Popover's event details to our handleOpenChange
   const handlePopoverOpenChange = React.useCallback(
     (nextOpen: boolean, popoverDetails: Popover.Root.ChangeEventDetails) => {
@@ -830,16 +815,17 @@ export function ComboboxRoot<
         debug={debug}
       >
         {hiddenInputs}
-        <Popover.Root
+        <OverlayShell
           {...rest}
+          kind={POPOVER}
+          store={store}
           open={open}
           onOpenChange={handlePopoverOpenChange}
-          onOpenChangeComplete={handleOpenChangeComplete}
+          onOpenChangeComplete={onOpenChangeCompleteProp}
           modal={modal}
-          actionsRef={popoverActionsRef}
         >
           {children}
-        </Popover.Root>
+        </OverlayShell>
       </PopupMenuProviders>
     </ComboboxContext.Provider>
   )

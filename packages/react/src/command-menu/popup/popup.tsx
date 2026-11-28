@@ -10,8 +10,8 @@ import {
 } from '../../internal/popup-menu/index.js'
 import {
   DataPopupProvider,
-  DataSubpagesContent,
   SubpageHostContext,
+  SubpageOutlet,
   useCloseInOneFrame,
   useMenuElement,
   useMenuSurfaceTier,
@@ -132,7 +132,7 @@ export const CommandMenuPopup = React.forwardRef<
               onPointerDownCapture={claimPress}
             >
               {children}
-              <DataSubpagesContent />
+              <SubpageOutlet />
             </Dialog.Popup>
           </DataPopupProvider>
         </SubpageHostContext.Provider>

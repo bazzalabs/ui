@@ -1,6 +1,6 @@
 'use client'
 
-import { Popover, type PopoverRootProps } from '@base-ui/react/popover'
+import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import { decideOpenChange, type OpenRequestResult } from '@bazza-ui/menu-core'
@@ -43,6 +43,7 @@ import type {
   PopupMenuOpenChangeReason,
 } from '../../events.js'
 import type { PopupMenuRootActions } from '../../hooks/use-popup-menu-root.js'
+import { OverlayShell, POPOVER } from '../../shell/overlay-shell.js'
 import { mirrorToBaseUI } from '../../store/MenuTreeStore.js'
 
 export interface PopupMenuSubmenuRootProps
@@ -318,26 +319,6 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
     [requestOpen, elements],
   )
 
-  // Handle animation complete - clear search and hide input if clearSearchOnClose is 'after-exit'
-  const handleOpenChangeComplete = React.useCallback(
-    (nextOpen: boolean) => {
-      // Clear search and hide input after exit animation completes
-      if (!nextOpen && store.context.clearSearchOnClose === 'after-exit') {
-        store.clearSearch()
-        store.setInputActive(false)
-      }
-      // Reset row width measurements after close animation completes
-      if (!nextOpen) {
-        store.clearHighlight()
-        store.context.onCloseComplete?.()
-        store.context.onPopupCloseComplete?.()
-      }
-      // Call user's callback
-      onOpenChangeCompleteProp?.(nextOpen)
-    },
-    [store, onOpenChangeCompleteProp],
-  )
-
   // This submenu's own submenus (and subpages), closed when it closes;
   // they register here, as the root's register with the root
   type SurfaceEntry = { setOpen: SubmenuContextValue['setOpen'] }
@@ -544,15 +525,16 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
       <SurfaceSettingsContext.Provider value={settings}>
         <PopupMenuContext.Provider value={popupMenuContextValue}>
           <ListboxContextProvider.Provider value={listboxContextValue}>
-            <Popover.Root
+            <OverlayShell
               {...rest}
+              kind={POPOVER}
+              store={store}
               open={open}
               onOpenChange={handlePopoverOpenChange}
-              onOpenChangeComplete={handleOpenChangeComplete}
-              actionsRef={popoverActionsRef}
+              onOpenChangeComplete={onOpenChangeCompleteProp}
             >
               {children}
-            </Popover.Root>
+            </OverlayShell>
           </ListboxContextProvider.Provider>
         </PopupMenuContext.Provider>
       </SurfaceSettingsContext.Provider>

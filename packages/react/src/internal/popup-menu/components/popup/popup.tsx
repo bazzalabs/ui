@@ -21,7 +21,7 @@ import { useMaybeMenuSurfaceSettings } from '../../contexts/surface-settings-con
 import { useMaybeMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
 import {
   DataPopupProvider,
-  DataSubpagesContent,
+  SubpageOutlet,
 } from '../../data-first/data-subpages.js'
 import { useCloseInOneFrame } from '../../hooks/use-close-in-one-frame.js'
 import { useMenuElement, usePressClaim } from '../../hooks/use-menu-element.js'
@@ -337,7 +337,7 @@ export const PopupMenuPopup = React.forwardRef<
               onPointerDownCapture={claimPress}
             >
               {children}
-              <DataSubpagesContent />
+              <SubpageOutlet />
             </Popover.Popup>
           </DataPopupProvider>
         </SubpageHostContext.Provider>

@@ -1,6 +1,6 @@
 'use client'
 
-import { Popover, type PopoverRootProps } from '@base-ui/react/popover'
+import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
 import { useCallback, useImperativeHandle } from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
 import {
@@ -15,6 +15,8 @@ import {
 } from '../../internal/popup-menu/index.js'
 import {
   askFromBaseUI,
+  OverlayShell,
+  POPOVER,
   popupActionsOf,
 } from '../../internal/popup-menu/members.js'
 import type {
@@ -236,26 +238,6 @@ export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
   // Get open state from store for Popover
   const open = store.useState('open')
 
-  // Handle animation complete - clear search and hide input if clearSearchOnClose is 'after-exit'
-  const handleOpenChangeComplete = useCallback(
-    (nextOpen: boolean) => {
-      // Clear search and hide input after exit animation completes
-      if (!nextOpen && store.context.clearSearchOnClose === 'after-exit') {
-        store.clearSearch()
-        store.setInputActive(false)
-      }
-      // Reset row width measurements after close animation completes
-      if (!nextOpen) {
-        store.clearHighlight()
-        store.context.onCloseComplete?.()
-        store.context.onPopupCloseComplete?.()
-      }
-      // Call user's callback
-      onOpenChangeCompleteProp?.(nextOpen)
-    },
-    [store, onOpenChangeCompleteProp],
-  )
-
   // Wrapper to adapt Popover's event details to our handleOpenChange
   const handlePopoverOpenChange = useCallback(
     (nextOpen: boolean, popoverDetails: Popover.Root.ChangeEventDetails) => {
@@ -286,16 +268,17 @@ export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
       debug={debug}
       componentName="dropdown-menu"
     >
-      <Popover.Root
+      <OverlayShell
         {...rest}
+        kind={POPOVER}
+        store={store}
         open={open}
         onOpenChange={handlePopoverOpenChange}
-        onOpenChangeComplete={handleOpenChangeComplete}
+        onOpenChangeComplete={onOpenChangeCompleteProp}
         modal={modal}
-        actionsRef={popoverActionsRef}
       >
         {children}
-      </Popover.Root>
+      </OverlayShell>
     </PopupMenuProviders>
   )
 }

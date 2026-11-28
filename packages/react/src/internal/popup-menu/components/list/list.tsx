@@ -209,6 +209,19 @@ export const PopupMenuListPrimitive = React.forwardRef<
     }
   }, [measureRowWidth, resetMeasurements, store])
 
+  // A list kept mounted while its popup is closed (`keepMounted`) keeps its
+  // rows, which don't queue again: when the popup opens again, it measures
+  // them again, after the reset its close completing made.
+  React.useEffect(() => {
+    if (!measureRowWidth) return
+    return store.observe('open', (open, wasOpen) => {
+      if (!open || wasOpen) return
+      for (const [id, ref] of store.context.refs.itemRefs) {
+        if (ref.current) queueMeasurement(ref.current, id)
+      }
+    })
+  }, [measureRowWidth, queueMeasurement, store])
+
   // Publishes everything that registered in this commit at once: a parent's
   // layout effects run after its children's. Rows and items that register
   // later (items register in passive effects) or in a commit the list

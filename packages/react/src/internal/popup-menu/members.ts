@@ -23,7 +23,7 @@ export {
 } from './contexts/surface-tier-context.js'
 export {
   DataPopupProvider,
-  DataSubpagesContent,
+  SubpageOutlet,
 } from './data-first/data-subpages.js'
 export { useMaybeSurfaceData } from './data-first/surface-data-context.js'
 export type { LoaderState, QueryToken } from './data-first/types.js'
@@ -31,6 +31,13 @@ export { useLoader, useLoadersSettled } from './data-first/use-loader.js'
 export type { PopupMenuOpenChangeReason } from './events.js'
 export { useCloseInOneFrame } from './hooks/use-close-in-one-frame.js'
 export { useMenuElement, usePressClaim } from './hooks/use-menu-element.js'
+export { DIALOG } from './shell/dialog.js'
+export {
+  ANCHORED,
+  type OverlayKind,
+  OverlayShell,
+  POPOVER,
+} from './shell/overlay-shell.js'
 export {
   askFromBaseUI,
   askRootOpen,
