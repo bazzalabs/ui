@@ -26,6 +26,7 @@ import type { ComponentProps } from '../../../utils/types.js'
 import {
   domAnimations,
   type OverlayRootStore,
+  useOverlayLayer,
   useOverlayRoot,
 } from './overlay-root.js'
 
@@ -151,6 +152,18 @@ function useOverlayPositioner(): OverlayPositionerContextValue {
   const context = React.useContext(OverlayPositionerContext)
   if (!context) {
     throw new Error('A popover arrow must be used within its positioner')
+  }
+  return context
+}
+
+/** Where the positioner a popup renders in placed it: its side, its alignment. */
+export function useOverlayPlacement(): Pick<
+  OverlayPositionerContextValue,
+  'side' | 'align'
+> {
+  const context = React.useContext(OverlayPositionerContext)
+  if (!context) {
+    throw new Error('A popover popup must be used within its positioner')
   }
   return context
 }
@@ -452,6 +465,7 @@ export const OverlayPositioner = React.forwardRef<
   const arrowRef = React.useRef<HTMLElement | null>(null)
   const getArrow = React.useCallback(() => arrowRef.current, [])
   const placement = usePlacement(store, element, placementProps, getArrow)
+  const { backdropProps } = useOverlayLayer()
   useTriggerChangeInstant(store)
 
   const setArrowElement = React.useCallback((arrow: HTMLElement | null) => {
@@ -519,7 +533,14 @@ export const OverlayPositioner = React.forwardRef<
     },
     defaultTagName: 'div',
   })
-  return positioner
+  // The internal backdrop of a modal popup, before it, as Base UI's
+  // positioner renders it: while the layer keeps it (its popup exiting too)
+  return (
+    <>
+      {backdropProps && <div {...backdropProps} />}
+      {positioner}
+    </>
+  )
 })
 
 export namespace OverlayPositioner {

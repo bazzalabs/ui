@@ -15,6 +15,7 @@ import {
   useOverlayRoot,
   usePopupOpenComplete,
 } from './overlay-root.js'
+import { OverlayTrigger } from './overlay-trigger.js'
 
 // ============================================================================
 // Our own popover portal, positioner and arrow (UI-771) against Base UI's
@@ -193,42 +194,16 @@ function BasePopover(props: { scene: Scene; name?: string }) {
   )
 }
 
-/** A trigger on our root: its press opens it from there, as Base UI's. */
+/** A trigger on our root (UI-772's): its press opens it from there, as Base UI's. */
 function Trigger(props: {
   style: React.CSSProperties
   testId?: string
   children: React.ReactNode
 }) {
-  const root = useOverlayRoot()
   return (
-    <button
-      type="button"
-      // The popup's only trigger is its trigger, as Base UI's root takes it
-      ref={(element) => {
-        if (element && !root.state.triggerElement) {
-          root.setTriggerElement(element)
-        }
-      }}
-      data-testid={props.testId}
-      style={props.style}
-      onClick={(event) => {
-        const self = event.currentTarget
-        // Another trigger of an open popup takes it over
-        if (root.state.open && root.state.triggerElement !== self) {
-          root.setTriggerElement(self)
-          return
-        }
-        root.setTriggerElement(self)
-        root.requestOpenChange(
-          !root.state.open,
-          'trigger-press',
-          event.nativeEvent,
-          self,
-        )
-      }}
-    >
+    <OverlayTrigger data-testid={props.testId} style={props.style}>
       {props.children}
-    </button>
+    </OverlayTrigger>
   )
 }
 
