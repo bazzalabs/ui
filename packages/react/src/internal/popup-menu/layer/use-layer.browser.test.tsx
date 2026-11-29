@@ -59,6 +59,9 @@ function Harness(props: HarnessProps) {
     getTrigger: () => triggerRef.current,
     isExempt: (target) => !!props.exempt?.()?.contains(target),
     outsidePress: props.outsidePress,
+    // As the Base UI Popover these compare with (focus has tests of its own)
+    initialFocus: false,
+    finalFocus: false,
     onDismiss: (dismissal) => {
       log.push([name, dismissal.reason, dismissal.event.type])
       if (props.keepOpen) return 'canceled'

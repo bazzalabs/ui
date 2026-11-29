@@ -790,3 +790,400 @@ describe('focus-out', () => {
     expect(dismissals).toEqual([])
   })
 })
+
+describe('focus', () => {
+  /**
+   * A layer whose trigger and item are tabbable, with an element outside
+   * that is too; focus starts on the trigger.
+   */
+  function focusSetup(options: Parameters<typeof setup>[1] = {}) {
+    const page = createFakePage()
+    const trigger = page.node(page.body, 'trigger', true)
+    const context = setup(page, { trigger, ...options })
+    const item = page.node(context.popup, 'item', true)
+    const field = page.node(page.body, 'field', true)
+    page.focus.active = trigger
+    const pressEscape = () => {
+      page.escape()
+      context.layer.close()
+    }
+    return { ...context, item, field, pressEscape }
+  }
+
+  describe('as it opens', () => {
+    it('moves to the popup’s first tabbable element on the next frame', () => {
+      const { page, clock, layer, item } = focusSetup()
+      layer.open('mouse')
+      page.flushMicrotasks()
+      expect(page.focus.calls).toEqual([])
+
+      page.flush(clock)
+      expect(page.focus.calls).toEqual([[item, { preventScroll: false }]])
+    })
+
+    it('moves to the popup itself on a touch’s open, or when nothing in it is tabbable, without scrolling', () => {
+      const touched = focusSetup()
+      touched.layer.open('touch')
+      touched.page.flush(touched.clock)
+      expect(touched.page.focus.calls).toEqual([
+        [touched.popup, { preventScroll: true }],
+      ])
+
+      const page = createFakePage()
+      const { clock, layer, popup } = setup(page)
+      layer.open('keyboard')
+      page.flush(clock)
+      expect(page.focus.calls).toEqual([[popup, { preventScroll: true }]])
+    })
+
+    it('stays with initialFocus false, on a hover’s open, or when focus is inside already', () => {
+      const off = focusSetup({ initialFocus: false })
+      off.layer.open('mouse')
+      off.page.flush(off.clock)
+
+      const hovered = focusSetup()
+      hovered.layer.open('hover')
+      hovered.page.flush(hovered.clock)
+
+      const inside = focusSetup()
+      inside.page.focus.active = inside.item
+      inside.layer.open('keyboard')
+      inside.page.flush(inside.clock)
+
+      expect(off.page.focus.calls).toEqual([])
+      expect(hovered.page.focus.calls).toEqual([])
+      expect(inside.page.focus.calls).toEqual([])
+    })
+
+    it('moves to the element it names, or one a function of the open type names', () => {
+      const named = focusSetup()
+      const other = named.page.node(named.popup, 'other', true)
+      named.layer.configure({ initialFocus: other })
+      named.layer.open('mouse')
+      named.page.flush(named.clock)
+      expect(named.page.focus.active).toBe(other)
+
+      const byType = vi.fn((openType: unknown) =>
+        openType === 'keyboard' ? byTypeContext.popup : false,
+      )
+      const byTypeContext = focusSetup({ initialFocus: byType })
+      byTypeContext.layer.open('keyboard')
+      byTypeContext.page.flush(byTypeContext.clock)
+      expect(byType).toHaveBeenCalledWith('keyboard')
+      expect(byTypeContext.page.focus.active).toBe(byTypeContext.popup)
+    })
+
+    it('reads where focus goes in a microtask, after state the popup’s layout effects set', () => {
+      const page = createFakePage()
+      const { clock, layer, popup } = setup(page)
+      layer.open('mouse')
+      // A row that becomes tabbable as a layout effect sets its tabIndex
+      const late = page.node(popup, 'late', true)
+      page.flush(clock)
+
+      expect(page.focus.active).toBe(late)
+    })
+
+    it('doesn’t move once the layer closed, or when focus moved inside meanwhile', () => {
+      const closed = focusSetup()
+      closed.layer.open('mouse')
+      closed.layer.close()
+      closed.page.flush(closed.clock)
+      expect(closed.page.focus.calls).toEqual([])
+
+      const moved = focusSetup()
+      const other = moved.page.node(moved.popup, 'other', true)
+      moved.layer.open('mouse')
+      moved.page.focus.active = other
+      moved.page.flush(moved.clock)
+      expect(moved.page.focus.calls).toEqual([])
+    })
+  })
+
+  describe('once its exit completes', () => {
+    it('returns to the trigger, with its focus ring after Escape closed it, in the microtask', () => {
+      const { page, layer, trigger, item, pressEscape } = focusSetup()
+      layer.open('mouse')
+      page.focus.active = item
+      pressEscape()
+      expect(page.focus.calls).toEqual([])
+
+      page.focus.active = page.body
+      layer.exitComplete()
+      page.flushMicrotasks()
+      expect(page.focus.calls).toEqual([
+        [trigger, { preventScroll: true, focusVisible: true }],
+      ])
+    })
+
+    it('returns, after a script’s open, to the element focused before it', () => {
+      const { page, clock, layer, field, pressEscape } = focusSetup()
+      page.focus.active = field
+      layer.open(null)
+      pressEscape()
+      // The popup unmounted with focus in it
+      page.focus.active = page.body
+      layer.exitComplete()
+      page.flush(clock)
+
+      expect(page.focus.active).toBe(field)
+    })
+
+    it('returns to the trigger’s first tabbable element when it isn’t tabbable itself, or to what had focus when it’s gone', () => {
+      const page = createFakePage()
+      const wrapper = page.node(page.body, 'wrapper')
+      const button = page.node(wrapper, 'button', true)
+      const { clock, layer } = setup(page, { trigger: wrapper })
+      layer.open('mouse')
+      layer.close({ reason: 'item-press' })
+      layer.exitComplete()
+      page.flush(clock)
+      expect(page.focus.active).toBe(button)
+
+      const gone = focusSetup()
+      gone.page.focus.active = gone.field
+      gone.layer.open('mouse')
+      gone.trigger.removed = true
+      gone.layer.close({ reason: 'item-press' })
+      gone.layer.exitComplete()
+      gone.page.flush(gone.clock)
+      expect(gone.page.focus.active).toBe(gone.field)
+    })
+
+    it('doesn’t return after a focus-out, a pointer leaving a hover-opened popup, or with finalFocus false', () => {
+      const cases = [
+        { close: { reason: 'focus-out' } },
+        {
+          openType: 'hover' as const,
+          close: {
+            reason: 'trigger-hover',
+            event: { type: 'mouseleave', defaultPrevented: false },
+          },
+        },
+        { finalFocus: false, close: { reason: 'item-press' } },
+      ]
+      for (const { openType = 'mouse', finalFocus, close } of cases) {
+        const { page, clock, layer } = focusSetup(
+          finalFocus === undefined ? {} : { finalFocus },
+        )
+        layer.open(openType)
+        page.focus.active = page.body
+        layer.close(close)
+        layer.exitComplete()
+        page.flush(clock)
+        expect(page.focus.calls).toEqual([])
+      }
+    })
+
+    it('returns after an outside press only where focus() takes preventScroll, or for a virtual press', () => {
+      const press = (virtual: boolean, preventScroll: boolean) => {
+        const { page, clock, layer, trigger } = focusSetup()
+        page.focus.preventScroll = preventScroll
+        layer.open('mouse')
+        page.focus.active = page.body
+        layer.close({
+          reason: 'outside-press',
+          event: { type: 'pointerdown', defaultPrevented: false, virtual },
+        })
+        layer.exitComplete()
+        page.flush(clock)
+        return page.focus.active === trigger
+      }
+
+      expect(press(false, true)).toBe(true)
+      expect(press(false, false)).toBe(false)
+      expect(press(true, false)).toBe(true)
+    })
+
+    it('leaves focus that moved somewhere else, unless finalFocus names where it goes', () => {
+      const moved = focusSetup()
+      moved.layer.open('mouse')
+      // An outside press on a field took it
+      moved.page.focus.active = moved.field
+      moved.layer.close({ reason: 'outside-press' })
+      moved.layer.exitComplete()
+      moved.page.flush(moved.clock)
+      expect(moved.page.focus.calls).toEqual([])
+
+      const named = focusSetup()
+      named.layer.configure({ finalFocus: () => named.trigger })
+      named.layer.open('mouse')
+      named.page.focus.active = named.field
+      named.layer.close({ reason: 'outside-press' })
+      named.layer.exitComplete()
+      named.page.flush(named.clock)
+      expect(named.page.focus.active).toBe(named.trigger)
+    })
+
+    it('returns after a hover’s open that something else closed (Escape)', () => {
+      const { page, clock, layer, trigger, item, pressEscape } = focusSetup()
+      layer.open('hover')
+      page.focus.active = item
+      pressEscape()
+      page.focus.active = page.body
+      layer.exitComplete()
+      page.flush(clock)
+
+      expect(page.focus.active).toBe(trigger)
+    })
+
+    it('returns on the next frame after a key with a default action closed it (Enter on a row)', () => {
+      const { page, clock, layer, trigger } = focusSetup()
+      layer.open('keyboard')
+      layer.close({
+        reason: 'item-press',
+        event: {
+          type: 'keydown',
+          defaultPrevented: false,
+          key: 'Enter',
+        } as FakeEvent,
+      })
+      page.focus.active = page.body
+      layer.exitComplete()
+      page.flushMicrotasks()
+      expect(page.focus.calls).toEqual([])
+
+      page.flush(clock)
+      expect(page.focus.active).toBe(trigger)
+    })
+
+    it('waits for its own frame: a quick reopen and close, or an exit reported twice, don’t settle it early', () => {
+      const pressClose = {
+        reason: 'outside-press',
+        event: { type: 'pointerdown', defaultPrevented: false },
+      }
+      const { page, clock, layer, trigger } = focusSetup()
+      layer.open('mouse')
+      layer.close(pressClose)
+      layer.exitComplete()
+      page.flushMicrotasks()
+      // Open and closed again within the frame: the first frame is gone
+      layer.open('mouse')
+      layer.close(pressClose)
+      page.focus.active = page.body
+      clock.flushFrames()
+      expect(page.focus.calls).toEqual([])
+
+      // Its own exit, reported twice: still on its frame
+      layer.exitComplete()
+      layer.exitComplete()
+      page.flushMicrotasks()
+      expect(page.focus.calls).toEqual([])
+      page.flush(clock)
+      expect(page.focus.active).toBe(trigger)
+    })
+
+    it('returns in a microtask, the close before or after the exit in one commit', () => {
+      const { page, layer, trigger } = focusSetup()
+      layer.open('mouse')
+      page.focus.active = page.body
+      // A child popup's unmount reports the exit before its root closes
+      layer.exitComplete()
+      layer.close({ reason: 'item-press' })
+      expect(page.focus.calls).toEqual([])
+
+      page.flushMicrotasks()
+      expect(page.focus.active).toBe(trigger)
+    })
+
+    it('returns after a press that closed it as it started once its frame comes, after the press moved focus', () => {
+      const { page, clock, layer, trigger } = focusSetup()
+      layer.open('mouse')
+      page.focus.active = page.body
+      layer.close({
+        reason: 'outside-press',
+        event: { type: 'pointerdown', defaultPrevented: false },
+      })
+      layer.exitComplete()
+      page.flushMicrotasks()
+      expect(page.focus.calls).toEqual([])
+      page.flush(clock)
+      expect(page.focus.active).toBe(trigger)
+
+      // A press on a field: its mousedown focused it, which keeps it
+      const onField = focusSetup()
+      onField.layer.open('mouse')
+      onField.layer.close({
+        reason: 'outside-press',
+        event: { type: 'pointerdown', defaultPrevented: false },
+      })
+      onField.layer.exitComplete()
+      onField.page.focus.active = onField.field
+      onField.page.flush(onField.clock)
+      expect(onField.page.focus.calls).toEqual([])
+    })
+
+    it('counts focus inside a nested layer that closed first in the same commit as not moved', () => {
+      const { page, clock, layer, trigger } = focusSetup()
+      const child = setup(page, { parent: layer })
+      const childItem = page.node(child.popup, 'child item', true)
+      layer.open('mouse')
+      child.layer.open('mouse')
+      page.focus.active = childItem
+      // The child's popup is still mounted (an exit animation)
+      child.layer.close({ reason: 'item-press' })
+      layer.close({ reason: 'item-press' })
+      layer.exitComplete()
+      page.flush(clock)
+
+      expect(page.focus.active).toBe(trigger)
+    })
+
+    it('counts focus inside a layer nested in it as not moved', () => {
+      const { page, clock, layer, trigger } = focusSetup()
+      const child = setup(page, { parent: layer })
+      const childItem = page.node(child.popup, 'child item', true)
+      layer.open('mouse')
+      child.layer.open('mouse')
+      page.focus.active = childItem
+      layer.close({ reason: 'item-press' })
+      layer.exitComplete()
+      page.flush(clock)
+
+      expect(page.focus.active).toBe(trigger)
+    })
+
+    it('falls back to the last element still on the page that had focus as a popup opened', () => {
+      const { page, clock, layer, trigger, field } = focusSetup()
+      page.focus.remembered.push(field)
+      page.focus.active = trigger
+      layer.open('mouse')
+      trigger.removed = true
+      layer.close({ reason: 'item-press' })
+      page.focus.active = page.body
+      layer.exitComplete()
+      page.flush(clock)
+
+      expect(page.focus.active).toBe(field)
+    })
+
+    it('returns without a focus ring after a pointer closed it', () => {
+      const { page, clock, layer, trigger } = focusSetup()
+      layer.open('keyboard')
+      layer.close({
+        reason: 'item-press',
+        event: { type: 'click', defaultPrevented: false, pointerType: 'mouse' },
+      })
+      page.focus.active = page.body
+      layer.exitComplete()
+      page.flush(clock)
+
+      expect(page.focus.calls).toEqual([
+        [trigger, { preventScroll: true, focusVisible: false }],
+      ])
+    })
+
+    it('reads what closed it from the dismissal it last asked for', () => {
+      const { page, clock, layer, trigger, outside } = focusSetup()
+      layer.open('mouse')
+      // A focus-out, which returns no focus
+      page.focusout(trigger, outside)
+      layer.close()
+      page.focus.active = page.body
+      layer.exitComplete()
+      page.flush(clock)
+
+      expect(page.focus.calls).toEqual([])
+    })
+  })
+})
