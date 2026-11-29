@@ -8,13 +8,24 @@ import {
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
 } from '../../internal/popup-menu/members.js'
+import {
+  blurField,
+  fieldAria,
+  fieldControlState,
+  fieldValidityMapping,
+  useFieldBinding,
+  useFieldControlId,
+} from '../../utils/base-ui-field.js'
 import { resolveLabelFromItems } from '../../utils/items.js'
 import {
   resolveClassName,
   resolveStyle,
 } from '../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../utils/types.js'
-import { recordRenderArrival } from '../../utils/use-part.js'
+import {
+  recordRenderArrival,
+  useComposedHandler,
+} from '../../utils/use-part.js'
 import { useComboboxContext } from '../contexts/combobox-context.js'
 import { useIsInsideInputWrapper } from '../input-wrapper/input-wrapper-context.js'
 import { ComboboxInputDataAttributes } from './input.data-attrs.js'
@@ -36,6 +47,27 @@ export interface ComboboxInputState extends Record<string, unknown> {
    * Whether the input currently shows placeholder (no value selected).
    */
   placeholder: boolean
+  /**
+   * Whether the enclosing `Field` is valid; `null` until it's validated or
+   * outside a `Field`.
+   */
+  valid: boolean | null
+  /**
+   * Whether the input has lost focus once, inside a `Field`.
+   */
+  touched: boolean
+  /**
+   * Whether the value has changed from its initial value, inside a `Field`.
+   */
+  dirty: boolean
+  /**
+   * Whether a value is selected, inside a `Field`.
+   */
+  filled: boolean
+  /**
+   * Whether the input has focus, inside a `Field`.
+   */
+  focused: boolean
 }
 
 /**
@@ -92,6 +124,8 @@ export const ComboboxInput = React.forwardRef<
 
   const comboboxContext = useComboboxContext()
   const tier = useMenuSurfaceTier()
+  const fieldBinding = useFieldBinding()
+  const controlId = useFieldControlId(fieldBinding.inField, rest.id)
   const focusOwnerStore = useFocusOwner()
   const isInsideInputWrapper = useIsInsideInputWrapper()
 
@@ -166,14 +200,48 @@ export const ComboboxInput = React.forwardRef<
     [forwardedRef, comboboxContext],
   )
 
+  // An enclosing Base UI `Field`'s state, as its own controls show it
+  const { valid, touched, dirty, filled, focused } =
+    fieldControlState(fieldBinding)
   const state: ComboboxInput.State = React.useMemo(
     () => ({
       open,
       disabled,
       placeholder: !hasValue,
+      valid,
+      touched,
+      dirty,
+      filled,
+      focused,
     }),
-    [open, disabled, hasValue],
+    [open, disabled, hasValue, valid, touched, dirty, filled, focused],
   )
+
+  // Inside a Field, the input is its control: `Field.Label` points at its
+  // id, and its focus is the Field's (a blur touches it, and validates it in
+  // `onBlur` mode), after the consumer's and the input's own handlers.
+  const { inField, field } = fieldBinding
+  const handleFieldFocus = React.useCallback(
+    () => field.setFocused(true),
+    [field],
+  )
+  const handleFieldBlur = React.useCallback(
+    () =>
+      blurField(
+        field,
+        comboboxContext.multiple,
+        comboboxContext.value,
+        comboboxContext.values,
+      ),
+    [field, comboboxContext],
+  )
+  const handleFocusInField = useComposedHandler(handleFocus, handleFieldFocus)
+  const handleBlurInField = useComposedHandler(handleBlur, handleFieldBlur)
+  const aria = fieldAria(fieldBinding, disabled, {
+    'aria-labelledby': rest['aria-labelledby'],
+    'aria-describedby': rest['aria-describedby'],
+    'aria-invalid': rest['aria-invalid'],
+  })
 
   // When input-embedded layout, apply styles to position input above the popup
   // Skip z-index if inside an InputWrapper (the wrapper handles z-index)
@@ -189,6 +257,7 @@ export const ComboboxInput = React.forwardRef<
     render: recordRenderArrival(render, { onKeyDown: handleKeyDown }),
     ref: [mergedRef, triggerRef],
     state,
+    stateAttributesMapping: fieldValidityMapping,
     props: {
       ...rest,
       ...dataAttrs,
@@ -207,8 +276,14 @@ export const ComboboxInput = React.forwardRef<
       style: { ...inputEmbeddedStyles, ...resolveStyle(style, state) },
       value: displayValue,
       onChange: handleChange,
-      onFocus: handleFocus,
-      onBlur: handleBlur,
+      id: controlId ?? rest.id,
+      // The root's `required` over the consumer's own
+      'aria-required': comboboxContext.required ? true : rest['aria-required'],
+      'aria-labelledby': aria['aria-labelledby'],
+      'aria-describedby': aria['aria-describedby'],
+      'aria-invalid': aria['aria-invalid'],
+      onFocus: inField ? handleFocusInField : handleFocus,
+      onBlur: inField ? handleBlurInField : handleBlur,
       onClick: handleClick,
       onKeyDown: handleKeyDown,
     },

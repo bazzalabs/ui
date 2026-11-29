@@ -1,6 +1,7 @@
 'use client'
 
 import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
 import {
@@ -17,6 +18,8 @@ import {
   POPOVER,
   popupActionsOf,
 } from '../../internal/popup-menu/members.js'
+import { blurField, useFieldBinding } from '../../utils/base-ui-field.js'
+import { REASONS } from '../../utils/events/index.js'
 import { useFieldSelection } from '../../utils/field-selection.js'
 import {
   defaultItemEquality,
@@ -360,6 +363,26 @@ export function SelectRoot<
     [],
   )
 
+  // ===== Field =====
+  // An enclosing Base UI `Field.Root`, if any (`useFieldBinding`). Inside
+  // one, a dismissal from outside the select (an outside press, focus leaving
+  // its popup) touches the Field, as Base UI's Select does: the trigger's own
+  // blur came as the select opened.
+  const fieldBinding = useFieldBinding()
+  const handleOpenChangeInField = useStableCallback(
+    (nextOpen: boolean, details: SelectOpenChangeEventDetails) => {
+      onOpenChange?.(nextOpen, details)
+      const { reason } = details
+      if (
+        !nextOpen &&
+        !details.isCanceled &&
+        (reason === REASONS.outsidePress || reason === REASONS.focusOut)
+      ) {
+        blurField(fieldBinding.field, multiple as boolean, value, values)
+      }
+    },
+  )
+
   // ===== Open State =====
   // Use shared hook to create stores and utilities
   const {
@@ -374,14 +397,16 @@ export function SelectRoot<
     menuTreeResolver,
   } = usePopupMenuRoot({
     // Cast to generic type - component handles type safety via narrowed types
-    onOpenChange:
-      onOpenChange as unknown as UsePopupMenuRootParams['onOpenChange'],
+    onOpenChange: (fieldBinding.inField
+      ? handleOpenChangeInField
+      : onOpenChange) as unknown as UsePopupMenuRootParams['onOpenChange'],
     defaultOpen,
     virtualized,
     items: virtualItems,
     onHighlightChange: handleHighlightChange,
     closeOnOutsidePress,
-    disabled: disabledProp,
+    // A Field's `disabled` disables it too
+    disabled: fieldBinding.field.disabled || disabledProp,
   })
 
   // The Base UI root's actions, which the popup also uses to complete a close
@@ -432,6 +457,9 @@ export function SelectRoot<
     name,
     form,
     required,
+    disabled: menuDisabled,
+    binding: fieldBinding,
+    controlRef: triggerRef,
   })
 
   // ===== Select Context =====

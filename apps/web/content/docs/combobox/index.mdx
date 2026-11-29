@@ -417,6 +417,42 @@ The clear button is automatically hidden when there's no value.
 
 ---
 
+### Form Integration
+
+Combobox takes the same form props as Select: `name` submits the value (each value with `multiple`), `form` associates it with a form by ID, and `required` keeps the form from submitting while nothing is selected. A disabled combobox is still submitted, except inside a `Field`.
+
+---
+
+### Using with Field
+
+Inside a Base UI [`Field`](https://base-ui.com/react/components/field), the input is the field's control, as Base UI's own Combobox input is:
+
+```tsx
+import { Field } from '@base-ui/react/field'
+import { Form } from '@base-ui/react/form'
+
+<Form onFormSubmit={(values) => save(values)}>
+  <Field.Root name="framework">
+    <Field.Label>Framework</Field.Label>
+    <Combobox.Root required>
+      <Combobox.Input placeholder="Search frameworks..." />
+      ...
+    </Combobox.Root>
+    <Field.Description>The one you use most.</Field.Description>
+    <Field.Error match="valueMissing">Pick a framework.</Field.Error>
+  </Field.Root>
+  <button type="submit">Submit</button>
+</Form>
+```
+
+- `Field.Label` names the input, and `Field.Description` and `Field.Error` describe it.
+- The Field's `name` and `disabled` apply to the combobox. A disabled combobox isn't submitted, with `Form` or natively, as Base UI's own controls aren't.
+- An invalid Field marks the input `aria-invalid`, over your own; otherwise your `aria-invalid` stays.
+- The input shows the Field's state as `data-valid` / `data-invalid`, `data-touched`, `data-dirty`, `data-filled` and `data-focused`, as Base UI's field controls do.
+- Picking a value marks the Field dirty and validates it in `onChange` mode; leaving the input touches it and validates it in `onBlur` mode.
+
+---
+
 ### Groups
 
 Organize options into labeled groups:

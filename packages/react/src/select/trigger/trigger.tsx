@@ -9,6 +9,15 @@ import {
   useMenuSurfaceTier,
   useTriggerPressClose,
 } from '../../internal/popup-menu/members.js'
+import {
+  blurField,
+  type FieldBinding,
+  fieldAria,
+  fieldControlState,
+  fieldValidityMapping,
+  useFieldBinding,
+  useFieldControlId,
+} from '../../utils/base-ui-field.js'
 import { mergeElementProps } from '../../utils/merge-element-props.js'
 import {
   resolveClassName,
@@ -16,7 +25,10 @@ import {
 } from '../../utils/resolve-state-props.js'
 import { isValueEmpty } from '../../utils/resolve-value-label.js'
 import type { ComponentProps } from '../../utils/types.js'
-import { recordRenderArrival } from '../../utils/use-part.js'
+import {
+  recordRenderArrival,
+  useComposedHandler,
+} from '../../utils/use-part.js'
 import { useSelectContext } from '../contexts/select-context.js'
 import { SelectTriggerDataAttributes } from './trigger.data-attrs.js'
 
@@ -35,6 +47,27 @@ export interface SelectTriggerState extends Record<string, unknown> {
    * Whether the select currently shows placeholder (no value selected).
    */
   placeholder: boolean
+  /**
+   * Whether the enclosing `Field` is valid; `null` until it's validated or
+   * outside a `Field`.
+   */
+  valid: boolean | null
+  /**
+   * Whether the trigger has lost focus once, inside a `Field`.
+   */
+  touched: boolean
+  /**
+   * Whether the value has changed from its initial value, inside a `Field`.
+   */
+  dirty: boolean
+  /**
+   * Whether a value is selected, inside a `Field`.
+   */
+  filled: boolean
+  /**
+   * Whether the trigger has focus, inside a `Field`.
+   */
+  focused: boolean
 }
 
 export interface SelectTriggerProps
@@ -69,6 +102,7 @@ const stateAttributesMapping = {
     value ? { [SelectTriggerDataAttributes.disabled]: '' } : null,
   placeholder: (value: unknown): Record<string, string> | null =>
     value ? { [SelectTriggerDataAttributes.placeholder]: '' } : null,
+  ...fieldValidityMapping,
 }
 
 /**
@@ -80,6 +114,7 @@ const SelectTriggerInner = React.forwardRef<
   SelectTriggerProps & {
     triggerProps: React.ComponentPropsWithRef<'button'>
     triggerState: { open: boolean }
+    fieldBinding: FieldBinding
   }
 >(function SelectTriggerInner(props, forwardedRef) {
   const {
@@ -90,10 +125,12 @@ const SelectTriggerInner = React.forwardRef<
     style,
     triggerProps,
     triggerState,
+    fieldBinding,
     ...rest
   } = props
 
   const selectContext = useSelectContext()
+  const { store } = useMenuSurfaceTier()
   const disabled = disabledProp ?? selectContext.disabled
 
   // Determine if showing placeholder
@@ -102,14 +139,56 @@ const SelectTriggerInner = React.forwardRef<
     ? selectContext.values.length > 0
     : !isValueEmpty(selectContext.value)
 
+  // An enclosing Base UI `Field`'s state, as its own controls show it
+  const { valid, touched, dirty, filled, focused } =
+    fieldControlState(fieldBinding)
   const state: SelectTrigger.State = React.useMemo(
     () => ({
       open: triggerState.open,
       disabled,
       placeholder: !hasValue,
+      valid,
+      touched,
+      dirty,
+      filled,
+      focused,
     }),
-    [triggerState.open, disabled, hasValue],
+    [
+      triggerState.open,
+      disabled,
+      hasValue,
+      valid,
+      touched,
+      dirty,
+      filled,
+      focused,
+    ],
   )
+
+  // Inside a Field, the trigger's focus is the Field's: a blur that isn't
+  // into the popup (the select open) touches it, and validates it in
+  // `onBlur` mode. After the consumer's handlers.
+  const { inField, field } = fieldBinding
+  const handleOwnFocus = React.useCallback(
+    () => field.setFocused(true),
+    [field],
+  )
+  const handleOwnBlur = React.useCallback(() => {
+    if (store.select('open')) return
+    blurField(
+      field,
+      selectContext.multiple,
+      selectContext.value,
+      selectContext.values,
+    )
+  }, [field, store, selectContext])
+  const handleFocus = useComposedHandler(rest.onFocus, handleOwnFocus)
+  const handleBlur = useComposedHandler(rest.onBlur, handleOwnBlur)
+  const aria = fieldAria(fieldBinding, disabled, {
+    'aria-labelledby': rest['aria-labelledby'],
+    'aria-describedby': rest['aria-describedby'],
+    'aria-invalid': rest['aria-invalid'],
+  })
 
   // Register trigger element for positioning
   const internalRef = React.useCallback(
@@ -135,6 +214,13 @@ const SelectTriggerInner = React.forwardRef<
         className: resolveClassName(className, state),
         style: resolveStyle(style, state),
         children,
+        // The root's `required` over the consumer's own
+        'aria-required': selectContext.required ? true : rest['aria-required'],
+        'aria-labelledby': aria['aria-labelledby'],
+        'aria-describedby': aria['aria-describedby'],
+        'aria-invalid': aria['aria-invalid'],
+        onFocus: inField ? handleFocus : rest.onFocus,
+        onBlur: inField ? handleBlur : rest.onBlur,
       } as Partial<React.ComponentPropsWithRef<'button'>>),
       [SelectTriggerDataAttributes.slot]: '',
       ref: internalRef,
@@ -168,6 +254,10 @@ export const SelectTrigger = React.forwardRef<
   } = props
   const selectContext = useSelectContext()
   const tier = useMenuSurfaceTier()
+  // Inside a Base UI `Field`, the trigger is its control: `Field.Label`
+  // points at its id
+  const fieldBinding = useFieldBinding()
+  const controlId = useFieldControlId(fieldBinding.inField, rest.id)
   const { store } = tier
   const settings = useMenuSurfaceSettings()
   const { closeAll, closeOnOutsidePress } = settings
@@ -210,6 +300,10 @@ export const SelectTrigger = React.forwardRef<
       render={(triggerProps, triggerState) => (
         <SelectTriggerInner
           {...rest}
+          // Inside a Field, the Field's control id (Base UI's trigger id
+          // otherwise, which an `id` left undefined would hide)
+          {...(controlId === undefined ? null : { id: controlId })}
+          fieldBinding={fieldBinding}
           onPointerDown={pressClose.onPointerDown}
           onClick={pressClose.onClick}
           disabled={disabled}
