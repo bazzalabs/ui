@@ -256,6 +256,10 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
       if (!portal || isPageNode(portal)) return []
       return [...portal.querySelectorAll(PORTALS)]
     },
+    withAttribute: (root, name) =>
+      'querySelectorAll' in root
+        ? [...(root as ParentNode).querySelectorAll(`[${name}]`)]
+        : [],
     getAttribute: (node, name) =>
       node.nodeType === ELEMENT ? (node as Element).getAttribute(name) : null,
     setAttribute(node, name, value) {

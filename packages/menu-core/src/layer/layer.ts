@@ -16,7 +16,7 @@ import {
   type LayerOpenType,
   returnFocusTarget,
 } from './focus.js'
-import { BASE_UI_MARKER, markOutside } from './mark-outside.js'
+import { ARIA_HIDDEN, BASE_UI_MARKER, markOutside } from './mark-outside.js'
 import {
   activeModalEffects,
   type LayerModalEffects,
@@ -136,6 +136,12 @@ export interface LayerOptions<N extends ContainingNode<N>, E>
    * against the page's (`lockScroll`). Left out, the popup.
    */
   readonly getPositioner?: () => N | null
+  /**
+   * Its elements beside its popup that its `aria-hidden` leaves alone (its
+   * focus guards), as Base UI's focus manager's inside elements. The marker
+   * marks them: Base UI's does.
+   */
+  readonly getInsideElements?: () => readonly (N | null)[]
   readonly onDismiss: LayerSettings<E>['onDismiss']
 }
 
@@ -288,8 +294,16 @@ class Layer<N extends ContainingNode<N>, E>
   #modalOpen: LayerModalOpen = { openType: '' }
   /** The element a touch's open measured, its widths in `#modalOpen`. */
   #measured: N | null = null
-  /** The marks it put outside its popup (`markOutside`), and their element. */
-  #marks: { node: N; release: () => void } | null = null
+  /**
+   * The marks it put outside its popup (`markOutside`, `hideOutside`), their
+   * element and which they are.
+   */
+  #marks: {
+    node: N
+    marker: boolean
+    hidden: boolean
+    release: () => void
+  } | null = null
   /** Counts what it told its listeners. */
   #told = 0
   // Focus: how it opened, what had focus then, the frame that moves focus
@@ -468,21 +482,32 @@ class Layer<N extends ContainingNode<N>, E>
   }
 
   /**
-   * Puts its marks outside its popup while open with `markOutside` in
-   * force, as Base UI's focus manager does from the popup's element (and
-   * again when that element changes), leaving alone the layers nested in
-   * it that are open then (Base UI's nested portals); takes them off
-   * otherwise. Once marked, a layer nested in it that opens later marks
-   * its own.
+   * Puts its marks outside its popup while open with `markOutside` or
+   * `hideOutside` in force, as Base UI's focus manager does from the
+   * popup's element (and again when that element changes, or the effects
+   * do), leaving alone the portals nested in its own and the layers nested
+   * in it that are open then; takes them off otherwise. Once marked, a
+   * layer nested in it that opens later marks its own. Base UI's two passes
+   * leave alone different elements: `aria-hidden` also leaves alone its
+   * inside elements (its focus guards) and the page's live regions, and
+   * hides its trigger like the rest.
    */
   #syncMarks(): void {
     const environment = this.#environment
+    const { open, modal } = this.#snapshot
     const node =
-      this.#snapshot.open && this.#snapshot.modal.markOutside
+      open && (modal.markOutside || modal.hideOutside)
         ? this.#markedElement()
         : null
-    if (this.#marks?.node === node && node) return
-    const previous = this.#marks
+    const current = this.#marks
+    if (
+      node &&
+      current?.node === node &&
+      current.marker === modal.markOutside &&
+      current.hidden === modal.hideOutside
+    ) {
+      return
+    }
     this.#marks = null
     if (node && environment) {
       const nested = (this.#stack?.nestedIn(this) ?? []).map((layer) =>
@@ -490,13 +515,29 @@ class Layer<N extends ContainingNode<N>, E>
       )
       // As Base UI's: the portals nested in its own, open or not
       const inside = [node, ...environment.nestedPortals(node), ...nested]
+      const releases: Array<() => void> = []
+      if (modal.markOutside) {
+        releases.push(markOutside(environment, inside, BASE_UI_MARKER))
+      }
+      if (modal.hideOutside) {
+        const root = environment.markRoot(node)
+        const live = root ? environment.withAttribute(root, 'aria-live') : []
+        const own = this.#options.getInsideElements?.() ?? []
+        releases.push(
+          markOutside(environment, [...inside, ...own, ...live], ARIA_HIDDEN),
+        )
+      }
       this.#marks = {
         node,
-        release: markOutside(environment, inside, BASE_UI_MARKER),
+        marker: modal.markOutside,
+        hidden: modal.hideOutside,
+        release: () => {
+          for (const release of releases) release()
+        },
       }
     }
     // After the new marks: an element marked by both keeps its mark
-    previous?.release()
+    current?.release()
   }
 
   /**

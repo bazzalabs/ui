@@ -24,6 +24,7 @@ export {
   type LayerSnapshot,
 } from './layer.js'
 export {
+  ARIA_HIDDEN,
   BASE_UI_MARKER,
   markOutside,
   type OutsideMark,

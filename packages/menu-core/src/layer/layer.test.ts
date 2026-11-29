@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { OpenRequestResult } from '../controllers/open-change.js'
 import { createFakeClock } from '../platform/clock.js'
 import { createLayer, type LayerDismissal, type LayerOptions } from './layer.js'
-import { BASE_UI_MARKER, markOutside } from './mark-outside.js'
+import { ARIA_HIDDEN, BASE_UI_MARKER, markOutside } from './mark-outside.js'
 import {
   type LayerKind,
   type LayerModal,
@@ -1874,11 +1874,7 @@ describe('markOutside', () => {
     const hidden = page.node(page.body, 'hidden')
     hidden.attributes.set('aria-hidden', 'true')
     const popup = page.node(page.body, 'popup')
-    const ariaHidden = {
-      name: 'aria-hidden',
-      value: 'true',
-      isSet: (value: string | null) => value !== null && value !== 'false',
-    }
+    const ariaHidden = ARIA_HIDDEN
 
     const release = markOutside(page.environment, [popup], ariaHidden)
     expect(shown.attributes.get('aria-hidden')).toBe('true')
@@ -1924,5 +1920,94 @@ describe('focus moving into a popup in a shadow root', () => {
 
     page.focusout(trigger, page.node(page.body, 'elsewhere'))
     expect(reasons(dismissals)).toEqual(['focus-out'])
+  })
+})
+
+describe('hides the page outside a modal dialog', () => {
+  /**
+   * A page holding a button, the dialog's trigger, a live region and an
+   * element after them, and the dialog's portal: its backdrop, its guards
+   * and its popup.
+   */
+  function dialogSetup(modal: LayerModal, kind: LayerKind = 'dialog') {
+    const page = createFakePage()
+    const app = page.node(page.body, 'app')
+    page.node(app, 'before')
+    const trigger = page.node(app, 'trigger')
+    page.node(app, 'live').attributes.set('aria-live', 'polite')
+    page.node(app, 'after')
+    const portal = page.node(page.body, 'portal')
+    portal.portal = true
+    page.node(portal, 'backdrop')
+    const start = page.node(portal, 'start guard')
+    const popup = page.node(portal, 'popup')
+    page.node(popup, 'row')
+    const end = page.node(portal, 'end guard')
+    const layer = createLayer<FakeNode, FakeEvent>({
+      environment: () => page.environment,
+      clock: createFakeClock(),
+      contains: (target) => trigger.contains(target) || popup.contains(target),
+      getPopup: () => popup,
+      getTrigger: () => trigger,
+      getInsideElements: () => [start, end],
+      ...modalSettings(kind, modal),
+      onDismiss: () => 'applied',
+    })
+    return { page, layer, app }
+  }
+
+  it('hides what it passes, deep in the page, but the live regions and its guards; the trigger too', () => {
+    const { page, layer } = dialogSetup(true)
+    layer.open('mouse')
+
+    expect(page.hidden()).toEqual(['before', 'trigger', 'after', 'backdrop'])
+    // The marker stops higher, and marks the guards
+    expect(page.marked()).toEqual([
+      'app',
+      'backdrop',
+      'start guard',
+      'end guard',
+    ])
+
+    layer.close()
+    expect(page.hidden()).toEqual([])
+    expect(page.marked()).toEqual([])
+  })
+
+  it('hides with `trap-focus` too, and not with `modal={false}` or for a popover', () => {
+    const trapped = dialogSetup('trap-focus')
+    trapped.layer.open('mouse')
+    expect(trapped.page.hidden()).toEqual([
+      'before',
+      'trigger',
+      'after',
+      'backdrop',
+    ])
+
+    for (const [modal, kind] of [
+      [false, 'dialog'],
+      [true, 'popover'],
+    ] as const) {
+      const { page, layer } = dialogSetup(modal, kind)
+      layer.open('mouse')
+      expect(page.hidden()).toEqual([])
+      expect(page.marked()).not.toEqual([])
+    }
+  })
+
+  it('leaves an element hidden before it hidden, and follows hideOutside while open', () => {
+    const { page, layer, app } = dialogSetup(true)
+    const hiddenBefore = page.node(app, 'hidden before')
+    hiddenBefore.attributes.set('aria-hidden', 'true')
+    layer.open('mouse')
+
+    layer.configure({ hideOutside: false })
+    expect(page.hidden()).toEqual(['hidden before'])
+    expect(page.marked()).toContain('app')
+
+    layer.configure({ hideOutside: true })
+    expect(page.hidden()).toContain('before')
+    layer.close()
+    expect(page.hidden()).toEqual(['hidden before'])
   })
 })

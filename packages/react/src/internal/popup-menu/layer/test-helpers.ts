@@ -62,31 +62,52 @@ export function tap(element: Element): void {
 }
 
 /**
+ * An element named for what it is: `page` (the one holding the test's
+ * `app`), `backdrop`, `guard` (a focus guard, Base UI's or the layer's),
+ * else its `data-testid` without its popup's prefix (`base-`, `layer-`),
+ * else its tag.
+ */
+function describeElement(element: Element): string {
+  if (element.querySelector('[data-testid="app"]')) return 'page'
+  if (
+    element.getAttribute('role') === 'presentation' &&
+    element.ownerDocument.defaultView?.getComputedStyle(element).position ===
+      'fixed'
+  ) {
+    return 'backdrop'
+  }
+  if (
+    element.hasAttribute('data-base-ui-focus-guard') ||
+    element.hasAttribute('data-layer-focus-guard')
+  ) {
+    return 'guard'
+  }
+  const id = element.getAttribute('data-testid')
+  return id?.replace(/^(base|layer)-/, '') ?? element.tagName.toLowerCase()
+}
+
+/**
  * The elements carrying Base UI's `data-base-ui-inert` marker, named for
- * what they are: `page` (the one holding the test's `app`), `backdrop`,
- * `guard` (a focus guard, Base UI's or the layer's), else their
- * `data-testid`, sorted (Base UI's portals and the harness's sit apart).
+ * what they are (`describeElement`), sorted (Base UI's portals and the
+ * harness's sit apart).
  */
 export function markedElements(root: ParentNode = document): string[] {
   return [...root.querySelectorAll('[data-base-ui-inert]')]
-    .map((element) => {
-      if (element.querySelector('[data-testid="app"]')) return 'page'
-      if (
-        element.getAttribute('role') === 'presentation' &&
-        element.ownerDocument.defaultView?.getComputedStyle(element)
-          .position === 'fixed'
-      ) {
-        return 'backdrop'
-      }
-      if (
-        element.hasAttribute('data-base-ui-focus-guard') ||
-        element.hasAttribute('data-layer-focus-guard')
-      ) {
-        return 'guard'
-      }
-      return (
-        element.getAttribute('data-testid') ?? element.tagName.toLowerCase()
-      )
-    })
+    .map(describeElement)
+    .sort()
+}
+
+/**
+ * The elements hidden from assistive tech (`aria-hidden="true"`), named
+ * for what they are (`describeElement`), sorted. A focus guard is hidden
+ * on its own, as Base UI's are.
+ */
+export function hiddenElements(
+  root: ParentNode = document,
+  options: { guards?: boolean } = {},
+): string[] {
+  return [...root.querySelectorAll('[aria-hidden="true"]')]
+    .map(describeElement)
+    .filter((name) => options.guards !== false || name !== 'guard')
     .sort()
 }
