@@ -198,21 +198,35 @@ The styled registry component also exposes `CommandMenu.Kbd` for shortcut hints 
 
 ### Data-first content
 
-Pass `NodeDef[]` to `CommandMenu.Surface` with the `content` prop when the menu should be generated from data instead of hand-written JSX.
+Pass node definitions to `CommandMenu.Surface` with the `content` prop when the menu should be generated from data instead of hand-written JSX. Define them with `CommandMenu.defineNodes`: it checks each node against its own kind (an `href` on an `item`, or a `render` on a `subpage`, is an error at that field, in groups and subpages too), types each `render` callback's parameters, and returns the array as it is.
 
 Inside a data surface, use `useDataList()` to access the filtered nodes and `renderNode` helper. Node definitions can render items, groups, separators, checkbox items, and subpage triggers while keeping search, highlight, and selection behavior wired up by the surface.
 
 ```tsx
-import { CommandMenu, type NodeDef, useDataList } from '@bazza-ui/react/command-menu'
+import { CommandMenu, useDataList } from '@bazza-ui/react/command-menu'
 
-const nodes: NodeDef[] = [
+const nodes = CommandMenu.defineNodes([
   {
     kind: 'item',
     value: 'Create issue',
     keywords: ['new', 'ticket'],
     render: ({ props }) => <CommandMenu.Item {...props}>Create issue</CommandMenu.Item>,
   },
-]
+  { kind: 'separator', id: 'separator' },
+  {
+    kind: 'group',
+    id: 'navigation',
+    label: 'Go to',
+    nodes: [
+      {
+        kind: 'link-item',
+        value: 'Settings',
+        href: '/settings',
+        render: ({ props }) => <CommandMenu.LinkItem {...props}>Settings</CommandMenu.LinkItem>,
+      },
+    ],
+  },
+])
 
 function Rows() {
   const { nodes, renderNode } = useDataList()

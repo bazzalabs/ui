@@ -89,6 +89,7 @@ export type {
   TreeItemDef,
 } from '../internal/popup-menu/index.js'
 export {
+  defineNodes,
   useAsyncMenuCoordinator,
   useDataList,
 } from '../internal/popup-menu/index.js'

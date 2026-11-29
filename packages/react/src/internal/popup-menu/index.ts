@@ -299,6 +299,7 @@ export {
   useMaybeDataList,
   useMaybeDataSurfaceContext,
 } from './data-first/context.js'
+export { defineNodes } from './data-first/define-nodes.js'
 // Types
 export type {
   // Async types
@@ -385,7 +386,6 @@ export {
   isDisplayRowNode,
   isDisplaySeparatorNode,
 } from './data-first/types.js'
-
 // Utilities
 export { isLinkItemDef, isTreeItemDef } from './data-first/utils.js'
 export type { PopupMenuHighlightChangeHandler } from './events.js'

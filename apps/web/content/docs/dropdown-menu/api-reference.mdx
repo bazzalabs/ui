@@ -366,6 +366,19 @@ const content: NodeDef[] = [
 
 <TypeTableAuto type="NodeDef" pkg="@bazza-ui/react" />
 
+### defineNodes
+
+`DropdownMenu.defineNodes(nodes)` defines `content` with each node checked against its own kind: a field its kind doesn't have (an `href` on an `item`, a `render` on a `subpage`, a `minQueryLength` on a static loader) is a type error at that field, in groups, submenus and subpages too, and each `render` callback gets its parameters' types. It returns its argument as it is, with its literal types (ids, values, kinds) kept, so the result is `content` or another node's `nodes`. The result is a literal tuple: annotate it `NodeDef[]` (`const nodes: NodeDef[] = defineNodes([...])`) when the array changes later, such as with `push` or a state setter that adds a node. It's the same function on every data-first menu (`DropdownMenu`, `ContextMenu`, `CommandMenu`, `SuggestionMenu`, `Combobox`).
+
+An array annotated as `NodeDef[]` gets the same checks for the nodes written in it; `defineNodes` also checks an array that isn't annotated, and nodes a `.map()` builds.
+
+```tsx
+const content = DropdownMenu.defineNodes([
+  { kind: 'item', value: 'Copy', render: ({ props }) => <DropdownMenu.Item {...props}>Copy</DropdownMenu.Item> },
+  { kind: 'separator', id: 'separator' },
+])
+```
+
 ### ItemDef
 
 Defines a selectable menu item.

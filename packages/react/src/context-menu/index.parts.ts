@@ -14,6 +14,7 @@ export type {
 } from '../internal/popup-menu/index.js'
 // Re-export shared components from internal/popup-menu
 export {
+  defineNodes,
   PopupMenuArrow as Arrow,
   PopupMenuBackdrop as Backdrop,
   PopupMenuCheckboxGroup as CheckboxGroup,

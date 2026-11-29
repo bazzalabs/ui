@@ -9,6 +9,7 @@ export type {
 } from '../internal/popup-menu/index.js'
 
 export {
+  defineNodes,
   PopupMenuArrow as Arrow,
   PopupMenuEmpty as Empty,
   PopupMenuFooter as Footer,
