@@ -75,6 +75,8 @@ export function createFakePage() {
   }
   const scrollbarPresses = new WeakSet<FakeEvent>()
   const prevented: FakeEvent[] = []
+  /** Each node's width, and the page's, as `widthOnPage` reads them. */
+  const widths = new Map<FakeNode, { popup: number; page: number }>()
   const focus = {
     active: null as FakeNode | null,
     /** Each `focus()` call: the node, and its options. */
@@ -156,6 +158,7 @@ export function createFakePage() {
     blur() {
       focus.active = body
     },
+    widthOnPage: (node) => (node ? (widths.get(node) ?? null) : null),
     isOnPage: (node) => node !== null && node !== body && node.onPage,
     supportsPreventScroll: () => focus.preventScroll,
     interactionType(event, last) {
@@ -226,6 +229,7 @@ export function createFakePage() {
   return {
     body,
     environment,
+    widths,
     dispatch,
     finish,
     /** Reports an event already dispatched once (to a popup's handler). */

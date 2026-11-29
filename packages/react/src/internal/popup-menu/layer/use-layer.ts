@@ -1,7 +1,9 @@
 'use client'
 
+import { inertValue } from '@base-ui/utils/inertValue'
 import { platform } from '@base-ui/utils/platform'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { useScrollLock } from '@base-ui/utils/useScrollLock'
 import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import { useValueAsRef } from '@base-ui/utils/useValueAsRef'
 import { visuallyHidden } from '@base-ui/utils/visuallyHidden'
@@ -14,13 +16,17 @@ import {
   type LayerEnvironment,
   type LayerFinalFocus,
   type LayerInitialFocus,
+  type LayerKind,
+  type LayerModalEffects,
   type LayerOpenType,
+  NO_MODAL_EFFECTS,
   type OpenRequestResult,
   type OutsidePressMode,
 } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
   focusInside as controlFocusInside,
+  cutoutClipPath,
   type DomLayerEnvironment,
   domLayerEnvironment,
   LAYER_FOCUS_GUARD,
@@ -48,6 +54,11 @@ export interface UseLayerParams {
   getPopup: () => Element | null
   /** Its trigger, which nests the layer when no `LayerContext` does. */
   getTrigger?: (() => Element | null) | undefined
+  /**
+   * The element positioning the popup, whose width a touch's open measures
+   * (`lockScroll`). Left out, the popup.
+   */
+  getPositioner?: (() => Element | null) | undefined
   /** Elements outside the popup that don't dismiss it. */
   isExempt?: ((target: Node) => boolean) | undefined
   /**
@@ -81,6 +92,23 @@ export interface UseLayerParams {
    * @default false
    */
   trapFocus?: boolean | undefined
+  /**
+   * The popup's kind, for its modal effects' rules (a hover's open, a
+   * touch's). Its effects are each set on their own; `modalSettings` gives
+   * them all for a kind's `modal`.
+   * @default 'popover'
+   */
+  kind?: LayerKind | undefined
+  /** The page outside the popup is `aria-hidden` (UI-769). @default false */
+  hideOutside?: boolean | undefined
+  /** The page outside the popup is marked (UI-769). @default false */
+  markOutside?: boolean | undefined
+  /** Locks the page's scroll while it's open. @default false */
+  lockScroll?: boolean | undefined
+  /** A backdrop takes presses outside the popup (`backdropProps`). @default false */
+  blockOutsidePointer?: boolean | undefined
+  /** The backdrop is cut out around the trigger. @default false */
+  cutoutTrigger?: boolean | undefined
   /**
    * Renders focus guards around the popup (`focusGuards`). An anchor's
    * popup (the Combobox kind) has none, as Base UI's Combobox: Tab inside
@@ -149,8 +177,29 @@ export interface LayerFocusGuardProps {
   onFocus: (event: React.FocusEvent) => void
 }
 
+/**
+ * The backdrop a modal popup puts over the page, rendered as the popup's
+ * sibling, before it: a fixed `<div>`, cut out around the trigger
+ * (`clip-path`), as Base UI's internal backdrop.
+ */
+export interface LayerBackdropProps {
+  role: 'presentation'
+  /** Base UI's marker: its own popups' outside presses count it. */
+  'data-base-ui-inert': ''
+  /** While the popup exits: presses reach the page under it. */
+  inert: boolean | undefined
+  style: React.CSSProperties
+}
+
 export interface UseLayerReturn {
   layer: DomLayer
+  /** The modal effects in force (its layer's snapshot). */
+  modal: LayerModalEffects
+  /**
+   * The backdrop's props, while `blockOutsidePointer` is in force (its
+   * popup exiting too), else `null`: render it while the popup is.
+   */
+  backdropProps: LayerBackdropProps | null
   popupProps: LayerPopupProps
   triggerProps: LayerTriggerProps
   anchorProps: LayerAnchorProps
@@ -215,6 +264,8 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
           (latest.current.contains(target) || guards.has(target as Element)),
         getPopup: () => latest.current.getPopup(),
         getTrigger: () => latest.current.getTrigger?.() ?? null,
+        getPositioner: () =>
+          latest.current.getPositioner?.() ?? latest.current.getPopup(),
         isExempt: (target) =>
           target !== null && (latest.current.isExempt?.(target) ?? false),
         claimed: (event) =>
@@ -233,6 +284,12 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     finalFocus = true,
     trapFocus = false,
     focusGuards = true,
+    kind = 'popover',
+    hideOutside = false,
+    markOutside = false,
+    lockScroll = false,
+    blockOutsidePointer = false,
+    cutoutTrigger = false,
   } = params
   useIsoLayoutEffect(() => {
     layer.configure({
@@ -242,6 +299,12 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       initialFocus,
       finalFocus,
       trapFocus,
+      kind,
+      hideOutside,
+      markOutside,
+      lockScroll,
+      blockOutsidePointer,
+      cutoutTrigger,
     })
   }, [
     layer,
@@ -251,7 +314,29 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     initialFocus,
     finalFocus,
     trapFocus,
+    kind,
+    hideOutside,
+    markOutside,
+    lockScroll,
+    blockOutsidePointer,
+    cutoutTrigger,
   ])
+
+  const subscribe = React.useCallback(
+    (listener: () => void) => layer.subscribe(listener),
+    [layer],
+  )
+  const modal = React.useSyncExternalStore(
+    subscribe,
+    () => layer.getSnapshot().modal,
+    () => NO_MODAL_EFFECTS,
+  )
+  // Base UI's lock, sharing its count with Base UI's own popups (D2); its
+  // element only names the document
+  useScrollLock(
+    modal.lockScroll,
+    params.getTrigger?.() ?? params.getPopup() ?? null,
+  )
 
   useIsoLayoutEffect(() => {
     if (!params.open) return undefined
@@ -288,6 +373,19 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       layer.close(latest.next.getCloseCause?.())
     }
   }, [layer, params.open])
+
+  // A click keeping a hover's open counts as a click's (Base UI's popover
+  // reads its latest open reason)
+  useIsoLayoutEffect(() => {
+    if (params.open) layer.updateOpenType(params.openType ?? '')
+  }, [layer, params.open, params.openType])
+
+  // Its elements may mount a commit after it opens (a portal that finds its
+  // container in a layout effect): the layer measures them again once they
+  // change. A part rendered elsewhere calls `layer.measure()` itself.
+  useIsoLayoutEffect(() => {
+    if (params.open) layer.measure()
+  })
 
   // As Base UI's guards: a `button` under VoiceOver on WebKit, after
   // hydration
@@ -370,7 +468,25 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
 
   const onExitComplete = React.useCallback(() => layer.exitComplete(), [layer])
 
-  return { layer, ...value, onExitComplete }
+  // Cut out where the trigger is as it renders, as Base UI's backdrop
+  const backdropProps: LayerBackdropProps | null = modal.blockOutsidePointer
+    ? {
+        role: 'presentation',
+        'data-base-ui-inert': '',
+        inert: inertValue(!params.open),
+        style: {
+          position: 'fixed',
+          inset: 0,
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          clipPath: modal.cutoutTrigger
+            ? cutoutClipPath(params.getTrigger?.() ?? null)
+            : undefined,
+        },
+      }
+    : null
+
+  return { layer, modal, backdropProps, ...value, onExitComplete }
 }
 
 /**
