@@ -172,8 +172,9 @@ const keptSteps = new WeakMap<object, Handler>()
  * the caller): a part's step that stays out of the skippable half of the
  * part handler contract, because skipping it would break the menu (the part
  * says why). Pass it as the consumer's half to `composeHandlers`, which runs
- * the part's skippable half after it. The consumer's `preventBaseUIHandler()`
- * is scoped to the element, as `composeHandlers` scopes it, and a `render`
+ * the part's skippable half after it. A `preventBaseUIHandler()` in it (the
+ * consumer's, or the step's) is scoped to the element, as `composeHandlers`
+ * scopes it, and a `render`
  * element's handler that skips the part's runs the step too
  * (`recordRenderArrival`).
  */
@@ -182,10 +183,10 @@ export function thenAlways<H extends Handler>(
   step: H,
 ): H {
   const handler = ((event: unknown, ...args: unknown[]) => {
-    if (!consumer) return step(event, ...args)
     if (isSyntheticEvent(event)) {
       makeScopedPreventable(event as React.SyntheticEvent & PreventableEvent)
     }
+    if (!consumer) return step(event, ...args)
     return runThenKept(
       () => consumer(event, ...args),
       () => step(event, ...args),

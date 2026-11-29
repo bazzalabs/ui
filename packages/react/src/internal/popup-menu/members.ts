@@ -32,6 +32,7 @@ export type { LoaderState, QueryToken } from './data-first/types.js'
 export { useLoader, useLoadersSettled } from './data-first/use-loader.js'
 export type { PopupMenuOpenChangeReason } from './events.js'
 export { useMenuElement } from './hooks/use-menu-element.js'
+export { useTriggerPressClose } from './hooks/use-trigger-press-close.js'
 export { DIALOG } from './shell/dialog.js'
 export {
   ANCHORED,
@@ -44,3 +45,4 @@ export {
   askRootOpen,
   mirrorToBaseUI,
 } from './store/MenuTreeStore.js'
+export { deferToPopup, runDeferredSteps } from './utils/defer-to-popup.js'

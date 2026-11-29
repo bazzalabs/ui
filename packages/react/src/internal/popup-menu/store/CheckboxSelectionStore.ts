@@ -11,6 +11,11 @@ import {
 } from '@bazza-ui/menu-core'
 import { REASONS } from '../../../utils/events/index.js'
 import type { SelectionCommitReason } from '../events.js'
+import {
+  deferToPopup,
+  endHandledEvent,
+  runHeldKeptSteps,
+} from '../utils/defer-to-popup.js'
 
 // ============================================================================
 // Types
@@ -55,6 +60,12 @@ export interface PointerPressParams {
   element: HTMLElement
   mode: DragSelectionMode
   clientY: number
+  /**
+   * Whether an event's target is on a popup's content: an Escape there is
+   * handled once it reaches the popup, after the consumer's handlers
+   * (`deferToPopup`).
+   */
+  inPopup?: (target: EventTarget | null) => boolean
 }
 
 export type CheckboxSelectionState = SelectionGestureSnapshot
@@ -230,6 +241,9 @@ export class CheckboxSelectionStore extends ReactStore<
     }
     const onUp = (event: PointerEvent) => {
       if (event.pointerId !== pointerId) return
+      // An Escape held for after the consumer's handlers cancels first
+      runHeldKeptSteps()
+      if (!controller.isPressActive()) return
       controller.endPress(event.clientY, event)
     }
     const onCancel = (event: PointerEvent) => {
@@ -238,11 +252,16 @@ export class CheckboxSelectionStore extends ReactStore<
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (controller.isDragging()) {
-        event.preventDefault()
-        event.stopPropagation()
-      }
-      controller.cancelPress()
+      deferToPopup(
+        event,
+        params.inPopup?.(event.target) ?? false,
+        (react) => {
+          if (!controller.isPressActive()) return
+          if (controller.isDragging()) endHandledEvent(event, react)
+          controller.cancelPress()
+        },
+        true,
+      )
     }
     const onBlur = () => controller.cancelPress()
     const onLostCapture = () => controller.cancelPress()

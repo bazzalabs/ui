@@ -22,6 +22,13 @@ import type { SubpageContextValue } from '../contexts/subpage-context.js'
 import { useMenuSurfaceSettings } from '../contexts/surface-settings-context.js'
 import type { PopupMenuOpenChangeReason } from '../events.js'
 import type { FocusOwnerStore } from '../store/FocusOwnerStore.js'
+import {
+  deferToPopup,
+  endHandledEvent,
+  isInTreePopup,
+  runDeferredSteps,
+  runHeldKeptSteps,
+} from '../utils/defer-to-popup.js'
 
 const SPAN_NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End'])
 
@@ -113,24 +120,36 @@ export function usePopupMenuKeyboard(
   const gestureKind = useCheckboxGestureKind(selectionSlot)
   const spanActiveAtRender = gestureKind === 'keyboard'
 
+  const tree = useMaybeMenuTree()
+
   // While a keyboard span is active, listen at the document so releasing
   // Shift (or pressing Escape) after DOM focus moved elsewhere, e.g. into a
   // focus zone, still commits (or cancels) instead of reaching the menu's
-  // own dismiss handling.
+  // own dismiss handling. An Escape on a popup's content is cancelled once
+  // it reaches the popup, after the consumer's handlers (`deferToPopup`).
   React.useEffect(() => {
     const selection = selectionSlot?.state.current
     if (!selection || !spanActiveAtRender) return
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key === 'Shift') {
-        selection.commitGesture(REASONS.dragSelection, event)
-      }
+      if (event.key !== 'Shift') return
+      // An Escape held for after the consumer's handlers cancels first
+      runHeldKeptSteps()
+      if (selection.state.gesture?.kind !== 'keyboard') return
+      selection.commitGesture(REASONS.dragSelection, event)
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       if (selection.state.gesture?.kind !== 'keyboard') return
-      event.preventDefault()
-      event.stopPropagation()
-      selection.cancelGesture()
+      deferToPopup(
+        event,
+        isInTreePopup(tree, event.target),
+        (react) => {
+          if (selection.state.gesture?.kind !== 'keyboard') return
+          endHandledEvent(event, react)
+          selection.cancelGesture()
+        },
+        true,
+      )
     }
     const cancel = () => selection.cancelGesture()
     document.addEventListener('keyup', onKeyUp)
@@ -141,7 +160,7 @@ export function usePopupMenuKeyboard(
       document.removeEventListener('keydown', onKeyDown, true)
       window.removeEventListener('blur', cancel)
     }
-  }, [selectionSlot, spanActiveAtRender])
+  }, [selectionSlot, spanActiveAtRender, tree])
 
   // Convert submenu context to the interface expected by the listbox hook
   const submenuInterface = React.useMemo(() => {
@@ -175,7 +194,6 @@ export function usePopupMenuKeyboard(
   // Escape that closes the whole tree from a submenu or subpage. Pinned
   // (behaviour-pins.test.tsx): the root reports it as `item-press`, with no
   // event; its submenus get `escape-key`
-  const tree = useMaybeMenuTree()
   const closeAllFromKeys = React.useCallback(
     (reason?: PopupMenuOpenChangeReason, event?: Event) => {
       if (reason === REASONS.escapeKey && tree?.ask) {
@@ -207,8 +225,13 @@ export function usePopupMenuKeyboard(
   // `preventBaseUIHandler()` skips everything here, its `preventDefault()`
   // doesn't, and a key a child already prevented is skipped
   // (`preventedBeforePart`).
+  // A gesture's Escape a document listener held (`deferToPopup`) runs
+  // first, after the consumer's handler: one that ends the event (a drag or
+  // a keyboard span it cancelled) leaves the menu's own Escape (closing a
+  // submenu, going back a page) out.
   const handleOwnKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {
+      if (runDeferredSteps(event)) return
       if (preventedBeforePart(event)) return
       const isComposing = event.nativeEvent.isComposing || event.keyCode === 229
       const selection = selectionSlot?.state.current ?? null
@@ -251,6 +274,8 @@ export function usePopupMenuKeyboard(
         }
         if (keyboardSpanActive && event.key === 'Enter') {
           event.preventDefault()
+          runHeldKeptSteps()
+          if (selection.state.gesture?.kind !== 'keyboard') return
           selection.commitGesture(REASONS.dragSelection, event.nativeEvent)
           return
         }

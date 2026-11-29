@@ -23,6 +23,7 @@ import {
   getSlotAttribute,
   useMaybeComponentName,
 } from '../../contexts/component-name-context.js'
+import { useMaybeMenuTree } from '../../contexts/menu-tree-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMenuEnclosingSurface } from '../../contexts/surface-tier-context.js'
 import type {
@@ -32,6 +33,7 @@ import type {
 import { useMaybeStore } from '../../hooks/use-maybe-store.js'
 import { usePopupMenuItem } from '../../hooks/use-popup-menu-item.js'
 import { groupChecked, isChecked } from '../../store/CheckboxGroupStore.js'
+import { isInTreePopup } from '../../utils/defer-to-popup.js'
 import { useMaybeCheckboxGroupContext } from '../checkbox-group/checkbox-group-context.js'
 import { PopupMenuCheckboxItemDataAttributes } from './checkbox-item.data-attrs.js'
 import {
@@ -351,6 +353,7 @@ export const PopupMenuCheckboxItem = React.forwardRef<
     [composedClick, selection],
   )
 
+  const tree = useMaybeMenuTree()
   // The row's press, then the drag selection it may start: after the
   // consumer's handler (`usePart`), whose `preventBaseUIHandler()` skips
   // both.
@@ -373,9 +376,10 @@ export const PopupMenuCheckboxItem = React.forwardRef<
         element: event.currentTarget,
         mode: dragSelection,
         clientY: event.clientY,
+        inPopup: (target) => isInTreePopup(tree, target),
       })
     },
-    [item.handlers, dragSelection, disabled, item.storeId, selection],
+    [item.handlers, dragSelection, disabled, item.storeId, selection, tree],
   )
 
   const handlePointerMove = React.useCallback(
