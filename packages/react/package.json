@@ -85,6 +85,7 @@
   "dependencies": {
     "@base-ui/react": "1.8.0",
     "@base-ui/utils": "0.4.0",
+    "@floating-ui/dom": "^1.8.0",
     "@floating-ui/react": "^0.27.16"
   },
   "devDependencies": {

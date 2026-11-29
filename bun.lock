@@ -165,6 +165,7 @@
       "version": "0.0.0",
       "devDependencies": {
         "@bazza-ui/typescript-config": "workspace:*",
+        "@floating-ui/dom": "^1.8.0",
         "typescript": "7.0.2",
         "vitest": "^4.0.17",
       },
@@ -175,6 +176,7 @@
       "dependencies": {
         "@base-ui/react": "1.8.0",
         "@base-ui/utils": "0.4.0",
+        "@floating-ui/dom": "^1.8.0",
         "@floating-ui/react": "^0.27.16",
       },
       "devDependencies": {
