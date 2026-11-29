@@ -662,6 +662,7 @@ function NestedMenuForDataAttrs({
   submenuDelay,
   submenuKeepMounted,
   submenuPopupProps,
+  submenuTriggerProps,
 }: {
   debug?: {
     showSafeTriangleArea?:
@@ -693,6 +694,10 @@ function NestedMenuForDataAttrs({
     React.ComponentProps<typeof DropdownMenu.Popup>,
     'onPointerEnter' | 'onPointerMove'
   >
+  submenuTriggerProps?: Pick<
+    React.ComponentProps<typeof DropdownMenu.SubmenuTrigger>,
+    'onPointerEnter' | 'onPointerMove'
+  >
 } = {}) {
   return (
     <DropdownMenu.Root debug={debug}>
@@ -713,6 +718,7 @@ function NestedMenuForDataAttrs({
                     closeDelay={submenuCloseDelay}
                     closeOnPointerLeave={submenuCloseOnPointerLeave}
                     delay={submenuDelay}
+                    {...submenuTriggerProps}
                   >
                     Submenu 1
                   </DropdownMenu.SubmenuTrigger>
@@ -3086,8 +3092,23 @@ describe('PopupMenu', () => {
       vi.restoreAllMocks()
     })
 
-    it('still cancels a delayed close on pointer enter with a consumer onPointerEnter', async () => {
-      const onPointerEnter = vi.fn()
+    // The pointer reaching the popup is reported whatever the consumer's
+    // handler does, `preventBaseUIHandler()` included.
+    const consumers = [
+      ['onPointerEnter', () => {}],
+      [
+        'onPointerEnter that calls preventBaseUIHandler()',
+        (event: React.PointerEvent) =>
+          (
+            event as unknown as { preventBaseUIHandler: () => void }
+          ).preventBaseUIHandler(),
+      ],
+    ] as const
+
+    it.each(
+      consumers,
+    )('still cancels a delayed close on pointer enter with a consumer %s', async (_, handler) => {
+      const onPointerEnter = vi.fn(handler)
       const { submenuTrigger, submenuPopup } = await openSubmenu(
         { onPointerEnter },
         220,
@@ -3106,8 +3127,10 @@ describe('PopupMenu', () => {
       expect(screen.getByTestId('popup-submenu-1')).toBeInTheDocument()
     })
 
-    it('still releases the guard when the pointer reaches the popup with a consumer onPointerMove', async () => {
-      const onPointerMove = vi.fn()
+    it.each(
+      consumers,
+    )('still releases the guard when the pointer reaches the popup with a consumer %s (as its onPointerMove)', async (_, handler) => {
+      const onPointerMove = vi.fn(handler)
       const { submenuTrigger, submenuPopup } = await openSubmenu({
         onPointerMove,
       })
@@ -3124,6 +3147,57 @@ describe('PopupMenu', () => {
       const rootItem = screen.getByTestId('root-item-1')
       fireEvent.pointerMove(rootItem, { clientX: 100, clientY: 78 })
       expect(rootItem).toHaveAttribute('data-highlighted', '')
+    })
+  })
+
+  describe('consumer pointer handlers on a submenu trigger', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('still records the hover trail the guard aims with when the consumer skips the rest', async () => {
+      let skipping = false
+      const skip = (event: React.PointerEvent) => {
+        if (skipping)
+          (
+            event as unknown as { preventBaseUIHandler: () => void }
+          ).preventBaseUIHandler()
+      }
+      const user = userEvent.setup()
+      render(
+        <NestedMenuForDataAttrs
+          submenuCloseOnPointerLeave={false}
+          submenuTriggerProps={{ onPointerEnter: skip, onPointerMove: skip }}
+        />,
+      )
+      await user.click(screen.getByTestId('trigger'))
+      const submenuTrigger = await screen.findByTestId('submenu-trigger-1')
+      await user.hover(submenuTrigger)
+      const submenuPopup = await screen.findByTestId('popup-submenu-1')
+      vi.spyOn(submenuTrigger, 'getBoundingClientRect').mockImplementation(() =>
+        createRect({ top: 60, left: 80, width: 120, height: 30 }),
+      )
+      vi.spyOn(submenuPopup, 'getBoundingClientRect').mockImplementation(() =>
+        createRect({ top: 40, left: 240, width: 180, height: 160 }),
+      )
+      // Away from the popup: the hover ends (the trail is released), and
+      // the submenu stays open (`closeOnPointerLeave={false}`)
+      fireEvent.pointerLeave(submenuTrigger, { clientX: 100, clientY: 200 })
+      expect(screen.getByTestId('popup-submenu-1')).toBeInTheDocument()
+
+      // Back over the trigger, the consumer skipping the trigger's handling
+      skipping = true
+      fireEvent.pointerEnter(submenuTrigger, { clientX: 110, clientY: 90 })
+      fireEvent.pointerMove(window, { clientX: 120, clientY: 90 })
+      fireEvent.pointerMove(window, { clientX: 150, clientY: 92 })
+      fireEvent.pointerMove(window, { clientX: 180, clientY: 94 })
+      fireEvent.pointerLeave(submenuTrigger, { clientX: 190, clientY: 94 })
+
+      // Aimed at the popup, as the trail shows: the guard holds, so a row on
+      // the way doesn't take the pointer
+      const rootItem = screen.getByTestId('root-item-1')
+      fireEvent.pointerMove(rootItem, { clientX: 100, clientY: 78 })
+      expect(rootItem).not.toHaveAttribute('data-highlighted')
     })
   })
 

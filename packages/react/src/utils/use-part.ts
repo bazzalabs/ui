@@ -132,22 +132,95 @@ export function composeHandlers<H extends Handler>(
   engine: H,
 ): H {
   if (!consumer) return engine
-  return ((event: unknown, ...args: unknown[]) => {
+  const composed = ((event: unknown, ...args: unknown[]) => {
     if (!isSyntheticEvent(event)) {
       const result = consumer(event, ...args)
       engine(event, ...args)
       return result
     }
     const preventable = event as React.SyntheticEvent & PreventableEvent
-    makeEventPreventable(
-      preventable as Parameters<typeof makeEventPreventable>[0],
-    )
-    const flag = scopeFlagToCurrentTarget(preventable)
+    const flag = makeScopedPreventable(preventable)
     recordArrival(preventable)
     const result = consumer(event, ...args)
     if (!preventedHere(preventable, flag)) engine(event, ...args)
     return result
   }) as H
+  // The consumer's half's kept step is the composed handler's too
+  const kept = keptSteps.get(consumer)
+  if (kept) keptSteps.set(composed, kept)
+  return composed
+}
+
+/** Base UI's `preventBaseUIHandler()` on the event, scoped to its element. */
+function makeScopedPreventable(
+  event: React.SyntheticEvent & PreventableEvent,
+): FlagState {
+  makeEventPreventable(event as Parameters<typeof makeEventPreventable>[0])
+  return scopeFlagToCurrentTarget(event)
+}
+
+/**
+ * The step each `thenAlways` handler keeps (and each `composeHandlers` one
+ * whose consumer's half is one), for a `render` element's handler that
+ * skips the part's handler to run it anyway (`recordRenderArrival`).
+ */
+const keptSteps = new WeakMap<object, Handler>()
+
+/**
+ * The consumer's handler, then `step`, whatever the consumer's handler did
+ * (its `preventBaseUIHandler()`, or an error it throws, which still reaches
+ * the caller): a part's step that stays out of the skippable half of the
+ * part handler contract, because skipping it would break the menu (the part
+ * says why). Pass it as the consumer's half to `composeHandlers`, which runs
+ * the part's skippable half after it. The consumer's `preventBaseUIHandler()`
+ * is scoped to the element, as `composeHandlers` scopes it, and a `render`
+ * element's handler that skips the part's runs the step too
+ * (`recordRenderArrival`).
+ */
+export function thenAlways<H extends Handler>(
+  consumer: H | undefined,
+  step: H,
+): H {
+  const handler = ((event: unknown, ...args: unknown[]) => {
+    if (!consumer) return step(event, ...args)
+    if (isSyntheticEvent(event)) {
+      makeScopedPreventable(event as React.SyntheticEvent & PreventableEvent)
+    }
+    return runThenKept(
+      () => consumer(event, ...args),
+      () => step(event, ...args),
+    )
+  }) as H
+  keptSteps.set(handler, step)
+  return handler
+}
+
+/**
+ * `run()`, then `kept(threw)`, whether `run` returned or threw. When both
+ * throw, `run`'s error is the one that propagates, and `kept`'s is reported
+ * on its own (`reportError`, or rethrown from a microtask), so neither hides
+ * the other. When only `kept` throws, its error propagates.
+ */
+function runThenKept<T>(run: () => T, kept: (threw: boolean) => void): T {
+  let result: T
+  try {
+    result = run()
+  } catch (error) {
+    try {
+      kept(true)
+    } catch (keptError) {
+      if (typeof globalThis.reportError === 'function') {
+        globalThis.reportError(keptError)
+      } else {
+        queueMicrotask(() => {
+          throw keptError
+        })
+      }
+    }
+    throw error
+  }
+  kept(false)
+  return result
 }
 
 const isHandlerKey = (key: string) =>
@@ -196,15 +269,32 @@ export function composePartProps(
   return props
 }
 
-/** `handler`, recording the event's arrival on its element first. */
+/**
+ * `handler`, recording the event's arrival on its element first. With a
+ * `kept` step (the part's handler keeps one, `thenAlways`), the step runs
+ * here when Base UI won't run the part's handler: `handler` threw, or
+ * called `preventBaseUIHandler()`.
+ */
 const recordingArrival =
-  (handler: Handler): Handler =>
+  (handler: Handler, kept: Handler | undefined): Handler =>
   (event, ...args) => {
     if (isSyntheticEvent(event)) recordArrival(event)
-    return handler(event, ...args)
+    if (!kept) return handler(event, ...args)
+    return runThenKept(
+      () => handler(event, ...args),
+      (threw) => {
+        if (threw || (event as PreventableEvent).baseUIHandlerPrevented) {
+          kept(event, ...args)
+        }
+      },
+    )
   }
 
-function recordArrivalOn(element: unknown, keys: string[]) {
+function recordArrivalOn(
+  element: unknown,
+  keys: string[],
+  props?: Record<string, unknown>,
+) {
   if (!React.isValidElement(element)) return element
   const own = element.props as Record<string, unknown>
   let wrapped: Record<string, Handler> | undefined
@@ -212,7 +302,11 @@ function recordArrivalOn(element: unknown, keys: string[]) {
     const handler = own[key]
     if (typeof handler !== 'function') continue
     wrapped ??= {}
-    wrapped[key] = recordingArrival(handler as Handler)
+    const ours = props?.[key]
+    wrapped[key] = recordingArrival(
+      handler as Handler,
+      typeof ours === 'function' ? keptSteps.get(ours) : undefined,
+    )
   }
   return wrapped ? React.cloneElement(element, wrapped) : element
 }
@@ -224,7 +318,10 @@ function recordArrivalOn(element: unknown, keys: string[]) {
  * record its `preventDefault()` as a child's (`preventedBeforePart`). Each
  * one records the event's arrival first instead. A `render` function's
  * element is the consumer's too: its handlers record it the same way. Base
- * UI still merges them, so their `preventBaseUIHandler()` skips the part's.
+ * UI still merges a `render` element's, so their `preventBaseUIHandler()`
+ * skips the part's, but not a step it keeps (`thenAlways`): that runs after
+ * a `render` element's handler that skips the part's, or throws. A `render`
+ * function calls the part's handler itself, or doesn't.
  */
 export function recordRenderArrival<Render>(
   render: Render,
@@ -242,7 +339,7 @@ export function recordRenderArrival<Render>(
     Object.defineProperty(wrapped, 'name', { value: fn.name })
     return wrapped as Render
   }
-  return recordArrivalOn(render, keys) as Render
+  return recordArrivalOn(render, keys, props) as Render
 }
 
 export interface UsePartParameters<

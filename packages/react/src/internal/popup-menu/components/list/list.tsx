@@ -7,7 +7,10 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { recordRenderArrival } from '../../../../utils/use-part.js'
+import {
+  recordRenderArrival,
+  useComposedHandler,
+} from '../../../../utils/use-part.js'
 import type { MeasureRow } from '../../../listbox/contexts/surface-tier-context.js'
 import { RowWidthContext, useStickyRowWidth } from '../../../listbox/index.js'
 import {
@@ -298,14 +301,19 @@ export const PopupMenuListPrimitive = React.forwardRef<
   // Prevent pointer down from stealing focus from Input.
   // A press on an input itself must keep the browser's native
   // focus-on-pointerdown behavior, so don't cancel it there.
-  const handlePointerDown = React.useCallback(
+  // After the consumer's handler (`useComposedHandler`): its `preventBaseUIHandler()`
+  // lets the press take focus.
+  const handleOwnPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!(event.target instanceof HTMLInputElement)) {
         event.preventDefault()
       }
-      onPointerDown?.(event)
     },
-    [onPointerDown],
+    [],
+  )
+  const handlePointerDown = useComposedHandler(
+    onPointerDown,
+    handleOwnPointerDown,
   )
 
   const childrenState: PopupMenuList.ChildrenState = React.useMemo(

@@ -90,7 +90,6 @@ export const PopupMenuRadioItem = React.forwardRef(function PopupMenuRadioItem(
     render,
     className,
     style,
-    onPointerDown,
     children,
     'aria-describedby': ariaDescribedBy,
     ...rest
@@ -171,14 +170,6 @@ export const PopupMenuRadioItem = React.forwardRef(function PopupMenuRadioItem(
     [item.handlers],
   )
 
-  const handlePointerDown = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      item.handlers.onPointerDown(event)
-      onPointerDown?.(event)
-    },
-    [item.handlers, onPointerDown],
-  )
-
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!preventedBeforePart(event)) {
@@ -210,7 +201,7 @@ export const PopupMenuRadioItem = React.forwardRef(function PopupMenuRadioItem(
       style: resolveStyle(style, state),
       onClick: handleClick,
       onPointerMove: handlePointerMove,
-      onPointerDown: handlePointerDown,
+      onPointerDown: item.handlers.onPointerDown,
       children,
     },
     enabled: item.isVisible,

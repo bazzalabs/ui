@@ -11,6 +11,7 @@ import {
   usePopupStateProps,
 } from '../../internal/popup-menu/members.js'
 import type { ComponentRenderFn } from '../../utils/types.js'
+import { recordRenderArrival } from '../../utils/use-part.js'
 
 export interface CommandMenuPopupState extends Dialog.Popup.State {
   /**
@@ -91,7 +92,9 @@ export const CommandMenuPopup = React.forwardRef<
       <Dialog.Popup
         ref={popupRef}
         className={className}
-        render={render}
+        render={recordRenderArrival(render, {
+          onPointerDownCapture: claimPress,
+        })}
         data-command-menu-popup=""
         data-navigating={isSubpageNavigating ? '' : undefined}
         data-has-open-subpage={hasOpenSubpage ? '' : undefined}

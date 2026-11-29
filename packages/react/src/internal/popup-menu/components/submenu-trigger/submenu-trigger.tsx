@@ -13,6 +13,7 @@ import {
   composeHandlers,
   preventedBeforePart,
   recordRenderArrival,
+  thenAlways,
 } from '../../../../utils/use-part.js'
 import { ItemContext } from '../../../listbox/index.js'
 import {
@@ -216,18 +217,24 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
     }
   }, [triggerRef, item.ref])
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  // After the consumer's handler (`composeHandlers`): its
+  // `preventBaseUIHandler()` skips the press, and lets it take focus.
+  const handleOwnPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     // Prevent focus from leaving the input
     event.preventDefault()
     controller.send({ type: 'press' })
-    onPointerDown?.(event)
   }
+  const handlePointerDown = composeHandlers(onPointerDown, handleOwnPointerDown)
 
   // Unlike usePopupMenuItem's handler, the controller lets the guarded
   // trigger highlight itself
-  // Each pointer handler holds or releases the hover trail whatever the
-  // consumer's handler does; the rest runs after it (`composeHandlers`), and
-  // a consumer's `preventBaseUIHandler()` skips it (not its `preventDefault()`).
+  // Each pointer handler holds or releases the hover trail after the
+  // consumer's handler, whatever it does (`thenAlways`): the trail records
+  // the pointer for the aim guard from the enter to the leave, and a hold
+  // skipped or a release skipped would leave it recording a pointer that
+  // left, or not recording one that's there. The rest runs after it
+  // (`composeHandlers`), and a consumer's `preventBaseUIHandler()` skips it
+  // (not its `preventDefault()`).
   const handleOwnPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (preventedBeforePart(event)) return
     if (disabled) return
@@ -242,15 +249,11 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
 
     controller.send({ type: 'pointer.move' })
   }
-  const composedPointerMove = composeHandlers(
-    onPointerMove,
+  const handlePointerMove = composeHandlers(
+    // Also covers a pointer that was already over the trigger when it mounted
+    thenAlways(onPointerMove, holdHoverTrail),
     handleOwnPointerMove,
   )
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    // Also covers a pointer that was already over the trigger when it mounted
-    holdHoverTrail()
-    composedPointerMove(event)
-  }
 
   const handleOwnPointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
     if (preventedBeforePart(event)) return
@@ -259,14 +262,10 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
 
     controller.send({ type: 'pointer.enter' })
   }
-  const composedPointerEnter = composeHandlers(
-    onPointerEnter,
+  const handlePointerEnter = composeHandlers(
+    thenAlways(onPointerEnter, holdHoverTrail),
     handleOwnPointerEnter,
   )
-  const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
-    holdHoverTrail()
-    composedPointerEnter(event)
-  }
 
   // The trail is released after the controller reads the leave, which may
   // track the exit (holding the trail itself)
@@ -286,10 +285,7 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
     onPointerLeave,
     handleOwnPointerLeave,
   )
-  const handlePointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
-    composedPointerLeave(event)
-    releaseHoverTrail()
-  }
+  const handlePointerLeave = thenAlways(composedPointerLeave, releaseHoverTrail)
 
   const state: PopupMenuSubmenuTrigger.State = React.useMemo(
     () => ({

@@ -47,7 +47,6 @@ export const ComboboxClear = React.forwardRef<
     render,
     className,
     style,
-    onPointerDown,
     ...rest
   } = props
 
@@ -75,13 +74,14 @@ export const ComboboxClear = React.forwardRef<
     [comboboxContext],
   )
 
-  // Prevent pointer down from stealing focus from the input
-  const handlePointerDown = React.useCallback(
+  // Prevent pointer down from stealing focus from the input. After the
+  // consumer's handler (`usePart`): its `preventBaseUIHandler()` lets the
+  // press take focus.
+  const handleOwnPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLButtonElement>) => {
       event.preventDefault()
-      onPointerDown?.(event)
     },
-    [onPointerDown],
+    [],
   )
 
   const state: ComboboxClear.State = React.useMemo(
@@ -106,7 +106,7 @@ export const ComboboxClear = React.forwardRef<
       className: resolveClassName(className, state),
       style: resolveStyle(style, state),
       onClick: handleClick,
-      onPointerDown: handlePointerDown,
+      onPointerDown: handleOwnPointerDown,
     },
     enabled: keepMounted || hasValue,
     defaultTagName: 'button',

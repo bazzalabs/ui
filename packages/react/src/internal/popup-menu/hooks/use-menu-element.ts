@@ -2,6 +2,7 @@
 
 import type { ElementRole } from '@bazza-ui/menu-core'
 import * as React from 'react'
+import { thenAlways } from '../../../utils/use-part.js'
 import { useMaybeMenuTree } from '../contexts/menu-tree-context.js'
 
 /**
@@ -29,16 +30,17 @@ export function useMenuElement(
 
 /**
  * An `onPointerDownCapture` handler for a part whose content may portal out of
- * its element (a consumer's popover opened from a menu item): it claims the
- * press for the menu tree, so the press isn't an outside one, then calls
- * `handler`.
+ * its element (a consumer's popover opened from a menu item): it calls
+ * `handler`, the consumer's, then claims the press for the menu tree, so the
+ * press isn't an outside one. The claim isn't skippable (`thenAlways`):
+ * without it a press inside the menu would read as an outside press and
+ * close it.
  */
 export function usePressClaim<E extends Element>(
   handler: React.PointerEventHandler<E> | undefined,
 ): React.PointerEventHandler<E> {
   const tree = useMaybeMenuTree()
-  return (event) => {
+  return thenAlways(handler, (event) => {
     if (tree) tree.elements.claim(event.nativeEvent)
-    handler?.(event)
-  }
+  })
 }

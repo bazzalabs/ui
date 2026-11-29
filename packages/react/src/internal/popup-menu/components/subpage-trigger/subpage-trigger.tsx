@@ -84,7 +84,6 @@ export const PopupMenuSubpageTrigger = React.forwardRef<
     render,
     className,
     style,
-    onPointerDown,
     children,
     'aria-describedby': ariaDescribedBy,
     ...rest
@@ -131,14 +130,6 @@ export const PopupMenuSubpageTrigger = React.forwardRef<
   const isPopupFocused = focusOwnerStore.useState(
     'isOwner',
     targetSurfaceId ?? '',
-  )
-
-  const handlePointerDown = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      item.handlers.onPointerDown(event)
-      onPointerDown?.(event)
-    },
-    [item.handlers, onPointerDown],
   )
 
   const handleClick = React.useCallback(
@@ -206,7 +197,7 @@ export const PopupMenuSubpageTrigger = React.forwardRef<
       'aria-disabled': disabled || undefined,
       className: resolveClassName(className, state),
       style: resolveStyle(style, state),
-      onPointerDown: handlePointerDown,
+      onPointerDown: item.handlers.onPointerDown,
       onClick: handleClick,
       onPointerMove: handlePointerMove,
       children: wrappedChildren,

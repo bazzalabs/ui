@@ -116,7 +116,6 @@ export const PopupMenuCheckboxItem = React.forwardRef<
     className,
     style,
     onClick,
-    onPointerDown,
     children,
     'aria-describedby': ariaDescribedBy,
     ...rest
@@ -311,7 +310,9 @@ export const PopupMenuCheckboxItem = React.forwardRef<
   )
 
   // The click a drag's release fires is suppressed before the consumer sees
-  // it. Any other click reaches the consumer's handler first, then the row's
+  // it: it isn't a click on the row (the drag already committed its
+  // selection on release), so it isn't the consumer's to handle, as a
+  // native listener's cancel isn't. Any other click reaches the consumer's handler first, then the row's
   // (`useComposedHandler`), which a consumer's `preventBaseUIHandler()`
   // skips (its `preventDefault()` doesn't), as does a child's
   // `preventDefault()` (`preventedBeforePart`).
@@ -350,10 +351,12 @@ export const PopupMenuCheckboxItem = React.forwardRef<
     [composedClick, selection],
   )
 
-  const handlePointerDown = React.useCallback(
+  // The row's press, then the drag selection it may start: after the
+  // consumer's handler (`usePart`), whose `preventBaseUIHandler()` skips
+  // both.
+  const handleOwnPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       item.handlers.onPointerDown(event)
-      onPointerDown?.(event)
       if (
         dragSelection === false ||
         disabled ||
@@ -372,14 +375,7 @@ export const PopupMenuCheckboxItem = React.forwardRef<
         clientY: event.clientY,
       })
     },
-    [
-      item.handlers,
-      onPointerDown,
-      dragSelection,
-      disabled,
-      item.storeId,
-      selection,
-    ],
+    [item.handlers, dragSelection, disabled, item.storeId, selection],
   )
 
   const handlePointerMove = React.useCallback(
@@ -414,7 +410,7 @@ export const PopupMenuCheckboxItem = React.forwardRef<
       style: resolveStyle(style, state),
       onClick: handleClick,
       onPointerMove: handlePointerMove,
-      onPointerDown: handlePointerDown,
+      onPointerDown: handleOwnPointerDown,
       children,
     },
     enabled: item.isVisible,

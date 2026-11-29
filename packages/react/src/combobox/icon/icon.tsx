@@ -38,13 +38,18 @@ export const ComboboxIcon = React.forwardRef<
   const { store } = useMenuSurfaceTier()
   const open = store.useState('open')
 
-  // Prevent pointer down from stealing focus from the input
-  const handlePointerDown = React.useCallback(
+  // Prevent pointer down from stealing focus from the input. After the
+  // consumer's handler (`useComposedHandler`): its `preventBaseUIHandler()`
+  // lets the press take focus.
+  const handleOwnPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLSpanElement>) => {
       event.preventDefault()
-      onPointerDown?.(event)
     },
-    [onPointerDown],
+    [],
+  )
+  const handlePointerDown = useComposedHandler(
+    onPointerDown,
+    handleOwnPointerDown,
   )
 
   // After the consumer's handler (`useComposedHandler`, below), which
