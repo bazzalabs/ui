@@ -317,8 +317,10 @@ describe('the marker: the popover kind against Base UI’s Popover', () => {
       steps: [
         [
           async () => {
+            // Within Base UI's 500ms after a hover's open, a click keeps it
+            // open (later, it closes it): well inside it, whatever the load
             await userEvent.hover(screen.getByText('trigger'))
-            await sleep(400)
+            await sleep(100)
             expect(popupOpen()).toBe(true)
           },
           [],

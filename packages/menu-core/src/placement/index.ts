@@ -6,6 +6,7 @@ export {
   type PlacementEnvironment,
   type PlacementOptions,
   type PlacementSnapshot,
+  unplacedSnapshot,
 } from './create-placement.js'
 export type {
   PhysicalSide,
