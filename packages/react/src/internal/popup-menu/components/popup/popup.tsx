@@ -21,6 +21,7 @@ import {
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
 import { useMaybeMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMaybeMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
+import { runDeferredSteps } from '../../utils/defer-to-popup.js'
 import { PopupMenuPopupDataAttributes } from './popup.data-attrs.js'
 import {
   PopupBodyContent,
@@ -293,6 +294,14 @@ export const PopupMenuPopup = React.forwardRef<
     thenAlways(rest.onPointerMove, handlePointerInPopup),
     handleFocusTransferOnMove,
   )
+  // What a document listener held for an event on the popup's content, after
+  // the consumer's handlers on the way (`deferToPopup`): a keyboard span's or
+  // a drag press's Escape, which cancels the gesture whatever the consumer's
+  // handler here does (`thenAlways`), and a SuggestionMenu's press, kept from
+  // taking focus from its host unless the consumer's `preventBaseUIHandler()`
+  // here skips it (`composeHandlers`).
+  const handleKeyDown = thenAlways(rest.onKeyDown, runDeferredSteps)
+  const handleMouseDown = composeHandlers(rest.onMouseDown, runDeferredSteps)
 
   return (
     <PopupBodyProviders surfaceId={surfaceId} subpages={subpages}>
@@ -305,6 +314,8 @@ export const PopupMenuPopup = React.forwardRef<
           onPointerEnter: handlePointerEnter,
           onPointerMove: handlePointerMove,
           onPointerDownCapture: claimPress,
+          onKeyDown: handleKeyDown,
+          onMouseDown: handleMouseDown,
         })}
         data-input-embedded={isInputEmbedded ? '' : undefined}
         {...(slotAttr ? { [slotAttr]: '' } : {})}
@@ -323,6 +334,8 @@ export const PopupMenuPopup = React.forwardRef<
         onPointerEnter={handlePointerEnter}
         onPointerMove={handlePointerMove}
         onPointerDownCapture={claimPress}
+        onKeyDown={handleKeyDown}
+        onMouseDown={handleMouseDown}
       >
         <PopupBodyContent>{children}</PopupBodyContent>
       </Popover.Popup>

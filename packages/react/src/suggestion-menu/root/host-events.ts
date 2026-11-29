@@ -1,5 +1,7 @@
 'use client'
 
+import { deferToPopup } from '../../internal/popup-menu/members.js'
+
 export interface HostEventsOptions {
   isOpen: () => boolean
   /** The popup element, while it's mounted. */
@@ -24,7 +26,8 @@ function isInPopup(event: Event, popup: HTMLElement | null) {
  * - focus leaving the host closes the menu, unless it moved into the popup,
  *   the whole window lost focus, or the host got it back before the next task;
  * - a press inside the popup doesn't move focus out of the host (form fields
- *   inside the popup keep their native focus);
+ *   inside the popup keep their native focus), once it reaches the popup,
+ *   after the consumer's handlers (`deferToPopup`);
  * - a click inside the popup marks a row selection, so the Root can tell a
  *   close requested by the row's `onSelect` from the menu's own.
  * Returns a function that stops watching.
@@ -58,7 +61,9 @@ export function watchHost(host: Element, options: HostEventsOptions) {
     ) {
       return
     }
-    event.preventDefault()
+    // Once the press reaches the popup, after the consumer's handlers on the
+    // way, whose `preventBaseUIHandler()` on the popup skips it
+    deferToPopup(event, true, () => event.preventDefault())
   }
 
   const onClick = (event: MouseEvent) => {

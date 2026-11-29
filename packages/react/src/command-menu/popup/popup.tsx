@@ -6,12 +6,13 @@ import * as React from 'react'
 import {
   PopupBodyContent,
   PopupBodyProviders,
+  runDeferredSteps,
   useMenuSurfaceTier,
   usePopupBody,
   usePopupStateProps,
 } from '../../internal/popup-menu/members.js'
 import type { ComponentRenderFn } from '../../utils/types.js'
-import { recordRenderArrival } from '../../utils/use-part.js'
+import { recordRenderArrival, thenAlways } from '../../utils/use-part.js'
 
 export interface CommandMenuPopupState extends Dialog.Popup.State {
   /**
@@ -87,6 +88,12 @@ export const CommandMenuPopup = React.forwardRef<
     toPopupState,
   )
 
+  // A keyboard span's or a drag press's Escape on the popup's content,
+  // which a document listener held for after the consumer's handlers
+  // (`deferToPopup`): it cancels the gesture whatever the consumer's handler
+  // here does (`thenAlways`).
+  const handleKeyDown = thenAlways(rest.onKeyDown, runDeferredSteps)
+
   return (
     <PopupBodyProviders surfaceId={surfaceId} subpages={subpages}>
       <Dialog.Popup
@@ -94,12 +101,14 @@ export const CommandMenuPopup = React.forwardRef<
         className={className}
         render={recordRenderArrival(render, {
           onPointerDownCapture: claimPress,
+          onKeyDown: handleKeyDown,
         })}
         data-command-menu-popup=""
         data-navigating={isSubpageNavigating ? '' : undefined}
         data-has-open-subpage={hasOpenSubpage ? '' : undefined}
         {...rest}
         onPointerDownCapture={claimPress}
+        onKeyDown={handleKeyDown}
       >
         <PopupBodyContent>{children}</PopupBodyContent>
       </Dialog.Popup>

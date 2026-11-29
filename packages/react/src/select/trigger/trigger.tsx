@@ -7,8 +7,8 @@ import {
   useMenuElement,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
+  useTriggerPressClose,
 } from '../../internal/popup-menu/members.js'
-import { REASONS } from '../../utils/events/index.js'
 import { mergeElementProps } from '../../utils/merge-element-props.js'
 import {
   resolveClassName,
@@ -16,6 +16,7 @@ import {
 } from '../../utils/resolve-state-props.js'
 import { isValueEmpty } from '../../utils/resolve-value-label.js'
 import type { ComponentProps } from '../../utils/types.js'
+import { recordRenderArrival } from '../../utils/use-part.js'
 import { useSelectContext } from '../contexts/select-context.js'
 import { SelectTriggerDataAttributes } from './trigger.data-attrs.js'
 
@@ -119,7 +120,12 @@ const SelectTriggerInner = React.forwardRef<
   )
 
   return useRender({
-    render,
+    // A press's reset, and the click guard, run when a `render` element's
+    // handler skips ours too (`useTriggerPressClose`)
+    render: recordRenderArrival(render, {
+      onPointerDown: rest.onPointerDown,
+      onClick: rest.onClick,
+    }),
     ref: forwardedRef,
     state,
     stateAttributesMapping,
@@ -156,6 +162,8 @@ export const SelectTrigger = React.forwardRef<
     openOnHover,
     delay = 100,
     closeDelay,
+    onPointerDown,
+    onClick,
     ...rest
   } = props
   const selectContext = useSelectContext()
@@ -166,15 +174,11 @@ export const SelectTrigger = React.forwardRef<
   const disabled = (disabledProp ?? selectContext.disabled) || settings.disabled
   const isOpen = store.useState('open')
 
-  // We need to intercept pointerdown before it reaches Popover.Trigger.
-  // This ref tracks the element so we can add a one-time click blocker.
-  const triggerRef = React.useRef<HTMLButtonElement | null>(null)
   const registerTrigger = useMenuElement('trigger')
 
   // Combine refs
   const setRef = React.useCallback(
     (element: HTMLButtonElement | null) => {
-      triggerRef.current = element
       registerTrigger(element)
       if (typeof forwardedRef === 'function') {
         forwardedRef(element)
@@ -185,35 +189,16 @@ export const SelectTrigger = React.forwardRef<
     [forwardedRef, registerTrigger],
   )
 
-  // Handle pointerdown to close on press when open
-  React.useEffect(() => {
-    const trigger = triggerRef.current
-    if (!trigger || closeOnOutsidePress !== 'pointerdown') return
-
-    const handlePointerDown = (event: PointerEvent) => {
-      // If the select is open, close it immediately and block the click
-      if (isOpen) {
-        closeAll(REASONS.triggerPress, event)
-
-        // Block the upcoming click from reaching Popover.Trigger
-        // This prevents the toggle behavior from reopening the popup
-        trigger.addEventListener(
-          'click',
-          (clickEvent) => {
-            clickEvent.stopPropagation()
-            clickEvent.preventDefault()
-          },
-          { once: true, capture: true },
-        )
-      }
-    }
-
-    // Use capture phase to see the event before Popover.Trigger
-    trigger.addEventListener('pointerdown', handlePointerDown, true)
-    return () => {
-      trigger.removeEventListener('pointerdown', handlePointerDown, true)
-    }
-  }, [isOpen, closeAll, closeOnOutsidePress])
+  // A press on the trigger closes the open select on pointerdown, after the
+  // consumer's handler, and keeps the click it fires from Popover.Trigger's
+  // toggle, which would reopen it
+  const pressClose = useTriggerPressClose({
+    isOpen,
+    closeAll,
+    closeOnOutsidePress,
+    onPointerDown,
+    onClick,
+  })
 
   return (
     <Popover.Trigger
@@ -225,6 +210,8 @@ export const SelectTrigger = React.forwardRef<
       render={(triggerProps, triggerState) => (
         <SelectTriggerInner
           {...rest}
+          onPointerDown={pressClose.onPointerDown}
+          onClick={pressClose.onClick}
           disabled={disabled}
           triggerProps={triggerProps}
           triggerState={triggerState}
