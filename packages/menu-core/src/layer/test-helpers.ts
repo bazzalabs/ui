@@ -197,6 +197,11 @@ export function createFakePage() {
         (other) => other !== outer && other.portal && outer.contains(other),
       )
     },
+    withAttribute: (root, name) =>
+      nodes.filter(
+        (node) =>
+          node !== root && root.contains(node) && node.attributes.has(name),
+      ),
     getAttribute: (node, name) => node.attributes.get(name) ?? null,
     setAttribute(node, name, value) {
       if (value === null) node.attributes.delete(name)
@@ -309,6 +314,11 @@ export function createFakePage() {
     marked: () =>
       nodes
         .filter((node) => node.attributes.has('data-base-ui-inert'))
+        .map((node) => node.name),
+    /** The page's nodes `aria-hidden="true"`, by name, in the page's order. */
+    hidden: () =>
+      nodes
+        .filter((node) => node.attributes.get('aria-hidden') === 'true')
         .map((node) => node.name),
     /** Another document's body (an iframe's), for a popup portaled there. */
     frame: (name = 'frame body') => {

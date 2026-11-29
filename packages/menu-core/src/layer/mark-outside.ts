@@ -22,6 +22,18 @@ export const BASE_UI_MARKER: OutsideMark = {
 }
 
 /**
+ * `aria-hidden="true"` (`hideOutside`, D3), as Base UI's `markOthers` sets
+ * it: an element already hidden (any value but `"false"`) stays as it was,
+ * and is never shown by us. Counted apart from Base UI's own, as the
+ * marker is (the known edge on `MarkCounts`).
+ */
+export const ARIA_HIDDEN: OutsideMark = {
+  name: 'aria-hidden',
+  value: 'true',
+  isSet: (value) => value !== null && value !== 'false',
+}
+
+/**
  * How often each element is marked with one attribute on one page, and the
  * elements that carried it before ours (`kept`), whose marks we never
  * remove.

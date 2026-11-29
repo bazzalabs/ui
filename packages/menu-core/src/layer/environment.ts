@@ -176,6 +176,11 @@ export interface LayerEnvironment<N extends ContainingNode<N>, E> {
    * inside its popup's, open or not, which its marks leave alone.
    */
   nestedPortals(node: N): N[]
+  /**
+   * The elements under `root` with an attribute `name` (`aria-live`: the
+   * live regions `aria-hidden` leaves alone), as a selector finds them.
+   */
+  withAttribute(root: N, name: string): N[]
   /** `node`'s attribute `name`, or `null` when it has none. */
   getAttribute(node: N, name: string): string | null
   /** Sets `node`'s attribute `name` to `value`, or removes it (`null`). */

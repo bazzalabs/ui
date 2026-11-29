@@ -9,6 +9,7 @@ import { useValueAsRef } from '@base-ui/utils/useValueAsRef'
 import { visuallyHidden } from '@base-ui/utils/visuallyHidden'
 import { warn } from '@base-ui/utils/warn'
 import {
+  activeModalEffects,
   createLayer,
   type LayerCloseCause,
   type LayerController,
@@ -101,7 +102,7 @@ export interface UseLayerParams {
    * @default 'popover'
    */
   kind?: LayerKind | undefined
-  /** The page outside the popup is `aria-hidden` (UI-769). @default false */
+  /** The page outside the popup is `aria-hidden` (UI-770). @default false */
   hideOutside?: boolean | undefined
   /** The page outside the popup is marked (UI-769). @default false */
   markOutside?: boolean | undefined
@@ -273,6 +274,8 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
         getTrigger: () => latest.current.getTrigger?.() ?? null,
         getPositioner: () =>
           latest.current.getPositioner?.() ?? latest.current.getPopup(),
+        // Its focus guards: `aria-hidden` leaves them alone, as Base UI's
+        getInsideElements: () => [...guards],
         isExempt: (target) =>
           target !== null && (latest.current.isExempt?.(target) ?? false),
         claimed: (event) =>
@@ -475,8 +478,26 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
 
   const onExitComplete = React.useCallback(() => layer.exitComplete(), [layer])
 
+  // While open, the backdrop renders in the commit the popup opens in, as
+  // Base UI's: the layer's snapshot tells of it only from its layout effect,
+  // after the marks went outside the popup, which hide the backdrop too.
+  // Once closed, it stays as the snapshot keeps it while the popup exits.
+  const backdrop = params.open
+    ? activeModalEffects(
+        {
+          kind,
+          trapFocus,
+          hideOutside,
+          markOutside,
+          lockScroll,
+          blockOutsidePointer,
+          cutoutTrigger,
+        },
+        { openType: params.openType ?? '' },
+      )
+    : modal
   // Cut out where the trigger is as it renders, as Base UI's backdrop
-  const backdropProps: LayerBackdropProps | null = modal.blockOutsidePointer
+  const backdropProps: LayerBackdropProps | null = backdrop.blockOutsidePointer
     ? {
         role: 'presentation',
         'data-base-ui-inert': '',
@@ -486,7 +507,7 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
           inset: 0,
           userSelect: 'none',
           WebkitUserSelect: 'none',
-          clipPath: modal.cutoutTrigger
+          clipPath: backdrop.cutoutTrigger
             ? cutoutClipPath(params.getTrigger?.() ?? null)
             : undefined,
         },
