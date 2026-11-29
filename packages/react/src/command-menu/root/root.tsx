@@ -1,17 +1,14 @@
 'use client'
 
-import type { Dialog } from '@base-ui/react/dialog'
-import * as React from 'react'
-import {
-  type GetResolvedIdFn,
-  type PopupMenuIdScope,
-  PopupMenuProviders,
-  usePopupMenuRoot,
+import type * as React from 'react'
+import type {
+  GetResolvedIdFn,
+  PopupMenuIdScope,
 } from '../../internal/popup-menu/index.js'
 import {
-  askFromBaseUI,
   DIALOG,
-  OverlayShell,
+  MenuRootLayer,
+  useMenuRoot,
 } from '../../internal/popup-menu/members.js'
 import { REASONS } from '../../utils/events/index.js'
 import { useHotkey } from '../../utils/keybinding/use-hotkey.js'
@@ -117,24 +114,9 @@ export function CommandMenuRoot(props: CommandMenuRoot.Props) {
     getAriaSelectionText,
   } = props
 
-  const {
-    store,
-    focusOwnerStore,
-    openChainStore,
-    registerSurface,
-    closeAll,
-    handleOpenChange,
-    disabled: menuDisabled,
-    menuTreeResolver,
-  } = usePopupMenuRoot({
-    // The engine reports a command menu's changes with these reasons only
-    onOpenChange: onOpenChange
-      ? (nextOpen, eventDetails) =>
-          onOpenChange(
-            nextOpen,
-            eventDetails as CommandMenuOpenChangeEventDetails,
-          )
-      : undefined,
+  const root = useMenuRoot({
+    open: openProp,
+    onOpenChange,
     defaultOpen,
     disabled,
     closeOnOutsidePress: 'pointerdown',
@@ -142,10 +124,7 @@ export function CommandMenuRoot(props: CommandMenuRoot.Props) {
     getResolvedId,
     idScope,
   })
-
-  store.useControlledProp('openProp', openProp)
-
-  const openState = store.useState('open')
+  const { store, handleOpenChange } = root
 
   useHotkey(
     hotkey ?? '',
@@ -153,30 +132,16 @@ export function CommandMenuRoot(props: CommandMenuRoot.Props) {
     // allowInInput keeps the hotkey working as a *toggle*: while the menu is
     // open, focus sits in the search input, so the close press must be allowed
     // to fire from an editable target.
-    { enabled: !!hotkey && !menuDisabled, allowInInput: true },
-  )
-
-  const handleDialogOpenChange = React.useCallback(
-    (nextOpen: boolean, dialogDetails: Dialog.Root.ChangeEventDetails) => {
-      // Through the root's gate; a change that doesn't go through cancels
-      // Base UI's too, so Base UI skips its dismissal's side effects
-      askFromBaseUI(store, nextOpen, dialogDetails)
-    },
-    [store],
+    { enabled: !!hotkey && !root.disabled, allowInInput: true },
   )
 
   return (
-    <PopupMenuProviders
-      menuTreeResolver={menuTreeResolver}
-      store={store}
-      focusOwnerStore={focusOwnerStore}
-      openChainStore={openChainStore}
-      disabled={menuDisabled}
-      depth={0}
-      closeAll={closeAll}
+    <MenuRootLayer
+      root={root}
+      kind={DIALOG}
+      overlay={{ onOpenChangeComplete, modal }}
       explicitTabBehavior
       tabWithoutZones="inert"
-      registerSurface={registerSurface}
       menuType="dropdown"
       closeOnOutsidePress="pointerdown"
       rangeSelection={rangeSelection}
@@ -184,17 +149,8 @@ export function CommandMenuRoot(props: CommandMenuRoot.Props) {
       getAriaSelectionText={getAriaSelectionText}
       componentName="command-menu"
     >
-      <OverlayShell
-        kind={DIALOG}
-        store={store}
-        open={openState}
-        onOpenChange={handleDialogOpenChange}
-        onOpenChangeComplete={onOpenChangeComplete}
-        modal={modal}
-      >
-        {children}
-      </OverlayShell>
-    </PopupMenuProviders>
+      {children}
+    </MenuRootLayer>
   )
 }
 

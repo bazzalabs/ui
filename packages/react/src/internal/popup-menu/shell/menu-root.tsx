@@ -1,0 +1,209 @@
+'use client'
+
+import * as React from 'react'
+import { popupActionsOf } from '../../listbox/store/ListboxStore.js'
+import {
+  PopupMenuProviders,
+  type PopupMenuProvidersProps,
+} from '../components/providers.js'
+import type { PopupMenuHighlightChangeHandler } from '../events.js'
+import {
+  type PopupMenuRootActions,
+  type UsePopupMenuRootParams,
+  type UsePopupMenuRootReturn,
+  usePopupMenuRoot,
+} from '../hooks/use-popup-menu-root.js'
+import {
+  askFromBaseUI,
+  type BaseUIOpenChangeDetails,
+} from '../store/MenuTreeStore.js'
+import {
+  type OverlayKind,
+  OverlayShell,
+  type OverlayShellProps,
+} from './overlay-shell.js'
+
+// ============================================================================
+// Menu root (design §7)
+// ============================================================================
+// What every menu root (DropdownMenu, ContextMenu, CommandMenu,
+// SuggestionMenu, Select, Combobox) sets up the same way: its tree store and
+// root surface store (`usePopupMenuRoot`), its controlled `open`, its
+// actions, its providers and its popup layer over the overlay shell, which
+// tells the root's gate of Base UI's open changes. A member root calls
+// `useMenuRoot` (and `useMenuRootActions` when it has an `actionsRef`) and
+// renders `MenuRootLayer`, and keeps only what's its own: its overlay kind,
+// its anchor, its hotkey, its handle, its value.
+
+export interface UseMenuRootParams<OpenDetails, HighlightDetails>
+  extends Omit<UsePopupMenuRootParams, 'onOpenChange' | 'onHighlightChange'> {
+  /** The consumer's `open`, controlling the root while it's set. */
+  open: boolean | undefined
+  /** The consumer's `onOpenChange`, with the member's event details. */
+  onOpenChange?:
+    | ((open: boolean, eventDetails: OpenDetails) => void)
+    | undefined
+  /** The consumer's `onHighlightChange`, with the member's event details. */
+  onHighlightChange?:
+    | PopupMenuHighlightChangeHandler<HighlightDetails>
+    | undefined
+}
+
+export interface MenuRootSetup extends UsePopupMenuRootReturn {
+  /** Whether the root is open: its store's `open`. */
+  open: boolean
+  /**
+   * Base UI's open changes, through the root's gate: a change that doesn't
+   * go through cancels Base UI's details, so it skips its dismissal's side
+   * effects (`askFromBaseUI`).
+   */
+  handleBaseUIOpenChange: (
+    open: boolean,
+    details: BaseUIOpenChangeDetails,
+  ) => void
+}
+
+/**
+ * A menu root's setup: its stores (`usePopupMenuRoot`, which the member's
+ * event details reach cast once here), its controlled `open`, synced into
+ * the store, and Base UI's adapter.
+ */
+export function useMenuRoot<OpenDetails, HighlightDetails>(
+  params: UseMenuRootParams<OpenDetails, HighlightDetails>,
+): MenuRootSetup {
+  const {
+    open: openProp,
+    onOpenChange,
+    onHighlightChange,
+    ...rootParams
+  } = params
+
+  const root = usePopupMenuRoot({
+    ...rootParams,
+    // The engine reports the member's own details; its type is the member's
+    onOpenChange: onOpenChange as UsePopupMenuRootParams['onOpenChange'],
+    onHighlightChange:
+      onHighlightChange as unknown as UsePopupMenuRootParams['onHighlightChange'],
+  })
+  const { store } = root
+
+  store.useControlledProp('openProp', openProp)
+  const open = store.useState('open')
+
+  const handleBaseUIOpenChange = React.useCallback(
+    (nextOpen: boolean, details: BaseUIOpenChangeDetails) => {
+      askFromBaseUI(store, nextOpen, details)
+    },
+    [store],
+  )
+
+  return { ...root, open, handleBaseUIOpenChange }
+}
+
+/**
+ * A menu root's `actionsRef`: `close` and `unmount` through the Base UI
+ * root's actions (which the popup also uses to complete a close in the frame
+ * it closes when nothing animates, `useCloseInOneFrame`), and `setDisabled`.
+ * Only the members with an `actionsRef` call it, so the others don't ship it.
+ */
+export function useMenuRootActions(
+  root: MenuRootSetup,
+  actionsRef: React.Ref<PopupMenuRootActions> | undefined,
+): void {
+  const { store, setDisabled } = root
+  const popupActionsRef = popupActionsOf(store)
+  React.useImperativeHandle(
+    actionsRef,
+    () => ({
+      close: () => {
+        popupActionsRef.current?.close()
+      },
+      unmount: () => {
+        popupActionsRef.current?.unmount()
+      },
+      setDisabled,
+    }),
+    [setDisabled, popupActionsRef],
+  )
+}
+
+/** The providers' settings a member gives; the rest are the root's. */
+type MenuRootProvidersProps = Omit<
+  PopupMenuProvidersProps,
+  | 'menuTreeResolver'
+  | 'store'
+  | 'focusOwnerStore'
+  | 'openChainStore'
+  | 'disabled'
+  | 'depth'
+  | 'closeAll'
+  | 'registerSurface'
+  | 'virtualization'
+  | 'children'
+>
+
+export interface MenuRootLayerProps extends MenuRootProvidersProps {
+  /** The root's setup (`useMenuRoot`). */
+  root: MenuRootSetup
+  /** How the popup layer opens: `POPOVER`, `ANCHORED` or `DIALOG`. */
+  kind: OverlayKind
+  /**
+   * The popup layer's own props: the consumer's Base UI root props, `modal`,
+   * `onOpenChangeComplete`, the member's `onCloseComplete`.
+   */
+  overlay?: Omit<
+    OverlayShellProps,
+    'kind' | 'store' | 'open' | 'onOpenChange' | 'children'
+  >
+  /**
+   * The member's own adapter of Base UI's open changes, when it keeps some
+   * from being asked (Combobox, while its input has focus); the root's
+   * (`handleBaseUIOpenChange`) otherwise.
+   */
+  onBaseUIOpenChange?: OverlayShellProps['onOpenChange'] | undefined
+  /** Rendered inside the providers, beside the popup layer. */
+  beside?: React.ReactNode
+  children: React.ReactNode
+}
+
+/**
+ * A menu root's providers (`PopupMenuProviders`, with the root's stores and
+ * settings) around its popup layer (`OverlayShell`, open with the root's
+ * store, telling Base UI's changes to its gate).
+ */
+export function MenuRootLayer(props: MenuRootLayerProps) {
+  const {
+    root,
+    kind,
+    overlay,
+    onBaseUIOpenChange = root.handleBaseUIOpenChange,
+    beside,
+    children,
+    ...providers
+  } = props
+  return (
+    <PopupMenuProviders
+      {...providers}
+      menuTreeResolver={root.menuTreeResolver}
+      store={root.store}
+      focusOwnerStore={root.focusOwnerStore}
+      openChainStore={root.openChainStore}
+      disabled={root.disabled}
+      depth={0}
+      closeAll={root.closeAll}
+      registerSurface={root.registerSurface}
+      virtualization={root.virtualization}
+    >
+      {beside}
+      <OverlayShell
+        {...overlay}
+        kind={kind}
+        store={root.store}
+        open={root.open}
+        onOpenChange={onBaseUIOpenChange}
+      >
+        {children}
+      </OverlayShell>
+    </PopupMenuProviders>
+  )
+}

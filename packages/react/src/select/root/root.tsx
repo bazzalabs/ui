@@ -1,22 +1,19 @@
 'use client'
 
-import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
+import type { PopoverRootProps } from '@base-ui/react/popover'
 import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
-import {
-  type PopupMenuDebugOptions,
-  type PopupMenuHighlightChangeHandler,
-  PopupMenuProviders,
-  type PopupMenuRootActions,
-  type UsePopupMenuRootParams,
-  usePopupMenuRoot,
+import type {
+  PopupMenuDebugOptions,
+  PopupMenuHighlightChangeHandler,
+  PopupMenuRootActions,
 } from '../../internal/popup-menu/index.js'
 import {
-  askFromBaseUI,
-  OverlayShell,
+  MenuRootLayer,
   POPOVER,
-  popupActionsOf,
+  useMenuRoot,
+  useMenuRootActions,
 } from '../../internal/popup-menu/members.js'
 import { blurField, useFieldBinding } from '../../utils/base-ui-field.js'
 import { REASONS } from '../../utils/events/index.js'
@@ -384,22 +381,11 @@ export function SelectRoot<
   )
 
   // ===== Open State =====
-  // Use shared hook to create stores and utilities
-  const {
-    store,
-    focusOwnerStore,
-    openChainStore,
-    registerSurface,
-    closeAll,
-    virtualization,
-    disabled: menuDisabled,
-    setDisabled,
-    menuTreeResolver,
-  } = usePopupMenuRoot({
-    // Cast to generic type - component handles type safety via narrowed types
-    onOpenChange: (fieldBinding.inField
-      ? handleOpenChangeInField
-      : onOpenChange) as unknown as UsePopupMenuRootParams['onOpenChange'],
+  // The root's stores, controlled `open` and actions (`useMenuRoot`,
+  // `useMenuRootActions`)
+  const root = useMenuRoot({
+    open: openProp,
+    onOpenChange: fieldBinding.inField ? handleOpenChangeInField : onOpenChange,
     defaultOpen,
     virtualized,
     items: virtualItems,
@@ -408,30 +394,8 @@ export function SelectRoot<
     // A Field's `disabled` disables it too
     disabled: fieldBinding.field.disabled || disabledProp,
   })
-
-  // The Base UI root's actions, which the popup also uses to complete a close
-  // in the frame it closes when nothing animates (`useCloseInOneFrame`).
-  const popoverActionsRef = popupActionsOf(store)
-
-  React.useImperativeHandle(
-    actionsRef,
-    () => ({
-      close: () => {
-        popoverActionsRef.current?.close()
-      },
-      unmount: () => {
-        popoverActionsRef.current?.unmount()
-      },
-      setDisabled,
-    }),
-    [setDisabled, popoverActionsRef],
-  )
-
-  // Sync controlled open prop to store
-  store.useControlledProp('openProp', openProp)
-
-  // Get open state from store for Popover
-  const open = store.useState('open')
+  useMenuRootActions(root, actionsRef)
+  const { disabled: menuDisabled } = root
 
   // ===== Selection =====
   // The value cell (single or multiple), the item text registry and the
@@ -514,16 +478,6 @@ export function SelectRoot<
     ],
   )
 
-  // Wrapper to adapt Popover's event details to our handleOpenChange
-  const handlePopoverOpenChange = React.useCallback(
-    (nextOpen: boolean, popoverDetails: Popover.Root.ChangeEventDetails) => {
-      // Through the root's gate; a change that doesn't go through cancels
-      // Base UI's too, so Base UI skips its dismissal's side effects
-      askFromBaseUI(store, nextOpen, popoverDetails)
-    },
-    [store],
-  )
-
   // Select's own cleanup when a close completes, after the shell's: the
   // positioning state, kept through the exit animation so the popup stays
   // aligned, resets, and the first item's text is set fresh on the next open.
@@ -536,35 +490,23 @@ export function SelectRoot<
     <SelectContext.Provider
       value={selectContextValue as SelectContextValue<unknown>}
     >
-      <PopupMenuProviders
-        menuTreeResolver={menuTreeResolver}
-        store={store}
-        focusOwnerStore={focusOwnerStore}
-        openChainStore={openChainStore}
-        disabled={menuDisabled}
-        depth={0}
-        closeAll={closeAll}
-        registerSurface={registerSurface}
-        virtualization={virtualization}
+      <MenuRootLayer
+        root={root}
+        kind={POPOVER}
+        overlay={{
+          ...rest,
+          onCloseComplete: handleCloseComplete,
+          onOpenChangeComplete,
+          modal,
+        }}
         menuType="dropdown"
         closeOnOutsidePress={closeOnOutsidePress}
         componentName="select"
         debug={debug}
+        beside={hiddenInputs}
       >
-        {hiddenInputs}
-        <OverlayShell
-          {...rest}
-          kind={POPOVER}
-          store={store}
-          onCloseComplete={handleCloseComplete}
-          open={open}
-          onOpenChange={handlePopoverOpenChange}
-          onOpenChangeComplete={onOpenChangeComplete}
-          modal={modal}
-        >
-          {children}
-        </OverlayShell>
-      </PopupMenuProviders>
+        {children}
+      </MenuRootLayer>
     </SelectContext.Provider>
   )
 }
