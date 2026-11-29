@@ -7,6 +7,15 @@ import type {
   LayerInput,
   PageSnapshot,
 } from './environment.js'
+import {
+  defaultInitialFocus,
+  initialFocusTarget,
+  type LayerCloseType,
+  type LayerFinalFocus,
+  type LayerInitialFocus,
+  type LayerOpenType,
+  returnFocusTarget,
+} from './focus.js'
 import { OutsidePress, type OutsidePressMode } from './outside-press.js'
 import { type LayerStack, layerStackOf, type StackedLayer } from './stack.js'
 
@@ -46,8 +55,30 @@ export interface LayerSettings<E> {
   readonly onDismiss: (dismissal: LayerDismissal<E>) => OpenRequestResult
 }
 
+/** Where focus goes as the layer opens and once it closes; `configure` changes it. */
+export interface LayerFocusSettings<N> {
+  /**
+   * Where focus moves as the popup opens (by default, the popup on a
+   * touch's open, else its first tabbable element, else the popup).
+   */
+  readonly initialFocus: LayerInitialFocus<N> | undefined
+  /**
+   * Where focus returns once its exit completes (by default, the trigger,
+   * or after a script's open the element focused before it).
+   * @default true
+   */
+  readonly finalFocus: LayerFinalFocus<N>
+}
+
+/** What closed the layer, as its popup's menu saw it. */
+export interface LayerCloseCause<E> {
+  readonly reason?: string | undefined
+  readonly event?: E | undefined
+}
+
 export interface LayerOptions<N extends ContainingNode<N>, E>
-  extends Partial<Omit<LayerSettings<E>, 'onDismiss'>> {
+  extends Partial<Omit<LayerSettings<E>, 'onDismiss'>>,
+    Partial<LayerFocusSettings<N>> {
   /**
    * The page the layer runs on, read each time it opens: its popup's
    * document then, which may not exist as the layer is made (rendering on
@@ -96,11 +127,33 @@ export interface LayerSnapshot {
  * gate to decide. It knows its page through a `LayerEnvironment`.
  */
 export interface LayerController<N extends ContainingNode<N>, E> {
-  /** The popup opened: the layer joins its page's stack, and listens. */
-  open(): void
-  /** The popup closed: the layer leaves the stack, and stops listening. */
-  close(): void
-  configure(settings: Partial<LayerSettings<E>>): void
+  /**
+   * The popup opened (`openType`: how; empty when unknown): the layer joins
+   * its page's stack, listens, and moves focus into the popup on the next
+   * frame (`initialFocus`).
+   */
+  open(openType?: LayerOpenType): void
+  /**
+   * The popup closed: the layer leaves the stack, and stops listening.
+   * `cause` is what closed it, for where focus returns; left out, the
+   * dismissal it last asked for that went through.
+   */
+  close(cause?: LayerCloseCause<E>): void
+  /**
+   * The popup's exit completed (it unmounted): focus returns (`finalFocus`),
+   * unless it moved elsewhere since, as Base UI's popups have it. It returns
+   * in a microtask, so the close may come in the same commit, before or
+   * after (a child popup's unmount runs first). After a key with a default
+   * action or a press that closed it (Enter on a row, an outside press on
+   * `pointerdown`), it returns on the next frame instead, once the rest of
+   * that input is over: the key's default action (Enter would press the
+   * trigger), the press's `mousedown` (which moves focus). Escape has none:
+   * it returns in the microtask.
+   */
+  exitComplete(): void
+  configure(
+    settings: Partial<LayerSettings<E>> & Partial<LayerFocusSettings<N>>,
+  ): void
   /**
    * Reads an event the environment doesn't report itself. A popup's own
    * key handler feeds it its keys before they reach the document: an
@@ -128,6 +181,17 @@ export function createLayer<N extends ContainingNode<N>, E>(
 
 const CLOSED: LayerSnapshot = { open: false, topmost: false }
 
+/** How focus returns once a close's exit completes. */
+interface PendingReturn {
+  readonly closeType: LayerCloseType
+  readonly openType: LayerOpenType
+  /**
+   * A key with a default action (not Escape) or a press closed it: that
+   * action, or the press's `mousedown`, is still to come.
+   */
+  readonly afterInput: boolean
+}
+
 class Layer<N extends ContainingNode<N>, E>
   implements LayerController<N, E>, StackedLayer<N>
 {
@@ -138,8 +202,27 @@ class Layer<N extends ContainingNode<N>, E>
   readonly #clock: Clock
   readonly #press: OutsidePress<N, E>
   readonly #listeners = new Set<() => void>()
-  #settings: LayerSettings<E>
+  #settings: LayerSettings<E> & LayerFocusSettings<N>
   #snapshot = CLOSED
+  // Focus: how it opened, what had focus then, the frame that moves focus
+  // in, the last pointer or key seen, the dismissal it last asked for that
+  // went through, and the return a completed exit makes
+  #openType: LayerOpenType = ''
+  #focusedBefore: N | null = null
+  #initialFrame: unknown
+  #lastInteraction: LayerCloseType = ''
+  #lastDismissal: LayerCloseCause<E> | null = null
+  #pendingReturn: PendingReturn | null = null
+  /** Counts opens and closes: a step the open queued checks it's still due. */
+  #openSeq = 0
+  /** The layers nested in it, as it closed (focus there hasn't left it). */
+  #nestedAtClose: StackedLayer<N>[] = []
+  /** The layers nested in it that closed while it was open (one commit may close a child first). */
+  #closedNested = new Set<Layer<N, E>>()
+  /** Counts its opens: an exit belongs to the open it was reported in. */
+  #cycle = 0
+  /** The frame a return waits for after a key or a press closed it. */
+  #exitFrame: unknown = null
   #parent: Layer<N, E> | null = null
   #page: PageSnapshot<N> | null = null
   #stopListening = () => {}
@@ -155,6 +238,8 @@ class Layer<N extends ContainingNode<N>, E>
       escapeKey: options.escapeKey ?? true,
       focusOut: options.focusOut ?? true,
       onDismiss: options.onDismiss,
+      initialFocus: options.initialFocus,
+      finalFocus: options.finalFocus ?? true,
     }
     const layer = this
     this.#press = new OutsidePress<N, E>({
@@ -184,7 +269,7 @@ class Layer<N extends ContainingNode<N>, E>
     return this.#parent
   }
 
-  open(): void {
+  open(openType: LayerOpenType = ''): void {
     if (this.#snapshot.open) return
     const environment = this.#options.environment()
     const stack = layerStackOf<N>(environment.scope)
@@ -202,10 +287,23 @@ class Layer<N extends ContainingNode<N>, E>
     this.#stopListening = environment.listen((input) => {
       this.handle(input)
     })
+    this.#moveFocusIn(environment, openType)
   }
 
-  close(): void {
+  close(cause?: LayerCloseCause<E>): void {
     if (!this.#snapshot.open) return
+    this.#openSeq += 1
+    this.#clock.cancelFrame(this.#initialFrame)
+    this.#cancelExitFrame()
+    this.#pendingReturn = this.#returnsFocus(cause ?? this.#lastDismissal)
+    this.#nestedAtClose = [
+      ...(this.#stack?.nestedIn(this) ?? []),
+      ...this.#closedNested,
+    ]
+    // The layers it's nested in keep it, should they close in this commit
+    for (let parent = this.#parent; parent; parent = parent.#parent) {
+      parent.#closedNested.add(this)
+    }
     this.#stopListening()
     this.#stopListening = () => {}
     this.#press.reset()
@@ -219,12 +317,82 @@ class Layer<N extends ContainingNode<N>, E>
     this.#emit()
   }
 
-  configure(settings: Partial<LayerSettings<E>>): void {
+  configure(
+    settings: Partial<LayerSettings<E>> & Partial<LayerFocusSettings<N>>,
+  ): void {
     this.#settings = { ...this.#settings, ...settings }
+  }
+
+  exitComplete(): void {
+    const cycle = this.#cycle
+    this.#environment?.queueMicrotask(() => this.#settleExit(cycle))
+  }
+
+  /** Settles the exit reported in open `cycle`, if it's still this one's. */
+  #settleExit(cycle: number): void {
+    const pending = this.#pendingReturn
+    if (!pending || this.#snapshot.open || cycle !== this.#cycle) return
+    // Already waiting for its frame (an exit reported twice)
+    if (this.#exitFrame !== null) return
+    if (pending.afterInput) {
+      // The rest of the input that closed it, in its task: return after it
+      this.#exitFrame = this.#clock.requestFrame(() => {
+        this.#exitFrame = null
+        if (this.#pendingReturn !== pending || cycle !== this.#cycle) return
+        this.#finishExit(pending)
+      })
+      return
+    }
+    this.#finishExit(pending)
+  }
+
+  #finishExit(pending: PendingReturn): void {
+    this.#pendingReturn = null
+    const environment = this.#environment
+    if (environment) this.#returnFocus(environment, pending)
+  }
+
+  #cancelExitFrame(): void {
+    if (this.#exitFrame === null) return
+    this.#clock.cancelFrame(this.#exitFrame)
+    this.#exitFrame = null
+  }
+
+  #returnFocus(environment: LayerEnvironment<N, E>, pending: PendingReturn) {
+    const { target, explicit } = returnFocusTarget(this.#settings.finalFocus, {
+      ...pending,
+      trigger: this.#options.getTrigger?.() ?? null,
+      focusedBefore: this.#focusedBefore,
+      remembered: environment.lastFocused(),
+      isOnPage: (node) => environment.isOnPage(node),
+    })
+    if (target === null) return
+    // The element, if it's tabbable, else its first tabbable element
+    const returnTo = environment.firstTabbable(target, { self: true }) ?? target
+    const active = environment.activeElement()
+    // Focus that moved somewhere else meanwhile stays there, unless
+    // `finalFocus` named where it goes: inside the popup, or a layer nested
+    // in it, it hasn't moved
+    const inside =
+      active !== null &&
+      (!!this.#options.getPopup()?.contains(active) ||
+        this.#nestedAtClose.some((layer) => layer.containsOwn(active)))
+    const moved = active !== returnTo && environment.isOnPage(active) && !inside
+    if (!explicit && moved) return
+    environment.focus(returnTo, {
+      preventScroll: true,
+      focusVisible: pending.closeType === 'keyboard',
+    })
   }
 
   handle(input: LayerInput<N, E>): boolean {
     if (!this.#snapshot.open) return false
+    if (input.type === 'pointerdown') {
+      this.#lastInteraction = (input.pointerType ||
+        'keyboard') as LayerCloseType
+    } else if (input.type === 'keydown') {
+      this.#lastInteraction = 'keyboard'
+    }
     switch (input.type) {
       case 'keydown':
         return this.#keyDown(input)
@@ -358,7 +526,98 @@ class Layer<N extends ContainingNode<N>, E>
   }
 
   #dismiss(dismissal: LayerDismissal<E>): OpenRequestResult {
-    return this.#settings.onDismiss(dismissal)
+    const result = this.#settings.onDismiss(dismissal)
+    if (result === 'applied' || result === 'controlled') {
+      this.#lastDismissal = dismissal
+    }
+    return result
+  }
+
+  /**
+   * Moves focus into the popup as it opens, as Base UI's focus manager
+   * does: where it goes is read in a microtask (after state its layout
+   * effects set, such as a `tabIndex`), and focus moves on the next frame,
+   * unless the layer closed, or focus moved inside it meanwhile.
+   */
+  #moveFocusIn(environment: LayerEnvironment<N, E>, openType: LayerOpenType) {
+    this.#cycle += 1
+    this.#cancelExitFrame()
+    this.#openType = openType
+    this.#lastInteraction = ''
+    this.#lastDismissal = null
+    this.#pendingReturn = null
+    this.#nestedAtClose = []
+    this.#closedNested.clear()
+    const focusedBefore = environment.activeElement()
+    this.#focusedBefore = focusedBefore
+    if (focusedBefore) environment.rememberFocus(focusedBefore)
+    const seq = this.#openSeq
+    environment.queueMicrotask(() => {
+      if (seq !== this.#openSeq || !this.#snapshot.open) return
+      const popup = this.#options.getPopup()
+      const contains = (container: N, node: N | null) =>
+        container.contains(node)
+      const target = initialFocusTarget(
+        this.#settings.initialFocus ?? defaultInitialFocus(popup),
+        {
+          openType,
+          popup,
+          focusedBefore,
+          contains,
+          firstTabbable: (container) => environment.firstTabbable(container),
+        },
+      )
+      if (target === null) return
+      this.#initialFrame = this.#clock.requestFrame(() => {
+        if (seq !== this.#openSeq || !this.#snapshot.open) return
+        const active = environment.activeElement()
+        if (active !== target && popup && contains(popup, active)) return
+        environment.focus(target, { preventScroll: target === popup })
+      })
+    })
+  }
+
+  /**
+   * How focus returns once this close's exit completes, or `null` when it
+   * doesn't: after a focus-out (focus went where it went), a pointer
+   * leaving a hover-opened popup, or an outside press where returning focus
+   * would scroll the page. A hover's open closed some other way (Escape, a
+   * row's press) returns it, as Base UI has it.
+   */
+  #returnsFocus(cause: LayerCloseCause<E> | null): PendingReturn | null {
+    const environment = this.#environment
+    if (!environment) return null
+    const { reason, event } = cause ?? {}
+    const eventType = (event as { type?: string } | undefined)?.type
+    if (reason === REASONS.focusOut) return null
+    if (reason === REASONS.triggerHover && eventType === 'mouseleave') {
+      return null
+    }
+    if (
+      reason === REASONS.outsidePress &&
+      !(event !== undefined && environment.isVirtualPress(event)) &&
+      !environment.supportsPreventScroll()
+    ) {
+      return null
+    }
+    const closeType =
+      event === undefined
+        ? this.#lastInteraction
+        : environment.interactionType(event, this.#lastInteraction)
+    // Escape has no default action to wait for: it returns at once, as
+    // Base UI's does
+    const byEscape =
+      reason === REASONS.escapeKey ||
+      (event as { key?: string } | undefined)?.key === 'Escape'
+    return {
+      closeType,
+      openType: this.#openType,
+      afterInput:
+        (eventType === 'keydown' && !byEscape) ||
+        eventType === 'pointerdown' ||
+        eventType === 'mousedown' ||
+        eventType === 'touchstart',
+    }
   }
 
   #emit(): void {

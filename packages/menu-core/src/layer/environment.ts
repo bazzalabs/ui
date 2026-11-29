@@ -1,4 +1,5 @@
 import type { ContainingNode } from '../elements/element-registry.js'
+import type { LayerCloseType } from './focus.js'
 
 /** A point in viewport coordinates, as a touch reports it. */
 export interface LayerPoint {
@@ -122,4 +123,42 @@ export interface LayerEnvironment<N extends ContainingNode<N>, E> {
   isScrollbarPress(input: LayerInput<N, E>): boolean
   /** Remembers what's on the page now (see `PageSnapshot`). */
   snapshotPage(): PageSnapshot<N>
+  /** The element that has focus (inside a shadow root too), if any. */
+  activeElement(): N | null
+  /**
+   * Focuses `node`, without scrolling it into view with `preventScroll`,
+   * and with its focus ring with `focusVisible` (a keyboard's return).
+   */
+  focus(
+    node: N,
+    options: { preventScroll: boolean; focusVisible?: boolean },
+  ): void
+  /**
+   * The first tabbable element inside `container`, or `container` itself
+   * first with `self`.
+   */
+  firstTabbable(container: N, options?: { self?: boolean }): N | null
+  /** Whether `node` is still on the page, and isn't the page itself (its body). */
+  isOnPage(node: N | null): boolean
+  /**
+   * Whether `focus()` takes `preventScroll` (focus returned after an outside
+   * press would scroll the page where it doesn't).
+   */
+  supportsPreventScroll(): boolean
+  /**
+   * What made `event`, as Base UI's focus manager tells it: a key's, a
+   * pointer's type, or `last` (the last interaction seen) for a focus move.
+   */
+  interactionType(event: E, last: LayerCloseType): LayerCloseType
+  /** Whether `event` is a press no pointer made (assistive technology's). */
+  isVirtualPress(event: E): boolean
+  /**
+   * Runs `run` once the running task's code has run, before any timer or
+   * frame (a microtask), as Base UI's focus manager waits.
+   */
+  queueMicrotask(run: () => void): void
+  /** Remembers `node`, which had focus as a popup opened. */
+  rememberFocus(node: N): void
+  /** The last element remembered that's still on the page, if any. */
+  lastFocused(): N | null
 }

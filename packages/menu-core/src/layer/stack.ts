@@ -73,6 +73,11 @@ export class LayerStack<N> {
     return true
   }
 
+  /** The open layers nested in `layer`, at any depth. */
+  nestedIn(layer: StackedLayer<N>): StackedLayer<N>[] {
+    return this.#open.filter((other) => this.nests(other, layer))
+  }
+
   /** Whether `layer` is nested in `ancestor`, at any depth. */
   nests(layer: StackedLayer<N>, ancestor: StackedLayer<N>): boolean {
     for (let parent = layer.parent; parent; parent = parent.parent) {

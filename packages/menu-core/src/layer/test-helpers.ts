@@ -12,11 +12,22 @@ let created = 0
  */
 export class FakeNode {
   readonly createdAt = ++created
+  /** Taken off the page. */
+  removed = false
 
   constructor(
     readonly parent: FakeNode | null = null,
     readonly name = '',
+    /** Whether Tab reaches it. */
+    readonly tabbable = false,
   ) {}
+
+  get onPage(): boolean {
+    for (let node: FakeNode | null = this; node; node = node.parent) {
+      if (node.removed) return false
+    }
+    return true
+  }
 
   contains(other: FakeNode | null): boolean {
     for (let node = other; node; node = node.parent) {
@@ -31,6 +42,9 @@ export interface FakeEvent {
   readonly type: string
   defaultPrevented: boolean
   propagationStopped?: boolean
+  pointerType?: string
+  /** A press no pointer made. */
+  virtual?: boolean
 }
 
 type Input = LayerInput<FakeNode, FakeEvent>
@@ -51,10 +65,26 @@ interface Pending {
  */
 export function createFakePage() {
   const body = new FakeNode(null, 'body')
+  /** Every node, in the order they were made (the page's order). */
+  const nodes: FakeNode[] = []
   const listeners = new Set<(input: Input) => void>()
   let pending: Pending[] = []
+  const microtasks: Array<() => void> = []
+  const flushMicrotasks = () => {
+    for (let task = microtasks.shift(); task; task = microtasks.shift()) task()
+  }
   const scrollbarPresses = new WeakSet<FakeEvent>()
   const prevented: FakeEvent[] = []
+  const focus = {
+    active: null as FakeNode | null,
+    /** Each `focus()` call: the node, and its options. */
+    calls: [] as Array<
+      [FakeNode, { preventScroll: boolean; focusVisible?: boolean }]
+    >,
+    preventScroll: true,
+    /** What had focus as each popup opened, oldest first. */
+    remembered: [] as FakeNode[],
+  }
 
   const environment: LayerEnvironment<FakeNode, FakeEvent> = {
     scope: {},
@@ -81,6 +111,44 @@ export function createFakePage() {
     },
     isScrollbarPress: (input) =>
       'event' in input && scrollbarPresses.has(input.event),
+    activeElement: () => focus.active,
+    focus(node, options) {
+      focus.active = node
+      focus.calls.push([node, options])
+    },
+    firstTabbable(container, options = {}) {
+      if (options.self && container.tabbable) return container
+      return (
+        nodes.find(
+          (node) =>
+            node !== container && node.tabbable && container.contains(node),
+        ) ?? null
+      )
+    },
+    isOnPage: (node) => node !== null && node !== body && node.onPage,
+    supportsPreventScroll: () => focus.preventScroll,
+    interactionType(event, last) {
+      if (event.type.startsWith('key')) return 'keyboard'
+      if (event.type === 'focusout') return last || 'keyboard'
+      if (event.pointerType !== undefined) {
+        return (event.pointerType || 'keyboard') as typeof last
+      }
+      return last
+    },
+    isVirtualPress: (event) => event.virtual === true,
+    queueMicrotask(run) {
+      microtasks.push(run)
+    },
+    rememberFocus(node) {
+      focus.remembered.push(node)
+    },
+    lastFocused() {
+      for (let index = focus.remembered.length - 1; index >= 0; index--) {
+        const node = focus.remembered[index]
+        if (node && node !== body && node.onPage) return node
+      }
+      return null
+    },
     snapshotPage(): PageSnapshot<FakeNode> {
       const at = created
       return {
@@ -109,7 +177,13 @@ export function createFakePage() {
       scrollbar?: boolean
     } = {},
   ): FakeEvent {
-    const event: FakeEvent = { type: input.type, defaultPrevented: false }
+    const event: FakeEvent = {
+      type: input.type,
+      defaultPrevented: false,
+      ...(input.type === 'pointerdown'
+        ? { pointerType: input.pointerType }
+        : {}),
+    }
     if (options.scrollbar) scrollbarPresses.add(event)
     const full = { ...input, event } as Input
     for (const listener of [...listeners]) listener(full)
@@ -128,7 +202,25 @@ export function createFakePage() {
       for (const listener of [...listeners]) listener(input)
     },
     prevented,
-    node: (parent: FakeNode = body, name = '') => new FakeNode(parent, name),
+    /** Runs the microtasks queued, and those they queue. */
+    flushMicrotasks,
+    /**
+     * Lets time run out on `clock`: the microtasks, then the frames, until
+     * neither queues more.
+     */
+    flush(clock: { flushFrames(): void }) {
+      flushMicrotasks()
+      clock.flushFrames()
+      flushMicrotasks()
+      clock.flushFrames()
+      flushMicrotasks()
+    },
+    focus,
+    node: (parent: FakeNode = body, name = '', tabbable = false) => {
+      const node = new FakeNode(parent, name, tabbable)
+      nodes.push(node)
+      return node
+    },
     listening: () => listeners.size,
     pointerdown: (
       target: FakeNode | null,

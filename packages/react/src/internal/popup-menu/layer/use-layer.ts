@@ -6,9 +6,13 @@ import { useValueAsRef } from '@base-ui/utils/useValueAsRef'
 import { warn } from '@base-ui/utils/warn'
 import {
   createLayer,
+  type LayerCloseCause,
   type LayerController,
   type LayerDismissal,
   type LayerEnvironment,
+  type LayerFinalFocus,
+  type LayerInitialFocus,
+  type LayerOpenType,
   type OpenRequestResult,
   type OutsidePressMode,
 } from '@bazza-ui/menu-core'
@@ -53,6 +57,20 @@ export interface UseLayerParams {
   escapeKey?: boolean | undefined
   /** @default true */
   focusOut?: boolean | undefined
+  /** How the popup opened, read as it opens. @default '' (unknown) */
+  openType?: LayerOpenType | undefined
+  /**
+   * Where focus moves as it opens (by default, the popup on a touch's
+   * open, else its first tabbable element, else the popup).
+   */
+  initialFocus?: LayerInitialFocus<Node> | undefined
+  /** Where focus returns once its exit completes. @default true */
+  finalFocus?: LayerFinalFocus<Node> | undefined
+  /**
+   * What closed the popup, read as it closes, for where focus returns. Left
+   * out, the dismissal its layer last asked for.
+   */
+  getCloseCause?: (() => LayerCloseCause<Event> | undefined) | undefined
   /** Asks for a dismissal; returns what became of it. */
   onDismiss: (dismissal: LayerDismissal<Event>) => OpenRequestResult
 }
@@ -88,6 +106,11 @@ export interface UseLayerReturn {
   layer: DomLayer
   popupProps: LayerPopupProps
   triggerProps: LayerTriggerProps
+  /**
+   * Call once the popup's exit completes (it unmounted, its exit animation
+   * done): focus returns then (`finalFocus`).
+   */
+  onExitComplete: () => void
 }
 
 /**
@@ -148,14 +171,22 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     outsidePress = 'pointerdown',
     escapeKey = true,
     focusOut = true,
+    initialFocus,
+    finalFocus = true,
   } = params
   useIsoLayoutEffect(() => {
-    layer.configure({ outsidePress, escapeKey, focusOut })
-  }, [layer, outsidePress, escapeKey, focusOut])
+    layer.configure({
+      outsidePress,
+      escapeKey,
+      focusOut,
+      initialFocus,
+      finalFocus,
+    })
+  }, [layer, outsidePress, escapeKey, focusOut, initialFocus, finalFocus])
 
   useIsoLayoutEffect(() => {
     if (!params.open) return undefined
-    layer.open()
+    layer.open(latest.current.openType)
     // Focus moving within one shadow root never reaches the document (both
     // ends are its host there): hear it on the trigger and the popup too,
     // as Base UI does. The layer reads each move once.
@@ -175,7 +206,8 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       for (const element of elements) {
         element.removeEventListener('focusout', onFocusOut)
       }
-      layer.close()
+      // This render's props: the close is its
+      layer.close(latest.next.getCloseCause?.())
     }
   }, [layer, params.open])
 
@@ -205,7 +237,9 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     return { popupProps: popup, triggerProps: { onKeyDown } }
   }, [layer, claims, fed])
 
-  return { layer, popupProps, triggerProps }
+  const onExitComplete = React.useCallback(() => layer.exitComplete(), [layer])
+
+  return { layer, popupProps, triggerProps, onExitComplete }
 }
 
 /**

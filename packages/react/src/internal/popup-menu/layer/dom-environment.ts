@@ -1,9 +1,11 @@
 import { platform } from '@base-ui/utils/platform'
 import type {
+  LayerCloseType,
   LayerEnvironment,
   LayerInput,
   PageSnapshot,
 } from '@bazza-ui/menu-core'
+import { getTabbables } from '../utils/tabbables.js'
 
 type DomInput = LayerInput<Node, Event>
 
@@ -106,6 +108,10 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
     }
   }
 
+  let preventScroll: boolean | undefined
+  // What had focus as each popup opened, newest last (Base UI's stack)
+  const remembered: Array<WeakRef<Node>> = []
+
   const readKey = (event: KeyboardEvent, handled = false): DomInput => ({
     type: 'keydown',
     key: event.key,
@@ -164,6 +170,53 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
     isScrollbarPress: (input) =>
       'target' in input && isScrollbarPress(input.event, input.target),
     snapshotPage: () => snapshotPage(doc),
+    activeElement() {
+      let active: Element | null = doc.activeElement
+      while (active?.shadowRoot?.activeElement) {
+        active = active.shadowRoot.activeElement
+      }
+      return active
+    },
+    focus(node, options) {
+      ;(node as Partial<HTMLElement>).focus?.(options as FocusOptions)
+    },
+    firstTabbable(container, options = {}) {
+      if (container.nodeType !== Node.ELEMENT_NODE) return null
+      return (
+        getTabbables(container as HTMLElement).find(
+          (element) =>
+            (options.self || element !== container) && canTakeFocus(element),
+        ) ?? null
+      )
+    },
+    isOnPage: (node) => !!node?.isConnected && !isPageNode(node),
+    supportsPreventScroll: () => {
+      preventScroll ??= takesPreventScroll(doc)
+      return preventScroll
+    },
+    interactionType,
+    queueMicrotask: (run) => win.queueMicrotask(run),
+    rememberFocus(node) {
+      // As Base UI's stack: never the page itself, and nothing gone
+      for (let index = remembered.length - 1; index >= 0; index--) {
+        if (!remembered[index]?.deref()?.isConnected) {
+          remembered.splice(index, 1)
+        }
+      }
+      if (isPageNode(node)) return
+      remembered.push(new WeakRef(node))
+      if (remembered.length > REMEMBERED_LIMIT) remembered.shift()
+    },
+    lastFocused() {
+      for (let index = remembered.length - 1; index >= 0; index--) {
+        const node = remembered[index]?.deref()
+        if (node?.isConnected && !isPageNode(node)) return node
+      }
+      return null
+    },
+    isVirtualPress: (event) =>
+      (event instanceof MouseEvent && isVirtualClick(event)) ||
+      (event instanceof PointerEvent && isVirtualPointerEvent(event)),
   }
 }
 
@@ -187,6 +240,85 @@ function isVirtualClick(event: MouseEvent & { pointerType?: string }) {
     return event.type === 'click' && event.buttons === 1
   }
   return event.detail === 0 && !event.pointerType
+}
+
+const REMEMBERED_LIMIT = 20
+
+/**
+ * Whether a tabbable element can take focus, as Base UI's `tabbable`
+ * checks it: not disabled (a disabled fieldset's too), not hidden by its
+ * styles or its ancestors' (where `checkVisibility` isn't there, as in
+ * jsdom, by their `display`).
+ */
+function canTakeFocus(element: HTMLElement): boolean {
+  if (element.matches(':disabled')) return false
+  const view = element.ownerDocument.defaultView
+  const visibility = view?.getComputedStyle(element).visibility
+  if (visibility === 'hidden' || visibility === 'collapse') return false
+  if (typeof element.checkVisibility === 'function') {
+    return element.checkVisibility()
+  }
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    if (view?.getComputedStyle(node).display === 'none') return false
+  }
+  return true
+}
+
+/**
+ * Base UI's `isVirtualPointerEvent`: a pointer event assistive technology
+ * made (a screen reader's, on Android and iOS too).
+ */
+function isVirtualPointerEvent(event: PointerEvent) {
+  if (!platform.os.android && event.width === 0 && event.height === 0) {
+    return true
+  }
+  if (
+    platform.os.android &&
+    event.width === 1 &&
+    event.height === 1 &&
+    event.pressure === 0 &&
+    event.detail === 0 &&
+    event.pointerType === 'mouse'
+  ) {
+    return true
+  }
+  // iOS VoiceOver gives 0.333… for both
+  return (
+    event.width < 1 &&
+    event.height < 1 &&
+    event.pressure === 0 &&
+    event.detail === 0 &&
+    event.pointerType === 'touch'
+  )
+}
+
+/**
+ * Base UI's focus manager's `getEventType`: what made `event`, or `last`
+ * (the last pointer or key seen) for a focus move.
+ */
+function interactionType(event: Event, last: LayerCloseType): LayerCloseType {
+  if (event instanceof KeyboardEvent) return 'keyboard'
+  if (event instanceof FocusEvent) return last || 'keyboard'
+  if ('pointerType' in event) {
+    return ((event as PointerEvent).pointerType || 'keyboard') as LayerCloseType
+  }
+  if ('touches' in event) return 'touch'
+  if (event instanceof MouseEvent) {
+    return last || (event.detail === 0 ? 'keyboard' : 'mouse')
+  }
+  return ''
+}
+
+/** Whether `focus()` reads `preventScroll` here, as Base UI checks it. */
+function takesPreventScroll(doc: Document): boolean {
+  let read = false
+  doc.createElement('div').focus({
+    get preventScroll() {
+      read = true
+      return false
+    },
+  })
+  return read
 }
 
 /**
