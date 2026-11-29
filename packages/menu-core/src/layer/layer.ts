@@ -16,6 +16,7 @@ import {
   type LayerOpenType,
   returnFocusTarget,
 } from './focus.js'
+import { BASE_UI_MARKER, markOutside } from './mark-outside.js'
 import {
   activeModalEffects,
   type LayerModalEffects,
@@ -287,6 +288,8 @@ class Layer<N extends ContainingNode<N>, E>
   #modalOpen: LayerModalOpen = { openType: '' }
   /** The element a touch's open measured, its widths in `#modalOpen`. */
   #measured: N | null = null
+  /** The marks it put outside its popup (`markOutside`), and their element. */
+  #marks: { node: N; release: () => void } | null = null
   /** Counts what it told its listeners. */
   #told = 0
   // Focus: how it opened, what had focus then, the frame that moves focus
@@ -379,6 +382,7 @@ class Layer<N extends ContainingNode<N>, E>
     this.#snapshot = { open: true, topmost: false, modal: this.#activeModal() }
     const told = this.#told
     stack.push(this)
+    this.#syncMarks()
     // Opened under a layer nested in it: still news
     if (this.#told === told) this.#emit()
     this.#stopListening = environment.listen((input) => {
@@ -417,6 +421,7 @@ class Layer<N extends ContainingNode<N>, E>
         ? { ...NO_MODAL_EFFECTS, blockOutsidePointer, cutoutTrigger }
         : NO_MODAL_EFFECTS,
     }
+    this.#syncMarks()
     this.#stack?.remove(this)
     this.#parent = null
     this.#emit()
@@ -449,9 +454,49 @@ class Layer<N extends ContainingNode<N>, E>
     if (!this.#snapshot.open || !environment) return
     this.#measure(environment, force)
     const modal = this.#activeModal()
-    if (modal === this.#snapshot.modal) return
-    this.#snapshot = { ...this.#snapshot, modal }
-    this.#emit()
+    const changed = modal !== this.#snapshot.modal
+    if (changed) this.#snapshot = { ...this.#snapshot, modal }
+    // Its element may have changed (mounted a commit late), or the marks
+    // come on or gone
+    this.#syncMarks()
+    if (changed) this.#emit()
+  }
+
+  /** The element its marks go outside: its positioner, else its popup. */
+  #markedElement(): N | null {
+    return this.#options.getPositioner?.() ?? this.#options.getPopup()
+  }
+
+  /**
+   * Puts its marks outside its popup while open with `markOutside` in
+   * force, as Base UI's focus manager does from the popup's element (and
+   * again when that element changes), leaving alone the layers nested in
+   * it that are open then (Base UI's nested portals); takes them off
+   * otherwise. Once marked, a layer nested in it that opens later marks
+   * its own.
+   */
+  #syncMarks(): void {
+    const environment = this.#environment
+    const node =
+      this.#snapshot.open && this.#snapshot.modal.markOutside
+        ? this.#markedElement()
+        : null
+    if (this.#marks?.node === node && node) return
+    const previous = this.#marks
+    this.#marks = null
+    if (node && environment) {
+      const nested = (this.#stack?.nestedIn(this) ?? []).map((layer) =>
+        (layer as Layer<N, E>).#markedElement(),
+      )
+      // As Base UI's: the portals nested in its own, open or not
+      const inside = [node, ...environment.nestedPortals(node), ...nested]
+      this.#marks = {
+        node,
+        release: markOutside(environment, inside, BASE_UI_MARKER),
+      }
+    }
+    // After the new marks: an element marked by both keeps its mark
+    previous?.release()
   }
 
   /**
@@ -462,7 +507,7 @@ class Layer<N extends ContainingNode<N>, E>
   #measure(environment: LayerEnvironment<N, E>, force: boolean): void {
     const { openType, widths } = this.#modalOpen
     if (openType !== 'touch' || !this.#settings.lockScroll) return
-    const node = this.#options.getPositioner?.() ?? this.#options.getPopup()
+    const node = this.#markedElement()
     if (!force && node === this.#measured && widths) return
     this.#measured = node
     this.#modalOpen = { openType, widths: environment.widthOnPage(node) }
@@ -701,6 +746,18 @@ class Layer<N extends ContainingNode<N>, E>
     return true
   }
 
+  /** Whether `node` holds `popup`, or a shadow host it's in. */
+  #holdsAcrossShadows(
+    environment: LayerEnvironment<N, E>,
+    node: N,
+    popup: N,
+  ): boolean {
+    for (let at: N | null = popup; at; at = environment.shadowHost(at)) {
+      if (node.contains(at)) return true
+    }
+    return false
+  }
+
   #focusOut(input: Extract<LayerInput<N, E>, { type: 'focusout' }>): void {
     // Focus leaving the layer, or a layer nested in it (portaled out of it)
     if (!this.#settings.focusOut || this.#settings.trapFocus) return
@@ -728,8 +785,15 @@ class Layer<N extends ContainingNode<N>, E>
       // Focus going nowhere (a press on nothing focusable) stays a press's
       // to dismiss
       if (relatedTarget === null || this.contains(relatedTarget)) return
-      // An element holding the popup is related to it, as Base UI has it
-      if (popup && relatedTarget.contains(popup)) return
+      // An element holding the popup is related to it, as Base UI has it,
+      // across shadow roots too: focus moving into a popup in one reads as
+      // its host
+      if (
+        popup &&
+        this.#holdsAcrossShadows(environment, relatedTarget, popup)
+      ) {
+        return
+      }
       if (this.#isExempt(relatedTarget)) return
       const press = this.#press.thisTask
       // Content the layer portals out, which its press claimed (an ancestor

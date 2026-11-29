@@ -2,17 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import type { OpenRequestResult } from '../controllers/open-change.js'
 import { createFakeClock } from '../platform/clock.js'
 import { createLayer, type LayerDismissal, type LayerOptions } from './layer.js'
+import { BASE_UI_MARKER, markOutside } from './mark-outside.js'
 import {
   type LayerKind,
   type LayerModal,
   modalSettings,
   NO_MODAL_EFFECTS,
 } from './modal.js'
-import {
-  createFakePage,
-  type FakeEvent,
-  type FakeNode,
-} from './test-helpers.js'
+import { createFakePage, type FakeEvent, FakeNode } from './test-helpers.js'
 
 type Page = ReturnType<typeof createFakePage>
 
@@ -1625,5 +1622,307 @@ describe('modal effects', () => {
       modal: MODAL_POPOVER,
     })
     expect(told).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('marks outside the popup', () => {
+  /**
+   * A layer whose popup sits in `positioner` (its marks go outside that),
+   * marking outside as a popover's `modal` asks.
+   */
+  function marking(
+    page: Page,
+    popup: FakeNode,
+    options: Partial<LayerOptions<FakeNode, FakeEvent>> & {
+      positioner?: () => FakeNode | null
+      modal?: boolean
+    } = {},
+  ) {
+    return createLayer<FakeNode, FakeEvent>({
+      environment: () => page.environment,
+      clock: createFakeClock(),
+      contains: (target) => popup.contains(target),
+      getPopup: () => popup,
+      getPositioner: options.positioner,
+      ...modalSettings('popover', options.modal ?? false),
+      ...options,
+      onDismiss: () => 'applied',
+    })
+  }
+
+  it('marks the page’s elements outside the popup, not what they hold, until it closes', () => {
+    const page = createFakePage()
+    const app = page.node(page.body, 'app')
+    page.node(app, 'button')
+    const popup = page.node(page.body, 'popup')
+    page.node(popup, 'row')
+    page.node(page.body, 'after')
+    page.node(page.body, 'script')
+    const layer = marking(page, popup)
+
+    layer.open('mouse')
+    expect(page.marked()).toEqual(['app', 'after'])
+
+    layer.close()
+    expect(page.marked()).toEqual([])
+  })
+
+  it('goes down through the elements holding its positioner, marking their other elements', () => {
+    const page = createFakePage()
+    page.node(page.body, 'app')
+    const portal = page.node(page.body, 'portal')
+    page.node(portal, 'backdrop')
+    const positioner = page.node(portal, 'positioner')
+    const popup = page.node(positioner, 'popup')
+    page.node(popup, 'row')
+    const layer = marking(page, popup, { positioner: () => positioner })
+
+    layer.open('mouse')
+
+    expect(page.marked()).toEqual(['app', 'backdrop'])
+  })
+
+  it('stands a popup in a shadow root for its host', () => {
+    const page = createFakePage()
+    page.node(page.body, 'app')
+    const host = page.node(page.body, 'host')
+    const popup = page.node(page.shadowRoot(host), 'popup')
+    const layer = marking(page, popup)
+
+    layer.open('mouse')
+
+    expect(page.marked()).toEqual(['app'])
+  })
+
+  it('marks nothing on a hover’s open, and marks once a click keeps it open', () => {
+    const page = createFakePage()
+    page.node(page.body, 'app')
+    const layer = marking(page, page.node(page.body, 'popup'))
+
+    layer.open('hover')
+    expect(page.marked()).toEqual([])
+    layer.updateOpenType('mouse')
+    expect(page.marked()).toEqual(['app'])
+  })
+
+  it('follows markOutside while open', () => {
+    const page = createFakePage()
+    page.node(page.body, 'app')
+    const layer = marking(page, page.node(page.body, 'popup'))
+    layer.open('mouse')
+
+    layer.configure({ markOutside: false })
+    expect(page.marked()).toEqual([])
+    layer.configure({ markOutside: true })
+    expect(page.marked()).toEqual(['app'])
+  })
+
+  it('marks once its element is on the page, and again when it changes', () => {
+    const page = createFakePage()
+    page.node(page.body, 'app')
+    let positioner: FakeNode | null = null
+    const popup = page.node(page.body, 'popup')
+    // Until its positioner mounts, it's the popup
+    const layer = marking(page, popup, { positioner: () => positioner })
+    layer.open('mouse')
+    expect(page.marked()).toEqual(['app'])
+
+    const setAttribute = vi.spyOn(page.environment, 'setAttribute')
+    const portal = page.node(page.body, 'portal')
+    positioner = page.node(portal, 'positioner')
+    layer.measure()
+
+    expect(page.marked()).toEqual(['app', 'popup'])
+    // Marked by both: never taken off between them
+    expect(
+      setAttribute.mock.calls.map(([node, , value]) => [node.name, value]),
+    ).toEqual([['popup', '']])
+  })
+
+  it('leaves alone the portals nested in its own, open or not', () => {
+    const page = createFakePage()
+    page.node(page.body, 'app')
+    const portal = page.node(page.body, 'portal')
+    portal.portal = true
+    const positioner = page.node(portal, 'positioner')
+    const popup = page.node(positioner, 'popup')
+    // A closed popup kept mounted, and a consumer's popover, portaled in it
+    const kept = page.node(portal, 'kept portal')
+    kept.portal = true
+    page.node(kept, 'kept positioner')
+    const consumer = page.node(portal, 'consumer portal')
+    consumer.portal = true
+    page.node(portal, 'backdrop')
+    const layer = marking(page, popup, { positioner: () => positioner })
+
+    layer.open('mouse')
+
+    expect(page.marked()).toEqual(['app', 'backdrop'])
+  })
+
+  it('takes no marker on the page itself for a portal holding it', () => {
+    const page = createFakePage()
+    page.body.portal = true
+    page.node(page.body, 'app')
+    const other = page.node(page.body, 'other portal')
+    other.portal = true
+    const popup = page.node(page.body, 'popup')
+    const layer = marking(page, popup)
+
+    layer.open('mouse')
+
+    // Not every portal on the page left alone
+    expect(page.marked()).toEqual(['app', 'other portal'])
+  })
+
+  it('marks the page its popup is in, an iframe’s once it’s there, not the trigger’s', () => {
+    const page = createFakePage()
+    page.node(page.body, 'app')
+    const trigger = page.node(page.body, 'trigger')
+    const frame = page.frame()
+    page.node(frame, 'frame page')
+    let positioner: FakeNode | null = null
+    const popup = page.node(page.body, 'popup (not yet)')
+    const layer = marking(page, popup, {
+      positioner: () => positioner,
+      getTrigger: () => trigger,
+      getPopup: () => (positioner ? popup : null),
+    })
+    layer.open('mouse')
+    expect(page.marked()).toEqual([])
+
+    positioner = page.node(frame, 'positioner')
+    layer.measure()
+
+    expect(page.marked()).toEqual(['frame page'])
+  })
+
+  it('leaves the popups nested in it that are open alone, and a nested popup marks its own, released with it', () => {
+    const page = createFakePage()
+    page.node(page.body, 'app')
+    const portal = page.node(page.body, 'portal')
+    const outerPositioner = page.node(portal, 'outer positioner')
+    const outerPopup = page.node(outerPositioner, 'outer popup')
+    const innerTrigger = page.node(outerPopup, 'inner trigger')
+    const innerPortal = page.node(portal, 'inner portal')
+    const innerPositioner = page.node(innerPortal, 'inner positioner')
+    const innerPopup = page.node(innerPositioner, 'inner popup')
+    const outer = marking(page, outerPopup, {
+      positioner: () => outerPositioner,
+    })
+    // Nested in it by its context, as the binding's `LayerContext` does
+    const inner = marking(page, innerPopup, {
+      positioner: () => innerPositioner,
+      getTrigger: () => innerTrigger,
+      parent: outer,
+    })
+
+    outer.open('mouse')
+    expect(page.marked()).toEqual(['app', 'inner portal'])
+    outer.close()
+
+    // A framework opens the inner one first: the outer leaves it alone
+    inner.open('mouse')
+    outer.open('mouse')
+    expect(page.marked()).toEqual(['app', 'outer positioner'])
+
+    inner.close()
+    expect(page.marked()).toEqual(['app'])
+    outer.close()
+    expect(page.marked()).toEqual([])
+  })
+})
+
+describe('markOutside', () => {
+  it('marks an element once for every popup marking it, until the last releases it', () => {
+    const page = createFakePage()
+    const shared = page.node(page.body, 'shared')
+    const first = page.node(page.body, 'first')
+    const second = page.node(page.body, 'second')
+
+    const releaseFirst = markOutside(page.environment, [first], BASE_UI_MARKER)
+    const releaseSecond = markOutside(
+      page.environment,
+      [second],
+      BASE_UI_MARKER,
+    )
+    expect(page.marked()).toEqual(['shared', 'first', 'second'])
+
+    releaseFirst()
+    releaseFirst()
+    expect(page.marked()).toEqual(['shared', 'first'])
+    expect(shared.attributes.has('data-base-ui-inert')).toBe(true)
+    releaseSecond()
+    expect(page.marked()).toEqual([])
+  })
+
+  it('never takes off a mark it didn’t put on', () => {
+    const page = createFakePage()
+    const marked = page.node(page.body, 'marked before')
+    marked.attributes.set('data-base-ui-inert', '')
+    const popup = page.node(page.body, 'popup')
+
+    markOutside(page.environment, [popup], BASE_UI_MARKER)()
+
+    expect(page.marked()).toEqual(['marked before'])
+  })
+
+  it('takes its attribute and the test of one already set: an `aria-hidden="false"` isn’t', () => {
+    const page = createFakePage()
+    const shown = page.node(page.body, 'shown')
+    shown.attributes.set('aria-hidden', 'false')
+    const hidden = page.node(page.body, 'hidden')
+    hidden.attributes.set('aria-hidden', 'true')
+    const popup = page.node(page.body, 'popup')
+    const ariaHidden = {
+      name: 'aria-hidden',
+      value: 'true',
+      isSet: (value: string | null) => value !== null && value !== 'false',
+    }
+
+    const release = markOutside(page.environment, [popup], ariaHidden)
+    expect(shown.attributes.get('aria-hidden')).toBe('true')
+    // Counted apart from the marker, which still goes on
+    expect(page.marked()).toEqual([])
+    const releaseMarker = markOutside(page.environment, [popup], BASE_UI_MARKER)
+    expect(page.marked()).toEqual(['shown', 'hidden'])
+    release()
+
+    expect(shown.attributes.has('aria-hidden')).toBe(false)
+    expect(hidden.attributes.get('aria-hidden')).toBe('true')
+    expect(page.marked()).toEqual(['shown', 'hidden'])
+    releaseMarker()
+    expect(page.marked()).toEqual([])
+  })
+
+  it('marks the whole page when what it leaves alone isn’t on it', () => {
+    const page = createFakePage()
+    page.node(page.body, 'app')
+    const gone = new FakeNode(null, 'gone')
+
+    const release = markOutside(page.environment, [gone, null], BASE_UI_MARKER)
+
+    expect(page.marked()).toEqual(['app'])
+    release()
+  })
+})
+
+describe('focus moving into a popup in a shadow root', () => {
+  it('doesn’t dismiss when focus leaves the trigger for it (its host, retargeted)', () => {
+    const page = createFakePage()
+    const host = page.node(page.body, 'host')
+    const shadowRoot = page.shadowRoot(host)
+    const popup = page.node(shadowRoot, 'popup')
+    const { layer, trigger, dismissals } = setup(page, {
+      getPopup: () => popup,
+      contains: (target) => target === trigger || popup.contains(target),
+    })
+    layer.open('mouse')
+
+    page.focusout(trigger, host)
+    expect(dismissals).toEqual([])
+
+    page.focusout(trigger, page.node(page.body, 'elsewhere'))
+    expect(reasons(dismissals)).toEqual(['focus-out'])
   })
 })

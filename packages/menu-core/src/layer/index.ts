@@ -24,6 +24,11 @@ export {
   type LayerSnapshot,
 } from './layer.js'
 export {
+  BASE_UI_MARKER,
+  markOutside,
+  type OutsideMark,
+} from './mark-outside.js'
+export {
   activeModalEffects,
   type LayerKind,
   type LayerModal,
