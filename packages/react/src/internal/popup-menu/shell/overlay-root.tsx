@@ -88,6 +88,16 @@ export interface OverlayRootState {
   readonly modal: boolean | 'trap-focus'
   /** The popup element, whose animations its presence waits for. */
   readonly popupElement: HTMLElement | null
+  /**
+   * The positioner element (UI-771): what the layer measures a touch's
+   * open against (`getPositioner`).
+   */
+  readonly positionerElement: HTMLElement | null
+  /**
+   * The trigger the popup opened from, which it's placed against by
+   * default (the trigger notes itself as it opens it, UI-772).
+   */
+  readonly triggerElement: Element | null
 }
 
 const selectors = {
@@ -99,6 +109,8 @@ const selectors = {
   openMethod: (state: OverlayRootState) => state.openMethod,
   modal: (state: OverlayRootState) => state.modal,
   popupElement: (state: OverlayRootState) => state.popupElement,
+  positionerElement: (state: OverlayRootState) => state.positionerElement,
+  triggerElement: (state: OverlayRootState) => state.triggerElement,
 }
 
 /** What the root gives its store as it renders: its callbacks, its clock. */
@@ -137,6 +149,8 @@ export class OverlayRootStore extends ReactStore<
         openMethod: null,
         modal,
         popupElement: null,
+        positionerElement: null,
+        triggerElement: null,
       },
       {
         onOpenChange: NOOP,
@@ -189,6 +203,20 @@ export class OverlayRootStore extends ReactStore<
   readonly setPopupElement = (element: HTMLElement | null): void => {
     if (this.state.popupElement !== element) this.set('popupElement', element)
   }
+
+  /** The positioner element's ref callback. */
+  readonly setPositionerElement = (element: HTMLElement | null): void => {
+    if (this.state.positionerElement !== element) {
+      this.set('positionerElement', element)
+    }
+  }
+
+  /** Notes the trigger the popup opens from (`null`: none). */
+  setTriggerElement(element: Element | null): void {
+    if (this.state.triggerElement !== element) {
+      this.set('triggerElement', element)
+    }
+  }
 }
 
 const OverlayRootContext = React.createContext<OverlayRootStore | null>(null)
@@ -203,7 +231,7 @@ export function useOverlayRoot(): OverlayRootStore {
 }
 
 /** Every animation of an element, as the DOM has them, flushed as React's. */
-const domAnimations: AnimationsEnvironment<Element> = {
+export const domAnimations: AnimationsEnvironment<Element> = {
   animations(element) {
     if (
       typeof element.getAnimations !== 'function' ||

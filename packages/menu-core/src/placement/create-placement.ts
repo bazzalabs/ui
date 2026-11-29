@@ -93,6 +93,18 @@ export interface PlacementOptions {
   direction?: 'ltr' | 'rtl' | undefined
   /** The popup's arrow element, if it has one. Read on each pass. */
   getArrow?: (() => Element | null) | undefined
+  /**
+   * Who renders the popup's position (`position`, `left`, `top`,
+   * `transform`, `will-change`, and `opacity` while it's unplaced): the
+   * binding, from the snapshot's `position` (`report`), as Base UI's
+   * Positioner renders its `floatingStyles` through React (so a consumer's
+   * `style` wins, and the first render is already unplaced), or the
+   * placement, written on the element (`write`). The CSS variables and the
+   * transform origin are written on the element either way, as Base UI's
+   * middleware writes them. Read as it's made.
+   * @default 'report'
+   */
+  positionStyles?: 'write' | 'report' | undefined
 }
 
 /** Where the popup was placed: what a member shows as data attributes and the arrow. */
@@ -109,6 +121,17 @@ export interface PlacementSnapshot {
   anchorHidden: boolean
   /** The arrow's position in the popup, and whether it's off-centre. */
   arrow: { x: number | undefined; y: number | undefined; uncentered: boolean }
+  /**
+   * Where the last pass placed it, rounded to device pixels as Base UI's
+   * `floatingStyles` are, and whether it hints `will-change` (a dense
+   * screen); `null` until a pass places it.
+   */
+  position: {
+    strategy: 'absolute' | 'fixed'
+    x: number
+    y: number
+    willChange: boolean
+  } | null
 }
 
 /** The DOM a placement runs on: `@floating-ui/dom`'s, or a fake one in tests. */
@@ -183,6 +206,21 @@ function requestedPlacement(
   }
 }
 
+/**
+ * The snapshot of a popup not placed yet: where `options` ask to place it,
+ * as Base UI's Positioner starts.
+ */
+export function unplacedSnapshot(options: PlacementOptions): PlacementSnapshot {
+  return {
+    positioned: false,
+    ...requestedPlacement(options),
+    anchorHidden: false,
+    // No arrow data yet: off-centre, as Base UI's (no centre offset of 0)
+    arrow: { x: undefined, y: undefined, uncentered: true },
+    position: null,
+  }
+}
+
 function sameSnapshot(a: PlacementSnapshot, b: PlacementSnapshot): boolean {
   return (
     a.positioned === b.positioned &&
@@ -192,7 +230,11 @@ function sameSnapshot(a: PlacementSnapshot, b: PlacementSnapshot): boolean {
     a.anchorHidden === b.anchorHidden &&
     a.arrow.x === b.arrow.x &&
     a.arrow.y === b.arrow.y &&
-    a.arrow.uncentered === b.arrow.uncentered
+    a.arrow.uncentered === b.arrow.uncentered &&
+    a.position?.strategy === b.position?.strategy &&
+    a.position?.x === b.position?.x &&
+    a.position?.y === b.position?.y &&
+    a.position?.willChange === b.position?.willChange
   )
 }
 
@@ -212,12 +254,7 @@ export function createPlacement(
   let options = initialOptions
   let open = false
   let disposed = false
-  let snapshot: PlacementSnapshot = {
-    positioned: false,
-    ...requestedPlacement(initialOptions),
-    anchorHidden: false,
-    arrow: { x: undefined, y: undefined, uncentered: false },
-  }
+  let snapshot: PlacementSnapshot = unplacedSnapshot(initialOptions)
   // Each pass's number: a pass that finishes after a later one started, or
   // after the popup closed, writes nothing
   let pass = 0
@@ -228,6 +265,27 @@ export function createPlacement(
   const listeners = new Set<() => void>()
 
   const style = element.style
+  const writesPosition = initialOptions.positionStyles === 'write'
+
+  /**
+   * Unplaced, as Base UI renders its positioner until a pass places it:
+   * in view (`fixed` at the corner) and unseen; with `available`, its
+   * available size at the viewport's.
+   */
+  const writeUnplaced = (available: boolean) => {
+    // The binding renders them
+    if (!writesPosition) return
+    style.setProperty('position', 'fixed')
+    style.setProperty('left', '0px')
+    style.setProperty('top', '0px')
+    style.removeProperty('transform')
+    style.setProperty('opacity', '0')
+    if (!available) return
+    style.setProperty(PLACEMENT_CSS_VARS.availableWidth, '100vw')
+    style.setProperty(PLACEMENT_CSS_VARS.availableHeight, '100vh')
+  }
+  // Closed as it's made (a popup kept mounted): unplaced
+  writeUnplaced(true)
 
   const setSnapshot = (next: PlacementSnapshot) => {
     if (sameSnapshot(snapshot, next)) return
@@ -286,16 +344,24 @@ export function createPlacement(
     // as Base UI's (Floating UI's) `floatingStyles` are
     const dpr = environment.devicePixelRatio(element) || 1
     const round = (value: number) => Math.round(value * dpr) / dpr
-    style.setProperty('position', result.strategy)
-    style.setProperty('left', '0px')
-    style.setProperty('top', '0px')
-    style.setProperty(
-      'transform',
-      `translate(${round(result.x)}px, ${round(result.y)}px)`,
-    )
-    if (dpr >= 1.5) style.setProperty('will-change', 'transform')
-    else style.removeProperty('will-change')
-    style.removeProperty('opacity')
+    const position = {
+      strategy: result.strategy,
+      x: round(result.x),
+      y: round(result.y),
+      willChange: dpr >= 1.5,
+    }
+    if (writesPosition) {
+      style.setProperty('position', position.strategy)
+      style.setProperty('left', '0px')
+      style.setProperty('top', '0px')
+      style.setProperty(
+        'transform',
+        `translate(${position.x}px, ${position.y}px)`,
+      )
+      if (position.willChange) style.setProperty('will-change', 'transform')
+      else style.removeProperty('will-change')
+      style.removeProperty('opacity')
+    }
     const origin = result.middlewareData.transformOrigin as
       | TransformOriginData
       | undefined
@@ -318,6 +384,7 @@ export function createPlacement(
         y: arrowData?.y,
         uncentered: arrowData?.centerOffset !== 0,
       },
+      position,
     })
   }
 
@@ -360,18 +427,15 @@ export function createPlacement(
       pass += 1
       if (!open) {
         stopTracking()
-        setSnapshot({ ...snapshot, positioned: false })
+        // Unplaced again, its variables kept, as Base UI's (a popup kept
+        // mounted shows it)
+        writeUnplaced(false)
+        setSnapshot({ ...snapshot, positioned: false, position: null })
         return
       }
       // Until it's placed: in view and unseen, with its available size at
       // the viewport's, as Base UI renders it
-      style.setProperty('position', 'fixed')
-      style.setProperty('left', '0px')
-      style.setProperty('top', '0px')
-      style.removeProperty('transform')
-      style.setProperty('opacity', '0')
-      style.setProperty(PLACEMENT_CSS_VARS.availableWidth, '100vw')
-      style.setProperty(PLACEMENT_CSS_VARS.availableHeight, '100vh')
+      writeUnplaced(true)
       startTracking()
     },
     setAnchor(next) {

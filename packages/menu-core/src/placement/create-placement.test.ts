@@ -168,7 +168,8 @@ function setup(
   const placement = createPlacement(
     popup as unknown as HTMLElement,
     { type: 'element', element: anchorElement as unknown as Element },
-    options,
+    // Writing its position, so these read it on the element
+    { positionStyles: 'write', ...options },
     clock,
     fake.environment,
   )
@@ -773,7 +774,7 @@ describe('createPlacement: dispose()', () => {
         }),
         track: 'frame',
       },
-      { align: 'start' },
+      { align: 'start', positionStyles: 'write' },
       clock,
       fake.environment,
     )
@@ -821,7 +822,9 @@ describe('createPlacement: dispose()', () => {
     await settle()
 
     expect(autoUpdates).toHaveLength(0)
-    expect(style('position')).toBeUndefined()
+    // Unplaced as it was made, and placed no more
+    expect(style('position')).toBe('fixed')
+    expect(style('transform')).toBeUndefined()
     expect(placement.getSnapshot()).toMatchObject({
       positioned: false,
       side: 'bottom',
@@ -841,7 +844,7 @@ function placedAt(anchor: AnchorSource, options: PlacementOptions = {}) {
   const placement = createPlacement(
     popup as unknown as HTMLElement,
     anchor,
-    options,
+    { positionStyles: 'write', ...options },
     clock,
     fake.environment,
   )
@@ -927,7 +930,70 @@ describe('createPlacement: anchor sources', () => {
     left = 440
     clock.flushFrames()
     await settle()
-    expect(style('transform')).toBe('translate(420px, 316px)')
+    // Unplaced once closed, as Base UI's, and not placed again
+    expect(style('transform')).toBeUndefined()
+    expect(style('position')).toBe('fixed')
+  })
+
+  it('is unplaced as it’s made, and again once closed, its variables kept', async () => {
+    const { placement, style } = placedAt({ type: 'point', x: 10, y: 10 }, {})
+    expect([
+      style('position'),
+      style('opacity'),
+      style('--available-width'),
+    ]).toEqual(['fixed', '0', '100vw'])
+    placement.setOpen(true)
+    await settle()
+    expect(style('opacity')).toBeUndefined()
+    const placedWidth = style('--available-width')
+
+    placement.setOpen(false)
+    expect([
+      style('position'),
+      style('left'),
+      style('top'),
+      style('transform'),
+      style('opacity'),
+      style('--available-width'),
+    ]).toEqual(['fixed', '0px', '0px', undefined, '0', placedWidth])
+  })
+
+  it('reports its position instead of writing it by default (`positionStyles: report`)', async () => {
+    const { style, placement } = setup(
+      MIDDLE,
+      { positionStyles: undefined },
+      { dpr: 2 },
+    )
+    const owned = [
+      'position',
+      'left',
+      'top',
+      'transform',
+      'opacity',
+      'will-change',
+    ]
+    expect(owned.map(style)).toEqual(owned.map(() => undefined))
+    expect(placement.getSnapshot().position).toBeNull()
+
+    placement.setOpen(true)
+    await settle()
+    expect(owned.map(style)).toEqual(owned.map(() => undefined))
+    // Its variables written still, as Base UI's middleware writes them
+    expect(style('--anchor-width')).toBe('80px')
+    expect(style('--transform-origin')).toBeDefined()
+    expect(placement.getSnapshot().position).toEqual({
+      strategy: 'absolute',
+      x: 340,
+      y: 320,
+      willChange: true,
+    })
+
+    placement.setOpen(false)
+    expect(owned.map(style)).toEqual(owned.map(() => undefined))
+    expect(placement.getSnapshot()).toMatchObject({
+      positioned: false,
+      position: null,
+    })
   })
 
   it('asks for no frames for an element, a point or a resize-tracked rect', () => {

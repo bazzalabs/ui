@@ -423,6 +423,8 @@ async function placeWithOurs(testCase: Case): Promise<Outcome[]> {
           ...options,
           direction: scene.rtl ? 'rtl' : 'ltr',
           getArrow: () => arrowRef.current,
+          // It reads the position on the element (`write` goes at UI-779)
+          positionStyles: 'write',
         },
         realClock,
       )

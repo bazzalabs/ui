@@ -1,0 +1,129 @@
+'use client'
+
+import { useRender } from '@base-ui/react/use-render'
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import * as React from 'react'
+import { createPortal } from 'react-dom'
+import {
+  resolveClassName,
+  resolveStyle,
+} from '../../../utils/resolve-state-props.js'
+import type { ComponentProps } from '../../../utils/types.js'
+import { LAYER_PORTAL } from '../layer/dom-environment.js'
+import { useOverlayRoot } from './overlay-root.js'
+
+// ============================================================================
+// Our own popover portal (UI-771), as Base UI's `Popover.Portal` (its
+// `FloatingPortal`): a container element of its own (`data-layer-portal`,
+// which the marks outside a popup read, UI-769) in the page's body, the
+// `container` given, or the portal of the popup it's nested in; rendered
+// while its root is mounted, or always with `keepMounted`. Unwired until
+// the members switch (UI-774).
+// ============================================================================
+
+/** The portal container a popup part renders in: a nested portal goes there. */
+const PortalNodeContext = React.createContext<HTMLElement | null>(null)
+
+export interface OverlayPortalState extends Record<string, unknown> {}
+
+export interface OverlayPortalProps
+  extends ComponentProps<'div', OverlayPortal.State> {
+  /**
+   * Where the portal goes: an element, a shadow root, or a ref to one;
+   * `null` waits for one. Left out, the portal of the popup it's nested
+   * in, else the page's body.
+   */
+  container?:
+    | Element
+    | ShadowRoot
+    | React.RefObject<Element | ShadowRoot | null>
+    | null
+    | undefined
+  /**
+   * Keeps the portal and its popup on the page while closed (hidden, the
+   * positioner's `hidden`).
+   * @default false
+   */
+  keepMounted?: boolean | undefined
+}
+
+/**
+ * Portals a popup out of the page's flow, as Base UI's popover portal does:
+ * into a `<div>` of its own (with an `id` and `data-layer-portal`), placed
+ * in its container once that's resolved, in a layout effect (so rendering
+ * on a server renders nothing), and its children into that `<div>` once
+ * it's on the page. Rendered while its root is mounted, or always with
+ * `keepMounted`.
+ */
+export const OverlayPortal = React.forwardRef<
+  HTMLDivElement,
+  OverlayPortal.Props
+>(function OverlayPortal(props, forwardedRef) {
+  const { keepMounted = false, ...portalProps } = props
+  const store = useOverlayRoot()
+  const mounted = store.useState('mounted')
+  if (!mounted && !keepMounted) return null
+  return <OverlayPortalNode {...portalProps} ref={forwardedRef} />
+})
+
+const OverlayPortalNode = React.forwardRef<
+  HTMLDivElement,
+  Omit<OverlayPortal.Props, 'keepMounted'>
+>(function OverlayPortalNode(props, forwardedRef) {
+  const { container, children, render, className, style, ...rest } = props
+  const parent = React.useContext(PortalNodeContext)
+  const id = React.useId()
+  const [target, setTarget] = React.useState<Element | ShadowRoot | null>(null)
+  const [node, setNode] = React.useState<HTMLDivElement | null>(null)
+
+  const targetRef = React.useRef<Element | ShadowRoot | null>(null)
+  useIsoLayoutEffect(() => {
+    const given =
+      container && 'current' in container ? container.current : container
+    // Waits for one, when it's `null`
+    const next = container === null ? null : (given ?? parent ?? document.body)
+    if (next === targetRef.current) return
+    targetRef.current = next
+    // It renders anew there: its children wait for its new element
+    setNode(null)
+    setTarget(next)
+  }, [container, parent])
+
+  const setNodeRef = React.useCallback((element: HTMLDivElement | null) => {
+    if (element) setNode(element)
+  }, [])
+
+  const state: OverlayPortalState = {}
+  const element = useRender({
+    render,
+    ref: [forwardedRef, setNodeRef],
+    state,
+    props: {
+      id,
+      [LAYER_PORTAL]: '',
+      ...rest,
+      className: resolveClassName(className, state),
+      style: resolveStyle(style, state),
+    },
+    defaultTagName: 'div',
+  })
+
+  if (!target) return null
+  return (
+    <>
+      {createPortal(element, target)}
+      {node &&
+        createPortal(
+          <PortalNodeContext.Provider value={node}>
+            {children}
+          </PortalNodeContext.Provider>,
+          node,
+        )}
+    </>
+  )
+})
+
+export namespace OverlayPortal {
+  export type State = OverlayPortalState
+  export interface Props extends OverlayPortalProps {}
+}
