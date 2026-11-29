@@ -125,6 +125,37 @@ export function createFakePage() {
         ) ?? null
       )
     },
+    tabbables: (container) =>
+      nodes.filter(
+        (node) =>
+          node.tabbable &&
+          node.onPage &&
+          node !== container &&
+          container.contains(node),
+      ),
+    tabbableAround(node, direction, skip, options = {}) {
+      // The page's order is the order its nodes were made in
+      const index = nodes.indexOf(node)
+      const after = nodes.slice(index + 1)
+      const before = nodes.slice(0, index)
+      const candidates =
+        direction === 1
+          ? [...after, ...(options.wrap ? before : [])]
+          : [...before.reverse(), ...(options.wrap ? after.reverse() : [])]
+      return (
+        candidates.find(
+          (other) =>
+            other.tabbable &&
+            other.onPage &&
+            !node.contains(other) &&
+            !other.contains(node) &&
+            !skip(other),
+        ) ?? null
+      )
+    },
+    blur() {
+      focus.active = body
+    },
     isOnPage: (node) => node !== null && node !== body && node.onPage,
     supportsPreventScroll: () => focus.preventScroll,
     interactionType(event, last) {

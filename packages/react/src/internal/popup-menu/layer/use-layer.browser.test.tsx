@@ -46,7 +46,7 @@ function Harness(props: HarnessProps) {
   const triggerRef = React.useRef<HTMLButtonElement>(null)
   const popupRef = React.useRef<HTMLDivElement>(null)
   const anchorRef = React.useRef<HTMLInputElement>(null)
-  const { layer, popupProps, triggerProps } = useLayer({
+  const { layer, popupProps, triggerProps, anchorProps } = useLayer({
     open,
     // The anchor is the popup's too, as a combobox registers its input
     contains: (target) =>
@@ -91,7 +91,7 @@ function Harness(props: HarnessProps) {
           ref={anchorRef}
           aria-label="anchor"
           data-testid={`${name}-anchor`}
-          {...triggerProps}
+          {...anchorProps}
         />
       )}
       {open &&

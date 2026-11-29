@@ -138,6 +138,22 @@ export interface LayerEnvironment<N extends ContainingNode<N>, E> {
    * first with `self`.
    */
   firstTabbable(container: N, options?: { self?: boolean }): N | null
+  /** The tabbable elements inside `container`, in Tab order. */
+  tabbables(container: N): N[]
+  /**
+   * The first tabbable element after `node` on the page (`direction` 1) or
+   * before it (-1), passing over those `skip` takes (a popup's own content)
+   * and those inside `node`. With `wrap`, round from the page's other end
+   * when none is there, as Tab goes.
+   */
+  tabbableAround(
+    node: N,
+    direction: 1 | -1,
+    skip: (node: N) => boolean,
+    options?: { wrap?: boolean },
+  ): N | null
+  /** Takes focus off the element that has it, to the page itself. */
+  blur(): void
   /** Whether `node` is still on the page, and isn't the page itself (its body). */
   isOnPage(node: N | null): boolean
   /**

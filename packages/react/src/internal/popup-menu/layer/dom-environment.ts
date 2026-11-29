@@ -189,6 +189,43 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
         ) ?? null
       )
     },
+    tabbables(container) {
+      if (container.nodeType !== Node.ELEMENT_NODE) return []
+      return getTabbables(container as HTMLElement).filter(
+        (element) => element !== container && canTakeFocus(element),
+      )
+    },
+    tabbableAround(node, direction, skip, options = {}) {
+      const body = node.ownerDocument?.body
+      if (!body) return null
+      const page = getTabbables(body).filter(
+        (element) =>
+          (node.compareDocumentPosition(element) &
+            (CONTAINS | CONTAINED_BY)) ===
+            0 &&
+          element !== node &&
+          canTakeFocus(element) &&
+          !skip(element),
+      )
+      const after = page.filter(
+        (element) => (node.compareDocumentPosition(element) & FOLLOWING) !== 0,
+      )
+      const before = page.filter(
+        (element) => (node.compareDocumentPosition(element) & PRECEDING) !== 0,
+      )
+      const around =
+        direction === 1
+          ? [...after, ...(options.wrap ? before : [])]
+          : [...before.reverse(), ...(options.wrap ? after.reverse() : [])]
+      return around[0] ?? null
+    },
+    blur() {
+      let active: Element | null = doc.activeElement
+      while (active?.shadowRoot?.activeElement) {
+        active = active.shadowRoot.activeElement
+      }
+      ;(active as Partial<HTMLElement> | null)?.blur?.()
+    },
     isOnPage: (node) => !!node?.isConnected && !isPageNode(node),
     supportsPreventScroll: () => {
       preventScroll ??= takesPreventScroll(doc)
@@ -243,6 +280,103 @@ function isVirtualClick(event: MouseEvent & { pointerType?: string }) {
 }
 
 const REMEMBERED_LIMIT = 20
+
+/**
+ * Marks the focus guards around a popup's content. They're `aria-hidden`,
+ * which keeps them out of `getTabbables`: never a focus target.
+ */
+export const LAYER_FOCUS_GUARD = 'data-layer-focus-guard'
+
+const SAVED_TABINDEX = 'data-layer-tabindex'
+
+/** Takes a popup's content out of Tab's order, and puts it back. */
+export interface FocusInside {
+  disable(): void
+  enable(): void
+}
+
+/**
+ * Takes the tabbable elements inside `container` out of Tab's order (their
+ * own `tabindex` kept aside), as Base UI's `disableFocusInside` does while
+ * focus is outside a popup: Tab across the page passes it by. While they're
+ * out, a `tabindex` their owner writes (a roving List's) is the one to put
+ * back, and an element that becomes tabbable, or mounts, goes out too.
+ */
+export function focusInside(container: HTMLElement): FocusInside {
+  let observer: MutationObserver | null = null
+  const takeOut = () => {
+    for (const element of getTabbables(container)) {
+      if (element === container || element.hasAttribute(SAVED_TABINDEX))
+        continue
+      element.setAttribute(
+        SAVED_TABINDEX,
+        element.getAttribute('tabindex') ?? '',
+      )
+      element.setAttribute('tabindex', '-1')
+    }
+    // Its own writes aren't news
+    observer?.takeRecords()
+  }
+  /**
+   * Keeps the owner's latest `tabindex` aside for each element taken out
+   * that `records` wrote to: read once per element, however many writes.
+   */
+  const keepOwnerWrites = (records: MutationRecord[]) => {
+    const written = new Set<Element>()
+    for (const record of records) {
+      const element = record.target as Element
+      if (record.type !== 'attributes' || !element.hasAttribute(SAVED_TABINDEX))
+        continue
+      if (written.has(element)) continue
+      written.add(element)
+      element.setAttribute(
+        SAVED_TABINDEX,
+        element.getAttribute('tabindex') ?? '',
+      )
+    }
+    return written
+  }
+  const onMutations = (records: MutationRecord[]) => {
+    for (const element of keepOwnerWrites(records)) {
+      if (element.getAttribute('tabindex') !== '-1') {
+        element.setAttribute('tabindex', '-1')
+      }
+    }
+    takeOut()
+  }
+  return {
+    disable() {
+      takeOut()
+      const MutationObserverClass =
+        container.ownerDocument.defaultView?.MutationObserver
+      if (observer || !MutationObserverClass) return
+      observer = new MutationObserverClass(onMutations)
+      observer.observe(container, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['tabindex'],
+      })
+    },
+    enable() {
+      // A write not delivered yet (one in this task) is the owner's too
+      if (observer) keepOwnerWrites(observer.takeRecords())
+      observer?.disconnect()
+      observer = null
+      for (const element of container.querySelectorAll(`[${SAVED_TABINDEX}]`)) {
+        const tabindex = element.getAttribute(SAVED_TABINDEX)
+        element.removeAttribute(SAVED_TABINDEX)
+        if (tabindex) element.setAttribute('tabindex', tabindex)
+        else element.removeAttribute('tabindex')
+      }
+    },
+  }
+}
+
+const FOLLOWING = 4 // Node.DOCUMENT_POSITION_FOLLOWING
+const PRECEDING = 2 // Node.DOCUMENT_POSITION_PRECEDING
+const CONTAINS = 8 // Node.DOCUMENT_POSITION_CONTAINS
+const CONTAINED_BY = 16 // Node.DOCUMENT_POSITION_CONTAINED_BY
 
 /**
  * Whether a tabbable element can take focus, as Base UI's `tabbable`
