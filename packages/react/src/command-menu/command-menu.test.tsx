@@ -764,11 +764,33 @@ describe('CommandMenu', () => {
       expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
     })
 
-    it('stays open when the consumer prevents default on pointerdown', async () => {
+    it('still closes when the consumer prevents default on pointerdown', async () => {
       const onOpenChange = vi.fn()
       render(
         <BackdropFixture
           onBackdropPointerDown={(event) => event.preventDefault()}
+          onOpenChange={onOpenChange}
+        />,
+      )
+
+      await waitFor(() =>
+        expect(screen.getByTestId('backdrop-input')).toHaveFocus(),
+      )
+
+      fireEvent.pointerDown(screen.getByTestId('backdrop'))
+
+      expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
+    })
+
+    it('stays open when the consumer calls preventBaseUIHandler() on pointerdown', async () => {
+      const onOpenChange = vi.fn()
+      render(
+        <BackdropFixture
+          onBackdropPointerDown={(event) =>
+            (
+              event as unknown as { preventBaseUIHandler: () => void }
+            ).preventBaseUIHandler()
+          }
           onOpenChange={onOpenChange}
         />,
       )

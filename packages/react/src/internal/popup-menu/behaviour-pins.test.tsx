@@ -540,6 +540,8 @@ describe('onOpenChangeComplete for a menu that starts open', () => {
   })
 })
 
+// A consumer's `preventDefault()` only blocks the browser's default action,
+// on every part ("Event handlers" rule 3 in packages/react/AGENTS.md).
 describe('consumer preventDefault() in a CheckboxItem onPointerDown', () => {
   it('still starts a drag selection, which commits on release', async () => {
     const user = userEvent.setup()

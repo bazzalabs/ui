@@ -35,7 +35,7 @@ Moves the command menu popup to a different part of the DOM, by default `documen
 
 ## Backdrop
 
-An overlay beneath the popup. Pressing down on it closes the menu at once, as outside presses do for the other menus. Call `event.preventDefault()` in your own `onPointerDown` to opt out. Renders a `<div>` element.
+An overlay beneath the popup. Pressing down on it closes the menu at once, as outside presses do for the other menus. Call `event.preventBaseUIHandler()` in your own `onPointerDown` to opt out. Renders a `<div>` element.
 
 <BaseUIReference component="dialog" part="backdrop" wrapper />
 

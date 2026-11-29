@@ -7,7 +7,7 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { usePart } from '../../../../utils/use-part.js'
+import { preventedBeforePart, usePart } from '../../../../utils/use-part.js'
 import { ItemContext } from '../../../listbox/index.js'
 import {
   getSlotAttribute,
@@ -143,7 +143,7 @@ export const PopupMenuSubpageTrigger = React.forwardRef<
 
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!event.defaultPrevented) {
+      if (!preventedBeforePart(event)) {
         item.handlers.onClick(event)
       }
     },
@@ -152,7 +152,7 @@ export const PopupMenuSubpageTrigger = React.forwardRef<
 
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!event.defaultPrevented) {
+      if (!preventedBeforePart(event)) {
         item.handlers.onPointerMove(event)
       }
     },

@@ -12,7 +12,11 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { useComposedHandler, usePart } from '../../../../utils/use-part.js'
+import {
+  preventedBeforePart,
+  useComposedHandler,
+  usePart,
+} from '../../../../utils/use-part.js'
 import { ItemContext } from '../../../listbox/index.js'
 import { isPending } from '../../../listbox/store/ListboxStore.js'
 import {
@@ -308,11 +312,12 @@ export const PopupMenuCheckboxItem = React.forwardRef<
 
   // The click a drag's release fires is suppressed before the consumer sees
   // it. Any other click reaches the consumer's handler first, then the row's
-  // (`useComposedHandler`), which a consumer's `preventDefault()` or
-  // `preventBaseUIHandler()` skips.
+  // (`useComposedHandler`), which a consumer's `preventBaseUIHandler()`
+  // skips (its `preventDefault()` doesn't), as does a child's
+  // `preventDefault()` (`preventedBeforePart`).
   const handleOwnClick = React.useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
       if (rangeSelection && event.shiftKey && !disabled && item.storeId) {
         const anchor = selection.peek()?.getUsableAnchor() ?? null
         if (anchor !== null) {
@@ -380,7 +385,7 @@ export const PopupMenuCheckboxItem = React.forwardRef<
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (selection.peek()?.isPressActive()) return
-      if (!event.defaultPrevented) {
+      if (!preventedBeforePart(event)) {
         item.handlers.onPointerMove(event)
       }
     },

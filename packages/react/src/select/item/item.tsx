@@ -17,7 +17,7 @@ import {
   stringifyAsValue,
 } from '../../utils/resolve-value-label.js'
 import type { ComponentProps } from '../../utils/types.js'
-import { usePart } from '../../utils/use-part.js'
+import { preventedBeforePart, usePart } from '../../utils/use-part.js'
 import { useSelectContext } from '../contexts/select-context.js'
 import { SelectItemDataAttributes } from './item.data-attrs.js'
 import {
@@ -295,11 +295,13 @@ function SelectItemImpl<Value = unknown>(
     [item.id, value, textValue, item.isHighlighted, disabled, selected],
   )
 
-  // The item's own handlers. They run after the consumer's (`usePart`), and
-  // a consumer's `preventDefault()` or `preventBaseUIHandler()` skips them.
+  // The item's own handlers. They run after the consumer's (`usePart`):
+  // a consumer's `preventBaseUIHandler()` skips them, its `preventDefault()`
+  // doesn't, and they skip an event a child already prevented
+  // (`preventedBeforePart`).
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!event.defaultPrevented) {
+      if (!preventedBeforePart(event)) {
         item.handlers.onClick(event)
       }
     },
@@ -316,7 +318,7 @@ function SelectItemImpl<Value = unknown>(
 
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!event.defaultPrevented) {
+      if (!preventedBeforePart(event)) {
         item.handlers.onPointerMove(event)
       }
     },

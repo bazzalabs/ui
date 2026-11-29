@@ -7,7 +7,11 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { useComposedHandler, usePart } from '../../../../utils/use-part.js'
+import {
+  preventedBeforePart,
+  useComposedHandler,
+  usePart,
+} from '../../../../utils/use-part.js'
 import { ItemContext } from '../../../listbox/index.js'
 import {
   getSlotAttribute,
@@ -108,12 +112,13 @@ export const PopupMenuLinkItem = React.forwardRef<
     [item.isHighlighted, disabled, item.positional],
   )
   // The link's own click handling runs after the consumer's, which
-  // `preventDefault()` or `preventBaseUIHandler()` in skips it. A disabled
+  // `preventBaseUIHandler()` in skips it (`preventDefault()` only keeps the
+  // browser from following the link). A disabled
   // link never navigates, whatever the consumer's handler did: that guard
   // isn't skippable.
   const handleOwnClick = React.useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
       if (disabled) return
       onSelect?.()
       if (
@@ -147,7 +152,7 @@ export const PopupMenuLinkItem = React.forwardRef<
   )
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLAnchorElement>) => {
-      if (!event.defaultPrevented) {
+      if (!preventedBeforePart(event)) {
         item.handlers.onPointerMove(
           event as unknown as React.PointerEvent<HTMLDivElement>,
         )

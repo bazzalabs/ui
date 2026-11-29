@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   composeHandlers,
   composePartProps,
+  preventedBeforePart,
   useComposedHandler,
   usePart,
 } from './use-part.js'
@@ -232,5 +233,61 @@ describe('useComposedHandler', () => {
     expect(result.current).toBe(first)
     rerender({ consumer: undefined })
     expect(result.current).toBe(ours)
+  })
+})
+
+describe('preventedBeforePart', () => {
+  it('is what the event brought, not what the part’s consumer did', () => {
+    const seen: boolean[] = []
+    render(
+      <Box onClick={(event) => seen.push(preventedBeforePart(event))}>
+        <Part
+          onClick={(event) => event.preventDefault()}
+          ours={(event) => seen.push(preventedBeforePart(event))}
+        />
+      </Box>,
+    )
+    fireEvent.click(screen.getByTestId('part'))
+    // The part's own consumer prevented it: not before the part, and before
+    // the element it bubbles to.
+    expect(seen).toEqual([false, true])
+  })
+
+  it('is a child’s preventDefault(), with no consumer handler on the part', () => {
+    const seen: boolean[] = []
+    function Outer({ children }: { children: React.ReactNode }) {
+      return usePart({
+        props: {
+          onClick: (event: React.MouseEvent) =>
+            seen.push(preventedBeforePart(event)),
+          children,
+        },
+        defaultTagName: 'div',
+      })
+    }
+    render(
+      <Outer>
+        <button
+          type="button"
+          data-testid="child"
+          onClick={(event) => event.preventDefault()}
+        />
+      </Outer>,
+    )
+    fireEvent.click(screen.getByTestId('child'))
+    expect(seen).toEqual([true])
+  })
+
+  it('is what reached the outermost handler composed on the element', () => {
+    const seen: boolean[] = []
+    const inner = composeHandlers(
+      (event: React.MouseEvent) => event.preventDefault(),
+      (event: React.MouseEvent) => {
+        seen.push(preventedBeforePart(event))
+      },
+    )
+    render(<Part onClick={(event) => event.preventDefault()} ours={inner} />)
+    fireEvent.click(screen.getByTestId('part'))
+    expect(seen).toEqual([false])
   })
 })

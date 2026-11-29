@@ -3,7 +3,10 @@
 import { decideOpenChange } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import { REASONS } from '../../../utils/events/index.js'
-import { useComposedHandler } from '../../../utils/use-part.js'
+import {
+  preventedBeforePart,
+  useComposedHandler,
+} from '../../../utils/use-part.js'
 import type { PopupMenuOpenChangeReason } from '../events.js'
 import {
   getRegistration,
@@ -139,10 +142,12 @@ export function useListboxKeyboard(
   const isOwner = skipFocusOwnerCheck ? true : focusOwnerIsOwner
 
   // The consumer's handler runs first (`useComposedHandler`, below); its
-  // `preventDefault()` or `preventBaseUIHandler()` skips everything here.
+  // `preventBaseUIHandler()` skips everything here, its `preventDefault()`
+  // doesn't, and a key a child already prevented is skipped
+  // (`preventedBeforePart`).
   const handleOwnKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
 
       // Only handle keyboard if enabled and this surface owns focus
       if (!enabled) return

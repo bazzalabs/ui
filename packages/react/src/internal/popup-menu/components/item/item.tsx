@@ -7,7 +7,7 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { usePart } from '../../../../utils/use-part.js'
+import { preventedBeforePart, usePart } from '../../../../utils/use-part.js'
 import { ItemContext } from '../../../listbox/index.js'
 import {
   getSlotAttribute,
@@ -111,11 +111,13 @@ export const PopupMenuItem = React.forwardRef<
     [item.isHighlighted, disabled, item.positional],
   )
 
-  // The item's own handlers. They run after the consumer's (`usePart`), and
-  // a consumer's `preventDefault()` or `preventBaseUIHandler()` skips them.
+  // The item's own handlers. They run after the consumer's (`usePart`):
+  // a consumer's `preventBaseUIHandler()` skips them, its `preventDefault()`
+  // doesn't, and they skip an event a child already prevented
+  // (`preventedBeforePart`).
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!event.defaultPrevented) {
+      if (!preventedBeforePart(event)) {
         item.handlers.onClick(event)
       }
     },
@@ -132,7 +134,7 @@ export const PopupMenuItem = React.forwardRef<
 
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!event.defaultPrevented) {
+      if (!preventedBeforePart(event)) {
         item.handlers.onPointerMove(event)
       }
     },

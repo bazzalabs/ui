@@ -7,7 +7,7 @@ import {
 } from '../../utils/resolve-state-props.js'
 import { isValueEmpty } from '../../utils/resolve-value-label.js'
 import type { ComponentProps } from '../../utils/types.js'
-import { usePart } from '../../utils/use-part.js'
+import { preventedBeforePart, usePart } from '../../utils/use-part.js'
 import { useComboboxContext } from '../contexts/combobox-context.js'
 import { ComboboxClearDataAttributes } from './clear.data-attrs.js'
 
@@ -61,7 +61,7 @@ export const ComboboxClear = React.forwardRef<
 
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
 
       if (comboboxContext.multiple) {
         comboboxContext.onValuesChange([])

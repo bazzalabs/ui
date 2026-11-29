@@ -75,6 +75,44 @@ const preventedHere = (event: React.SyntheticEvent, state: FlagState) =>
   state.prevented && state.preventedOn === event.currentTarget
 
 /**
+ * Whether the event's default was prevented as it reached each element whose
+ * composed handler saw it, by the element: what the handlers inside it (a
+ * child's, as the event bubbled) did, before the part's consumer handler
+ * ran. The first handler on an element to record it keeps its record (a
+ * `render` element's, `recordRenderArrival`, then the outermost composed
+ * handler), so a part's composed over another's there (a member's over an
+ * engine part's) reads what the event brought, not what the consumer did.
+ */
+const preventedOnArrival = new WeakMap<
+  object,
+  { target: EventTarget | null; prevented: boolean }
+>()
+
+function recordArrival(event: React.SyntheticEvent) {
+  const record = preventedOnArrival.get(event)
+  if (record && record.target === event.currentTarget) return
+  preventedOnArrival.set(event, {
+    target: event.currentTarget,
+    prevented: event.defaultPrevented,
+  })
+}
+
+/**
+ * Whether something inside the part prevented the event's default before the
+ * part saw it: a child's handler, as the event bubbled. What a part's handler
+ * skips itself for (rule 3 of "Event handlers" in packages/react/AGENTS.md):
+ * the consumer's own `preventDefault()` on the part only blocks the
+ * browser's default action, and `event.preventBaseUIHandler()` is the way to
+ * skip the part's handler. Read while the event is dispatched.
+ */
+export function preventedBeforePart(event: React.SyntheticEvent): boolean {
+  const record = preventedOnArrival.get(event)
+  return record && record.target === event.currentTarget
+    ? record.prevented
+    : event.defaultPrevented
+}
+
+/**
  * One handler for an event both a part and its consumer handle, by the
  * part handler contract ("Event handlers" in packages/react/AGENTS.md): the
  * consumer's handler runs first, and ours (`engine`) after it, unless the
@@ -85,8 +123,9 @@ const preventedHere = (event: React.SyntheticEvent, state: FlagState) =>
  * any part's handler saw the event isn't a skip of ours
  * (`scopeFlagToCurrentTarget`).
  *
- * What `preventDefault()` means is the engine handler's own business: the
- * handlers that skip themselves for it check `event.defaultPrevented` first.
+ * The consumer's `preventDefault()` doesn't skip ours: it only blocks the
+ * browser's default action. A handler of ours that skips an event a child
+ * already prevented reads `preventedBeforePart(event)`, which this records.
  */
 export function composeHandlers<H extends Handler>(
   consumer: H | undefined,
@@ -104,6 +143,7 @@ export function composeHandlers<H extends Handler>(
       preventable as Parameters<typeof makeEventPreventable>[0],
     )
     const flag = scopeFlagToCurrentTarget(preventable)
+    recordArrival(preventable)
     const result = consumer(event, ...args)
     if (!preventedHere(preventable, flag)) engine(event, ...args)
     return result
@@ -156,6 +196,55 @@ export function composePartProps(
   return props
 }
 
+/** `handler`, recording the event's arrival on its element first. */
+const recordingArrival =
+  (handler: Handler): Handler =>
+  (event, ...args) => {
+    if (isSyntheticEvent(event)) recordArrival(event)
+    return handler(event, ...args)
+  }
+
+function recordArrivalOn(element: unknown, keys: string[]) {
+  if (!React.isValidElement(element)) return element
+  const own = element.props as Record<string, unknown>
+  let wrapped: Record<string, Handler> | undefined
+  for (const key of keys) {
+    const handler = own[key]
+    if (typeof handler !== 'function') continue
+    wrapped ??= {}
+    wrapped[key] = recordingArrival(handler as Handler)
+  }
+  return wrapped ? React.cloneElement(element, wrapped) : element
+}
+
+/**
+ * A part's `render` whose element's handlers count as the consumer's, for
+ * each event the part handles (a handler in `props`): Base UI runs a `render`
+ * element's handler before the part's, so the part's composed handler would
+ * record its `preventDefault()` as a child's (`preventedBeforePart`). Each
+ * one records the event's arrival first instead. A `render` function's
+ * element is the consumer's too: its handlers record it the same way. Base
+ * UI still merges them, so their `preventBaseUIHandler()` skips the part's.
+ */
+export function recordRenderArrival<Render>(
+  render: Render,
+  props: Record<string, unknown>,
+): Render {
+  if (!render) return render
+  const keys = Object.keys(props).filter(
+    (key) => isHandlerKey(key) && typeof props[key] === 'function',
+  )
+  if (keys.length === 0) return render
+  if (typeof render === 'function') {
+    const fn = render as (...args: unknown[]) => unknown
+    const wrapped = (...args: unknown[]) => recordArrivalOn(fn(...args), keys)
+    // Base UI warns about a `render` function named like a component.
+    Object.defineProperty(wrapped, 'name', { value: fn.name })
+    return wrapped as Render
+  }
+  return recordArrivalOn(render, keys) as Render
+}
+
 export interface UsePartParameters<
   State,
   RenderedElementType extends Element,
@@ -177,7 +266,8 @@ export interface UsePartParameters<
 /**
  * `useRender` for a part whose consumer may handle the events it handles:
  * renders `props` over `consumer`, each handler both set composed by the
- * part handler contract (`composePartProps`).
+ * part handler contract (`composePartProps`), and a `render` element's
+ * handlers counted as the consumer's too (`recordRenderArrival`).
  */
 export function usePart<
   State extends Record<string, unknown>,
@@ -186,10 +276,12 @@ export function usePart<
 >(
   params: UsePartParameters<State, RenderedElementType, Enabled>,
 ): useRender.ReturnValue<Enabled> {
-  const { props, consumer, ...options } = params
+  const { props, consumer, render, ...options } = params
+  const composed = composePartProps(props ?? {}, consumer)
   // oxlint-disable-next-line bazza/resolve-state-props -- passes its caller's options on; the rule checks `props` and `consumer` at each `usePart` call
   return useRender<State, RenderedElementType, Enabled>({
     ...options,
-    props: composePartProps(props ?? {}, consumer),
+    render: recordRenderArrival(render, composed),
+    props: composed,
   })
 }

@@ -7,6 +7,7 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
+import { recordRenderArrival } from '../../../../utils/use-part.js'
 import type { MeasureRow } from '../../../listbox/contexts/surface-tier-context.js'
 import { RowWidthContext, useStickyRowWidth } from '../../../listbox/index.js'
 import {
@@ -332,7 +333,7 @@ export const PopupMenuListPrimitive = React.forwardRef<
   const slotAttr = getSlotAttribute(componentName, 'list')
 
   return useRender({
-    render,
+    render: recordRenderArrival(render, { onKeyDown: handleKeyDown }),
     ref: [internalRef, forwardedRef],
     props: {
       ...rest,

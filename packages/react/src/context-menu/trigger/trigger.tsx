@@ -7,7 +7,7 @@ import {
   resolveStyle,
 } from '../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../utils/types.js'
-import { usePart } from '../../utils/use-part.js'
+import { preventedBeforePart, usePart } from '../../utils/use-part.js'
 import { useContextMenuInternal } from '../root/root.js'
 import { ContextMenuTriggerDataAttributes } from './trigger.data-attrs.js'
 
@@ -102,7 +102,7 @@ export const ContextMenuTrigger = React.forwardRef<
   // Handle right-click (contextmenu event)
   const handleContextMenu = React.useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
       if (disabled) return
 
       // Prevent default browser context menu
@@ -120,7 +120,7 @@ export const ContextMenuTrigger = React.forwardRef<
   // Handle touch start (begin long-press detection)
   const handleTouchStart = React.useCallback(
     (event: React.TouchEvent<HTMLDivElement>) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
       if (disabled) return
 
       const touch = event.touches[0]
