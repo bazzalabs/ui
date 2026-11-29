@@ -71,6 +71,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
   #thisTask: OutsidePressGesture<E> | null = null
   #endOfTask: ClockHandle | undefined
   #cancelPending = () => {}
+  #pointerDownOutside = false
   /** What waits on an event's dispatch, dropped when the layer resets. */
   readonly #pending = new Set<() => void>()
   // Click mode
@@ -94,7 +95,20 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     return this.#thisTask
   }
 
+  /**
+   * Whether a pointer pressed outside the layer is still down, whether
+   * presses dismiss the layer or not.
+   */
+  get pointerDownOutside(): boolean {
+    return this.#pointerDownOutside
+  }
+
   handle(input: LayerInput<N, E>): void {
+    if (input.type === 'pointerdown') {
+      this.#pointerDownOutside = !this.#host.contains(input.target)
+    } else if (input.type === 'pointerup' || input.type === 'pointercancel') {
+      this.#pointerDownOutside = false
+    }
     const mode = this.#host.mode()
     if (!mode) return
     switch (input.type) {
@@ -123,6 +137,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
   reset(): void {
     for (const cancel of [...this.#pending]) cancel()
     this.#endTask()
+    this.#pointerDownOutside = false
     this.#gesture = null
     this.#sawPress = false
     this.#startedInside = false
