@@ -11,13 +11,17 @@ export type {
   LayerInitialFocus,
   LayerOpenType,
 } from './focus.js'
+export type {
+  LayerFocusGuard,
+  LayerOuterGuard,
+  LayerOuterGuardElements,
+} from './focus-order.js'
 export {
   createLayer,
   type LayerCloseCause,
   type LayerController,
   type LayerDismissal,
   type LayerDismissReason,
-  type LayerFocusGuard,
   type LayerFocusSettings,
   type LayerOptions,
   type LayerSettings,

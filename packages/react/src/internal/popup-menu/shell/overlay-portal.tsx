@@ -10,7 +10,7 @@ import {
 } from '../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../utils/types.js'
 import { LAYER_PORTAL } from '../layer/dom-environment.js'
-import { useOverlayRoot } from './overlay-root.js'
+import { useOverlayLayer, useOverlayRoot } from './overlay-root.js'
 
 // ============================================================================
 // Our own popover portal (UI-771), as Base UI's `Popover.Portal` (its
@@ -23,6 +23,14 @@ import { useOverlayRoot } from './overlay-root.js'
 
 /** The portal container a popup part renders in: a nested portal goes there. */
 const PortalNodeContext = React.createContext<HTMLElement | null>(null)
+
+/** The `aria-owns` span's, as Base UI's (in view, unseen). */
+const OWNER_STYLE: React.CSSProperties = {
+  clipPath: 'inset(50%)',
+  position: 'fixed',
+  top: 0,
+  left: 0,
+}
 
 export interface OverlayPortalState extends Record<string, unknown> {}
 
@@ -53,7 +61,9 @@ export interface OverlayPortalProps
  * in its container once that's resolved, in a layout effect (so rendering
  * on a server renders nothing), and its children into that `<div>` once
  * it's on the page. Rendered while its root is mounted, or always with
- * `keepMounted`.
+ * `keepMounted`. While its popup is open, Base UI's focus guards render
+ * where it does, with a span owning its element (`aria-owns`) between them:
+ * Shift+Tab from the page after them enters the popup at its end.
  */
 export const OverlayPortal = React.forwardRef<
   HTMLDivElement,
@@ -72,6 +82,9 @@ const OverlayPortalNode = React.forwardRef<
 >(function OverlayPortalNode(props, forwardedRef) {
   const { container, children, render, className, style, ...rest } = props
   const parent = React.useContext(PortalNodeContext)
+  const store = useOverlayRoot()
+  const open = store.useState('open')
+  const { outerGuards } = useOverlayLayer()
   const id = React.useId()
   const [target, setTarget] = React.useState<Element | ShadowRoot | null>(null)
   const [node, setNode] = React.useState<HTMLDivElement | null>(null)
@@ -109,9 +122,16 @@ const OverlayPortalNode = React.forwardRef<
   })
 
   if (!target) return null
+  // Base UI's guards where the portal renders, while its popup is open, and
+  // the span that owns the portal's element for assistive tech between them
+  const guards = open && node ? outerGuards : null
+  // The rendered element's, as Base UI's: a `render` element may set its own
+  const nodeId = node?.id || undefined
   return (
     <>
       {createPortal(element, target)}
+      {guards && <span {...guards.beforePortal} />}
+      {guards && <span aria-owns={nodeId} style={OWNER_STYLE} />}
       {node &&
         createPortal(
           <PortalNodeContext.Provider value={node}>
@@ -119,6 +139,7 @@ const OverlayPortalNode = React.forwardRef<
           </PortalNodeContext.Provider>,
           node,
         )}
+      {guards && <span {...guards.afterPortal} />}
     </>
   )
 })

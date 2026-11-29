@@ -16,6 +16,12 @@ import {
   type LayerOpenType,
   returnFocusTarget,
 } from './focus.js'
+import {
+  FocusOrder,
+  type LayerFocusGuard,
+  type LayerOuterGuard,
+  type LayerOuterGuardElements,
+} from './focus-order.js'
 import { ARIA_HIDDEN, BASE_UI_MARKER, markOutside } from './mark-outside.js'
 import {
   activeModalEffects,
@@ -86,9 +92,6 @@ export interface LayerFocusSettings<N> {
   readonly trapFocus: boolean
 }
 
-/** One of the focus guards around a popup's content. */
-export type LayerFocusGuard = 'start' | 'end'
-
 /** What closed the layer, as its popup's menu saw it. */
 export interface LayerCloseCause<E> {
   readonly reason?: string | undefined
@@ -142,6 +145,17 @@ export interface LayerOptions<N extends ContainingNode<N>, E>
    * marks them: Base UI's does.
    */
   readonly getInsideElements?: () => readonly (N | null)[]
+  /**
+   * Its focus guards outside the popup (`outerGuard`): not its own
+   * elements, but passed over as Tab leaves the popup for the page, and
+   * focus moving onto one but the trigger's first doesn't leave it.
+   */
+  readonly getOuterGuards?: () => LayerOuterGuardElements<N>
+  /**
+   * Puts the popup's content back in Tab's order, as a guard outside it is
+   * about to take focus in (the binding's `keepTabOrder`).
+   */
+  readonly enableFocusInside?: () => void
   readonly onDismiss: LayerSettings<E>['onDismiss']
 }
 
@@ -217,6 +231,28 @@ export interface LayerController<N extends ContainingNode<N>, E> {
    */
   focusGuard(guard: LayerFocusGuard, event: E, from: N | null): void
   /**
+   * Focus reached one of its guards outside the popup (`node`), from
+   * `from`, as Base UI's trigger and portal guards take it:
+   * - `before-trigger` (Tab onto it from the page before, or Shift+Tab off
+   *   the trigger): the layer asks to be dismissed (`focus-out`), and focus
+   *   goes back to the tabbable element before it;
+   * - `after-trigger` and `before-portal`: from the page, into the popup's
+   *   first tabbable element; from inside the popup, on past it
+   *   (`after-trigger`, as Tab leaves it at its end) or back before the
+   *   trigger (`before-portal`);
+   * - `after-portal`: from the page (Shift+Tab from the element after
+   *   them), into the popup's last tabbable element; from inside it, on
+   *   past it, as Tab leaves it at its end.
+   *
+   * The trigger's guards stay while the popup exits: the one before it
+   * acts then too (focus leaving the trigger for it may have closed the
+   * popup first). Tab leaving the popup at its end asks to be dismissed;
+   * when that's canceled, focus wraps to the popup's first tabbable element, as Base
+   * UI's guards take it round. Put the popup's content back in Tab's order
+   * before (`keepTabOrder`'s `enable`, in the binding).
+   */
+  outerGuard(guard: LayerOuterGuard, node: N, event: E, from: N | null): void
+  /**
    * Tab from the trigger while the popup is open: focus moves to the
    * popup's first tabbable element, as Base UI's guards take it. Returns
    * whether it moved (the caller then prevents the key's own move). Not for
@@ -285,6 +321,7 @@ class Layer<N extends ContainingNode<N>, E>
   #stack: LayerStack<N> | null = null
   readonly #clock: Clock
   readonly #press: OutsidePress<N, E>
+  readonly #focusOrder: FocusOrder<N, E>
   readonly #listeners = new Set<() => void>()
   #settings: LayerSettings<E> &
     LayerFocusSettings<N> &
@@ -326,6 +363,11 @@ class Layer<N extends ContainingNode<N>, E>
   /** The frame a return waits for after a key or a press closed it. */
   #exitFrame: unknown = null
   #parent: Layer<N, E> | null = null
+  /**
+   * The layer it was nested in as it closed, while its popup exits: its
+   * guards still take focus out through it.
+   */
+  #closedParent: Layer<N, E> | null = null
   #page: PageSnapshot<N> | null = null
   #stopListening = () => {}
   #pendingFocusOut = new Set<() => void>()
@@ -372,6 +414,30 @@ class Layer<N extends ContainingNode<N>, E>
         this.#dismiss({ reason: REASONS.outsidePress, event })
       },
     })
+    this.#focusOrder = new FocusOrder<N, E>({
+      // The page it opened on, kept as its popup exits
+      environment: () => this.#environment,
+      isOpen: () => this.#snapshot.open,
+      trapFocus: () => this.#settings.trapFocus,
+      focusOut: () => this.#settings.focusOut,
+      popup: () => this.#options.getPopup(),
+      trigger: () => this.#options.getTrigger?.() ?? null,
+      contains: (target) => this.contains(target),
+      containsOwn: (target) => this.containsOwn(target),
+      insideElements: () => this.#options.getInsideElements?.() ?? [],
+      outerGuards: () => this.#options.getOuterGuards?.() ?? {},
+      enableFocusInside: () => this.#options.enableFocusInside?.(),
+      dismiss: (event) => this.#dismiss({ reason: REASONS.focusOut, event }),
+      parent: () => {
+        const parent = this.#parent ?? this.#closedParent
+        return parent ? parent.#focusOrder : null
+      },
+      // The guard's move stands: no return to the trigger after it
+      movedFocus: () => {
+        this.#pendingReturn = null
+        this.#cancelExitFrame()
+      },
+    })
   }
 
   get parent(): Layer<N, E> | null {
@@ -385,6 +451,7 @@ class Layer<N extends ContainingNode<N>, E>
     this.#environment = environment
     this.#stack = stack
     const { parent, getTrigger } = this.#options
+    this.#closedParent = null
     this.#parent =
       parent !== undefined
         ? (parent as Layer<N, E> | null)
@@ -437,6 +504,7 @@ class Layer<N extends ContainingNode<N>, E>
     }
     this.#syncMarks()
     this.#stack?.remove(this)
+    this.#closedParent = this.#parent
     this.#parent = null
     this.#emit()
   }
@@ -574,6 +642,8 @@ class Layer<N extends ContainingNode<N>, E>
   /** Settles the exit reported in open `cycle`, if it's still this one's. */
   #settleExit(cycle: number): void {
     if (this.#snapshot.open || cycle !== this.#cycle) return
+    // Its popup is gone, and its guards with it
+    this.#closedParent = null
     // The backdrop kept while it exited goes
     if (this.#snapshot.modal !== NO_MODAL_EFFECTS) {
       this.#snapshot = { ...this.#snapshot, modal: NO_MODAL_EFFECTS }
@@ -683,69 +753,19 @@ class Layer<N extends ContainingNode<N>, E>
   }
 
   focusGuard(guard: LayerFocusGuard, event: E, from: N | null): void {
-    const environment = this.#environment
-    if (!environment || !this.#snapshot.open) return
-    const popup = this.#options.getPopup()
-    const focus = (node: N | null | undefined) => {
-      if (node) environment.focus(node, { preventScroll: false })
-    }
-    if (this.#settings.trapFocus) {
-      const tabbables = popup ? environment.tabbables(popup) : []
-      focus(guard === 'start' ? tabbables.at(-1) : tabbables[0])
-      return
-    }
-    const skip = (node: N) => this.contains(node)
-    // From inside the popup, or a layer nested in it (not its trigger, an
-    // anchor or a guard of its own)
-    const leaving =
-      from !== null &&
-      this.contains(from) &&
-      (!this.containsOwn(from) || !!popup?.contains(from))
-    if (!leaving) {
-      // Passing by, from before the popup or after it: on, past it, or to
-      // the page itself when nothing's there
-      const past = popup
-        ? environment.tabbableAround(popup, guard === 'start' ? 1 : -1, skip)
-        : null
-      if (past) focus(past)
-      else environment.blur()
-      return
-    }
-    const trigger = this.#options.getTrigger?.() ?? null
-    if (guard === 'start') {
-      focus(trigger)
-      return
-    }
-    // Past the layer's own content (and the layers nested in it), round to
-    // the page's start when nothing follows
-    focus(
-      trigger
-        ? (environment.tabbableAround(trigger, 1, skip, { wrap: true }) ??
-            trigger)
-        : null,
-    )
-    if (this.#settings.focusOut) {
-      this.#dismiss({ reason: REASONS.focusOut, event })
-    }
+    this.#focusOrder.focusGuard(guard, event, from)
+  }
+
+  outerGuard(guard: LayerOuterGuard, node: N, event: E, from: N | null): void {
+    this.#focusOrder.outerGuard(guard, node, event, from)
   }
 
   tabIntoPopup(): boolean {
-    const environment = this.#environment
-    const popup = this.#options.getPopup()
-    if (!environment || !this.#snapshot.open || !popup) return false
-    const first = environment.firstTabbable(popup)
-    if (!first) return false
-    environment.focus(first, { preventScroll: false })
-    return true
+    return this.#focusOrder.tabIntoPopup()
   }
 
   holdsTab(): boolean {
-    const environment = this.#environment
-    const popup = this.#options.getPopup()
-    if (!environment || !this.#snapshot.open || !this.#settings.trapFocus) {
-      return false
-    }
-    return !popup || environment.tabbables(popup).length === 0
+    return this.#focusOrder.holdsTab()
   }
 
   dispose(): void {
@@ -829,6 +849,9 @@ class Layer<N extends ContainingNode<N>, E>
       // Focus going nowhere (a press on nothing focusable) stays a press's
       // to dismiss
       if (relatedTarget === null || this.contains(relatedTarget)) return
+      // Its guards outside the popup but the trigger's first are related
+      // to it, as Base UI's focus manager has them: they move focus on
+      if (this.#focusOrder.isRelatedGuard(relatedTarget)) return
       // An element holding the popup is related to it, as Base UI has it,
       // across shadow roots too: focus moving into a popup in one reads as
       // its host

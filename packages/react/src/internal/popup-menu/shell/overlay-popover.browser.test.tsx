@@ -1,6 +1,9 @@
+import { Dialog } from '@base-ui/react/dialog'
 import { Popover } from '@base-ui/react/popover'
+import { modalSettings } from '@bazza-ui/menu-core'
 import { act, render, screen } from '@testing-library/react'
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { useTriggerPressClose } from '../hooks/use-trigger-press-close.js'
@@ -11,10 +14,16 @@ import {
   scrollLocked,
   tap,
 } from '../layer/test-helpers.js'
+import { LayerContext, useLayer } from '../layer/use-layer.js'
+import { OverlayBackdrop } from './overlay-backdrop.js'
 import { OverlayPopup } from './overlay-popup.js'
 import { OverlayPortal } from './overlay-portal.js'
 import { OverlayPositioner } from './overlay-positioner.js'
-import { OverlayRoot, useOverlayRoot } from './overlay-root.js'
+import {
+  OverlayRoot,
+  useOverlayAnchor,
+  useOverlayRoot,
+} from './overlay-root.js'
 import { OverlayTrigger } from './overlay-trigger.js'
 
 // ============================================================================
@@ -29,7 +38,7 @@ import { OverlayTrigger } from './overlay-trigger.js'
 // ============================================================================
 
 const STYLES = `
-  .exits { transition: opacity 200ms }
+  .exits { transition: opacity 1000ms }
   .exits[data-ending-style] { opacity: 0 }
 `
 
@@ -49,7 +58,11 @@ interface Scene {
   finalFocus?: 'after' | false | 'record'
   /** `onOpenChange` cancels every change. */
   cancel?: boolean
-  /** The popup's class: `exits` animates its exit, 200ms. */
+  /**
+   * The popup's class: `exits` animates its exit, 1s: far longer than the
+   * frames a step waits, so a sample taken while it exits is one under load
+   * too.
+   */
   className?: string
   /** A second popover inside the popup, opened by its own trigger. */
   nested?: boolean
@@ -66,6 +79,84 @@ interface Scene {
   nestedOpen?: boolean
   /** No trigger. */
   noTrigger?: boolean
+  /** `onOpenChange` cancels every close. */
+  cancelClose?: boolean
+  /** The consumer's backdrop, before the positioner. */
+  backdropPart?: boolean
+  /** Its portal keeps it on the page while closed. */
+  keepMounted?: boolean
+  /**
+   * A key handler in the popup closes it on Tab's `keydown`, letting the
+   * key move focus: through its actions (a close asked for), or the page's
+   * `open` (controlled).
+   */
+  closeOnTab?: 'actions' | 'page' | 'every level'
+  /**
+   * The popover inside the popup (`nested`) closes on Tab's `keydown`:
+   * itself alone, or every level.
+   */
+  nestedCloseOnTab?: 'inner' | 'every level'
+  /** Nothing tabbable in the popup. */
+  empty?: boolean
+  /**
+   * A field just before its portal that keeps focus, its popup open as it
+   * mounts with no trigger (a suggestion menu's host): ours takes it as its
+   * anchor.
+   */
+  host?: boolean
+  /** Its portal's element is a `render` element with an `id` of its own. */
+  portalId?: boolean
+}
+
+/** Its root's actions, for a key handler to close it, and the nested one's. */
+const actions: React.RefObject<{ close: () => void } | null> = {
+  current: null,
+}
+const nestedActions: React.RefObject<{ close: () => void } | null> = {
+  current: null,
+}
+
+/** The popup's buttons, in a key handler that closes it on Tab, or not. */
+function Content(props: { scene: Scene; name: string }) {
+  const { scene, name } = props
+  if (scene.empty) return null
+  const buttons = (
+    <>
+      <button type="button">{name}first</button>
+      <button type="button" ref={name ? undefined : second}>
+        {name}second
+      </button>
+    </>
+  )
+  if (!scene.closeOnTab) return buttons
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: it hears its buttons' keys, as a menu's surface does
+    <div
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return
+        if (name) nestedActions.current?.close()
+        if (scene.closeOnTab === 'page') setOpen(false)
+        else if (!name || scene.closeOnTab === 'every level') {
+          actions.current?.close()
+        }
+      }}
+    >
+      {buttons}
+    </div>
+  )
+}
+
+/** Ours: the host, as the popup's anchor. */
+function OurHost() {
+  const anchor = useOverlayAnchor()
+  return (
+    <input
+      aria-label="host"
+      data-testid="layer-host"
+      ref={anchor.ref}
+      onKeyDown={anchor.onKeyDown}
+    />
+  )
 }
 
 /** Sets a controlled popover's `open`, as the page would. */
@@ -91,6 +182,7 @@ function useRootProps(scene: Scene, name: string) {
       modal: scene.modal,
       defaultOpen: scene.defaultOpen,
       open: scene.controlled ? open : undefined,
+      actionsRef: name ? nestedActions : actions,
       onOpenChange: (
         next: boolean,
         details: { reason: string; cancel: () => void; isCanceled: boolean },
@@ -131,7 +223,7 @@ const focusTargets = (scene: Scene) => ({
 function onOpenChange(scene: Scene, name: string) {
   return (open: boolean, details: { reason: string; cancel: () => void }) => {
     changes.push(`${name}${open} ${details.reason}`)
-    if (scene.cancel) details.cancel()
+    if (scene.cancel || (scene.cancelClose && !open)) details.cancel()
   }
 }
 
@@ -161,18 +253,39 @@ function BasePopover(props: { scene: Scene; name?: string }) {
           second trigger
         </Popover.Trigger>
       )}
-      <Popover.Portal>
+      {scene.host && <input aria-label="host" data-testid="base-host" />}
+      <Popover.Portal
+        keepMounted={scene.keepMounted}
+        render={scene.portalId ? <div id="custom-portal" /> : undefined}
+      >
+        {scene.backdropPart && (
+          <Popover.Backdrop
+            data-testid="base-backdrop-part"
+            className={scene.className}
+            style={{ position: 'fixed', inset: 0 }}
+          />
+        )}
         <Popover.Positioner>
           <Popover.Popup
             data-testid={`${name}base-popup`}
             className={scene.className}
             {...(name ? {} : focusTargets(scene))}
           >
-            <button type="button">{name}first</button>
-            <button type="button" ref={name ? undefined : second}>
-              {name}second
-            </button>
-            {scene.nested && !name && <BasePopover scene={{}} name="nested-" />}
+            <Content scene={scene} name={name} />
+            {scene.nested && !name && (
+              <BasePopover
+                scene={{
+                  closeOnTab:
+                    scene.nestedCloseOnTab === 'every level'
+                      ? 'every level'
+                      : scene.nestedCloseOnTab
+                        ? 'actions'
+                        : undefined,
+                  className: scene.className,
+                }}
+                name="nested-"
+              />
+            )}
             {scene.nestedOpen && !name && (
               <BasePopover
                 scene={{ noTrigger: true, defaultOpen: true }}
@@ -208,18 +321,39 @@ function OurPopover(props: { scene: Scene; name?: string }) {
           second trigger
         </OverlayTrigger>
       )}
-      <OverlayPortal>
+      {scene.host && <OurHost />}
+      <OverlayPortal
+        keepMounted={scene.keepMounted}
+        render={scene.portalId ? <div id="custom-portal" /> : undefined}
+      >
+        {scene.backdropPart && (
+          <OverlayBackdrop
+            data-testid="layer-backdrop-part"
+            className={scene.className}
+            style={{ position: 'fixed', inset: 0 }}
+          />
+        )}
         <OverlayPositioner>
           <OverlayPopup
             data-testid={`${name}layer-popup`}
             className={scene.className}
             {...(name ? {} : focusTargets(scene))}
           >
-            <button type="button">{name}first</button>
-            <button type="button" ref={name ? undefined : second}>
-              {name}second
-            </button>
-            {scene.nested && !name && <OurPopover scene={{}} name="nested-" />}
+            <Content scene={scene} name={name} />
+            {scene.nested && !name && (
+              <OurPopover
+                scene={{
+                  closeOnTab:
+                    scene.nestedCloseOnTab === 'every level'
+                      ? 'every level'
+                      : scene.nestedCloseOnTab
+                        ? 'actions'
+                        : undefined,
+                  className: scene.className,
+                }}
+                name="nested-"
+              />
+            )}
             {scene.nestedOpen && !name && (
               <OurPopover
                 scene={{ noTrigger: true, defaultOpen: true }}
@@ -257,6 +391,61 @@ const attributes = (element: Element | null, names: string[]) =>
       )
     : null
 
+/**
+ * The page around the popover, as its container has it: its buttons, the
+ * focus guards (`guard`) and the span owning the popup's portal for
+ * assistive tech (`owns portal`).
+ */
+function layout(popup: Element | null): string[] {
+  const app = document.querySelector('[data-testid="app"]')
+  if (!app) return []
+  const portal = popup?.closest('[data-base-ui-portal], [data-layer-portal]')
+  return [...app.children]
+    .filter((child) => child.tagName !== 'STYLE')
+    .map((child) => {
+      if (
+        child.hasAttribute('data-base-ui-focus-guard') ||
+        child.hasAttribute('data-layer-focus-guard')
+      ) {
+        return `guard ${child.getAttribute('tabindex')}`
+      }
+      const owns = child.getAttribute('aria-owns')
+      if (owns !== null) {
+        return owns === portal?.id
+          ? `owns portal ${(child as HTMLElement).style.cssText}`
+          : 'owns other'
+      }
+      const id = child.getAttribute('data-testid')
+      return id ? id.replace(/(base|layer)-/, '') : (child.textContent ?? '')
+    })
+}
+
+/** The consumer's backdrop, as Base UI's: its attributes and its styles. */
+function backdropPart() {
+  const element = document.querySelector<HTMLElement>(
+    '[data-testid$="-backdrop-part"]',
+  )
+  if (!element) return null
+  return {
+    ...attributes(element, [
+      'role',
+      'hidden',
+      'data-open',
+      'data-closed',
+      'data-starting-style',
+      'data-ending-style',
+    ]),
+    pointerEvents: element.style.pointerEvents,
+    userSelect: element.style.userSelect,
+    inPortal:
+      element.parentElement?.matches(
+        '[data-base-ui-portal], [data-layer-portal]',
+      ) ?? false,
+    beforePositioner:
+      element.nextElementSibling?.getAttribute('role') === 'presentation',
+  }
+}
+
 function sample(name = '') {
   const trigger = document.querySelector<HTMLElement>(
     `[data-testid="${name}base-trigger"], [data-testid="${name}layer-trigger"]`,
@@ -265,10 +454,17 @@ function sample(name = '') {
     `[data-testid="${name}base-popup"], [data-testid="${name}layer-popup"]`,
   )
   const controls = trigger?.getAttribute('aria-controls')
+  const page = layout(popup)
+  const backdropOfConsumer = backdropPart()
   const secondTrigger = document.querySelector(
     '[data-testid="second-base-trigger"], [data-testid="second-layer-trigger"]',
   )
   return {
+    page,
+    backdropOfConsumer,
+    /** Its first button's `tabindex`: out of Tab's order while focus is outside. */
+    firstInOrder:
+      popup?.querySelector('button')?.getAttribute('tabindex') ?? null,
     secondTrigger: secondTrigger && {
       ...attributes(secondTrigger, ['aria-expanded', 'data-popup-open']),
       controls:
@@ -458,7 +654,255 @@ const at = (result: Outcome, step: string): Sample => {
   return found
 }
 
+const closingOnTab = (['actions', 'page'] as const).flatMap((closeOnTab) =>
+  ([undefined, 'exits'] as const).flatMap((className) =>
+    (['Tab', 'Shift+Tab'] as const).map(
+      (key): Script => ({
+        name: `a key handler closing it on ${key}'s keydown (${closeOnTab === 'page' ? 'the page’s controlled open' : 'its actions'}${className ? ', an exit animation' : ''}): focus moves on as the key would`,
+        scene: { closeOnTab, className, controlled: closeOnTab === 'page' },
+        steps: [
+          ['clicked', () => click(trigger())],
+          ...(key === 'Tab'
+            ? ([
+                ['second focused', () => focus(screen.getByText('second'))],
+                ['Tab', () => keys('{Tab}')],
+              ] as Step[])
+            : ([['Shift+Tab', () => keys('{Shift>}{Tab}{/Shift}')]] as Step[])),
+          ['exited', () => wait(1200)],
+        ],
+        premise: (base) => {
+          const moved = at(base, key === 'Tab' ? 'Tab' : 'Shift+Tab')
+          expect(moved.focus).toBe(key === 'Tab' ? 'after' : 'trigger')
+          expect(at(base, 'exited')).toMatchObject({
+            popup: 'unmounted',
+            focus: key === 'Tab' ? 'after' : 'trigger',
+          })
+        },
+      }),
+    ),
+  ),
+)
+
+const nestedClosingOnTab = (
+  [
+    ['every level', undefined],
+    ['every level', 'exits'],
+    ['inner', undefined],
+  ] as const
+).map(
+  ([level, className]): Script => ({
+    name: `Tab out of a nested popover’s end, a key handler closing ${level === 'inner' ? 'it alone' : 'every level'} on Tab’s keydown${className ? ' (an exit animation)' : ''}: out past the outer trigger`,
+    scene: { nested: true, nestedCloseOnTab: level, className },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['inner clicked', () => click(trigger('nested-'))],
+      ['inner second focused', () => focus(screen.getByText('nested-second'))],
+      ['Tab', () => keys('{Tab}')],
+      ['exited', () => wait(1200)],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Tab').focus).toBe('after')
+      expect(at(base, 'exited')).toMatchObject({
+        focus: 'after',
+        popup: 'unmounted',
+      })
+    },
+  }),
+)
+
+const reopening: Script[] = [
+  {
+    name: 'kept mounted, closed by a press outside, opened again: focus on its first element',
+    scene: { keepMounted: true },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['pressed outside', () => click(screen.getByText('after'))],
+      ['a while on', () => wait(300)],
+      ['clicked again', () => click(trigger())],
+    ],
+    premise: (base) => {
+      // Closed, kept mounted: its content stays out of Tab's order, as
+      // Base UI's portal keeps it until focus enters or it opens again
+      expect(at(base, 'a while on')).toMatchObject({
+        firstInOrder: '-1',
+        popup: { 'data-closed': '' },
+      })
+      expect(at(base, 'clicked again')).toMatchObject({
+        focus: 'first',
+        popup: { 'data-open': '' },
+      })
+    },
+  },
+  {
+    name: 'kept mounted, opened again with no initial focus: focus stays on the trigger, its content back in Tab’s order',
+    scene: { keepMounted: true, initialFocus: false },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['pressed outside', () => click(screen.getByText('after'))],
+      ['a while on', () => wait(300)],
+      ['clicked again', () => click(trigger())],
+      ['Tab', () => keys('{Tab}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'clicked again').focus).toBe('trigger')
+      expect(at(base, 'Tab').focus).toBe('first')
+    },
+  },
+  {
+    name: 'opened again 40ms into its exit: focus on its first element',
+    scene: { className: 'exits' },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['pressed outside', () => click(screen.getByText('after'))],
+      ['40ms on', () => wait(40)],
+      ['clicked again', () => click(trigger())],
+    ],
+    premise: (base) => {
+      expect(at(base, 'clicked again')).toMatchObject({
+        focus: 'first',
+        popup: { 'data-open': '' },
+      })
+    },
+  },
+  {
+    name: 'a key handler closing it on Shift+Tab’s keydown, an exit animation and a final focus: focus ends on that, not the trigger',
+    scene: { closeOnTab: 'actions', className: 'exits', finalFocus: 'after' },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['Shift+Tab', () => keys('{Shift>}{Tab}{/Shift}')],
+      ['exited', () => wait(1200)],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Shift+Tab').focus).toBe('trigger')
+      expect(at(base, 'exited')).toMatchObject({
+        focus: 'after',
+        popup: 'unmounted',
+      })
+    },
+  },
+  {
+    name: 'a key handler closing it on Tab’s keydown, an exit animation and a final focus: focus ends past it, as Base UI’s end guard keeps it',
+    scene: { closeOnTab: 'actions', className: 'exits', finalFocus: 'after' },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['second focused', () => focus(screen.getByText('second'))],
+      ['Tab', () => keys('{Tab}')],
+      ['exited', () => wait(1200)],
+    ],
+    premise: (base) => {
+      expect(at(base, 'exited')).toMatchObject({
+        focus: 'after',
+        popup: 'unmounted',
+      })
+    },
+  },
+]
+
 const scripts: Script[] = [
+  ...closingOnTab,
+  ...nestedClosingOnTab,
+  ...reopening,
+  {
+    name: 'Tab from a field just before its portal (no trigger) enters the popup, open',
+    scene: { host: true, noTrigger: true, defaultOpen: true },
+    steps: [
+      ['a frame on', settle],
+      ['host focused', () => focus(screen.getByTestId(/-host$/))],
+      ['Tab', () => keys('{Tab}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Tab')).toMatchObject({
+        focus: 'first',
+        popup: { 'data-open': '' },
+      })
+      expect(base.changes).toEqual([])
+    },
+  },
+  {
+    name: 'Tab from the trigger into a popup with nothing tabbable: it closes, focus after the trigger',
+    scene: { empty: true },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['trigger focused', () => focus(trigger())],
+      ['Tab', () => keys('{Tab}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Tab')).toMatchObject({
+        focus: 'after',
+        popup: 'unmounted',
+      })
+      expect(base.changes).toEqual(['true trigger-press', 'false focus-out'])
+    },
+  },
+  {
+    name: 'Tab out of a nested popover whose trigger is the popup’s last: out of both, inner then outer',
+    scene: { nested: true },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['inner clicked', () => click(trigger('nested-'))],
+      ['Tab', () => keys('{Tab}')],
+      ['Tab out', () => keys('{Tab}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Tab').focus).toBe('nested-second')
+      expect(at(base, 'Tab out')).toMatchObject({
+        focus: 'after',
+        popup: 'unmounted',
+      })
+      expect(base.changes).toEqual([
+        'true trigger-press',
+        'nested-true trigger-press',
+        'nested-false focus-out',
+        'false focus-out',
+      ])
+    },
+  },
+  {
+    name: 'Shift+Tab out of a nested popover’s start: back to its trigger, both open',
+    scene: { nested: true },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['inner clicked', () => click(trigger('nested-'))],
+      ['Shift+Tab', () => keys('{Shift>}{Tab}{/Shift}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Shift+Tab')).toMatchObject({
+        focus: 'nested-trigger',
+        popup: { 'data-open': '' },
+      })
+      expect(base.changes).toEqual([
+        'true trigger-press',
+        'nested-true trigger-press',
+      ])
+    },
+  },
+  {
+    name: 'its portal a `render` element with its own id: the span owns that one',
+    scene: { portalId: true },
+    steps: [['clicked', () => click(trigger())]],
+    premise: (base) => {
+      expect(at(base, 'clicked').page).toContainEqual(
+        expect.stringMatching(/^owns portal/),
+      )
+    },
+  },
+  {
+    name: 'Tab from the page onto the trigger’s guard, its close canceled: the popup stays out of Tab’s order',
+    scene: { cancelClose: true },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['before focused', () => focus(screen.getByText('before'))],
+      ['Tab', () => keys('{Tab}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'before focused').firstInOrder).toBe('-1')
+      expect(at(base, 'Tab')).toMatchObject({
+        focus: 'before',
+        firstInOrder: '-1',
+        popup: { 'data-open': '' },
+      })
+    },
+  },
   {
     name: 'a click opens it, focus moving in; another closes it, focus staying on the trigger',
     steps: [
@@ -811,7 +1255,7 @@ const scripts: Script[] = [
       ['clicked', () => click(trigger())],
       ['Escape', () => userEvent.keyboard('{Escape}')],
       ['a frame on', () => frames(2)],
-      ['exited', () => wait(300)],
+      ['exited', () => wait(1200)],
     ],
     premise: (base) => {
       expect(at(base, 'a frame on').popup).toMatchObject({
@@ -891,7 +1335,14 @@ const scripts: Script[] = [
   {
     name: 'opened by a script’s click, focus on the page: Escape takes focus to the trigger once it’s gone',
     steps: [
-      ['clicked by a script', () => act(() => trigger().click())],
+      [
+        'clicked by a script',
+        () =>
+          act(() => {
+            trigger().click()
+          }),
+        'at once',
+      ],
       ['a frame on', settle],
       ['Escape', () => keys('{Escape}')],
     ],
@@ -974,6 +1425,213 @@ const scripts: Script[] = [
       },
     }),
   ),
+  {
+    name: 'its guards: around the trigger while mounted from it, and where its portal renders while open, with the span that owns the portal',
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['Escape', () => keys('{Escape}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'rendered').page).toEqual(['before', 'trigger', 'after'])
+      expect(at(base, 'clicked').page).toEqual([
+        'before',
+        'guard 0',
+        'trigger',
+        'guard 0',
+        'guard 0',
+        expect.stringMatching(/^owns portal/),
+        'guard 0',
+        'after',
+      ])
+      expect(at(base, 'Escape').page).toEqual(['before', 'trigger', 'after'])
+    },
+  },
+  {
+    name: 'Shift+Tab from the element after the open trigger enters the popup at its last element',
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['after focused', () => focus(screen.getByText('after'))],
+      ['Shift+Tab', () => keys('{Shift>}{Tab}{/Shift}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Shift+Tab')).toMatchObject({
+        focus: 'second',
+        popup: { 'data-open': '' },
+      })
+      expect(base.changes).toEqual(['true trigger-press'])
+    },
+  },
+  {
+    name: 'Tab from the page before the open trigger closes it, focus staying there; then on to the trigger and past it',
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['before focused', () => focus(screen.getByText('before'))],
+      ['Tab', () => keys('{Tab}')],
+      ['Tab again', () => keys('{Tab}')],
+      ['Tab a third time', () => keys('{Tab}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Tab')).toMatchObject({
+        focus: 'before',
+        popup: 'unmounted',
+      })
+      expect(at(base, 'Tab again').focus).toBe('trigger')
+      expect(at(base, 'Tab a third time').focus).toBe('after')
+      expect(base.changes).toEqual(['true trigger-press', 'false focus-out'])
+    },
+  },
+  {
+    name: 'Shift+Tab off the trigger of the open popup closes it, focus before it: Base UI asks twice',
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['trigger focused', () => focus(trigger())],
+      ['Shift+Tab', () => keys('{Shift>}{Tab}{/Shift}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Shift+Tab')).toMatchObject({
+        focus: 'before',
+        popup: 'unmounted',
+      })
+      // The trigger's guard asks, and so does focus leaving the trigger
+      expect(base.changes).toEqual([
+        'true trigger-press',
+        'false focus-out',
+        'false focus-out',
+      ])
+    },
+  },
+  {
+    name: 'Shift+Tab off the trigger, its close canceled: open, focus before it',
+    scene: { cancelClose: true },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['trigger focused', () => focus(trigger())],
+      ['Shift+Tab', () => keys('{Shift>}{Tab}{/Shift}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Shift+Tab')).toMatchObject({
+        focus: 'before',
+        popup: { 'data-open': '' },
+      })
+      expect(base.changes).toEqual([
+        'true trigger-press',
+        'false focus-out',
+        'false focus-out',
+      ])
+    },
+  },
+  {
+    name: 'Tab out of its end, its close canceled: focus wraps to its first element',
+    scene: { cancelClose: true },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['Tab', () => keys('{Tab}')],
+      ['Tab out', () => keys('{Tab}')],
+      ['Tab again', () => keys('{Tab}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Tab out')).toMatchObject({
+        focus: 'first',
+        popup: { 'data-open': '' },
+      })
+      expect(at(base, 'Tab again').focus).toBe('second')
+      expect(base.changes).toEqual(['true trigger-press', 'false focus-out'])
+    },
+  },
+  {
+    name: 'Tab past the page’s end passes the open popup by: to the page, then its start',
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['after focused', () => focus(screen.getByText('after'))],
+      ['Tab', () => keys('{Tab}')],
+      ['Tab again', () => keys('{Tab}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'Tab')).toMatchObject({
+        focus: 'body',
+        popup: { 'data-open': '' },
+      })
+      expect(at(base, 'Tab again').focus).toBe('before')
+      expect(base.changes).toEqual(['true trigger-press'])
+    },
+  },
+  {
+    name: 'modal: the same guards, and Tab out of its end closes it',
+    scene: { modal: true },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['Tab', () => keys('{Tab}')],
+      ['Tab out', () => keys('{Tab}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'clicked').page).toContain('guard 0')
+      expect(at(base, 'Tab out')).toMatchObject({
+        focus: 'after',
+        popup: 'unmounted',
+      })
+    },
+  },
+  {
+    name: 'the consumer’s backdrop: in the portal before the positioner, its presence’s attributes as it opens and closes',
+    scene: { backdropPart: true, className: 'exits' },
+    steps: [
+      [
+        'pressed',
+        () =>
+          act(() => {
+            trigger().click()
+          }),
+        'at once',
+      ],
+      ['opened', settle],
+      ['Escape', () => userEvent.keyboard('{Escape}'), 'at once'],
+      ['a frame on', () => frames(2)],
+      ['exited', () => wait(1200)],
+    ],
+    premise: (base) => {
+      expect(at(base, 'pressed').backdropOfConsumer).toMatchObject({
+        role: 'presentation',
+        'data-open': '',
+        'data-starting-style': '',
+        userSelect: 'none',
+        inPortal: true,
+        beforePositioner: true,
+      })
+      expect(at(base, 'a frame on').backdropOfConsumer).toMatchObject({
+        'data-closed': '',
+        'data-ending-style': '',
+      })
+      expect(at(base, 'exited').backdropOfConsumer).toBeNull()
+    },
+  },
+  {
+    name: 'the consumer’s backdrop, kept mounted: hidden while closed; a press on it closes the popup',
+    scene: { backdropPart: true, keepMounted: true },
+    steps: [
+      ['clicked', () => click(trigger())],
+      [
+        'backdrop pressed',
+        () =>
+          click(
+            document.querySelector('[data-testid$="-backdrop-part"]') ??
+              document.body,
+          ),
+      ],
+    ],
+    premise: (base) => {
+      expect(at(base, 'rendered').backdropOfConsumer).toMatchObject({
+        hidden: '',
+        'data-closed': '',
+      })
+      expect(at(base, 'clicked').backdropOfConsumer).not.toHaveProperty(
+        'hidden',
+      )
+      expect(at(base, 'backdrop pressed').backdropOfConsumer).toMatchObject({
+        hidden: '',
+      })
+      expect(base.changes.at(-1)).toMatch(/^false /)
+    },
+  },
   {
     name: 'a popover inside it: Escape closes only the inner one',
     scene: { nested: true },
@@ -1193,6 +1851,204 @@ function ReadRoot() {
   rootStore = useOverlayRoot()
   return null
 }
+
+/** A host that keeps focus, standing for the popup's trigger (an anchor). */
+function AnchorHost() {
+  const anchor = useOverlayAnchor()
+  return (
+    <input
+      aria-label="host"
+      data-testid="host"
+      ref={anchor.ref}
+      onKeyDown={anchor.onKeyDown}
+    />
+  )
+}
+
+describe('an anchored popup (no trigger, its anchor standing for one)', () => {
+  function Anchored() {
+    return (
+      <div data-testid="app">
+        <button type="button">before</button>
+        <OverlayRoot kind="anchored" defaultOpen>
+          <AnchorHost />
+          <OverlayPortal>
+            <OverlayPositioner>
+              <OverlayPopup data-testid="layer-popup" initialFocus={false}>
+                <button type="button">first</button>
+                <button type="button">second</button>
+              </OverlayPopup>
+            </OverlayPositioner>
+          </OverlayPortal>
+        </OverlayRoot>
+        <button type="button">after</button>
+      </div>
+    )
+  }
+
+  it('takes a press on its anchor as inside it', async () => {
+    render(<Anchored />)
+    await settle()
+    await click(screen.getByTestId('host'))
+    expect(focused()).toBe('host')
+    expect(popupOpen()).toBe(true)
+  })
+
+  it('takes Shift+Tab out of the popup back to its anchor, open', async () => {
+    render(<Anchored />)
+    await settle()
+    await focus(screen.getByText('first'))
+    await keys('{Shift>}{Tab}{/Shift}')
+    expect(focused()).toBe('host')
+    expect(popupOpen()).toBe(true)
+  })
+
+  it('takes Tab out of the popup past its anchor, closing it', async () => {
+    render(<Anchored />)
+    await settle()
+    await focus(screen.getByText('second'))
+    await keys('{Tab}')
+    expect(focused()).toBe('after')
+    expect(popupOpen()).toBe(false)
+  })
+})
+
+// ============================================================================
+// A popover inside a dialog that traps focus: Tab past the popover's end
+// closes it, and goes round to the dialog's first element, as Base UI's
+// ============================================================================
+
+/** Above its backdrop, as a dialog sits. */
+const DIALOG_STYLE: React.CSSProperties = {
+  position: 'fixed',
+  top: 120,
+  left: 40,
+  width: 200,
+}
+
+function BaseDialogWithPopover() {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger data-testid="dialog-trigger">dialog</Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Popup data-testid="dialog" style={DIALOG_STYLE}>
+          <button type="button">dialog first</button>
+          <BasePopover scene={{}} />
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+/** A modal dialog on our layer (the Dialog kind's settings), our popover inside. */
+function OurDialogWithPopover() {
+  const [open, setOpenDialog] = React.useState(false)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+  const popupRef = React.useRef<HTMLDivElement>(null)
+  const { layer, popupProps, triggerProps, focusGuards } = useLayer({
+    ...modalSettings('dialog', true),
+    open,
+    contains: (target) =>
+      !!(
+        triggerRef.current?.contains(target) ||
+        popupRef.current?.contains(target)
+      ),
+    getPopup: () => popupRef.current,
+    getTrigger: () => triggerRef.current,
+    onDismiss: () => {
+      setOpenDialog(false)
+      return 'applied'
+    },
+  })
+  return (
+    <>
+      <button
+        type="button"
+        ref={triggerRef}
+        data-testid="dialog-trigger"
+        {...triggerProps}
+        onClick={() => setOpenDialog(true)}
+      >
+        dialog
+      </button>
+      {open &&
+        createPortal(
+          <div data-layer-portal="">
+            {focusGuards && <span {...focusGuards.start} />}
+            <div
+              ref={popupRef}
+              role="dialog"
+              tabIndex={-1}
+              data-testid="dialog"
+              style={DIALOG_STYLE}
+              {...popupProps}
+            >
+              <LayerContext.Provider value={layer}>
+                <button type="button">dialog first</button>
+                <OurPopover scene={{}} />
+              </LayerContext.Provider>
+            </div>
+            {focusGuards && <span {...focusGuards.end} />}
+          </div>,
+          document.body,
+        )}
+    </>
+  )
+}
+
+describe('our popover inside a dialog that traps focus, against Base UI’s', () => {
+  it('takes Tab past the popover’s end round to the dialog’s first element, the dialog open', async () => {
+    const run = async (page: React.ReactNode) => {
+      changes.length = 0
+      const view = render(<div data-testid="app">{page}</div>)
+      await click(screen.getByTestId('dialog-trigger'))
+      await click(trigger())
+      await keys('{Tab}')
+      const inPopover = focused()
+      await keys('{Tab}')
+      const result = {
+        inPopover,
+        focus: focused(),
+        dialogOpen: document.querySelector('[data-testid="dialog"]') !== null,
+        popoverOpen: popupOpen(),
+        changes: [...changes],
+      }
+      view.unmount()
+      view.container.remove()
+      await settle()
+      return result
+    }
+    const base = await run(<BaseDialogWithPopover />)
+    expect(base).toMatchObject({
+      inPopover: 'second',
+      focus: 'dialog first',
+      dialogOpen: true,
+    })
+    expect(await run(<OurDialogWithPopover />)).toEqual(base)
+  })
+})
+
+describe('our guards, tabbable as under VoiceOver on WebKit', () => {
+  it('takes Tab out of the popup’s end past its outer guards, to the element after them', async () => {
+    render(
+      <div data-testid="app">
+        <OurPopover scene={{}} />
+        <button type="button">after</button>
+      </div>,
+    )
+    await click(trigger())
+    // A `role="button"` guard isn't `aria-hidden`: Tab could land on it
+    for (const guard of document.querySelectorAll(
+      '[data-testid="app"] [data-layer-focus-guard]',
+    )) {
+      guard.removeAttribute('aria-hidden')
+    }
+    await focus(screen.getByText('second'))
+    await keys('{Tab}')
+    expect(focused()).toBe('after')
+    expect(popupOpen()).toBe(false)
+  })
+})
 
 describe('our root’s layer', () => {
   it('reads what closed it from the change asked for: a hover’s leaving doesn’t take focus back', async () => {
