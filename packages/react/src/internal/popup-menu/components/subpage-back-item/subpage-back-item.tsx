@@ -99,7 +99,6 @@ export const PopupMenuSubpageBackItem = React.forwardRef<
     render,
     className,
     style,
-    onPointerDown,
     children,
     'aria-describedby': ariaDescribedBy,
     ...rest
@@ -211,14 +210,6 @@ export const PopupMenuSubpageBackItem = React.forwardRef<
     [item.handlers],
   )
 
-  const handlePointerDown = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      item.handlers.onPointerDown(event)
-      onPointerDown?.(event)
-    },
-    [item.handlers, onPointerDown],
-  )
-
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!preventedBeforePart(event)) {
@@ -255,7 +246,7 @@ export const PopupMenuSubpageBackItem = React.forwardRef<
       style: resolveStyle(style, state),
       onClick: handleClick,
       onPointerMove: handlePointerMove,
-      onPointerDown: handlePointerDown,
+      onPointerDown: item.handlers.onPointerDown,
       children: wrappedChildren,
     },
     enabled: item.isVisible,

@@ -9,6 +9,7 @@ import {
 import type { ComponentProps } from '../../../../utils/types.js'
 import {
   preventedBeforePart,
+  thenAlways,
   useComposedHandler,
   usePart,
 } from '../../../../utils/use-part.js'
@@ -70,7 +71,6 @@ export const PopupMenuLinkItem = React.forwardRef<
     className,
     style,
     onClick,
-    onPointerDown,
     children,
     'aria-describedby': ariaDescribedBy,
     ...rest
@@ -114,8 +114,8 @@ export const PopupMenuLinkItem = React.forwardRef<
   // The link's own click handling runs after the consumer's, which
   // `preventBaseUIHandler()` in skips it (`preventDefault()` only keeps the
   // browser from following the link). A disabled
-  // link never navigates, whatever the consumer's handler did: that guard
-  // isn't skippable.
+  // link never navigates, whatever the consumer's handler did (`thenAlways`,
+  // a throw included): that guard isn't skippable.
   const handleOwnClick = React.useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>) => {
       if (preventedBeforePart(event)) return
@@ -134,21 +134,23 @@ export const PopupMenuLinkItem = React.forwardRef<
     [disabled, onSelect, closeOnClick, closeAll],
   )
   const composedClick = useComposedHandler(onClick, handleOwnClick)
-  const handleClick = React.useCallback(
-    (event: React.MouseEvent<HTMLAnchorElement>) => {
-      composedClick(event)
-      if (disabled) event.preventDefault()
-    },
+  const handleClick = React.useMemo(
+    () =>
+      thenAlways(
+        composedClick,
+        (event: React.MouseEvent<HTMLAnchorElement>) => {
+          if (disabled) event.preventDefault()
+        },
+      ),
     [composedClick, disabled],
   )
-  const handlePointerDown = React.useCallback(
+  const handleOwnPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLAnchorElement>) => {
       item.handlers.onPointerDown(
         event as unknown as React.PointerEvent<HTMLDivElement>,
       )
-      onPointerDown?.(event)
     },
-    [item.handlers, onPointerDown],
+    [item.handlers],
   )
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLAnchorElement>) => {
@@ -191,7 +193,7 @@ export const PopupMenuLinkItem = React.forwardRef<
       style: resolveStyle(style, state),
       onClick: handleClick,
       onPointerMove: handlePointerMove,
-      onPointerDown: handlePointerDown,
+      onPointerDown: handleOwnPointerDown,
       children: wrappedChildren,
     },
     enabled: item.isVisible,

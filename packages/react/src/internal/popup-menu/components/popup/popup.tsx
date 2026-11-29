@@ -3,6 +3,11 @@
 import { Popover, type PopoverPopupProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import type { ComponentRenderFn } from '../../../../utils/types.js'
+import {
+  composeHandlers,
+  recordRenderArrival,
+  thenAlways,
+} from '../../../../utils/use-part.js'
 import { POINTER_EVENT_DEBOUNCE_MS } from '../../constants.js'
 import {
   getSlotAttribute,
@@ -274,6 +279,21 @@ export const PopupMenuPopup = React.forwardRef<
   const componentName = useMaybeComponentName()
   const slotAttr = getSlotAttribute(componentName, 'popup')
 
+  // The consumer's handler runs first. The pointer reaching the popup is
+  // always reported (`thenAlways`): the aim guard and the submenu trigger
+  // wait for it, and without it the trigger's pending close (`closeDelay`)
+  // closes the submenu under the pointer. The focus transfer runs after
+  // (`composeHandlers`), and the consumer's `preventBaseUIHandler()` skips
+  // it.
+  const handlePointerEnter = thenAlways(
+    rest.onPointerEnter,
+    handlePointerInPopup,
+  )
+  const handlePointerMove = composeHandlers(
+    thenAlways(rest.onPointerMove, handlePointerInPopup),
+    handleFocusTransferOnMove,
+  )
+
   return (
     <PopupBodyProviders surfaceId={surfaceId} subpages={subpages}>
       <Popover.Popup
@@ -281,7 +301,11 @@ export const PopupMenuPopup = React.forwardRef<
         initialFocus={initialFocus}
         finalFocus={finalFocus}
         className={className}
-        render={render}
+        render={recordRenderArrival(render, {
+          onPointerEnter: handlePointerEnter,
+          onPointerMove: handlePointerMove,
+          onPointerDownCapture: claimPress,
+        })}
         data-input-embedded={isInputEmbedded ? '' : undefined}
         {...(slotAttr ? { [slotAttr]: '' } : {})}
         {...{
@@ -295,18 +319,9 @@ export const PopupMenuPopup = React.forwardRef<
             : undefined,
         }}
         {...rest}
-        // After the consumer's props, so theirs can't replace these: the
-        // engine's part runs first, as `onPointerMove` always has, then
-        // the consumer's handler
-        onPointerEnter={(event) => {
-          handlePointerInPopup()
-          rest.onPointerEnter?.(event)
-        }}
-        onPointerMove={(event) => {
-          handlePointerInPopup()
-          handleFocusTransferOnMove(event)
-          rest.onPointerMove?.(event)
-        }}
+        // After the consumer's props, so theirs can't replace these
+        onPointerEnter={handlePointerEnter}
+        onPointerMove={handlePointerMove}
         onPointerDownCapture={claimPress}
       >
         <PopupBodyContent>{children}</PopupBodyContent>

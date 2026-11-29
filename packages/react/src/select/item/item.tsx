@@ -125,7 +125,6 @@ function SelectItemImpl<Value = unknown>(
     render,
     className,
     style,
-    onPointerDown,
     children,
     'aria-describedby': ariaDescribedBy,
     ...rest
@@ -308,14 +307,6 @@ function SelectItemImpl<Value = unknown>(
     [item.handlers],
   )
 
-  const handlePointerDown = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      item.handlers.onPointerDown(event)
-      onPointerDown?.(event)
-    },
-    [item.handlers, onPointerDown],
-  )
-
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!preventedBeforePart(event)) {
@@ -343,7 +334,7 @@ function SelectItemImpl<Value = unknown>(
       style: resolveStyle(style, state),
       onClick: handleClick,
       onPointerMove: handlePointerMove,
-      onPointerDown: handlePointerDown,
+      onPointerDown: item.handlers.onPointerDown,
       children,
     },
     enabled: item.isVisible,

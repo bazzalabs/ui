@@ -205,7 +205,6 @@ export const PopupMenuSurface = React.forwardRef<
     render,
     className,
     style,
-    onPointerDown,
     children,
     ...rest
   } = props
@@ -565,14 +564,15 @@ export const PopupMenuSurface = React.forwardRef<
   // Prevent pointer down from stealing focus from Input.
   // A press on an input itself must keep the browser's native
   // focus-on-pointerdown behavior, so don't cancel it there.
-  const handlePointerDown = React.useCallback(
+  // After the consumer's handler (`usePart`): its `preventBaseUIHandler()`
+  // lets the press take focus.
+  const handleOwnPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (!(event.target instanceof HTMLInputElement)) {
         event.preventDefault()
       }
-      onPointerDown?.(event)
     },
-    [onPointerDown],
+    [],
   )
 
   // Claim focus ownership when pointer moves inside this surface
@@ -727,7 +727,7 @@ export const PopupMenuSurface = React.forwardRef<
       ...(slotAttr ? { [slotAttr]: '' } : {}),
       className: resolveClassName(className, {}),
       style: resolveStyle(style, {}),
-      onPointerDown: handlePointerDown,
+      onPointerDown: handleOwnPointerDown,
       onPointerMove: handlePointerMove,
       onKeyDown: handleKeyDown,
       onFocus: handleFocus,

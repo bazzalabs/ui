@@ -8,6 +8,11 @@ import {
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
 import {
+  composeHandlers,
+  recordRenderArrival,
+  thenAlways,
+} from '../../../../utils/use-part.js'
+import {
   getSlotAttribute,
   useMaybeComponentName,
 } from '../../contexts/component-name-context.js'
@@ -77,6 +82,8 @@ export const PopupMenuScrollArrow = React.forwardRef<
     className,
     style,
     children,
+    onPointerEnter,
+    onPointerLeave,
     ...rest
   } = props
 
@@ -197,8 +204,18 @@ export const PopupMenuScrollArrow = React.forwardRef<
     direction === 'up' ? 'scroll-up-arrow' : 'scroll-down-arrow',
   )
 
+  // After the consumer's handler: its `preventBaseUIHandler()` skips the
+  // scrolling an enter starts (`composeHandlers`), never the stop a leave
+  // makes (`thenAlways`), which would leave the list scrolling with the
+  // pointer gone.
+  const handlePointerEnter = composeHandlers(onPointerEnter, startScrolling)
+  const handlePointerLeave = thenAlways(onPointerLeave, stopScrolling)
+
   return useRender({
-    render,
+    render: recordRenderArrival(render, {
+      onPointerEnter: handlePointerEnter,
+      onPointerLeave: handlePointerLeave,
+    }),
     ref: forwardedRef,
     state,
     stateAttributesMapping,
@@ -207,14 +224,8 @@ export const PopupMenuScrollArrow = React.forwardRef<
       ...(slotAttr ? { [slotAttr]: '' } : {}),
       className: resolveClassName(className, state),
       style: resolveStyle(style, state),
-      onPointerEnter: (event: React.PointerEvent<HTMLDivElement>) => {
-        startScrolling()
-        rest.onPointerEnter?.(event)
-      },
-      onPointerLeave: (event: React.PointerEvent<HTMLDivElement>) => {
-        stopScrolling()
-        rest.onPointerLeave?.(event)
-      },
+      onPointerEnter: handlePointerEnter,
+      onPointerLeave: handlePointerLeave,
       children,
     },
     defaultTagName: 'div',

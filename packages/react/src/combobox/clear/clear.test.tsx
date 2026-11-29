@@ -37,14 +37,31 @@ function ComboboxWithClear(props: {
 }
 
 describe('Combobox.Clear pointerdown', () => {
-  it('calls the consumer onPointerDown', () => {
-    const onClearPointerDown = vi.fn()
+  it('calls the consumer onPointerDown before preventing its default', () => {
+    const seen: boolean[] = []
+    const onClearPointerDown = vi.fn((event: React.PointerEvent) => {
+      seen.push(event.defaultPrevented)
+    })
 
     render(<ComboboxWithClear onClearPointerDown={onClearPointerDown} />)
 
-    fireEvent.pointerDown(screen.getByTestId('clear'))
+    expect(fireEvent.pointerDown(screen.getByTestId('clear'))).toBe(false)
 
-    expect(onClearPointerDown).toHaveBeenCalledOnce()
+    expect(seen).toEqual([false])
+  })
+
+  it("keeps pointerdown's default when the consumer calls preventBaseUIHandler()", () => {
+    render(
+      <ComboboxWithClear
+        onClearPointerDown={(event) =>
+          (
+            event as unknown as { preventBaseUIHandler: () => void }
+          ).preventBaseUIHandler()
+        }
+      />,
+    )
+
+    expect(fireEvent.pointerDown(screen.getByTestId('clear'))).toBe(true)
   })
 
   it('still prevents default (preserves focus protection)', () => {

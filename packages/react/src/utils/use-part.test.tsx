@@ -6,6 +6,7 @@ import {
   composeHandlers,
   composePartProps,
   preventedBeforePart,
+  thenAlways,
   useComposedHandler,
   usePart,
 } from './use-part.js'
@@ -289,5 +290,229 @@ describe('preventedBeforePart', () => {
     render(<Part onClick={(event) => event.preventDefault()} ours={inner} />)
     fireEvent.click(screen.getByTestId('part'))
     expect(seen).toEqual([false])
+  })
+})
+
+describe('thenAlways', () => {
+  it('runs the consumer’s handler, then the step, and returns the consumer’s result', () => {
+    const calls: string[] = []
+    const handler = thenAlways(
+      (_event: { nativeEvent: object }) => {
+        calls.push('consumer')
+        return 'theirs'
+      },
+      () => {
+        calls.push('step')
+      },
+    )
+    expect(handler({ nativeEvent: {} })).toBe('theirs')
+    expect(calls).toEqual(['consumer', 'step'])
+  })
+
+  it('runs the step alone with no consumer handler', () => {
+    const step = vi.fn(() => 'step')
+    const handler = thenAlways(undefined, step)
+    expect(handler({ nativeEvent: {} })).toBe('step')
+    expect(step).toHaveBeenCalledOnce()
+  })
+
+  it('runs the step when the consumer’s handler throws, and still throws', () => {
+    const step = vi.fn()
+    const handler = thenAlways(() => {
+      throw new Error('consumer')
+    }, step)
+    expect(() => handler({ nativeEvent: {} })).toThrow('consumer')
+    expect(step).toHaveBeenCalledOnce()
+  })
+
+  it('runs the step when the consumer skips ours, as `composeHandlers`’ consumer half', () => {
+    const calls: string[] = []
+    render(
+      <Part
+        onClick={thenAlways(
+          (event: Prevented) => {
+            calls.push('consumer')
+            event.preventBaseUIHandler()
+          },
+          () => {
+            calls.push('step')
+          },
+        )}
+        ours={() => calls.push('ours')}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('part'))
+    expect(calls).toEqual(['consumer', 'step'])
+  })
+
+  it('scopes the consumer’s preventBaseUIHandler() to the element, as `composeHandlers` does', () => {
+    const below: boolean[] = []
+    function Popup({ children }: { children: React.ReactNode }) {
+      return (
+        <div
+          onClickCapture={thenAlways(
+            (event: React.MouseEvent) =>
+              (event as Prevented).preventBaseUIHandler(),
+            () => {},
+          )}
+        >
+          {children}
+        </div>
+      )
+    }
+    render(
+      <Popup>
+        <Box
+          data-testid="inside"
+          onClickCapture={(event) =>
+            below.push((event as Prevented).baseUIHandlerPrevented === true)
+          }
+        />
+      </Popup>,
+    )
+    fireEvent.click(screen.getByTestId('inside'))
+    expect(below).toEqual([false])
+  })
+})
+
+describe('a kept step, with a `render` element', () => {
+  /** A part whose click keeps `step` and has `engine` as its skippable half. */
+  function KeptPart({
+    render: renderElement,
+    step,
+    engine,
+  }: {
+    render: React.ReactElement
+    step: () => void
+    engine: () => void
+  }) {
+    return usePart({
+      render: renderElement,
+      props: {
+        'data-testid': 'part',
+        onClick: composeHandlers(thenAlways(undefined, step), engine),
+      },
+      defaultTagName: 'button',
+    })
+  }
+
+  it.each([
+    [
+      'skips the part’s handler',
+      (event: React.MouseEvent) => (event as Prevented).preventBaseUIHandler(),
+      [],
+    ],
+    ['does nothing', () => {}, ['engine']],
+  ] as const)('runs when the element’s handler %s', (_, onClick, rest) => {
+    const calls: string[] = []
+    render(
+      <KeptPart
+        render={<button type="button" onClick={onClick} />}
+        step={() => calls.push('step')}
+        engine={() => calls.push('engine')}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('part'))
+    expect(calls).toEqual(['step', ...rest])
+  })
+})
+
+describe('a kept step that throws', () => {
+  it('reports its error on its own when the consumer’s handler threw too, which propagates', () => {
+    const reported: unknown[] = []
+    vi.stubGlobal('reportError', (error: unknown) => {
+      reported.push(error)
+    })
+    const handler = thenAlways(
+      () => {
+        throw new Error('consumer')
+      },
+      () => {
+        throw new Error('step')
+      },
+    )
+    try {
+      expect(() => handler({ nativeEvent: {} })).toThrow('consumer')
+      expect(reported).toEqual([new Error('step')])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rethrows its error from a microtask where there’s no reportError', () => {
+    const queued: (() => void)[] = []
+    vi.stubGlobal('reportError', undefined)
+    vi.stubGlobal('queueMicrotask', (task: () => void) => {
+      queued.push(task)
+    })
+    const handler = thenAlways(
+      () => {
+        throw new Error('consumer')
+      },
+      () => {
+        throw new Error('step')
+      },
+    )
+    try {
+      expect(() => handler({ nativeEvent: {} })).toThrow('consumer')
+      expect(queued).toHaveLength(1)
+      expect(() => queued[0]?.()).toThrow('step')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('propagates its error when only it throws', () => {
+    const consumer = vi.fn()
+    const handler = thenAlways(consumer, () => {
+      throw new Error('step')
+    })
+    expect(() => handler({ nativeEvent: {} })).toThrow('step')
+    expect(consumer).toHaveBeenCalledOnce()
+  })
+
+  it('reports its error on its own after a `render` element’s handler threw', () => {
+    const reported: unknown[] = []
+    vi.stubGlobal('reportError', (error: unknown) => {
+      reported.push(error)
+    })
+    const caught: unknown[] = []
+    const onError = (event: ErrorEvent) => {
+      event.preventDefault()
+      caught.push(event.error)
+    }
+    window.addEventListener('error', onError)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    function KeptPart() {
+      return usePart({
+        render: (
+          <button
+            type="button"
+            onClick={() => {
+              throw new Error('render')
+            }}
+          />
+        ),
+        props: {
+          'data-testid': 'part',
+          onClick: thenAlways(undefined, () => {
+            throw new Error('step')
+          }),
+        },
+        defaultTagName: 'button',
+      })
+    }
+    try {
+      render(<KeptPart />)
+      fireEvent.click(screen.getByTestId('part'))
+      // The element's error is the one that reaches React, which reports
+      // it; the step's is reported on its own
+      expect(caught).toEqual([new Error('render')])
+      expect(reported).toEqual([new Error('step')])
+    } finally {
+      window.removeEventListener('error', onError)
+      consoleError.mockRestore()
+      vi.unstubAllGlobals()
+    }
   })
 })

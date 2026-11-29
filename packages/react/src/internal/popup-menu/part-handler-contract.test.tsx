@@ -7,7 +7,8 @@ import {
   waitFor,
 } from '@testing-library/react'
 import * as React from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as ReactDOM from 'react-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Combobox } from '../../combobox/index.js'
 import { CommandMenu } from '../../command-menu/index.js'
 import { ContextMenu } from '../../context-menu/index.js'
@@ -1565,5 +1566,761 @@ describe('a `render` element’s handlers are the consumer’s', () => {
     )
     fireEvent.pointerDown(screen.getByTestId('child'))
     expect(onOpenChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('the part’s handler runs after the consumer’s, which can skip it (UI-752)', () => {
+  /**
+   * Runs `scenario` for each consumer (`each`), wrapped so it first reads
+   * `before(event)`: what the part's handler would have done had it run
+   * first. Returns what each run's `scenario` resolved and what the
+   * consumer read.
+   */
+  async function eachFirst(
+    before: (event: React.SyntheticEvent) => boolean,
+    scenario: (consumer: Handler) => Promise<boolean>,
+  ): Promise<{ effects: boolean[]; sawBefore: boolean[] }> {
+    const effects: boolean[] = []
+    const sawBefore: boolean[] = []
+    await each(async (consumer) => {
+      effects.push(
+        await scenario((event) => {
+          sawBefore.push(before(event))
+          consumer(event)
+        }),
+      )
+    })
+    return { effects, sawBefore }
+  }
+  const prevented = (event: React.SyntheticEvent) => event.defaultPrevented
+
+  /**
+   * A row press, read from the List's consumer handler, which runs before
+   * the List's own `preventDefault()`.
+   */
+  async function rowPress(
+    list: (
+      row: React.ReactNode,
+      onListPointerDown: Handler,
+    ) => React.ReactElement,
+    row: (onPointerDown: Handler) => React.ReactNode,
+  ) {
+    return eachFirst(prevented, async (consumer) => {
+      let atList = false
+      render(
+        list(row(consumer), (event) => {
+          atList = event.defaultPrevented
+        }),
+      )
+      await act(async () => {})
+      fireEvent.pointerDown(screen.getByTestId('row'))
+      return atList
+    })
+  }
+  const dropdown = (row: React.ReactNode, onListPointerDown: Handler) => (
+    <DropdownMenu.Root defaultOpen>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Positioner>
+          <DropdownMenu.Popup data-testid="popup">
+            <DropdownMenu.Surface data-testid="surface">
+              <DropdownMenu.List
+                data-testid="list"
+                onPointerDown={onListPointerDown}
+              >
+                {row}
+                <DropdownMenu.Subpage pageId="page">
+                  <DropdownMenu.Surface>
+                    <DropdownMenu.List>
+                      <DropdownMenu.Item>In the page</DropdownMenu.Item>
+                    </DropdownMenu.List>
+                  </DropdownMenu.Surface>
+                </DropdownMenu.Subpage>
+              </DropdownMenu.List>
+            </DropdownMenu.Surface>
+          </DropdownMenu.Popup>
+        </DropdownMenu.Positioner>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  )
+  const first = { sawBefore: [false, false, false] }
+
+  it.each([
+    [
+      'Item',
+      (h: Handler) => (
+        <DropdownMenu.Item data-testid="row" onPointerDown={h}>
+          A
+        </DropdownMenu.Item>
+      ),
+    ],
+    [
+      'RadioItem',
+      (h: Handler) => (
+        <DropdownMenu.RadioGroup defaultValue="b">
+          <DropdownMenu.RadioItem value="a" data-testid="row" onPointerDown={h}>
+            A
+          </DropdownMenu.RadioItem>
+        </DropdownMenu.RadioGroup>
+      ),
+    ],
+    [
+      'CheckboxItem',
+      (h: Handler) => (
+        <DropdownMenu.CheckboxItem data-testid="row" onPointerDown={h}>
+          A
+        </DropdownMenu.CheckboxItem>
+      ),
+    ],
+    [
+      'LinkItem',
+      (h: Handler) => (
+        <DropdownMenu.LinkItem href="#a" data-testid="row" onPointerDown={h}>
+          A
+        </DropdownMenu.LinkItem>
+      ),
+    ],
+    [
+      'SubpageTrigger',
+      (h: Handler) => (
+        <DropdownMenu.SubpageTrigger
+          targetPageId="page"
+          data-testid="row"
+          onPointerDown={h}
+        >
+          Page
+        </DropdownMenu.SubpageTrigger>
+      ),
+    ],
+    [
+      'SubmenuTrigger',
+      (h: Handler) => (
+        <DropdownMenu.Submenu>
+          <DropdownMenu.SubmenuTrigger data-testid="row" onPointerDown={h}>
+            More
+          </DropdownMenu.SubmenuTrigger>
+        </DropdownMenu.Submenu>
+      ),
+    ],
+  ] as const)('%s: a press keeps focus where it is', async (_, row) => {
+    expect(await rowPress(dropdown, row)).toEqual({
+      ...first,
+      effects: [true, false, true],
+    })
+  })
+
+  it('SubpageBackItem: a press keeps focus where it is', async () => {
+    const results = await eachFirst(prevented, async (consumer) => {
+      let atList = false
+      render(
+        <DropdownMenu.Root defaultOpen>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Positioner>
+              <DropdownMenu.Popup>
+                <DropdownMenu.Surface>
+                  <DropdownMenu.List>
+                    <DropdownMenu.SubpageTrigger
+                      targetPageId="page"
+                      data-testid="trigger"
+                    >
+                      Page
+                    </DropdownMenu.SubpageTrigger>
+                  </DropdownMenu.List>
+                </DropdownMenu.Surface>
+                <DropdownMenu.Subpage pageId="page">
+                  <DropdownMenu.Surface>
+                    <DropdownMenu.List
+                      onPointerDown={(event) => {
+                        atList = event.defaultPrevented
+                      }}
+                    >
+                      <DropdownMenu.SubpageBackItem
+                        data-testid="row"
+                        onPointerDown={consumer}
+                      >
+                        Back
+                      </DropdownMenu.SubpageBackItem>
+                    </DropdownMenu.List>
+                  </DropdownMenu.Surface>
+                </DropdownMenu.Subpage>
+              </DropdownMenu.Popup>
+            </DropdownMenu.Positioner>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>,
+      )
+      await act(async () => {})
+      fireEvent.click(screen.getByTestId('trigger'))
+      await act(async () => {})
+      fireEvent.pointerDown(await screen.findByTestId('row'))
+      return atList
+    })
+    expect(results).toEqual({ ...first, effects: [true, false, true] })
+  })
+
+  it.each([
+    [
+      'Select.Item',
+      (row: React.ReactNode, onListPointerDown: Handler) => (
+        <Select.Root defaultOpen>
+          <Select.Trigger>Pick</Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner>
+              <Select.Popup>
+                <Select.Surface>
+                  <Select.List onPointerDown={onListPointerDown}>
+                    {row}
+                  </Select.List>
+                </Select.Surface>
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
+      ),
+      (h: Handler) => (
+        <Select.Item value="a" data-testid="row" onPointerDown={h}>
+          A
+        </Select.Item>
+      ),
+    ],
+    [
+      'Combobox.Item',
+      (row: React.ReactNode, onListPointerDown: Handler) => (
+        <Combobox.Root defaultOpen>
+          <Combobox.Input />
+          <Combobox.Portal>
+            <Combobox.Positioner>
+              <Combobox.Popup>
+                <Combobox.Surface>
+                  <Combobox.List onPointerDown={onListPointerDown}>
+                    {row}
+                  </Combobox.List>
+                </Combobox.Surface>
+              </Combobox.Popup>
+            </Combobox.Positioner>
+          </Combobox.Portal>
+        </Combobox.Root>
+      ),
+      (h: Handler) => (
+        <Combobox.Item value="a" data-testid="row" onPointerDown={h}>
+          A
+        </Combobox.Item>
+      ),
+    ],
+  ] as const)('%s: a press keeps focus where it is', async (_, list, row) => {
+    expect(await rowPress(list, row)).toEqual({
+      ...first,
+      effects: [true, false, true],
+    })
+  })
+
+  it('List: a press keeps focus where it is', async () => {
+    const results = await eachFirst(prevented, async (consumer) => {
+      let atSurface = false
+      render(
+        <DropdownMenu.Root defaultOpen>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Positioner>
+              <DropdownMenu.Popup>
+                <DropdownMenu.Surface
+                  onPointerDown={(event) => {
+                    atSurface = event.defaultPrevented
+                  }}
+                >
+                  <DropdownMenu.List
+                    data-testid="list"
+                    onPointerDown={consumer}
+                  >
+                    <DropdownMenu.Item>A</DropdownMenu.Item>
+                  </DropdownMenu.List>
+                </DropdownMenu.Surface>
+              </DropdownMenu.Popup>
+            </DropdownMenu.Positioner>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>,
+      )
+      await act(async () => {})
+      fireEvent.pointerDown(screen.getByTestId('list'))
+      return atSurface
+    })
+    expect(results).toEqual({ ...first, effects: [true, false, true] })
+  })
+
+  it.each([
+    [
+      'Surface',
+      (h: Handler) => (
+        <DropdownMenu.Root defaultOpen>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Positioner>
+              <DropdownMenu.Popup>
+                <DropdownMenu.Surface data-testid="target" onPointerDown={h}>
+                  <DropdownMenu.List>
+                    <DropdownMenu.Item>A</DropdownMenu.Item>
+                  </DropdownMenu.List>
+                </DropdownMenu.Surface>
+              </DropdownMenu.Popup>
+            </DropdownMenu.Positioner>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      ),
+    ],
+    [
+      'Combobox.Clear',
+      (h: Handler) => (
+        <Combobox.Root defaultValue="a">
+          <Combobox.Input />
+          <Combobox.Clear data-testid="target" onPointerDown={h} />
+        </Combobox.Root>
+      ),
+    ],
+    [
+      'Combobox.Icon',
+      (h: Handler) => (
+        <Combobox.Root>
+          <Combobox.Input />
+          <Combobox.Icon data-testid="target" onPointerDown={h} />
+        </Combobox.Root>
+      ),
+    ],
+  ] as const)('%s: a press keeps focus where it is', async (_, part) => {
+    const results = await eachFirst(prevented, async (consumer) => {
+      render(part(consumer))
+      await act(async () => {})
+      return !fireEvent.pointerDown(screen.getByTestId('target'))
+    })
+    expect(results).toEqual({ ...first, effects: [true, false, true] })
+  })
+
+  it('Popup: a pointer move over a submenu’s popup takes focus ownership', async () => {
+    let owner: ReturnType<typeof useFocusOwner> | null = null
+    function Owner() {
+      owner = useFocusOwner()
+      return null
+    }
+    const results = await eachFirst(
+      // Read from the store as the consumer's handler runs: no one owns
+      // focus until the popup's transfer
+      () =>
+        (owner as ReturnType<typeof useFocusOwner> | null)?.state.ownerId !=
+        null,
+      async (consumer) => {
+        render(
+          <DropdownMenu.Root defaultOpen>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Positioner>
+                <DropdownMenu.Popup>
+                  <DropdownMenu.Surface>
+                    <Owner />
+                    <DropdownMenu.List>
+                      <DropdownMenu.Submenu defaultOpen>
+                        <DropdownMenu.SubmenuTrigger>
+                          More
+                        </DropdownMenu.SubmenuTrigger>
+                        <DropdownMenu.Portal>
+                          <DropdownMenu.Positioner>
+                            <DropdownMenu.Popup
+                              data-testid="submenu"
+                              onPointerMove={consumer}
+                            >
+                              <DropdownMenu.Surface>
+                                <DropdownMenu.List>
+                                  <DropdownMenu.Item>Sub</DropdownMenu.Item>
+                                </DropdownMenu.List>
+                              </DropdownMenu.Surface>
+                            </DropdownMenu.Popup>
+                          </DropdownMenu.Positioner>
+                        </DropdownMenu.Portal>
+                      </DropdownMenu.Submenu>
+                    </DropdownMenu.List>
+                  </DropdownMenu.Surface>
+                </DropdownMenu.Popup>
+              </DropdownMenu.Positioner>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>,
+        )
+        const submenu = await screen.findByTestId('submenu')
+        await act(async () => {
+          // Past the popup's pointer debounce after it opens
+          await new Promise((resolve) => setTimeout(resolve, 120))
+        })
+        act(() =>
+          (owner as ReturnType<typeof useFocusOwner> | null)?.setOwnerId(null),
+        )
+        expect(submenu).not.toHaveAttribute('data-focused')
+        act(() => {
+          fireEvent.pointerMove(submenu, { pointerType: 'mouse' })
+        })
+        return submenu.hasAttribute('data-focused')
+      },
+    )
+    expect(results).toEqual({ ...first, effects: [true, false, true] })
+  })
+
+  function ScrollMenu({
+    arrow,
+  }: {
+    arrow: DropdownMenu.ScrollDownArrow.Props
+  }) {
+    return (
+      <DropdownMenu.Root defaultOpen>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup>
+              <DropdownMenu.Surface>
+                <DropdownMenu.List data-testid="list">
+                  <DropdownMenu.Item>A</DropdownMenu.Item>
+                </DropdownMenu.List>
+                <DropdownMenu.ScrollDownArrow
+                  keepMounted
+                  data-testid="arrow"
+                  {...arrow}
+                />
+              </DropdownMenu.Surface>
+            </DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    )
+  }
+  /** Counts the List's scroll steps from here on. */
+  function countScrolls() {
+    const steps = { count: 0 }
+    Object.defineProperty(screen.getByTestId('list'), 'scrollTop', {
+      configurable: true,
+      get: () => 0,
+      set: () => {
+        steps.count++
+      },
+    })
+    return steps
+  }
+  const frames = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    })
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('ScrollArrow: a pointer enter starts scrolling', async () => {
+    // Starting asks for its first frame at once
+    const frame = vi.spyOn(window, 'requestAnimationFrame')
+    let framesAtEnter = 0
+    const results = await eachFirst(
+      () => frame.mock.calls.length > framesAtEnter,
+      async (consumer) => {
+        render(<ScrollMenu arrow={{ onPointerEnter: consumer }} />)
+        await act(async () => {})
+        const steps = countScrolls()
+        framesAtEnter = frame.mock.calls.length
+        fireEvent.pointerEnter(screen.getByTestId('arrow'))
+        await frames()
+        const scrolling = steps.count > 0
+        fireEvent.pointerLeave(screen.getByTestId('arrow'))
+        return scrolling
+      },
+    )
+    frame.mockRestore()
+    expect(results).toEqual({ ...first, effects: [true, false, true] })
+  })
+
+  it('ScrollArrow: a pointer leave stops scrolling, whatever the consumer’s handler does', async () => {
+    const stopped: boolean[] = []
+    await each(async (consumer) => {
+      render(<ScrollMenu arrow={{ onPointerLeave: consumer }} />)
+      await act(async () => {})
+      const steps = countScrolls()
+      fireEvent.pointerEnter(screen.getByTestId('arrow'))
+      await frames()
+      expect(steps.count).toBeGreaterThan(0)
+      fireEvent.pointerLeave(screen.getByTestId('arrow'))
+      const atLeave = steps.count
+      await frames()
+      stopped.push(steps.count === atLeave)
+    })
+    expect(stopped).toEqual([true, true, true])
+  })
+
+  it('Input: Backspace in an empty input goes back a subpage', async () => {
+    const results = await eachFirst(
+      () => screen.queryByTestId('page-input') === null,
+      async (consumer) => {
+        render(
+          <DropdownMenu.Root defaultOpen>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Positioner>
+                <DropdownMenu.Popup>
+                  <DropdownMenu.Surface>
+                    <DropdownMenu.List>
+                      <DropdownMenu.SubpageTrigger
+                        targetPageId="page"
+                        data-testid="trigger"
+                      >
+                        Page
+                      </DropdownMenu.SubpageTrigger>
+                    </DropdownMenu.List>
+                  </DropdownMenu.Surface>
+                  <DropdownMenu.Subpage pageId="page">
+                    <DropdownMenu.Surface>
+                      <DropdownMenu.Input
+                        data-testid="page-input"
+                        backspaceGoesBack
+                        onKeyDown={consumer}
+                      />
+                      <DropdownMenu.List>
+                        <DropdownMenu.Item>In the page</DropdownMenu.Item>
+                      </DropdownMenu.List>
+                    </DropdownMenu.Surface>
+                  </DropdownMenu.Subpage>
+                </DropdownMenu.Popup>
+              </DropdownMenu.Positioner>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>,
+        )
+        await act(async () => {})
+        fireEvent.click(screen.getByTestId('trigger'))
+        const input = await screen.findByTestId('page-input')
+        fireEvent.keyDown(input, { key: 'Backspace' })
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 30))
+        })
+        return screen.queryByTestId('page-input') === null
+      },
+    )
+    expect(results).toEqual({ ...first, effects: [true, false, true] })
+  })
+
+  it.each([
+    ['Popup', 'popup'],
+    ['CommandMenu.Popup', 'command'],
+  ] as const)('%s: a press on what it portals out is the menu’s, whatever the consumer’s capture handler does', async (_, kind) => {
+    const closed: boolean[] = []
+    const content = (
+      <>
+        {ReactDOM.createPortal(
+          <div data-testid="portaled">Portaled</div>,
+          document.body,
+        )}
+        {kind === 'popup' ? (
+          <DropdownMenu.Surface>
+            <DropdownMenu.List>
+              <DropdownMenu.Item>A</DropdownMenu.Item>
+            </DropdownMenu.List>
+          </DropdownMenu.Surface>
+        ) : (
+          <CommandMenu.Surface>
+            <CommandMenu.List>
+              <CommandMenu.Item>A</CommandMenu.Item>
+            </CommandMenu.List>
+          </CommandMenu.Surface>
+        )}
+      </>
+    )
+    await each(async (consumer) => {
+      const onOpenChange = vi.fn()
+      const onPointerDownCapture = vi.fn(consumer)
+      render(
+        kind === 'popup' ? (
+          <DropdownMenu.Root defaultOpen onOpenChange={onOpenChange}>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Positioner>
+                <DropdownMenu.Popup onPointerDownCapture={onPointerDownCapture}>
+                  {content}
+                </DropdownMenu.Popup>
+              </DropdownMenu.Positioner>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        ) : (
+          <CommandMenu.Root defaultOpen onOpenChange={onOpenChange}>
+            <CommandMenu.Portal>
+              <CommandMenu.Popup onPointerDownCapture={onPointerDownCapture}>
+                {content}
+              </CommandMenu.Popup>
+            </CommandMenu.Portal>
+          </CommandMenu.Root>
+        ),
+      )
+      fireEvent.pointerDown(await screen.findByTestId('portaled'))
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30))
+      })
+      expect(onPointerDownCapture).toHaveBeenCalledOnce()
+      closed.push(onOpenChange.mock.calls.some(([open]) => open === false))
+    })
+    expect(closed).toEqual([false, false, false])
+  })
+
+  /** A consumer handler that throws, as a bug in it would. */
+  const thrower: Handler = () => {
+    throw new Error('consumer')
+  }
+  /**
+   * Runs `run` with React's report of an error a handler threw caught, and
+   * returns the errors reported.
+   */
+  async function reporting(run: () => Promise<void>): Promise<unknown[]> {
+    const errors: unknown[] = []
+    const onError = (event: ErrorEvent) => {
+      event.preventDefault()
+      errors.push(event.error)
+    }
+    window.addEventListener('error', onError)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await run()
+    } finally {
+      window.removeEventListener('error', onError)
+      consoleError.mockRestore()
+    }
+    return errors
+  }
+  const Div = (props: React.ComponentProps<'div'>) => <div {...props} />
+
+  it.each([
+    ['its consumer’s handler throws', { onPointerLeave: thrower }],
+    [
+      'its `render` element’s handler skips it',
+      { render: <Div onPointerLeave={skip} /> },
+    ],
+    [
+      'its `render` element’s handler throws',
+      { render: <Div onPointerLeave={thrower} /> },
+    ],
+  ] as const)('ScrollArrow: a pointer leave stops scrolling when %s', async (what, arrow) => {
+    render(<ScrollMenu arrow={arrow} />)
+    await act(async () => {})
+    const steps = countScrolls()
+    fireEvent.pointerEnter(screen.getByTestId('arrow'))
+    await frames()
+    expect(steps.count).toBeGreaterThan(0)
+    let atLeave = 0
+    const errors = await reporting(async () => {
+      fireEvent.pointerLeave(screen.getByTestId('arrow'))
+      atLeave = steps.count
+    })
+    expect(errors.length > 0).toBe(what.includes('throws'))
+    await frames()
+    expect(steps.count).toBe(atLeave)
+  })
+
+  function PressMenu({
+    kind,
+    popup,
+  }: {
+    kind: 'popup' | 'command'
+    popup: {
+      onPointerDownCapture?: Handler
+      render?: React.ReactElement
+    }
+  }) {
+    const content = (
+      <>
+        <Div
+          data-testid="inside"
+          onPointerDownCapture={(event) => {
+            insideSaw.push(
+              (event as unknown as { baseUIHandlerPrevented?: boolean })
+                .baseUIHandlerPrevented === true,
+            )
+          }}
+        />
+        {ReactDOM.createPortal(
+          <div data-testid="portaled">Portaled</div>,
+          document.body,
+        )}
+      </>
+    )
+    return kind === 'popup' ? (
+      <DropdownMenu.Root defaultOpen onOpenChange={onOpenChange}>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup {...popup}>{content}</DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    ) : (
+      <CommandMenu.Root defaultOpen onOpenChange={onOpenChange}>
+        <CommandMenu.Portal>
+          <CommandMenu.Popup {...popup}>{content}</CommandMenu.Popup>
+        </CommandMenu.Portal>
+      </CommandMenu.Root>
+    )
+  }
+  let insideSaw: boolean[] = []
+  const onOpenChange = vi.fn()
+
+  it.each(
+    (['popup', 'command'] as const).flatMap((kind) =>
+      (
+        [
+          [
+            'its consumer’s capture handler throws',
+            { onPointerDownCapture: thrower },
+          ],
+          [
+            'its `render` element’s capture handler skips it',
+            { render: <Div onPointerDownCapture={skip} /> },
+          ],
+          [
+            'its `render` element’s capture handler throws',
+            { render: <Div onPointerDownCapture={thrower} /> },
+          ],
+        ] as const
+      ).map(([what, popup]) => [kind, what, popup] as const),
+    ),
+  )('%s: a press on what it portals out is the menu’s when %s', async (kind, what, popup) => {
+    onOpenChange.mockClear()
+    render(<PressMenu kind={kind} popup={popup} />)
+    const portaled = await screen.findByTestId('portaled')
+    const errors = await reporting(async () => {
+      fireEvent.pointerDown(portaled)
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30))
+    })
+    // The error still reaches React, which reports it
+    expect(errors.length > 0).toBe(what.includes('throws'))
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    'popup',
+    'command',
+  ] as const)('%s: a skip in its capture handler stays on its element', async (kind) => {
+    insideSaw = []
+    render(<PressMenu kind={kind} popup={{ onPointerDownCapture: skip }} />)
+    fireEvent.pointerDown(await screen.findByTestId('inside'))
+    expect(insideSaw).toEqual([false])
+  })
+
+  it('LinkItem: a disabled link never navigates when its consumer’s click handler throws', async () => {
+    render(
+      <Menu>
+        <DropdownMenu.LinkItem
+          href="#a"
+          disabled
+          data-testid="row"
+          onClick={thrower}
+        >
+          A
+        </DropdownMenu.LinkItem>
+      </Menu>,
+    )
+    let followed = true
+    const errors = await reporting(async () => {
+      followed = fireEvent.click(screen.getByTestId('row'))
+    })
+    expect(errors).toHaveLength(1)
+    expect(followed).toBe(false)
   })
 })

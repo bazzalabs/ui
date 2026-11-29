@@ -175,7 +175,7 @@ export const PopupMenuInput = React.forwardRef<
   )
 
   // Use centralized keyboard navigation hook
-  const { handleKeyDown } = usePopupMenuKeyboard({
+  const { handleKeyDown: handleMenuKeyDown } = usePopupMenuKeyboard({
     store,
     surfaceId,
     focusOwnerStore,
@@ -185,11 +185,13 @@ export const PopupMenuInput = React.forwardRef<
     enabled: true,
     disabled,
     enableTypeToSearch: false,
-    onKeyDown,
     closeAll,
   })
 
-  const handleKeyDownWithBack = React.useCallback(
+  // Backspace in an empty input goes back a subpage, else the menu's keys.
+  // After the consumer's handler (`useComposedHandler`): its
+  // `preventBaseUIHandler()` skips both.
+  const handleOwnKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (
         backspaceGoesBack &&
@@ -211,16 +213,17 @@ export const PopupMenuInput = React.forwardRef<
           return
         }
       }
-      handleKeyDown(event)
+      handleMenuKeyDown(event)
     },
     [
       backspaceGoesBack,
       displayValue,
       subpageContext,
       focusOwnerStore,
-      handleKeyDown,
+      handleMenuKeyDown,
     ],
   )
+  const handleKeyDown = useComposedHandler(onKeyDown, handleOwnKeyDown)
 
   const state: PopupMenuInput.State = React.useMemo(
     () => ({
@@ -234,7 +237,7 @@ export const PopupMenuInput = React.forwardRef<
   const slotAttr = getSlotAttribute(componentName, 'input')
 
   const element = useRender({
-    render: recordRenderArrival(render, { onKeyDown: handleKeyDownWithBack }),
+    render: recordRenderArrival(render, { onKeyDown: handleKeyDown }),
     ref: [internalRef, forwardedRef],
     state,
     props: {
@@ -255,7 +258,7 @@ export const PopupMenuInput = React.forwardRef<
       style: resolveStyle(style, state),
       value: displayValue,
       onChange: handleChange,
-      onKeyDown: handleKeyDownWithBack,
+      onKeyDown: handleKeyDown,
       onPointerDown: handlePointerDown,
     },
     defaultTagName: 'input',

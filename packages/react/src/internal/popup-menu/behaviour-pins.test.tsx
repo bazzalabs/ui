@@ -612,6 +612,53 @@ describe('consumer preventDefault() in a CheckboxItem onPointerDown', () => {
   })
 })
 
+describe('consumer preventBaseUIHandler() in a CheckboxItem onPointerDown', () => {
+  it('skips the row’s press and the drag selection it would start', async () => {
+    const user = userEvent.setup()
+    const spies = [vi.fn(), vi.fn(), vi.fn()]
+    const seen: boolean[] = []
+    const onPointerDown = vi.fn((event: React.PointerEvent) => {
+      seen.push(event.defaultPrevented)
+      ;(
+        event as unknown as { preventBaseUIHandler: () => void }
+      ).preventBaseUIHandler()
+    })
+    render(
+      <Menu dragSelection="keep">
+        {(['a', 'b', 'c'] as const).map((name, index) => (
+          <DropdownMenu.CheckboxItem
+            key={name}
+            data-testid={`cb-${name}`}
+            onCheckedChange={spies[index]}
+            onPointerDown={onPointerDown}
+          >
+            {name}
+          </DropdownMenu.CheckboxItem>
+        ))}
+      </Menu>,
+    )
+    await user.click(screen.getByTestId('trigger'))
+
+    fireEvent.pointerDown(screen.getByTestId('cb-a'), {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      clientY: 16,
+    })
+    // The consumer's handler runs first: the row hadn't prevented it yet
+    expect(seen).toEqual([false])
+
+    fireEvent.pointerMove(document, { pointerId: 1, clientY: 80 })
+    for (const name of ['a', 'b', 'c']) {
+      expect(screen.getByTestId(`cb-${name}`)).not.toHaveAttribute(
+        'data-pending',
+      )
+    }
+    fireEvent.pointerUp(document, { pointerId: 1, clientY: 80 })
+    expect(spies.map(checkedChangeCalls)).toEqual([[], [], []])
+  })
+})
+
 describe('closing the root menu', () => {
   it.each([
     [

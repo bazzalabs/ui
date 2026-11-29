@@ -109,13 +109,28 @@ describe('Combobox.Icon', () => {
     expect(await screen.findByTestId('popup')).toBeInTheDocument()
   })
 
-  it('prevents pointerdown default, then calls the consumer handler', () => {
+  it('calls the consumer handler, then prevents pointerdown default', () => {
+    const seen: boolean[] = []
     const onIconPointerDown = vi.fn((event: React.PointerEvent) => {
-      expect(event.defaultPrevented).toBe(true)
+      seen.push(event.defaultPrevented)
     })
     render(<ComboboxWithIcon onIconPointerDown={onIconPointerDown} />)
 
     expect(fireEvent.pointerDown(screen.getByTestId('icon'))).toBe(false)
-    expect(onIconPointerDown).toHaveBeenCalledOnce()
+    expect(seen).toEqual([false])
+  })
+
+  it("keeps pointerdown's default when the consumer calls preventBaseUIHandler()", () => {
+    render(
+      <ComboboxWithIcon
+        onIconPointerDown={(event) =>
+          (
+            event as unknown as { preventBaseUIHandler: () => void }
+          ).preventBaseUIHandler()
+        }
+      />,
+    )
+
+    expect(fireEvent.pointerDown(screen.getByTestId('icon'))).toBe(true)
   })
 })
