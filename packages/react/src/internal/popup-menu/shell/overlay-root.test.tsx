@@ -105,7 +105,15 @@ describe('OverlayRoot', () => {
     expect(LAYER_POPOVER.name).toBe('popover')
     expect(LAYER_POPOVER.Root).toBe(OverlayRoot)
     expect(LAYER_ANCHORED).toMatchObject({ name: 'anchored', modal: false })
-    expect(LAYER_ANCHORED.Root).toBe(OverlayRoot)
+    // Its root is never modal, whatever it's given
+    const Anchored = LAYER_ANCHORED.Root
+    const anchored = render(
+      <Anchored modal>
+        <Read />
+      </Anchored>,
+    )
+    expect(store.state.modal).toBe(false)
+    anchored.unmount()
 
     const Root = LAYER_POPOVER.Root
     const actionsRef = { current: null }

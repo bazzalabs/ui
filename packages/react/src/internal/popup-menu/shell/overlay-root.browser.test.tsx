@@ -119,24 +119,13 @@ function Trigger() {
 /**
  * A popup on our root, portaled, in a positioner hidden while it's not
  * mounted (kept mounted), as Base UI's; Escape on the page closes it, as
- * Base UI's dismissal does.
+ * Base UI's dismissal does (the root's layer, UI-772).
  */
 function Popup(props: PopupProps) {
   const root = useOverlayRoot()
-  const open = root.useState('open')
   const mounted = root.useState('mounted')
   const [version, setVersion] = React.useState(0)
   swap = () => setVersion((value) => value + 1)
-  React.useEffect(() => {
-    if (!open) return undefined
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        root.requestOpenChange(false, 'escape-key', event)
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open, root])
   if (!mounted && !props.keepMounted) return null
   return createPortal(
     <div data-testid="layer-positioner" hidden={!mounted}>

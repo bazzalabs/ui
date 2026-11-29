@@ -9,9 +9,13 @@ import type {
 
 /**
  * When a press outside a layer dismisses it:
- * - `pointerdown`: as the press starts, whatever the pointer;
- * - `click`: a mouse's or a pen's once it clicks, a touch's once it taps or
- *   moves away (Base UI's "intentional" and "sloppy" presses).
+ * - `pointerdown`: a mouse's or a pen's as it starts;
+ * - `click`: a mouse's or a pen's once it clicks.
+ *
+ * A touch's, in either mode, once it taps (its compatibility `mousedown`) or
+ * moves away: Base UI's "sloppy" press skips a touch's `pointerdown`, so a
+ * scroll or a long press starting outside doesn't dismiss at once (Base
+ * UI's "intentional" and "sloppy" presses).
  */
 export type OutsidePressMode = 'pointerdown' | 'click'
 
@@ -47,7 +51,8 @@ export interface PressHost<N extends ContainingNode<N>, E> {
 // dismisses; past the second, it dismisses at once. Base UI's.
 const TOUCH_END_DISTANCE = 5
 const TOUCH_MOVE_DISTANCE = 10
-// A touch held this long (a long press) no longer dismisses.
+// A touch held this long (a long press) no longer dismisses as it ends,
+// nor on a `mousedown` while it's still held. Base UI's.
 const TOUCH_HOLD_MS = 1000
 
 interface TouchState {
@@ -83,8 +88,6 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
   #suppressTimer: ClockHandle | undefined
   #touch: TouchState | null = null
   #touchTimer: ClockHandle | undefined
-  /** A touch held too long ended: its compatibility `mousedown` is next. */
-  #heldTouchEnded = false
 
   constructor(host: PressHost<N, E>) {
     this.#host = host
@@ -120,7 +123,10 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
         this.#pressEnd(input, mode)
         break
       case 'mousedown':
-        if (mode === 'click') this.#mouseDown(input)
+        // A touch's compatibility event, in either mode
+        if (mode === 'click' || this.#pointerType === 'touch') {
+          this.#mouseDown(input)
+        }
         break
       case 'click':
         if (mode === 'click') this.#click(input)
@@ -128,7 +134,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
       case 'touchstart':
       case 'touchmove':
       case 'touchend':
-        if (mode === 'click') this.#touchEvent(input)
+        this.#touchEvent(input)
         break
     }
   }
@@ -144,7 +150,6 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     this.#startPrevented = false
     this.#endSuppression()
     this.#endTouch()
-    this.#heldTouchEnded = false
   }
 
   /** `environment.afterDispatch`, dropped when the layer resets. */
@@ -170,7 +175,6 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     this.#cancelPending()
     this.#clearTouchTimer()
     this.#gesture = null
-    this.#heldTouchEnded = false
     // Only a primary press can click
     if (input.button === 0) this.#sawPress = true
     this.#pointerType = input.pointerType
@@ -208,7 +212,10 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
         gesture.claimed = true
         return
       }
-      if (mode === 'pointerdown') this.#report(gesture)
+      // A touch's waits for its tap or its move away
+      if (mode === 'pointerdown' && input.pointerType !== 'touch') {
+        this.#report(gesture)
+      }
     })
   }
 
@@ -255,13 +262,11 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
       this.#readStartPrevented(input.event)
     }
     if (host.containsOwn(input.target)) return
-    // A tap's compatibility event: the touch dismisses here, unless it
-    // was held too long (its `touchend` came first)
+    // A tap's compatibility event: the touch dismisses here, unless it's
+    // still held, too long. As Base UI's: browsers end the touch before
+    // its `mousedown`, so a touch held a second and released dismisses too
     if (this.#pointerType !== 'touch') return
-    const held =
-      this.#heldTouchEnded || (this.#touch && !this.#touch.dismissOnMouseDown)
-    this.#heldTouchEnded = false
-    if (held) return
+    if (this.#touch && !this.#touch.dismissOnMouseDown) return
     this.#pressOutside(input)
   }
 
@@ -294,10 +299,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     >,
   ): void {
     const host = this.#host
-    if (input.type === 'touchstart') {
-      this.#pointerType = 'touch'
-      this.#heldTouchEnded = false
-    }
+    if (input.type === 'touchstart') this.#pointerType = 'touch'
     if (host.containsOwn(input.target)) return
     if (input.type === 'touchstart') {
       if (!input.point) return
@@ -318,9 +320,6 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     if (!touch) return
     if (input.type === 'touchend') {
       if (touch.dismissOnTouchEnd) this.#pressOutside(input)
-      // Held too long: its compatibility `mousedown`, after this, mustn't
-      // dismiss either
-      this.#heldTouchEnded = !touch.dismissOnMouseDown
       this.#endTouch()
       return
     }

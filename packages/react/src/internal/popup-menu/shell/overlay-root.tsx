@@ -11,7 +11,14 @@ import {
   type InstantType,
   initialPresence,
   instantTypeFor,
+  type LayerCloseCause,
+  type LayerFinalFocus,
+  type LayerInitialFocus,
+  type LayerKind,
   type LayerOpenType,
+  modalSettings,
+  type OpenRequestResult,
+  type OutsidePressMode,
   presenceFor,
   REASONS,
   realClock,
@@ -22,14 +29,22 @@ import {
 } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import {
+  type DomLayer,
+  type LayerBackdropProps,
+  type LayerFocusGuardProps,
+  type LayerPopupProps,
+  type LayerTriggerProps,
+  useLayer,
+} from '../layer/use-layer.js'
 import type { OverlayKind } from './overlay-shell.js'
 
 // ============================================================================
 // Our own popover root (UI-699): open and mounted state, presence (the
 // starting and ending styles, the wait for animations), the actions, how it
 // opened and why, and the transitions it skips, as Base UI's popover root
-// has them. Unwired: the parts that read it (portal, positioner, trigger,
-// popup) come in UI-771 and UI-772, and the members switch from UI-774.
+// has them; and its popup's layer (UI-772), what dismisses it, moves focus
+// and applies its modality. Unwired: the members switch from UI-774.
 // ============================================================================
 
 /** An open change the root's parts ask for, with what made it. */
@@ -64,8 +79,24 @@ export interface OverlayRootOwnProps {
    */
   onOpenChangeComplete?: ((open: boolean) => void) | undefined
   actionsRef?: React.Ref<OverlayRootActions> | undefined
-  /** Its modality, for the parts that apply it (UI-772). @default false */
+  /**
+   * Its modality, as Base UI's popover's (`modalSettings` for its kind):
+   * `true` locks the page's scroll and puts a backdrop over it.
+   * @default false
+   */
   modal?: boolean | 'trap-focus' | undefined
+  /**
+   * Its popup's kind, for its layer's rules (an anchored one is never
+   * modal).
+   * @default 'popover'
+   */
+  kind?: Extract<LayerKind, 'popover' | 'anchored'> | undefined
+  /**
+   * When a press outside closes it. Left out, as Base UI's popover takes a
+   * mouse's press: on its `click` (`pointerdown` with `modal:
+   * 'trap-focus'`, so the page's `aria-hidden` goes at once).
+   */
+  closeOnOutsidePress?: OutsidePressMode | undefined
   children?: React.ReactNode
   /** @default realClock */
   clock?: Clock | undefined
@@ -98,6 +129,12 @@ export interface OverlayRootState {
    * default (the trigger notes itself as it opens it, UI-772).
    */
   readonly triggerElement: Element | null
+  /** The popup's id when it sets none of its own (`aria-controls`). */
+  readonly floatingId: string | undefined
+  /** Where focus moves as it opens: its popup's `initialFocus`. */
+  readonly initialFocus: LayerInitialFocus<Node> | undefined
+  /** Where focus returns once it closes: its popup's `finalFocus`. */
+  readonly finalFocus: LayerFinalFocus<Node> | undefined
 }
 
 const selectors = {
@@ -111,6 +148,12 @@ const selectors = {
   popupElement: (state: OverlayRootState) => state.popupElement,
   positionerElement: (state: OverlayRootState) => state.positionerElement,
   triggerElement: (state: OverlayRootState) => state.triggerElement,
+  /** The popup's id, its own or the root's (Base UI's `popupId`). */
+  popupId: (state: OverlayRootState) =>
+    state.popupElement?.id || state.floatingId,
+  floatingId: (state: OverlayRootState) => state.floatingId,
+  initialFocus: (state: OverlayRootState) => state.initialFocus,
+  finalFocus: (state: OverlayRootState) => state.finalFocus,
 }
 
 /** What the root gives its store as it renders: its callbacks, its clock. */
@@ -121,6 +164,19 @@ interface OverlayRootStoreContext {
   /** Whether `open` is its prop's, which a change asked for doesn't set. */
   controlled: boolean
   clock: Clock
+  /**
+   * The close asked for that went through, for where focus returns; none
+   * once it opens again, so a close nobody asked for (a controlled `open`
+   * set false) has none, as Base UI's focus manager has it.
+   */
+  closeCause: LayerCloseCause<Event> | undefined
+  /**
+   * The trigger it opened from, as it unmounted (its `triggerElement` goes
+   * then), for focus to return to; none once it opens again.
+   */
+  exitTrigger: Element | null
+  /** Its triggers on the page: a press on one isn't outside the popup. */
+  readonly triggers: Set<Element>
 }
 
 const NOOP = () => {}
@@ -139,7 +195,11 @@ export class OverlayRootStore extends ReactStore<
 > {
   readonly actions: OverlayRootActions
 
-  constructor(open: boolean, modal: boolean | 'trap-focus') {
+  constructor(
+    open: boolean,
+    modal: boolean | 'trap-focus',
+    floatingId?: string,
+  ) {
     super(
       {
         open,
@@ -151,6 +211,9 @@ export class OverlayRootStore extends ReactStore<
         popupElement: null,
         positionerElement: null,
         triggerElement: null,
+        floatingId,
+        initialFocus: undefined,
+        finalFocus: undefined,
       },
       {
         onOpenChange: NOOP,
@@ -158,6 +221,9 @@ export class OverlayRootStore extends ReactStore<
         unmount: NOOP,
         controlled: false,
         clock: realClock,
+        closeCause: undefined,
+        exitTrigger: null,
+        triggers: new Set(),
       },
       selectors,
     )
@@ -184,6 +250,7 @@ export class OverlayRootStore extends ReactStore<
     const details = createChangeEventDetails(reason, event, trigger)
     this.context.onOpenChange(open, details)
     if (details.isCanceled) return details
+    this.context.closeCause = open ? undefined : { reason, event }
     const changes = {
       openReason: reason,
       instant: instantTypeFor(open, reason, event),
@@ -192,6 +259,16 @@ export class OverlayRootStore extends ReactStore<
     // oxlint-disable-next-line bazza/no-raw-controlled-state -- the popover root's own `open` while no prop controls it, as Base UI's popover store keeps it: not a listbox store's controlled cell (the menu's open stays its store's)
     else this.update({ ...changes, open })
     return details
+  }
+
+  /**
+   * `requestOpenChange` for a layer's dismissal, answered as the layer
+   * takes it: canceled, waiting on its controlled `open`, or applied.
+   */
+  requestDismissal(reason: string, event: Event): OpenRequestResult {
+    const details = this.requestOpenChange(false, reason, event)
+    if (details.isCanceled) return 'canceled'
+    return this.context.controlled ? 'controlled' : 'applied'
   }
 
   /** Notes how the popup is opening: only while it's closed, as Base UI's. */
@@ -228,6 +305,30 @@ export function useOverlayRoot(): OverlayRootStore {
     throw new Error('A popover part must be used within its overlay root')
   }
   return store
+}
+
+/** What the root's layer gives its parts to render (`useLayer`'s). */
+export interface OverlayLayerParts {
+  readonly layer: DomLayer
+  readonly triggerProps: LayerTriggerProps
+  readonly popupProps: LayerPopupProps
+  readonly focusGuards: {
+    readonly start: LayerFocusGuardProps
+    readonly end: LayerFocusGuardProps
+  } | null
+  /** The internal backdrop's, while one is in force (`modal`), else `null`. */
+  readonly backdropProps: LayerBackdropProps | null
+}
+
+const OverlayLayerContext = React.createContext<OverlayLayerParts | null>(null)
+
+/** The layer of the popover root a part renders in. */
+export function useOverlayLayer(): OverlayLayerParts {
+  const parts = React.useContext(OverlayLayerContext)
+  if (!parts) {
+    throw new Error('A popover part must be used within its overlay root')
+  }
+  return parts
 }
 
 /** Every animation of an element, as the DOM has them, flushed as React's. */
@@ -276,11 +377,14 @@ export function OverlayRoot(props: OverlayRootOwnProps) {
     onOpenChangeComplete,
     actionsRef,
     modal = false,
+    kind = 'popover',
+    closeOnOutsidePress = modal === 'trap-focus' ? 'pointerdown' : 'click',
     children,
     clock = realClock,
   } = props
+  const floatingId = React.useId()
   const [store] = React.useState(
-    () => new OverlayRootStore(openProp ?? defaultOpen, modal),
+    () => new OverlayRootStore(openProp ?? defaultOpen, modal, floatingId),
   )
   // oxlint-disable-next-line bazza/no-raw-controlled-state -- the popover root syncs its `open` prop as Base UI's popover root does: no listbox store cell is behind it
   store.useControlledProp('open', openProp)
@@ -311,14 +415,42 @@ export function OverlayRoot(props: OverlayRootOwnProps) {
     if (!open) store.set('openMethod', null)
   }, [open, store])
 
+  // As it opens: no close cause, no trigger it exited from; the only
+  // trigger on the page, when none opened it, is the one it opened from,
+  // as Base UI's root claims it (a trigger mounting while it's open with
+  // none claims itself). Before its layer opens, which reads them
+  useIsoLayoutEffect(() => {
+    if (!open) return
+    store.context.closeCause = undefined
+    store.context.exitTrigger = null
+    const { triggers } = store.context
+    if (!store.state.triggerElement && triggers.size === 1) {
+      store.setTriggerElement(triggers.values().next().value ?? null)
+    }
+  }, [open, store])
+
+  const parts = useOverlayLayerWiring(
+    store,
+    open,
+    kind,
+    modal,
+    closeOnOutsidePress,
+  )
+
   const unmount = useStableCallback(() => {
     setPresence(unmounted)
+    // The trigger it opened from goes as it unmounts, as Base UI's; focus
+    // returns to it still
+    store.context.exitTrigger = store.state.triggerElement
     store.update({
       mounted: false,
       transitionStatus: undefined,
       openReason: null,
+      triggerElement: null,
     })
     store.context.onOpenChangeComplete(false)
+    // Focus returns now (`finalFocus`), and the backdrop goes
+    parts.onExitComplete()
   })
   store.context.unmount = unmount
 
@@ -340,9 +472,91 @@ export function OverlayRoot(props: OverlayRootOwnProps) {
 
   return (
     <OverlayRootContext.Provider value={store}>
-      {children}
+      <OverlayLayerContext.Provider value={parts.value}>
+        {children}
+      </OverlayLayerContext.Provider>
     </OverlayRootContext.Provider>
   )
+}
+
+/**
+ * The root's popup layer (`useLayer`), as Base UI's popover root's dismissal
+ * and its popup's focus manager: open once its popup element is on the page
+ * (it reads its document as it opens), with its kind's modal effects for
+ * `modal` (`modalSettings`), what it holds (its triggers, its positioner,
+ * its popup), its popup's `initialFocus` and `finalFocus`, and how it
+ * opened; a dismissal asks the root to close (`requestDismissal`). It
+ * measures its elements again in each commit the positioner or the popup
+ * element changes in (`useLayer` does, on each render while open).
+ */
+function useOverlayLayerWiring(
+  store: OverlayRootStore,
+  open: boolean,
+  kind: Extract<LayerKind, 'popover' | 'anchored'>,
+  modal: boolean | 'trap-focus',
+  closeOnOutsidePress: OutsidePressMode,
+) {
+  const popupElement = store.useState('popupElement')
+  // Read for `measure()`: a positioner mounted late renders the root again
+  store.useState('positionerElement')
+  const openMethod = store.useState('openMethod')
+  const initialFocus = store.useState('initialFocus')
+  const finalFocus = store.useState('finalFocus')
+  const settings = React.useMemo(
+    () => modalSettings(kind, modal),
+    [kind, modal],
+  )
+  const {
+    layer,
+    triggerProps,
+    popupProps,
+    focusGuards,
+    backdropProps,
+    onExitComplete,
+  } = useLayer({
+    ...settings,
+    outsidePress: closeOnOutsidePress,
+    open: open && popupElement !== null,
+    openType: openMethod,
+    initialFocus,
+    finalFocus,
+    contains: (target) => {
+      const { positionerElement, popupElement: popup } = store.state
+      if (positionerElement?.contains(target) || popup?.contains(target)) {
+        return true
+      }
+      for (const trigger of store.context.triggers) {
+        if (trigger.contains(target)) return true
+      }
+      return false
+    },
+    getPopup: () => store.state.popupElement,
+    getPositioner: () => store.state.positionerElement,
+    getTrigger: () => store.state.triggerElement ?? store.context.exitTrigger,
+    getCloseCause: () => store.context.closeCause,
+    onDismiss: (dismissal) =>
+      store.requestDismissal(dismissal.reason, dismissal.event),
+  })
+  // The same backdrop props while what they render is the same
+  const backdropInert = backdropProps?.inert
+  const backdropClip = backdropProps?.style.clipPath
+  const hasBackdrop = backdropProps !== null
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the props stand for what they render
+  const backdrop = React.useMemo(
+    () => backdropProps,
+    [hasBackdrop, backdropInert, backdropClip],
+  )
+  const value = React.useMemo<OverlayLayerParts>(
+    () => ({
+      layer,
+      triggerProps,
+      popupProps,
+      focusGuards,
+      backdropProps: backdrop,
+    }),
+    [layer, triggerProps, popupProps, focusGuards, backdrop],
+  )
+  return { value, onExitComplete }
 }
 
 /**
@@ -424,9 +638,14 @@ export const LAYER_POPOVER: LayerOverlayKind = {
   Root: OverlayRoot,
 }
 
+/** An anchored menu's root: never modal. */
+function AnchoredOverlayRoot(props: OverlayRootOwnProps) {
+  return <OverlayRoot {...props} kind="anchored" modal={false} />
+}
+
 /** A menu at a point the member gives, never modal, on our own root. */
 export const LAYER_ANCHORED: LayerOverlayKind = {
   name: 'anchored',
-  Root: OverlayRoot,
+  Root: AnchoredOverlayRoot,
   modal: false,
 }

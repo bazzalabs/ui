@@ -202,13 +202,35 @@ describe('an outside press (pointerdown)', () => {
     expect(dismissals).toEqual([{ reason: 'outside-press', event }])
   })
 
-  it('dismisses on a touch or a pen as it starts', () => {
-    const { page, layer, dismissals } = setup()
+  it('dismisses on a pen as it starts, and on a touch only as it taps or moves away, as Base UI’s “sloppy” press', () => {
+    const { page, layer, outside, dismissals } = setup()
     layer.open()
-    page.pointerdown(page.node(), { pointerType: 'touch' })
     page.pointerdown(page.node(), { pointerType: 'pen' })
+    expect(reasons(dismissals)).toEqual(['outside-press'])
 
-    expect(reasons(dismissals)).toEqual(['outside-press', 'outside-press'])
+    // A touch starting outside (a scroll, a long press) doesn't at once
+    page.pointerdown(outside, { pointerType: 'touch' })
+    page.dispatch({
+      type: 'touchstart',
+      target: outside,
+      point: { x: 0, y: 0 },
+    })
+    expect(dismissals).toHaveLength(1)
+    // It dismisses once it moves away
+    const move = page.dispatch({
+      type: 'touchmove',
+      target: outside,
+      point: { x: 0, y: 11 },
+    })
+    expect(dismissals.at(-1)).toEqual({ reason: 'outside-press', event: move })
+
+    // Or as it taps, on its compatibility mousedown
+    const mousedown = page.tap(outside)
+    expect(dismissals.at(-1)).toEqual({
+      reason: 'outside-press',
+      event: mousedown,
+    })
+    expect(dismissals).toHaveLength(3)
   })
 
   it("doesn't dismiss for a press inside it, on its trigger, or on an exempt element", () => {
@@ -392,15 +414,27 @@ describe('an outside press (click)', () => {
     expect(dismissals).toEqual([{ reason: 'outside-press', event: mousedown }])
   })
 
-  it("doesn't dismiss for a touch held a second, released as browsers do (touchend before its mousedown)", () => {
+  it('dismisses for a touch held a second, released as browsers do (touchend before its mousedown), on its mousedown, as Base UI’s', () => {
     const { page, clock, outside, dismissals } = clickSetup()
 
-    page.tap(outside, { held: () => clock.advance(1000) })
-    expect(dismissals).toEqual([])
-
-    // The next tap dismisses
-    const mousedown = page.tap(outside)
+    const mousedown = page.tap(outside, { held: () => clock.advance(1000) })
     expect(dismissals).toEqual([{ reason: 'outside-press', event: mousedown }])
+  })
+
+  it("doesn't dismiss for a touch held a second, on a mousedown while it's still held, nor as it ends", () => {
+    const { page, clock, outside, dismissals } = clickSetup()
+
+    page.pointerdown(outside, { pointerType: 'touch' })
+    page.dispatch({
+      type: 'touchstart',
+      target: outside,
+      point: { x: 0, y: 0 },
+    })
+    page.dispatch({ type: 'touchmove', target: outside, point: { x: 0, y: 6 } })
+    clock.advance(1000)
+    page.dispatch({ type: 'mousedown', target: outside })
+    page.dispatch({ type: 'touchend', target: outside, point: null })
+    expect(dismissals).toEqual([])
   })
 
   it('dismisses on a virtual click after a touch', () => {
@@ -674,6 +708,33 @@ describe('Escape', () => {
 })
 
 describe('focus-out', () => {
+  it('reads focus leaving one of its focus guards as leaving its popup: a keyboard’s move off a guard doesn’t dismiss it', () => {
+    const page = createFakePage()
+    const trigger = page.node(page.body, 'trigger')
+    const guard = page.node(page.body, 'end guard')
+    // Its guards are its own, as `useLayer` has them
+    let popupOf: () => FakeNode | null = () => null
+    const { layer, popup, outside, dismissals } = setup(page, {
+      trigger,
+      contains: (target) =>
+        target === guard ||
+        trigger.contains(target) ||
+        (popupOf()?.contains(target) ?? false),
+      getInsideElements: () => [guard],
+    })
+    popupOf = () => popup
+    layer.open()
+
+    // The guard moved focus on, and asked for its own dismissal
+    page.focusout(guard, outside)
+    expect(dismissals).toEqual([])
+
+    // Under a press outside, it leaves as the popup does
+    page.pointerdown(outside)
+    const event = page.focusout(guard, outside)
+    expect(dismissals.at(-1)).toMatchObject({ reason: 'focus-out', event })
+  })
+
   it('dismisses as focus leaves its trigger for an element outside, once the move is over', () => {
     const { page, layer, trigger, dismissals } = setup()
     layer.open()

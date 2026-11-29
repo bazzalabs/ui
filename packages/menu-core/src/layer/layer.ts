@@ -808,13 +808,16 @@ class Layer<N extends ContainingNode<N>, E>
       if (this.#focusMoves.has(move)) return
       this.#focusMoves.add(move)
     }
-    // Focus leaving the popup (or a layer nested in it) leaves it only
-    // under a pointer pressed outside: a script's or the keyboard's move
-    // doesn't dismiss, as Base UI's portaled popups have it (Tab out of
-    // the popup is its focus guards'). From its trigger, any move does.
+    // Focus leaving the popup (or a layer nested in it, or its own focus
+    // guards beside it) leaves it only under a pointer pressed outside: a
+    // script's or the keyboard's move doesn't dismiss, as Base UI's
+    // portaled popups have it (Tab out of the popup is its focus guards',
+    // which dismiss themselves). From its trigger, any move does.
     const popup = this.#options.getPopup()
     const fromPopup =
-      !this.containsOwn(input.target) || !!popup?.contains(input.target)
+      !this.containsOwn(input.target) ||
+      !!popup?.contains(input.target) ||
+      (this.#options.getInsideElements?.() ?? []).includes(input.target)
     if (fromPopup && !this.#press.pointerDownOutside) return
     const { relatedTarget, event } = input
     const environment = this.#environment
