@@ -3,6 +3,12 @@ import type { OpenRequestResult } from '../controllers/open-change.js'
 import { createFakeClock } from '../platform/clock.js'
 import { createLayer, type LayerDismissal, type LayerOptions } from './layer.js'
 import {
+  type LayerKind,
+  type LayerModal,
+  modalSettings,
+  NO_MODAL_EFFECTS,
+} from './modal.js'
+import {
   createFakePage,
   type FakeEvent,
   type FakeNode,
@@ -55,14 +61,20 @@ describe('the stack', () => {
     first.layer.subscribe(told)
 
     first.layer.open()
-    expect(first.layer.getSnapshot()).toEqual({ open: true, topmost: true })
+    expect(first.layer.getSnapshot()).toMatchObject({
+      open: true,
+      topmost: true,
+    })
     second.layer.open()
     expect(first.layer.getSnapshot().topmost).toBe(false)
     expect(second.layer.getSnapshot().topmost).toBe(true)
 
     second.layer.close()
     expect(first.layer.getSnapshot().topmost).toBe(true)
-    expect(second.layer.getSnapshot()).toEqual({ open: false, topmost: false })
+    expect(second.layer.getSnapshot()).toMatchObject({
+      open: false,
+      topmost: false,
+    })
     expect(told).toHaveBeenCalledTimes(3)
   })
 
@@ -1355,5 +1367,263 @@ describe('focus guards', () => {
 
     expect(page.focus.active).toBe(last)
     expect(dismissals).toEqual([])
+  })
+})
+
+describe('modal effects', () => {
+  const effects = (on: Partial<typeof NO_MODAL_EFFECTS>) => ({
+    ...NO_MODAL_EFFECTS,
+    ...on,
+  })
+  const MARKED = effects({ markOutside: true })
+  const MODAL_POPOVER = effects({
+    markOutside: true,
+    lockScroll: true,
+    blockOutsidePointer: true,
+    cutoutTrigger: true,
+  })
+
+  it('maps each kind’s modal setting to today’s effects', () => {
+    const table: [LayerKind, LayerModal, ReturnType<typeof effects>][] = [
+      ['popover', true, MODAL_POPOVER],
+      ['popover', 'trap-focus', MARKED],
+      ['popover', false, MARKED],
+      ['covering-popover', true, { ...MODAL_POPOVER, cutoutTrigger: false }],
+      ['covering-popover', 'trap-focus', MARKED],
+      ['covering-popover', false, MARKED],
+      ['anchored', true, MARKED],
+      ['anchored', false, MARKED],
+      [
+        'dialog',
+        true,
+        effects({
+          trapFocus: true,
+          hideOutside: true,
+          markOutside: true,
+          lockScroll: true,
+          blockOutsidePointer: true,
+        }),
+      ],
+      [
+        'dialog',
+        'trap-focus',
+        effects({ trapFocus: true, hideOutside: true, markOutside: true }),
+      ],
+      ['dialog', false, MARKED],
+    ]
+    for (const [kind, modal, expected] of table) {
+      expect([kind, modal, modalSettings(kind, modal)]).toEqual([
+        kind,
+        modal,
+        { ...expected, kind },
+      ])
+    }
+  })
+
+  /** A layer of `kind` with `modal`, its popup `width` wide on a page 400 wide. */
+  function modalSetup(
+    kind: LayerKind,
+    modal: LayerModal,
+    options: Partial<LayerOptions<FakeNode, FakeEvent>> & {
+      width?: number
+    } = {},
+  ) {
+    const page = createFakePage()
+    const context = setup(page, { ...modalSettings(kind, modal), ...options })
+    page.widths.set(context.popup, { popup: options.width ?? 200, page: 400 })
+    return context
+  }
+
+  it('has none while closed, and today’s once open', () => {
+    const { layer } = modalSetup('popover', true)
+    expect(layer.getSnapshot().modal).toEqual(NO_MODAL_EFFECTS)
+
+    layer.open('mouse')
+    expect(layer.getSnapshot().modal).toEqual(MODAL_POPOVER)
+  })
+
+  it('has none on a popover a hover opened', () => {
+    const { layer } = modalSetup('popover', true)
+    layer.open('hover')
+    expect(layer.getSnapshot().modal).toEqual(NO_MODAL_EFFECTS)
+  })
+
+  it('locks the scroll on a popover a touch opened only when it’s within 20px of the page’s width, its backdrop either way', () => {
+    for (const [width, lockScroll] of [
+      [380, true],
+      [379, false],
+      [200, false],
+    ] as const) {
+      const { layer } = modalSetup('popover', true, { width })
+      layer.open('touch')
+      expect([width, layer.getSnapshot().modal]).toEqual([
+        width,
+        { ...MODAL_POPOVER, lockScroll },
+      ])
+    }
+  })
+
+  it('measures the positioner, when it has one, and doesn’t lock when nothing can be measured', () => {
+    const page = createFakePage()
+    const positioner = page.node(page.body, 'positioner')
+    page.widths.set(positioner, { popup: 400, page: 400 })
+    const measured = setup(page, {
+      ...modalSettings('popover', true),
+      getPositioner: () => positioner,
+    })
+    measured.layer.open('touch')
+    expect(measured.layer.getSnapshot().modal.lockScroll).toBe(true)
+
+    const unmeasured = setup(createFakePage(), modalSettings('popover', true))
+    unmeasured.layer.open('touch')
+    expect(unmeasured.layer.getSnapshot().modal.lockScroll).toBe(false)
+  })
+
+  it('has neither rule for a dialog', () => {
+    const { layer } = modalSetup('dialog', true, { width: 100 })
+    layer.open('touch')
+    expect(layer.getSnapshot().modal.lockScroll).toBe(true)
+  })
+
+  it('keeps a trap a hover’s open set, as its focus handling does', () => {
+    const { layer } = modalSetup('popover', false, { trapFocus: true })
+    layer.open('hover')
+    expect(layer.getSnapshot().modal).toEqual(effects({ trapFocus: true }))
+  })
+
+  it('keeps only its backdrop once it closed, until its exit completes', () => {
+    const { page, layer } = modalSetup('popover', true)
+    const told = vi.fn()
+    layer.subscribe(told)
+    layer.open('mouse')
+    layer.close()
+
+    expect(layer.getSnapshot().modal).toEqual(
+      effects({ blockOutsidePointer: true, cutoutTrigger: true }),
+    )
+    told.mockClear()
+    layer.exitComplete()
+    page.flushMicrotasks()
+    expect(layer.getSnapshot().modal).toEqual(NO_MODAL_EFFECTS)
+    expect(told).toHaveBeenCalledTimes(1)
+
+    const plain = modalSetup('popover', false)
+    plain.layer.open('mouse')
+    plain.layer.close()
+    expect(plain.layer.getSnapshot().modal).toEqual(NO_MODAL_EFFECTS)
+  })
+
+  it('drops its backdrop when the exit is reported before the close, in the same commit', () => {
+    const { page, layer } = modalSetup('popover', true)
+    layer.open('mouse')
+
+    // A child popup's unmount reports it first
+    layer.exitComplete()
+    layer.close()
+    page.flushMicrotasks()
+
+    expect(layer.getSnapshot().modal).toEqual(NO_MODAL_EFFECTS)
+  })
+
+  it('keeps the effects of an open that came after the exit reported', () => {
+    const { page, layer } = modalSetup('popover', true)
+    layer.open('mouse')
+    layer.close()
+    layer.exitComplete()
+    layer.open('mouse')
+    page.flushMicrotasks()
+
+    expect(layer.getSnapshot().modal).toEqual(MODAL_POPOVER)
+  })
+
+  it('measures a touch’s open again once its element appears, or `lockScroll` comes on', () => {
+    const page = createFakePage()
+    let positioner: FakeNode | null = null
+    const { layer } = setup(page, {
+      ...modalSettings('popover', true),
+      getPositioner: () => positioner,
+    })
+    // Its popup isn't measured: nothing on the page yet
+    layer.open('touch')
+    expect(layer.getSnapshot().modal.lockScroll).toBe(false)
+    const told = vi.fn()
+    layer.subscribe(told)
+
+    positioner = page.node(page.body, 'positioner')
+    page.widths.set(positioner, { popup: 400, page: 400 })
+    layer.measure()
+    expect(layer.getSnapshot().modal.lockScroll).toBe(true)
+    expect(told).toHaveBeenCalledTimes(1)
+
+    // The same element isn't read again
+    page.widths.set(positioner, { popup: 100, page: 400 })
+    layer.measure()
+    expect(layer.getSnapshot().modal.lockScroll).toBe(true)
+
+    // Measured again as `lockScroll` comes back on, as Base UI's lock is
+    // enabled again
+    layer.configure(modalSettings('popover', false))
+    layer.configure(modalSettings('popover', true))
+    expect(layer.getSnapshot().modal.lockScroll).toBe(false)
+
+    const later = modalSetup('popover', false, { width: 400 })
+    later.layer.open('touch')
+    later.layer.configure(modalSettings('popover', true))
+    expect(later.layer.getSnapshot().modal).toEqual(MODAL_POPOVER)
+  })
+
+  it('follows the open type a click gives a hover’s open, measuring a touch’s', () => {
+    const { layer } = modalSetup('popover', true, { width: 400 })
+    layer.open('hover')
+    const told = vi.fn()
+    layer.subscribe(told)
+
+    layer.updateOpenType('hover')
+    expect(told).not.toHaveBeenCalled()
+    layer.updateOpenType('mouse')
+    expect(layer.getSnapshot().modal).toEqual(MODAL_POPOVER)
+    expect(told).toHaveBeenCalledTimes(1)
+    layer.updateOpenType('touch')
+    expect(layer.getSnapshot().modal).toEqual(MODAL_POPOVER)
+
+    layer.close()
+    layer.updateOpenType('mouse')
+    expect(layer.getSnapshot().open).toBe(false)
+  })
+
+  it('follows a change of its settings while open, telling only of a change', () => {
+    const { layer } = modalSetup('popover', true)
+    layer.open('mouse')
+    const before = layer.getSnapshot()
+    const told = vi.fn()
+    layer.subscribe(told)
+
+    layer.configure(modalSettings('popover', true))
+    expect(layer.getSnapshot()).toBe(before)
+    expect(told).not.toHaveBeenCalled()
+
+    layer.configure(modalSettings('popover', false))
+    expect(layer.getSnapshot().modal).toEqual(MARKED)
+    expect(told).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells of its open when a layer nested in it is open, so it isn’t the topmost', () => {
+    const page = createFakePage()
+    const outer = setup(page, modalSettings('popover', true))
+    const inner = setup(page, { trigger: page.node(outer.item) })
+    outer.layer.open('mouse')
+    inner.layer.open('mouse')
+    outer.layer.close()
+    const told = vi.fn()
+    outer.layer.subscribe(told)
+
+    outer.layer.open('mouse')
+
+    expect(outer.layer.getSnapshot()).toMatchObject({
+      open: true,
+      topmost: false,
+      modal: MODAL_POPOVER,
+    })
+    expect(told).toHaveBeenCalledTimes(1)
   })
 })

@@ -16,6 +16,14 @@ import {
   type LayerOpenType,
   returnFocusTarget,
 } from './focus.js'
+import {
+  activeModalEffects,
+  type LayerModalEffects,
+  type LayerModalOpen,
+  type LayerModalSettings,
+  NO_MODAL_EFFECTS,
+  sameModalEffects,
+} from './modal.js'
 import { OutsidePress, type OutsidePressMode } from './outside-press.js'
 import { type LayerStack, layerStackOf, type StackedLayer } from './stack.js'
 
@@ -88,7 +96,8 @@ export interface LayerCloseCause<E> {
 
 export interface LayerOptions<N extends ContainingNode<N>, E>
   extends Partial<Omit<LayerSettings<E>, 'onDismiss'>>,
-    Partial<LayerFocusSettings<N>> {
+    Partial<LayerFocusSettings<N>>,
+    Partial<LayerModalSettings> {
   /**
    * The page the layer runs on, read each time it opens: its popup's
    * document then, which may not exist as the layer is made (rendering on
@@ -121,6 +130,11 @@ export interface LayerOptions<N extends ContainingNode<N>, E>
    */
   readonly parent?: LayerController<N, E> | null
   readonly getTrigger?: () => N | null
+  /**
+   * The element positioning the popup, whose width a touch's open measures
+   * against the page's (`lockScroll`). Left out, the popup.
+   */
+  readonly getPositioner?: () => N | null
   readonly onDismiss: LayerSettings<E>['onDismiss']
 }
 
@@ -128,6 +142,12 @@ export interface LayerSnapshot {
   readonly open: boolean
   /** The last layer of its page to open, of those open: `Escape` is its. */
   readonly topmost: boolean
+  /**
+   * The modal effects in force (`modalSettings`, by its kind's rules for
+   * how it opened, `activeModalEffects`), none while it's closed, but its
+   * backdrop, which stays while the popup exits, until `exitComplete`.
+   */
+  readonly modal: LayerModalEffects
 }
 
 /**
@@ -150,10 +170,11 @@ export interface LayerController<N extends ContainingNode<N>, E> {
    */
   close(cause?: LayerCloseCause<E>): void
   /**
-   * The popup's exit completed (it unmounted): focus returns (`finalFocus`),
-   * unless it moved elsewhere since, as Base UI's popups have it. It returns
-   * in a microtask, so the close may come in the same commit, before or
-   * after (a child popup's unmount runs first). After a key with a default
+   * The popup's exit completed (it unmounted): the backdrop kept while it
+   * exited goes (`modal`), and focus returns (`finalFocus`), unless it
+   * moved elsewhere since, as Base UI's popups have it. Both settle in a
+   * microtask, so the close may come in the same commit, before or after
+   * (a child popup's unmount runs first). After a key with a default
    * action or a press that closed it (Enter on a row, an outside press on
    * `pointerdown`), it returns on the next frame instead, once the rest of
    * that input is over: the key's default action (Enter would press the
@@ -161,6 +182,20 @@ export interface LayerController<N extends ContainingNode<N>, E> {
    * it returns in the microtask.
    */
   exitComplete(): void
+  /**
+   * The popup's elements may have changed since it opened (one mounted a
+   * commit later, as a portal that finds its container in a layout effect
+   * does): re-reads what its modal effects measure (a touch's open), and
+   * tells of a change. Reads nothing again while the element is the same.
+   */
+  measure(): void
+  /**
+   * How the open popup counts as opened now, for its modal effects: a
+   * click on the trigger of a popup a hover opened keeps it open as a
+   * click's, with a modal popover's lock and backdrop (Base UI's popover
+   * follows its latest open reason). Focus doesn't move.
+   */
+  updateOpenType(openType: LayerOpenType): void
   /**
    * Tab reached one of the focus guards around the popup (`start`, just
    * before it; `end`, just after it), from `from` (the element focus left),
@@ -188,7 +223,9 @@ export interface LayerController<N extends ContainingNode<N>, E> {
    */
   holdsTab(): boolean
   configure(
-    settings: Partial<LayerSettings<E>> & Partial<LayerFocusSettings<N>>,
+    settings: Partial<LayerSettings<E>> &
+      Partial<LayerFocusSettings<N>> &
+      Partial<LayerModalSettings>,
   ): void
   /**
    * Reads an event the environment doesn't report itself. A popup's own
@@ -215,7 +252,11 @@ export function createLayer<N extends ContainingNode<N>, E>(
   return new Layer(options)
 }
 
-const CLOSED: LayerSnapshot = { open: false, topmost: false }
+const CLOSED: LayerSnapshot = {
+  open: false,
+  topmost: false,
+  modal: NO_MODAL_EFFECTS,
+}
 
 /** How focus returns once a close's exit completes. */
 interface PendingReturn {
@@ -238,8 +279,16 @@ class Layer<N extends ContainingNode<N>, E>
   readonly #clock: Clock
   readonly #press: OutsidePress<N, E>
   readonly #listeners = new Set<() => void>()
-  #settings: LayerSettings<E> & LayerFocusSettings<N>
+  #settings: LayerSettings<E> &
+    LayerFocusSettings<N> &
+    Omit<LayerModalSettings, 'trapFocus'>
   #snapshot = CLOSED
+  /** How it last opened, for its modal effects' rules. */
+  #modalOpen: LayerModalOpen = { openType: '' }
+  /** The element a touch's open measured, its widths in `#modalOpen`. */
+  #measured: N | null = null
+  /** Counts what it told its listeners. */
+  #told = 0
   // Focus: how it opened, what had focus then, the frame that moves focus
   // in, the last pointer or key seen, the dismissal it last asked for that
   // went through, and the return a completed exit makes
@@ -277,6 +326,12 @@ class Layer<N extends ContainingNode<N>, E>
       initialFocus: options.initialFocus,
       finalFocus: options.finalFocus ?? true,
       trapFocus: options.trapFocus ?? false,
+      kind: options.kind ?? 'popover',
+      hideOutside: options.hideOutside ?? false,
+      markOutside: options.markOutside ?? false,
+      lockScroll: options.lockScroll ?? false,
+      blockOutsidePointer: options.blockOutsidePointer ?? false,
+      cutoutTrigger: options.cutoutTrigger ?? false,
     }
     const layer = this
     this.#press = new OutsidePress<N, E>({
@@ -319,8 +374,13 @@ class Layer<N extends ContainingNode<N>, E>
         : (stack.holding(getTrigger?.() ?? null) as Layer<N, E> | null)
     this.#page = environment.snapshotPage()
     this.#press.reset()
-    this.#snapshot = { open: true, topmost: false }
+    this.#modalOpen = { openType, widths: null }
+    this.#measure(environment, true)
+    this.#snapshot = { open: true, topmost: false, modal: this.#activeModal() }
+    const told = this.#told
     stack.push(this)
+    // Opened under a layer nested in it: still news
+    if (this.#told === told) this.#emit()
     this.#stopListening = environment.listen((input) => {
       this.handle(input)
     })
@@ -348,16 +408,76 @@ class Layer<N extends ContainingNode<N>, E>
     this.#pendingFocusOut.clear()
     this.#page?.release()
     this.#page = null
-    this.#snapshot = { open: false, topmost: false }
+    // Its backdrop stays while the popup exits
+    const { blockOutsidePointer, cutoutTrigger } = this.#snapshot.modal
+    this.#snapshot = {
+      open: false,
+      topmost: false,
+      modal: blockOutsidePointer
+        ? { ...NO_MODAL_EFFECTS, blockOutsidePointer, cutoutTrigger }
+        : NO_MODAL_EFFECTS,
+    }
     this.#stack?.remove(this)
     this.#parent = null
     this.#emit()
   }
 
   configure(
-    settings: Partial<LayerSettings<E>> & Partial<LayerFocusSettings<N>>,
+    settings: Partial<LayerSettings<E>> &
+      Partial<LayerFocusSettings<N>> &
+      Partial<LayerModalSettings>,
   ): void {
     this.#settings = { ...this.#settings, ...settings }
+    // `lockScroll` may have come on since it measured
+    this.#updateModal(true)
+  }
+
+  measure(): void {
+    this.#updateModal(false)
+  }
+
+  updateOpenType(openType: LayerOpenType): void {
+    if (!this.#snapshot.open || openType === this.#modalOpen.openType) return
+    this.#modalOpen = { openType, widths: null }
+    this.#measured = null
+    this.#updateModal(true)
+  }
+
+  /** Re-reads its modal effects while open (measuring again, with `force`). */
+  #updateModal(force: boolean): void {
+    const environment = this.#environment
+    if (!this.#snapshot.open || !environment) return
+    this.#measure(environment, force)
+    const modal = this.#activeModal()
+    if (modal === this.#snapshot.modal) return
+    this.#snapshot = { ...this.#snapshot, modal }
+    this.#emit()
+  }
+
+  /**
+   * Measures the popup (its positioner, if it has one) against the page,
+   * for a touch's open with `lockScroll`, as Base UI does each time its
+   * element changes: again with `force`.
+   */
+  #measure(environment: LayerEnvironment<N, E>, force: boolean): void {
+    const { openType, widths } = this.#modalOpen
+    if (openType !== 'touch' || !this.#settings.lockScroll) return
+    const node = this.#options.getPositioner?.() ?? this.#options.getPopup()
+    if (!force && node === this.#measured && widths) return
+    this.#measured = node
+    this.#modalOpen = { openType, widths: environment.widthOnPage(node) }
+  }
+
+  /** The modal effects in force while open: the same object while they are. */
+  #activeModal(): LayerModalEffects {
+    const active = activeModalEffects(this.#settings, this.#modalOpen)
+    // The layer's focus handling follows its setting (a hover's open too)
+    const modal = { ...active, trapFocus: this.#settings.trapFocus }
+    return sameModalEffects(modal, this.#snapshot.modal)
+      ? this.#snapshot.modal
+      : sameModalEffects(modal, NO_MODAL_EFFECTS)
+        ? NO_MODAL_EFFECTS
+        : modal
   }
 
   exitComplete(): void {
@@ -367,8 +487,14 @@ class Layer<N extends ContainingNode<N>, E>
 
   /** Settles the exit reported in open `cycle`, if it's still this one's. */
   #settleExit(cycle: number): void {
+    if (this.#snapshot.open || cycle !== this.#cycle) return
+    // The backdrop kept while it exited goes
+    if (this.#snapshot.modal !== NO_MODAL_EFFECTS) {
+      this.#snapshot = { ...this.#snapshot, modal: NO_MODAL_EFFECTS }
+      this.#emit()
+    }
     const pending = this.#pendingReturn
-    if (!pending || this.#snapshot.open || cycle !== this.#cycle) return
+    if (!pending) return
     // Already waiting for its frame (an exit reported twice)
     if (this.#exitFrame !== null) return
     if (pending.afterInput) {
@@ -455,7 +581,7 @@ class Layer<N extends ContainingNode<N>, E>
   restack(): void {
     const topmost = this.#stack?.topmost() === this
     if (topmost === this.#snapshot.topmost) return
-    this.#snapshot = { open: this.#snapshot.open, topmost }
+    this.#snapshot = { ...this.#snapshot, topmost }
     this.#emit()
   }
 
@@ -725,6 +851,7 @@ class Layer<N extends ContainingNode<N>, E>
   }
 
   #emit(): void {
+    this.#told += 1
     for (const listener of [...this.#listeners]) listener()
   }
 }

@@ -154,6 +154,11 @@ export interface LayerEnvironment<N extends ContainingNode<N>, E> {
   ): N | null
   /** Takes focus off the element that has it, to the page itself. */
   blur(): void
+  /**
+   * `node`'s width and the page's (its viewport's, without a scrollbar),
+   * or `null` when they can't be read.
+   */
+  widthOnPage(node: N | null): { popup: number; page: number } | null
   /** Whether `node` is still on the page, and isn't the page itself (its body). */
   isOnPage(node: N | null): boolean
   /**

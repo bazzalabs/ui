@@ -226,6 +226,13 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
       }
       ;(active as Partial<HTMLElement> | null)?.blur?.()
     },
+    widthOnPage(node) {
+      // As Base UI's touch rule: the element's layout width, and the page's
+      // without its scrollbar
+      if (!(node instanceof HTMLElement)) return null
+      const page = node.ownerDocument.documentElement.clientWidth
+      return { popup: node.offsetWidth, page }
+    },
     isOnPage: (node) => !!node?.isConnected && !isPageNode(node),
     supportsPreventScroll: () => {
       preventScroll ??= takesPreventScroll(doc)
@@ -286,6 +293,16 @@ const REMEMBERED_LIMIT = 20
  * which keeps them out of `getTabbables`: never a focus target.
  */
 export const LAYER_FOCUS_GUARD = 'data-layer-focus-guard'
+
+/**
+ * A backdrop's `clip-path`, cut out around `element` where it is now, as
+ * Base UI's internal backdrop has it; none without one.
+ */
+export function cutoutClipPath(element: Element | null): string | undefined {
+  if (!element) return undefined
+  const { left, top, right, bottom } = element.getBoundingClientRect()
+  return `polygon(0% 0%,100% 0%,100% 100%,0% 100%,0% 0%,${left}px ${top}px,${left}px ${bottom}px,${right}px ${bottom}px,${right}px ${top}px,${left}px ${top}px)`
+}
 
 const SAVED_TABINDEX = 'data-layer-tabindex'
 

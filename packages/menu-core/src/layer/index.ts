@@ -23,4 +23,14 @@ export {
   type LayerSettings,
   type LayerSnapshot,
 } from './layer.js'
+export {
+  activeModalEffects,
+  type LayerKind,
+  type LayerModal,
+  type LayerModalEffects,
+  type LayerModalOpen,
+  type LayerModalSettings,
+  modalSettings,
+  NO_MODAL_EFFECTS,
+} from './modal.js'
 export type { OutsidePressMode } from './outside-press.js'
