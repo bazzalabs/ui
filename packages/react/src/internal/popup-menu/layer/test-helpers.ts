@@ -60,3 +60,33 @@ export function tap(element: Element): void {
     new PointerEvent('click', { ...touch, cancelable: true, detail: 1 }),
   )
 }
+
+/**
+ * The elements carrying Base UI's `data-base-ui-inert` marker, named for
+ * what they are: `page` (the one holding the test's `app`), `backdrop`,
+ * `guard` (a focus guard, Base UI's or the layer's), else their
+ * `data-testid`, sorted (Base UI's portals and the harness's sit apart).
+ */
+export function markedElements(root: ParentNode = document): string[] {
+  return [...root.querySelectorAll('[data-base-ui-inert]')]
+    .map((element) => {
+      if (element.querySelector('[data-testid="app"]')) return 'page'
+      if (
+        element.getAttribute('role') === 'presentation' &&
+        element.ownerDocument.defaultView?.getComputedStyle(element)
+          .position === 'fixed'
+      ) {
+        return 'backdrop'
+      }
+      if (
+        element.hasAttribute('data-base-ui-focus-guard') ||
+        element.hasAttribute('data-layer-focus-guard')
+      ) {
+        return 'guard'
+      }
+      return (
+        element.getAttribute('data-testid') ?? element.tagName.toLowerCase()
+      )
+    })
+    .sort()
+}

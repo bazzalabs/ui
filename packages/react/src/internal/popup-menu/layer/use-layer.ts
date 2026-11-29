@@ -32,6 +32,8 @@ import {
   LAYER_FOCUS_GUARD,
 } from './dom-environment.js'
 
+export { LAYER_PORTAL } from './dom-environment.js'
+
 /** A popup's layer, on the DOM. */
 export type DomLayer = LayerController<Node, Event>
 
@@ -227,6 +229,11 @@ export interface UseLayerReturn {
  *
  * The layer reads its document, and the elements whose focus moves it
  * hears, as it opens: open it (`open`) only once the popup element exists.
+ *
+ * The popup's portal container carries `LAYER_PORTAL` (or Base UI's
+ * `data-base-ui-portal`), and a popup nested in it portals inside it: the
+ * marks outside an open popup (`markOutside`) leave alone the portals
+ * nested in its own, open or not, as Base UI's do.
  */
 export function useLayer(params: UseLayerParams): UseLayerReturn {
   const parent = useMaybeLayer()

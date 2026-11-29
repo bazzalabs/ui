@@ -226,6 +226,44 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
       }
       ;(active as Partial<HTMLElement> | null)?.blur?.()
     },
+    // The popup's own document, not the one the layer opened on: a portal
+    // into an iframe may find its container a commit later
+    markRoot: (node) =>
+      node.nodeType === DOCUMENT
+        ? (node as Document).body
+        : (node.ownerDocument?.body ?? null),
+    // By node type, not `instanceof`: a popup portaled into an iframe has
+    // that window's classes
+    childElements: (node) =>
+      'children' in node
+        ? [...(node as ParentNode).children].filter(
+            (child) => child.nodeName.toLowerCase() !== 'script',
+          )
+        : [],
+    parentOf: (node) => node.parentNode,
+    shadowHost(node) {
+      for (let at: Node | null = node; at; at = at.parentNode) {
+        if (at.nodeType === DOCUMENT_FRAGMENT && 'host' in at) {
+          return (at as ShadowRoot).host
+        }
+      }
+      return null
+    },
+    nestedPortals(node) {
+      if (node.nodeType !== ELEMENT) return []
+      const portal = (node as Element).closest(PORTALS)
+      // A stray marker on the page itself (its body) holds no popup's portal
+      if (!portal || isPageNode(portal)) return []
+      return [...portal.querySelectorAll(PORTALS)]
+    },
+    getAttribute: (node, name) =>
+      node.nodeType === ELEMENT ? (node as Element).getAttribute(name) : null,
+    setAttribute(node, name, value) {
+      if (node.nodeType !== ELEMENT) return
+      const element = node as Element
+      if (value === null) element.removeAttribute(name)
+      else element.setAttribute(name, value)
+    },
     widthOnPage(node) {
       // As Base UI's touch rule: the element's layout width, and the page's
       // without its scrollbar
@@ -293,6 +331,18 @@ const REMEMBERED_LIMIT = 20
  * which keeps them out of `getTabbables`: never a focus target.
  */
 export const LAYER_FOCUS_GUARD = 'data-layer-focus-guard'
+
+/**
+ * Marks a popup's portal container, as Base UI's `data-base-ui-portal`
+ * marks its: the marks outside a popup leave alone the portals nested in
+ * its own (`nestedPortals`), open or not. A portal of the layer's renders
+ * one of the two.
+ */
+export const LAYER_PORTAL = 'data-layer-portal'
+const PORTALS = `[data-base-ui-portal], [${LAYER_PORTAL}]`
+const DOCUMENT = 9 // Node.DOCUMENT_NODE
+const ELEMENT = 1 // Node.ELEMENT_NODE
+const DOCUMENT_FRAGMENT = 11 // Node.DOCUMENT_FRAGMENT_NODE
 
 /**
  * A backdrop's `clip-path`, cut out around `element` where it is now, as

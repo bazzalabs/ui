@@ -159,6 +159,27 @@ export interface LayerEnvironment<N extends ContainingNode<N>, E> {
    * or `null` when they can't be read.
    */
   widthOnPage(node: N | null): { popup: number; page: number } | null
+  /**
+   * Where the marks outside a popup start (`markOutside`): the body of the
+   * document `node` is in (an iframe's, for a popup portaled into one).
+   */
+  markRoot(node: N): N | null
+  /** `node`'s child elements, in order, without its `<script>` elements. */
+  childElements(node: N): N[]
+  /** The node `node` sits in (a shadow root, for its top elements), if any. */
+  parentOf(node: N): N | null
+  /** The host of the shadow root `node` is in, if it's in one. */
+  shadowHost(node: N): N | null
+  /**
+   * The portal containers nested in the one holding `node` (Base UI's
+   * `[data-base-ui-portal]`, and the layer's own): the popups portaled
+   * inside its popup's, open or not, which its marks leave alone.
+   */
+  nestedPortals(node: N): N[]
+  /** `node`'s attribute `name`, or `null` when it has none. */
+  getAttribute(node: N, name: string): string | null
+  /** Sets `node`'s attribute `name` to `value`, or removes it (`null`). */
+  setAttribute(node: N, name: string, value: string | null): void
   /** Whether `node` is still on the page, and isn't the page itself (its body). */
   isOnPage(node: N | null): boolean
   /**

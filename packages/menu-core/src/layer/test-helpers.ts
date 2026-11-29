@@ -14,6 +14,14 @@ export class FakeNode {
   readonly createdAt = ++created
   /** Taken off the page. */
   removed = false
+  /** Its host, for a shadow root (`page.shadowRoot`). */
+  host: FakeNode | null = null
+  /** The body it is, for another document's (`page.frame`). */
+  frameBody: FakeNode | null = null
+  /** Its attributes (Base UI's marker), by name. */
+  readonly attributes = new Map<string, string>()
+  /** A portal container, as Base UI's (`nestedPortals`). */
+  portal = false
 
   constructor(
     readonly parent: FakeNode | null = null,
@@ -159,6 +167,41 @@ export function createFakePage() {
       focus.active = body
     },
     widthOnPage: (node) => (node ? (widths.get(node) ?? null) : null),
+    // Its document's body: an iframe's, else the page's (off the page too,
+    // as a detached element's document is still its own)
+    markRoot: (node) => {
+      for (let at: FakeNode | null = node; at; at = at.parent ?? at.host) {
+        if (at.frameBody) return at.frameBody
+      }
+      return body
+    },
+    childElements: (node) =>
+      nodes.filter(
+        (child) =>
+          child.parent === node && child.name !== 'script' && !child.removed,
+      ),
+    parentOf: (node) => node.parent,
+    shadowHost(node) {
+      for (let at: FakeNode | null = node; at; at = at.parent) {
+        if (at.host) return at.host
+      }
+      return null
+    },
+    nestedPortals(node) {
+      let portal: FakeNode | null = node
+      while (portal && !portal.portal) portal = portal.parent
+      // A stray marker on the page itself holds no popup's portal
+      if (!portal || portal === body) return []
+      const outer = portal
+      return nodes.filter(
+        (other) => other !== outer && other.portal && outer.contains(other),
+      )
+    },
+    getAttribute: (node, name) => node.attributes.get(name) ?? null,
+    setAttribute(node, name, value) {
+      if (value === null) node.attributes.delete(name)
+      else node.attributes.set(name, value)
+    },
     isOnPage: (node) => node !== null && node !== body && node.onPage,
     supportsPreventScroll: () => focus.preventScroll,
     interactionType(event, last) {
@@ -255,6 +298,24 @@ export function createFakePage() {
       const node = new FakeNode(parent, name, tabbable)
       nodes.push(node)
       return node
+    },
+    /** A shadow root attached to `host`: off the page's tree, as the DOM's. */
+    shadowRoot: (host: FakeNode) => {
+      const root = new FakeNode(null, 'shadow root')
+      root.host = host
+      return root
+    },
+    /** The page's marked nodes, by name, in the page's order. */
+    marked: () =>
+      nodes
+        .filter((node) => node.attributes.has('data-base-ui-inert'))
+        .map((node) => node.name),
+    /** Another document's body (an iframe's), for a popup portaled there. */
+    frame: (name = 'frame body') => {
+      const frameBody = new FakeNode(null, name)
+      frameBody.frameBody = frameBody
+      nodes.push(frameBody)
+      return frameBody
     },
     listening: () => listeners.size,
     pointerdown: (
