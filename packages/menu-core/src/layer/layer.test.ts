@@ -1,0 +1,675 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { OpenRequestResult } from '../controllers/open-change.js'
+import { createFakeClock } from '../platform/clock.js'
+import { createLayer, type LayerDismissal, type LayerOptions } from './layer.js'
+import {
+  createFakePage,
+  type FakeEvent,
+  type FakeNode,
+} from './test-helpers.js'
+
+type Page = ReturnType<typeof createFakePage>
+
+/**
+ * A layer with a trigger and a popup on `page`, which records the
+ * dismissals it asks for and answers `result`.
+ */
+function setup(
+  page: Page = createFakePage(),
+  options: Partial<LayerOptions<FakeNode, FakeEvent>> & {
+    result?: OpenRequestResult
+    trigger?: FakeNode
+  } = {},
+) {
+  const clock = createFakeClock()
+  const trigger = options.trigger ?? page.node(page.body, 'trigger')
+  const popup = page.node(page.body, 'popup')
+  const item = page.node(popup, 'item')
+  // On the page before the layer opens
+  const outside = page.node(page.body, 'outside')
+  const dismissals: Array<LayerDismissal<FakeEvent>> = []
+  const layer = createLayer<FakeNode, FakeEvent>({
+    environment: page.environment,
+    clock,
+    contains: (target) => trigger.contains(target) || popup.contains(target),
+    getPopup: () => popup,
+    getTrigger: () => trigger,
+    ...options,
+    onDismiss: (dismissal) => {
+      dismissals.push(dismissal)
+      return options.onDismiss?.(dismissal) ?? options.result ?? 'applied'
+    },
+  })
+  return { page, clock, layer, trigger, popup, item, outside, dismissals }
+}
+
+const reasons = (dismissals: Array<LayerDismissal<FakeEvent>>) =>
+  dismissals.map((dismissal) => dismissal.reason)
+
+describe('the stack', () => {
+  it('makes the last layer opened topmost, and the one before it once that closes', () => {
+    const page = createFakePage()
+    const first = setup(page)
+    const second = setup(page)
+    const told = vi.fn()
+    first.layer.subscribe(told)
+
+    first.layer.open()
+    expect(first.layer.getSnapshot()).toEqual({ open: true, topmost: true })
+    second.layer.open()
+    expect(first.layer.getSnapshot().topmost).toBe(false)
+    expect(second.layer.getSnapshot().topmost).toBe(true)
+
+    second.layer.close()
+    expect(first.layer.getSnapshot().topmost).toBe(true)
+    expect(second.layer.getSnapshot()).toEqual({ open: false, topmost: false })
+    expect(told).toHaveBeenCalledTimes(3)
+  })
+
+  it('nests a layer in the innermost open layer holding its trigger, which holds what it holds', () => {
+    const page = createFakePage()
+    const outer = setup(page)
+    // A select in the menu's popup
+    const inner = setup(page, { trigger: page.node(outer.item) })
+    outer.layer.open()
+    inner.layer.open()
+
+    expect(inner.layer.parent).toBe(outer.layer)
+    expect(outer.layer.contains(inner.item)).toBe(true)
+
+    page.pointerdown(inner.item)
+    expect(outer.dismissals).toEqual([])
+    expect(inner.dismissals).toEqual([])
+
+    // Outside both: each layer hears it
+    page.pointerdown(page.node())
+    expect(reasons(outer.dismissals)).toEqual(['outside-press'])
+    expect(reasons(inner.dismissals)).toEqual(['outside-press'])
+
+    inner.layer.close()
+    expect(outer.layer.contains(inner.item)).toBe(false)
+    expect(inner.layer.parent).toBeNull()
+  })
+
+  it('takes the parent it is given over the one its trigger is in', () => {
+    const page = createFakePage()
+    const root = setup(page)
+    const other = setup(page)
+    // A submenu, its trigger in the root's popup, nested in `other`
+    const submenu = setup(page, {
+      trigger: page.node(root.item),
+      parent: other.layer,
+    })
+    root.layer.open()
+    other.layer.open()
+    submenu.layer.open()
+
+    expect(submenu.layer.parent).toBe(other.layer)
+    expect(other.layer.contains(submenu.item)).toBe(true)
+    expect(root.layer.contains(submenu.item)).toBe(false)
+
+    // Or none
+    const independent = setup(page, {
+      trigger: page.node(root.item),
+      parent: null,
+    })
+    independent.layer.open()
+    expect(independent.layer.parent).toBeNull()
+  })
+
+  it('keeps a page of its own per scope', () => {
+    const first = setup()
+    const second = setup()
+    first.layer.open()
+    second.layer.open()
+
+    expect(first.layer.getSnapshot().topmost).toBe(true)
+    expect(second.layer.getSnapshot().topmost).toBe(true)
+  })
+
+  it('listens only while open, and stops for good once disposed', () => {
+    const { page, layer, dismissals } = setup()
+    page.pointerdown(page.node())
+    expect(page.listening()).toBe(0)
+
+    layer.open()
+    expect(page.listening()).toBe(1)
+    layer.dispose()
+    expect(page.listening()).toBe(0)
+    expect(
+      layer.handle({
+        type: 'focusout',
+        target: null,
+        relatedTarget: null,
+        event: { type: 'focusout', defaultPrevented: false },
+      }),
+    ).toBe(false)
+    expect(dismissals).toEqual([])
+  })
+
+  it('asks to be dismissed, and stays open until it is closed', () => {
+    const { page, layer, dismissals } = setup()
+    layer.open()
+    page.pointerdown(page.node())
+
+    expect(reasons(dismissals)).toEqual(['outside-press'])
+    expect(layer.getSnapshot().open).toBe(true)
+  })
+})
+
+describe('an outside press (pointerdown)', () => {
+  it('dismisses with the press, once it reaches its target', () => {
+    const { page, layer, dismissals } = setup()
+    layer.open()
+    const outside = page.node()
+
+    const event = page.pointerdown(outside, {
+      onTheWay: () => expect(dismissals).toEqual([]),
+    })
+
+    expect(dismissals).toEqual([{ reason: 'outside-press', event }])
+  })
+
+  it('dismisses on a touch or a pen as it starts', () => {
+    const { page, layer, dismissals } = setup()
+    layer.open()
+    page.pointerdown(page.node(), { pointerType: 'touch' })
+    page.pointerdown(page.node(), { pointerType: 'pen' })
+
+    expect(reasons(dismissals)).toEqual(['outside-press', 'outside-press'])
+  })
+
+  it("doesn't dismiss for a press inside it, on its trigger, or on an exempt element", () => {
+    const page = createFakePage()
+    const exempt = page.node()
+    const { layer, trigger, item, dismissals } = setup(page, {
+      isExempt: (target) => exempt.contains(target),
+    })
+    layer.open()
+
+    page.pointerdown(item)
+    page.pointerdown(trigger)
+    page.pointerdown(page.node(exempt))
+
+    expect(dismissals).toEqual([])
+  })
+
+  it("doesn't dismiss for a press a part claimed, nor for the focus-out it causes", () => {
+    const claimed = new WeakSet<FakeEvent>()
+    const { page, layer, item, dismissals } = setup(undefined, {
+      claimed: (event) => claimed.has(event),
+    })
+    layer.open()
+    // A consumer's popover, portaled out of the popup
+    const portaled = page.node()
+
+    page.pointerdown(portaled, { onTheWay: (event) => claimed.add(event) })
+    page.focusout(item, portaled)
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('reports a press once: a focus-out it causes first reports it', () => {
+    const { page, layer, item, dismissals } = setup()
+    layer.open()
+    const outside = page.node()
+
+    // An ancestor stops the press on its way: it's decided after the
+    // dispatch, after the focus move it causes
+    const press = page.pointerdown(outside, { stopped: true })
+    const focusout = page.focusout(item, outside)
+    page.finish(press)
+
+    expect(dismissals).toEqual([
+      { reason: 'focus-out', event: focusout, outsidePress: press },
+    ])
+  })
+
+  it('reports a focus-out after a press it already reported as a focus-out', () => {
+    const { page, layer, item, dismissals } = setup(undefined, {
+      result: 'canceled',
+    })
+    layer.open()
+    const outside = page.node()
+
+    const press = page.pointerdown(outside)
+    const focusout = page.focusout(item, outside)
+
+    expect(dismissals).toEqual([
+      { reason: 'outside-press', event: press },
+      { reason: 'focus-out', event: focusout },
+    ])
+  })
+
+  it('takes no press with outsidePress false, or once it closed', () => {
+    const { page, layer, dismissals } = setup(undefined, {
+      outsidePress: false,
+    })
+    layer.open()
+    page.pointerdown(page.node())
+
+    layer.configure({ outsidePress: 'pointerdown' })
+    const press = page.pointerdown(page.node(), { stopped: true })
+    layer.close()
+    page.finish(press)
+
+    expect(dismissals).toEqual([])
+  })
+})
+
+describe('an outside press (click)', () => {
+  function clickSetup(options: Parameters<typeof setup>[1] = {}) {
+    const context = setup(undefined, { outsidePress: 'click', ...options })
+    context.layer.open()
+    return context
+  }
+
+  it("dismisses a mouse's press with its click, not as it starts", () => {
+    const { page, outside, dismissals } = clickSetup()
+
+    page.pointerdown(outside)
+    page.dispatch({ type: 'mousedown', target: outside })
+    page.dispatch({ type: 'pointerup', target: outside })
+    expect(dismissals).toEqual([])
+
+    const click = page.dispatch({
+      type: 'click',
+      target: outside,
+      virtual: false,
+    })
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: click }])
+  })
+
+  it('ignores a click no press made while open (the release of the press that opened it), but not a virtual one', () => {
+    const { page, outside, dismissals } = clickSetup()
+
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+    expect(dismissals).toEqual([])
+
+    page.dispatch({ type: 'click', target: outside, virtual: true })
+    expect(reasons(dismissals)).toEqual(['outside-press'])
+  })
+
+  it('ignores the click of a cancelled press', () => {
+    const { page, outside, dismissals } = clickSetup()
+
+    page.pointerdown(outside)
+    page.dispatch({ type: 'pointercancel', target: outside })
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('ignores the click of a press that started inside, then dismisses on the next', () => {
+    const { page, item, outside, dismissals } = clickSetup()
+
+    page.pointerdown(item)
+    page.dispatch({ type: 'pointerup', target: outside })
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+    expect(dismissals).toEqual([])
+
+    page.click(outside)
+    expect(reasons(dismissals)).toEqual(['outside-press'])
+  })
+
+  it('ignores a click right after a prevented press from inside, but not a later one', () => {
+    const { page, clock, item, outside, dismissals } = clickSetup()
+    const prevent = (event: FakeEvent) => {
+      event.defaultPrevented = true
+    }
+
+    page.pointerdown(item, { onTheWay: prevent })
+    page.dispatch({ type: 'pointerup', target: outside })
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+    expect(dismissals).toEqual([])
+
+    page.pointerdown(item, { onTheWay: prevent })
+    page.dispatch({ type: 'pointerup', target: outside })
+    clock.advance(0)
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+    expect(reasons(dismissals)).toEqual(['outside-press'])
+  })
+
+  it('ignores a press on a scrollbar, on an element put on the page while open, and one a part claimed', () => {
+    const claimed = new WeakSet<FakeEvent>()
+    const { page, outside, dismissals } = clickSetup({
+      claimed: (event) => claimed.has(event),
+    })
+    // A toast that appeared while the layer was open
+    const injected = page.node(page.node())
+
+    page.click(outside, { scrollbar: true })
+    page.click(injected)
+    page.click(outside, { onTheWay: (event) => claimed.add(event) })
+    expect(dismissals).toEqual([])
+
+    page.click(outside)
+    expect(reasons(dismissals)).toEqual(['outside-press'])
+  })
+
+  it('dismisses a tap with its mousedown, never its click', () => {
+    const { page, outside, dismissals } = clickSetup()
+
+    // A touch's click alone (no compatibility mousedown) doesn't dismiss
+    page.pointerdown(outside, { pointerType: 'touch' })
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+    expect(dismissals).toEqual([])
+
+    const mousedown = page.tap(outside)
+
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: mousedown }])
+  })
+
+  it("doesn't dismiss for a touch held a second, released as browsers do (touchend before its mousedown)", () => {
+    const { page, clock, outside, dismissals } = clickSetup()
+
+    page.tap(outside, { held: () => clock.advance(1000) })
+    expect(dismissals).toEqual([])
+
+    // The next tap dismisses
+    const mousedown = page.tap(outside)
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: mousedown }])
+  })
+
+  it('dismisses on a virtual click after a touch', () => {
+    const { page, item, outside, dismissals } = clickSetup()
+
+    page.tap(item)
+    const click = page.dispatch({
+      type: 'click',
+      target: outside,
+      virtual: true,
+    })
+
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: click }])
+  })
+
+  it('counts a press from the trigger released outside as outside: only the popup starts one inside', () => {
+    const { page, trigger, outside, dismissals } = clickSetup()
+
+    page.pointerdown(trigger)
+    page.dispatch({ type: 'pointerup', target: outside })
+    const click = page.dispatch({
+      type: 'click',
+      target: outside,
+      virtual: false,
+    })
+
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: click }])
+  })
+
+  it('drops a click still waiting on its dispatch when the layer closes, and once disposed', () => {
+    const { page, layer, outside, dismissals } = clickSetup()
+    const virtualClick = () =>
+      page.dispatch(
+        { type: 'click', target: outside, virtual: true },
+        { stopped: true },
+      )
+
+    const first = virtualClick()
+    layer.close()
+    layer.open()
+    page.finish(first)
+
+    const second = virtualClick()
+    layer.dispose()
+    page.finish(second)
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('dismisses a swipe away as it moves past 10px, and one past 5px as it ends', () => {
+    const { page, outside, dismissals } = clickSetup()
+    const start = {
+      type: 'touchstart',
+      target: outside,
+      point: { x: 0, y: 0 },
+    } as const
+
+    page.dispatch(start)
+    page.dispatch({ type: 'touchmove', target: outside, point: { x: 6, y: 6 } })
+    expect(dismissals).toEqual([])
+    const move = page.dispatch({
+      type: 'touchmove',
+      target: outside,
+      point: { x: 0, y: 11 },
+    })
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: move }])
+
+    page.dispatch(start)
+    page.dispatch({ type: 'touchmove', target: outside, point: { x: 0, y: 6 } })
+    const end = page.dispatch({
+      type: 'touchend',
+      target: outside,
+      point: null,
+    })
+    expect(dismissals.at(-1)).toEqual({ reason: 'outside-press', event: end })
+    expect(dismissals).toHaveLength(2)
+  })
+
+  it('reports a press once: a focus-out it causes first reports it, and its click then doesn’t', () => {
+    const { page, item, outside, dismissals } = clickSetup()
+
+    const press = page.pointerdown(outside)
+    page.focusout(item, outside)
+    page.dispatch({ type: 'pointerup', target: outside })
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+
+    expect(dismissals).toHaveLength(1)
+    expect(dismissals[0]).toMatchObject({
+      reason: 'focus-out',
+      outsidePress: press,
+    })
+  })
+})
+
+describe('Escape', () => {
+  it('dismisses only the topmost layer, and prevents its default action', () => {
+    const page = createFakePage()
+    const lower = setup(page)
+    const upper = setup(page)
+    lower.layer.open()
+    upper.layer.open()
+
+    const event = page.escape()
+
+    expect(upper.dismissals).toEqual([{ reason: 'escape-key', event }])
+    expect(lower.dismissals).toEqual([])
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('stops the key it dismisses for, so an overlay the layer is in (a dialog) keeps it', () => {
+    const { page, layer } = setup()
+    layer.open()
+    const event: FakeEvent = { type: 'keydown', defaultPrevented: false }
+
+    // The popup's own key handler feeds it first, before the document stage
+    layer.handle({
+      type: 'keydown',
+      key: 'Escape',
+      event,
+      composing: false,
+      handled: false,
+    })
+
+    expect(event.propagationStopped).toBe(true)
+    expect(event.defaultPrevented).toBe(true)
+    expect(page.escape().propagationStopped).toBe(true)
+  })
+
+  it('dismisses one layer per key, though the topmost closes as it asks', () => {
+    const page = createFakePage()
+    const lower = setup(page)
+    const upper = setup(page, {
+      onDismiss: () => {
+        upper.layer.close()
+        return 'applied'
+      },
+    })
+    lower.layer.open()
+    upper.layer.open()
+    const event: FakeEvent = { type: 'keydown', defaultPrevented: false }
+    const input = {
+      type: 'keydown',
+      key: 'Escape',
+      event,
+      composing: false,
+      handled: false,
+    } as const
+
+    // The upper popup's own handler sees it first, then the page reports it
+    // to the lower layer, topmost by then
+    expect(upper.layer.handle(input)).toBe(true)
+    page.report(input)
+
+    expect(upper.layer.getSnapshot().open).toBe(false)
+    expect(lower.layer.getSnapshot().topmost).toBe(true)
+    expect(lower.dismissals).toEqual([])
+  })
+
+  it('takes a key once, from a popup’s own handler and from the page', () => {
+    const { page, layer, dismissals } = setup()
+    layer.open()
+    const event: FakeEvent = { type: 'keydown', defaultPrevented: false }
+    const input = {
+      type: 'keydown',
+      key: 'Escape',
+      event,
+      composing: false,
+      handled: false,
+    } as const
+
+    expect(layer.handle(input)).toBe(true)
+    page.report(input)
+    expect(layer.handle(input)).toBe(false)
+    expect(dismissals).toHaveLength(1)
+  })
+
+  it("doesn't dismiss while composing, for a key an overlay inside handled, or another key", () => {
+    const { page, layer, dismissals } = setup()
+    layer.open()
+
+    page.escape({ composing: true })
+    page.escape({ handled: true })
+    page.dispatch({
+      type: 'keydown',
+      key: 'Enter',
+      composing: false,
+      handled: false,
+    })
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('lets a topmost layer that ignores Escape keep it from the layers under it', () => {
+    const page = createFakePage()
+    const lower = setup(page)
+    const upper = setup(page, { escapeKey: false })
+    lower.layer.open()
+    upper.layer.open()
+
+    page.escape()
+
+    expect(lower.dismissals).toEqual([])
+    expect(upper.dismissals).toEqual([])
+  })
+
+  it('leaves the default action of a dismissal the menu refused or canceled', () => {
+    for (const result of ['refused', 'canceled'] as const) {
+      const { page, layer, dismissals } = setup(undefined, { result })
+      layer.open()
+      const event = page.escape()
+      expect(dismissals).toHaveLength(1)
+      expect(event.defaultPrevented).toBe(false)
+      expect(event.propagationStopped).toBeUndefined()
+    }
+  })
+})
+
+describe('focus-out', () => {
+  it('dismisses as focus leaves for an element outside, once the move is over', () => {
+    const { page, layer, item, dismissals } = setup()
+    layer.open()
+    const outside = page.node()
+
+    const event = page.focusout(item, outside, {
+      onTheWay: () => expect(dismissals).toEqual([]),
+    })
+
+    expect(dismissals).toEqual([{ reason: 'focus-out', event }])
+  })
+
+  it("doesn't dismiss as focus moves nowhere, inside, into a nested layer, or to an exempt element", () => {
+    const page = createFakePage()
+    const exempt = page.node()
+    const outer = setup(page, { isExempt: (target) => exempt.contains(target) })
+    const inner = setup(page, { trigger: page.node(outer.item) })
+    outer.layer.open()
+    inner.layer.open()
+
+    page.focusout(outer.item, null)
+    page.focusout(outer.item, outer.trigger)
+    page.focusout(outer.item, inner.item)
+    page.focusout(outer.item, page.node(exempt))
+
+    expect(outer.dismissals).toEqual([])
+  })
+
+  it('dismisses as focus leaves a nested layer for outside both, not for back inside it', () => {
+    const page = createFakePage()
+    const outer = setup(page)
+    const inner = setup(page, { trigger: page.node(outer.item) })
+    outer.layer.open()
+    inner.layer.open()
+
+    page.focusout(inner.item, outer.item)
+    expect(outer.dismissals).toEqual([])
+
+    const event = page.focusout(inner.item, page.node())
+    expect(outer.dismissals).toEqual([{ reason: 'focus-out', event }])
+  })
+
+  it('doesn’t dismiss as focus moves to an element holding the popup', () => {
+    const { page, layer, item, dismissals } = setup()
+    layer.open()
+
+    page.focusout(item, page.body)
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('doesn’t dismiss for the focus move of a claimed press an ancestor stopped', () => {
+    const claimed = new WeakSet<FakeEvent>()
+    const { page, layer, item, dismissals } = setup(undefined, {
+      claimed: (event) => claimed.has(event),
+    })
+    layer.open()
+    const portaled = page.node()
+
+    // Decided after the dispatch, after the focus move it causes
+    const press = page.pointerdown(portaled, {
+      stopped: true,
+      onTheWay: (event) => claimed.add(event),
+    })
+    page.focusout(item, portaled)
+    page.finish(press)
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('ignores focus leaving an element not its own, and doesn’t dismiss with focusOut false or once closed', () => {
+    const { page, layer, item, dismissals } = setup()
+    layer.open()
+    const outside = page.node()
+
+    page.focusout(page.node(), outside)
+    layer.configure({ focusOut: false })
+    page.focusout(item, outside)
+    layer.configure({ focusOut: true })
+    const event = page.focusout(item, outside, { stopped: true })
+    layer.close()
+    page.finish(event)
+
+    expect(dismissals).toEqual([])
+  })
+})
