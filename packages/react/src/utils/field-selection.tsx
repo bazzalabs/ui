@@ -1,6 +1,16 @@
 'use client'
 
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
+import { visuallyHidden } from '@base-ui/utils/visuallyHidden'
 import * as React from 'react'
+import {
+  type FieldBinding,
+  fieldValue,
+  isSelectedValueDirty,
+  useRegisterFieldControl,
+  useValueChanged,
+} from './base-ui-field.js'
 import {
   type ItemEqualityComparer,
   itemIncludes,
@@ -18,8 +28,9 @@ import {
 // ============================================================================
 // The value a Select or a Combobox selects, shared by both: its value cell
 // (single or multiple, controlled or not), the equality its rows are matched
-// with, the text its items registered for their values, and the hidden inputs
-// that submit it with a form. The root owns it (`useFieldSelection`); each
+// with, the text its items registered for their values, the inputs that
+// submit and validate it with a form, and its side of an enclosing Base UI
+// `Field` (`base-ui-field.ts`). The root owns it (`useFieldSelection`); each
 // item reads it through its root's context (`useFieldSelectionItem`).
 
 export interface UseFieldSelectionParams<Value> {
@@ -35,6 +46,12 @@ export interface UseFieldSelectionParams<Value> {
   name: string | undefined
   form: string | undefined
   required: boolean | undefined
+  /** Whether the field is disabled (its own `disabled` or the Field's). */
+  disabled: boolean
+  /** The enclosing Base UI `Field`, if any (`useFieldBinding`). */
+  binding: FieldBinding
+  /** The control the Field registers: the trigger, or the input. */
+  controlRef: React.RefObject<HTMLElement | null>
 }
 
 export interface FieldSelection<Value> {
@@ -50,9 +67,15 @@ export interface FieldSelection<Value> {
   itemTextRegistry: Map<string, string>
   /** Records an item's text for its serialized value. */
   registerItemText: (value: string, text: string) => () => void
-  /** The inputs that submit the selection with a form (`name` set). */
+  /**
+   * The inputs that submit the selection with a form (`name` set) and
+   * validate it (`required`, an enclosing `Field`).
+   */
   hiddenInputs: React.ReactNode
 }
+
+/** The validation element's `onChange`: the value is the root's, set by its rows. */
+const NO_CHANGE = () => {}
 
 /**
  * Whether `itemValue` matches `value` (single selection) by the root's
@@ -104,10 +127,16 @@ export function useFieldSelection<Value>(
     onValuesChange,
     isItemEqualToValue,
     itemToStringValue,
-    name,
+    name: nameProp,
     form,
     required,
+    disabled,
+    binding,
+    controlRef,
   } = params
+  const { inField, field, controlId, clearErrors } = binding
+  // A Field's `name` wins, as for Base UI's own controls
+  const name = field.name ?? nameProp
 
   // ===== Single Selection State =====
   const [internalValue, setInternalValue] = React.useState<Value | null>(
@@ -163,50 +192,150 @@ export function useFieldSelection<Value>(
     [],
   )
 
-  // ===== Hidden Inputs for Form Submission =====
-  const hiddenInputs = React.useMemo(() => {
-    if (!name) return null
+  // ===== Field =====
+  // Its side of an enclosing Base UI `Field`, as Base UI's own Select does:
+  // the Field registers it with its value, knows whether it's filled, marks
+  // it dirty and validates it as the value changes, all with the selection
+  // as `fieldValue` maps it (an empty single value as `null`). Outside a
+  // Field these reach Base UI's default context, whose setters do nothing.
+  const formValue = fieldValue(multiple, value, values)
+  const serializedValue =
+    !multiple && value != null ? stringifyAsValue(value, itemToStringValue) : ''
+  const hasValue = multiple ? values.length > 0 : serializedValue !== ''
+  const getFormValue = useStableCallback(() =>
+    multiple
+      ? values.map((v) => stringifyAsValue(v, itemToStringValue))
+      : serializedValue,
+  )
+  useRegisterFieldControl(
+    controlRef,
+    controlId ?? undefined,
+    formValue,
+    getFormValue,
+    !disabled,
+    nameProp,
+  )
+  useIsoLayoutEffect(() => {
+    field.setFilled(hasValue)
+  }, [field.setFilled, hasValue])
+  useValueChanged(formValue, () => {
+    clearErrors(name)
+    field.setDirty(
+      isSelectedValueDirty(
+        formValue,
+        field.validityData.initialValue,
+        isItemEqualToValue as (itemValue: unknown, value: unknown) => boolean,
+      ),
+    )
+    field.validation.change(formValue)
+  })
 
-    if (multiple) {
+  // ===== Inputs for Form Submission and Validation =====
+  // Hidden inputs submit the value (one per value with `multiple`), as they
+  // always have. Beside them, while it's `required` or in a Field, a
+  // visually hidden `<textarea>` validates it: the browser never validates a
+  // hidden input, and a text input would keep Enter in the form's own text
+  // field from submitting it (implicit submission), which a textarea
+  // doesn't. A press that focuses it (the browser showing its message)
+  // focuses the control. Inside a Field, a disabled control isn't submitted,
+  // as Base UI's own aren't (the Field leaves it out of `Form`'s values too);
+  // outside one it still is.
+  const focusControl = React.useCallback(
+    () => controlRef.current?.focus(),
+    [controlRef],
+  )
+  const { validation } = field
+  // Base UI types its ref for an `<input>`; it reads only what a `<textarea>`
+  // has too (`willValidate`, `validity`, `validationMessage`,
+  // `setCustomValidity`)
+  const validationRef = inField
+    ? (validation.inputRef as React.Ref<unknown> as React.Ref<HTMLTextAreaElement>)
+    : undefined
+  const validates = Boolean(required) || inField
+  const submitDisabled = inField && disabled ? true : undefined
+  const hiddenInputs = React.useMemo(() => {
+    const validationElement = validates ? (
+      <textarea
+        {...validation.getValidationProps(disabled, {
+          onFocus: focusControl,
+        })}
+        ref={validationRef}
+        value={serializedValue}
+        onChange={NO_CHANGE}
+        form={form}
+        disabled={submitDisabled}
+        required={Boolean(required) && !disabled && !hasValue}
+        style={visuallyHidden}
+        tabIndex={-1}
+        aria-hidden
+      />
+    ) : null
+
+    let submitted: React.ReactNode = null
+    if (name && !multiple) {
+      submitted = (
+        <input
+          type="hidden"
+          name={name}
+          value={serializedValue}
+          form={form}
+          disabled={submitDisabled}
+          required={required}
+        />
+      )
+    } else if (name && values.length > 0) {
       // Multiple hidden inputs for array submission
-      if (values.length > 0) {
-        return values.map((v, index) => {
-          const serializedValue = stringifyAsValue(v, itemToStringValue)
-          return (
-            <input
-              key={serializedValue}
-              type="hidden"
-              name={name}
-              value={serializedValue}
-              form={form}
-              required={required && index === 0}
-            />
-          )
-        })
-      }
+      submitted = values.map((v, index) => {
+        const serialized = stringifyAsValue(v, itemToStringValue)
+        return (
+          <input
+            key={serialized}
+            type="hidden"
+            name={name}
+            value={serialized}
+            form={form}
+            disabled={submitDisabled}
+            required={required && index === 0}
+          />
+        )
+      })
+    } else if (name) {
       // Empty hidden input to ensure field is submitted even when empty
-      return (
+      submitted = (
         <input
           type="hidden"
           name={name}
           value=""
           form={form}
+          disabled={submitDisabled}
           required={required}
         />
       )
     }
 
-    // Single hidden input
+    if (!validationElement) return submitted
     return (
-      <input
-        type="hidden"
-        name={name}
-        value={value != null ? stringifyAsValue(value, itemToStringValue) : ''}
-        form={form}
-        required={required}
-      />
+      <>
+        {submitted}
+        {validationElement}
+      </>
     )
-  }, [name, form, required, multiple, value, values, itemToStringValue])
+  }, [
+    validates,
+    validation,
+    focusControl,
+    validationRef,
+    form,
+    required,
+    disabled,
+    submitDisabled,
+    hasValue,
+    multiple,
+    name,
+    serializedValue,
+    values,
+    itemToStringValue,
+  ])
 
   return {
     value,

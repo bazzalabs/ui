@@ -260,7 +260,39 @@ Select integrates seamlessly with native HTML forms:
 - `form` - Associate with a form by ID
 - `required` - Mark field as required
 
-Hidden inputs are automatically rendered for form submission.
+Hidden inputs submit the value (with `multiple`, each value under `name`), and a visually hidden element validates it, so `required` keeps the form from submitting while nothing is selected, and the browser's message focuses the trigger. A disabled select is still submitted, except inside a `Field`.
+
+---
+
+### Using with Field
+
+Inside a Base UI [`Field`](https://base-ui.com/react/components/field), Select is the field's control, as Base UI's own Select is:
+
+```tsx
+import { Field } from '@base-ui/react/field'
+import { Form } from '@base-ui/react/form'
+
+<Form onFormSubmit={(values) => save(values)}>
+  <Field.Root name="priority">
+    <Field.Label>Priority</Field.Label>
+    <Select.Root required>
+      <Select.Trigger>
+        <Select.Value placeholder="Select priority..." />
+      </Select.Trigger>
+      ...
+    </Select.Root>
+    <Field.Description>How soon this needs doing.</Field.Description>
+    <Field.Error match="valueMissing">Pick a priority.</Field.Error>
+  </Field.Root>
+  <button type="submit">Submit</button>
+</Form>
+```
+
+- `Field.Label` names the trigger, and `Field.Description` and `Field.Error` describe it.
+- The Field's `name` and `disabled` apply to the select. A disabled select isn't submitted, with `Form` or natively, as Base UI's own controls aren't.
+- An invalid Field marks the trigger `aria-invalid`, over your own; otherwise your `aria-invalid` stays.
+- The trigger shows the Field's state as `data-valid` / `data-invalid`, `data-touched`, `data-dirty`, `data-filled` and `data-focused`, as Base UI's field controls do.
+- Picking a value marks the Field dirty and validates it in `onChange` mode; leaving the trigger, or dismissing the popup from outside it, touches it and validates it in `onBlur` mode.
 
 ---
 

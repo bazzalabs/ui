@@ -1559,6 +1559,41 @@
             "formattedType": "false | true",
             "required": true,
             "description": "Whether the input currently shows placeholder (no value selected)."
+          },
+          {
+            "name": "valid",
+            "type": "boolean | null",
+            "formattedType": "null | false | true",
+            "required": true,
+            "description": "Whether the enclosing `Field` is valid; `null` until it's validated or\noutside a `Field`."
+          },
+          {
+            "name": "touched",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether the input has lost focus once, inside a `Field`."
+          },
+          {
+            "name": "dirty",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether the value has changed from its initial value, inside a `Field`."
+          },
+          {
+            "name": "filled",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether a value is selected, inside a `Field`."
+          },
+          {
+            "name": "focused",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether the input has focus, inside a `Field`."
           }
         ]
       },
@@ -19556,6 +19591,41 @@
             "formattedType": "false | true",
             "required": true,
             "description": "Whether the select currently shows placeholder (no value selected)."
+          },
+          {
+            "name": "valid",
+            "type": "boolean | null",
+            "formattedType": "null | false | true",
+            "required": true,
+            "description": "Whether the enclosing `Field` is valid; `null` until it's validated or\noutside a `Field`."
+          },
+          {
+            "name": "touched",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether the trigger has lost focus once, inside a `Field`."
+          },
+          {
+            "name": "dirty",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether the value has changed from its initial value, inside a `Field`."
+          },
+          {
+            "name": "filled",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether a value is selected, inside a `Field`."
+          },
+          {
+            "name": "focused",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether the trigger has focus, inside a `Field`."
           }
         ]
       },

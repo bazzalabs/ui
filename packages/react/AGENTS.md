@@ -323,7 +323,7 @@ Tests may import any layer, except in `packages/menu-core`, whose tests stay fre
 `bun run check` runs Biome on the repo, then oxlint on this package. oxlint runs the `bazza/*` rules from `tooling/lint` plus built-in rules that have no active Biome equivalent:
 
 - `react-hooks/rules-of-hooks`. Biome's version (`useHookAtTopLevel`) is off because it misreads `forwardRef` render functions named `*Impl`.
-- `no-restricted-imports` for Base UI: import public `@base-ui/react/<component>` and `@base-ui/utils/<helper>` paths only. `@base-ui/react/internals/*` is private and can change in any release.
+- `no-restricted-imports` for Base UI: import public `@base-ui/react/<component>` and `@base-ui/utils/<helper>` paths only. `@base-ui/react/internals/*` is private and can change in any release. Base UI publishes no hook for another library's control inside its `Field`, so `src/utils/base-ui-field.ts` reads the Field through its internals, each import with an inline exception: it's the one module that does, and Select and Combobox read the Field only through it. Add a new Field read there, not in a part.
 
 Rules and their scope live in the root `.oxlintrc.json`. Each `bazza/*` message names the section of this file that describes its convention. `bun run check:fix` applies the fixes that are safe to automate.
 

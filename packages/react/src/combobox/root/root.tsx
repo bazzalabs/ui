@@ -20,6 +20,7 @@ import {
   type PopupMenuOpenChangeReason,
   popupActionsOf,
 } from '../../internal/popup-menu/members.js'
+import { useFieldBinding } from '../../utils/base-ui-field.js'
 import { REASONS } from '../../utils/events/index.js'
 import { useFieldSelection } from '../../utils/field-selection.js'
 import {
@@ -416,6 +417,10 @@ export function ComboboxRoot<
     [],
   )
 
+  // ===== Field =====
+  // An enclosing Base UI `Field.Root`, if any (`useFieldBinding`)
+  const fieldBinding = useFieldBinding()
+
   // ===== Open State =====
   // Use shared hook to create stores and utilities
   const {
@@ -437,7 +442,8 @@ export function ComboboxRoot<
     virtualized,
     items: virtualItems,
     onHighlightChange: handleHighlightChange,
-    disabled: disabledProp,
+    // A Field's `disabled` disables it too
+    disabled: fieldBinding.field.disabled || disabledProp,
   })
 
   // The Base UI root's actions, which the popup also uses to complete a close
@@ -537,6 +543,9 @@ export function ComboboxRoot<
     name,
     form,
     required,
+    disabled: menuDisabled,
+    binding: fieldBinding,
+    controlRef: inputRef,
   })
 
   // ===== Input Value State =====
