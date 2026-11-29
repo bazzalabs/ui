@@ -159,4 +159,20 @@ describe('item-equality utilities', () => {
       expect(result).toEqual([])
     })
   })
+
+  describe('argument order', () => {
+    it('calls the comparer with the item value first and the selected value second', () => {
+      const calls: unknown[][] = []
+      const comparer = (itemValue: unknown, selectedValue: unknown) => {
+        calls.push([itemValue, selectedValue])
+        return false
+      }
+      itemIncludes(['selected'], 'item', comparer)
+      removeItem(['selected'], 'item', comparer)
+      expect(calls).toEqual([
+        ['item', 'selected'],
+        ['item', 'selected'],
+      ])
+    })
+  })
 })

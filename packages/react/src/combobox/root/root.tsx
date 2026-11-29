@@ -21,17 +21,16 @@ import {
   popupActionsOf,
 } from '../../internal/popup-menu/members.js'
 import { REASONS } from '../../utils/events/index.js'
+import { useFieldSelection } from '../../utils/field-selection.js'
 import {
   defaultItemEquality,
   type ItemEqualityComparer,
 } from '../../utils/item-equality.js'
 import type { Items } from '../../utils/items.js'
-import { stringifyAsValue } from '../../utils/resolve-value-label.js'
 import {
   ComboboxContext,
   type ComboboxContextValue,
   type ComboboxFilterMode,
-  type ItemTextRegistry,
 } from '../contexts/combobox-context.js'
 import type { ComboboxLayout } from '../contexts/combobox-positioner-context.js'
 import type {
@@ -514,41 +513,31 @@ export function ComboboxRoot<
     [handleOpenChange],
   )
 
-  // ===== Single Selection State =====
-  const [internalValue, setInternalValue] = React.useState<Value | null>(
-    defaultValue !== undefined ? (defaultValue as Value | null) : null,
-  )
-  const value: Value | null =
-    valueProp !== undefined ? (valueProp as Value | null) : internalValue
-
-  const handleValueChange = React.useCallback(
-    (newValue: Value | null) => {
-      if (valueProp === undefined) {
-        setInternalValue(newValue)
-      }
-      // `null` is only produced by a clearable item; the public onValueChange
-      // type stays `(value: Value) => void` to keep `onValueChange={setState}`
-      // ergonomic, so the null is forwarded through a cast at this boundary.
-      onValueChange?.(newValue as Value)
-    },
-    [valueProp, onValueChange],
-  )
-
-  // ===== Multi Selection State =====
-  const [internalValues, setInternalValues] = React.useState<Value[]>(
-    defaultValues ?? [],
-  )
-  const values: Value[] = valuesProp !== undefined ? valuesProp : internalValues
-
-  const handleValuesChange = React.useCallback(
-    (newValues: Value[]) => {
-      if (valuesProp === undefined) {
-        setInternalValues(newValues)
-      }
-      onValuesChange?.(newValues)
-    },
-    [valuesProp, onValuesChange],
-  )
+  // ===== Selection =====
+  // The value cell (single or multiple), the item text registry and the
+  // hidden inputs, shared with Combobox and Select (`useFieldSelection`)
+  const {
+    value,
+    values,
+    onValueChange: handleValueChange,
+    onValuesChange: handleValuesChange,
+    itemTextRegistry,
+    registerItemText,
+    hiddenInputs,
+  } = useFieldSelection<Value>({
+    multiple: multiple as boolean,
+    value: valueProp as Value | null | undefined,
+    defaultValue: defaultValue as Value | null | undefined,
+    onValueChange,
+    values: valuesProp,
+    defaultValues,
+    onValuesChange,
+    isItemEqualToValue,
+    itemToStringValue,
+    name,
+    form,
+    required,
+  })
 
   // ===== Input Value State =====
   const [internalInputValue, setInternalInputValue] =
@@ -564,21 +553,6 @@ export function ComboboxRoot<
       onInputValueChange?.(newValue)
     },
     [inputValueProp, onInputValueChange],
-  )
-
-  // ===== Item Text Registry =====
-  // The registry persists item text even after items unmount (popup closes).
-  // This ensures the input can display the correct label for selected values.
-  // Text is only overwritten when items re-mount with new text, never deleted.
-  const itemTextRegistryRef = React.useRef<ItemTextRegistry>(new Map())
-
-  const registerItemText = React.useCallback(
-    (itemValue: string, text: string) => {
-      itemTextRegistryRef.current.set(itemValue, text)
-      // No cleanup - text should persist even when items unmount
-      return () => {}
-    },
-    [],
   )
 
   // ===== Close on Select =====
@@ -699,7 +673,7 @@ export function ComboboxRoot<
       disabled: menuDisabled,
       placeholder,
       items,
-      itemTextRegistry: itemTextRegistryRef.current,
+      itemTextRegistry,
       registerItemText,
       listId,
       inputRef,
@@ -733,6 +707,7 @@ export function ComboboxRoot<
       menuDisabled,
       placeholder,
       items,
+      itemTextRegistry,
       registerItemText,
       listId,
       setInputElement,
@@ -748,51 +723,6 @@ export function ComboboxRoot<
       layout,
     ],
   )
-
-  // ===== Hidden Inputs for Form Submission =====
-  const hiddenInputs = React.useMemo(() => {
-    if (!name) return null
-
-    if (multiple) {
-      // Multiple hidden inputs for array submission
-      if (values.length > 0) {
-        return values.map((v, index) => {
-          const serializedValue = stringifyAsValue(v, itemToStringValue)
-          return (
-            <input
-              key={serializedValue}
-              type="hidden"
-              name={name}
-              value={serializedValue}
-              form={form}
-              required={required && index === 0}
-            />
-          )
-        })
-      }
-      // Empty hidden input to ensure field is submitted even when empty
-      return (
-        <input
-          type="hidden"
-          name={name}
-          value=""
-          form={form}
-          required={required}
-        />
-      )
-    }
-
-    // Single hidden input
-    return (
-      <input
-        type="hidden"
-        name={name}
-        value={value != null ? stringifyAsValue(value, itemToStringValue) : ''}
-        form={form}
-        required={required}
-      />
-    )
-  }, [name, form, required, multiple, value, values, itemToStringValue])
 
   return (
     <ComboboxContext.Provider

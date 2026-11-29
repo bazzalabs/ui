@@ -31,7 +31,8 @@ export function compareItemEquality<Value>(
 }
 
 /**
- * Check if a collection includes a specific value using custom equality.
+ * Check if a collection of selected values includes an item's value using
+ * custom equality, called as `comparer(itemValue, selectedValue)`.
  */
 export function itemIncludes<Value>(
   collection: readonly Value[] | undefined | null,
@@ -45,12 +46,13 @@ export function itemIncludes<Value>(
     if (item === undefined) {
       return false
     }
-    return compareItemEquality(item, value, comparer)
+    return compareItemEquality(value, item, comparer)
   })
 }
 
 /**
- * Remove a value from a collection using custom equality.
+ * Remove an item's value from a collection of selected values using custom
+ * equality, called as `comparer(itemValue, selectedValue)`.
  * Returns a new array without the matching item.
  */
 export function removeItem<Value>(
@@ -59,6 +61,6 @@ export function removeItem<Value>(
   comparer: ItemEqualityComparer<Value>,
 ): Value[] {
   return collection.filter(
-    (item) => !compareItemEquality(item, value, comparer),
+    (item) => !compareItemEquality(value, item, comparer),
   )
 }

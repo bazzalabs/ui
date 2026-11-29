@@ -3,19 +3,13 @@
 import * as React from 'react'
 import { usePopupMenuItem } from '../../internal/popup-menu/index.js'
 import {
-  compareItemEquality,
-  itemIncludes,
-  removeItem,
-} from '../../utils/item-equality.js'
-import { mergeKeywords, resolveItemFromItems } from '../../utils/items.js'
+  useFieldSelectionItem,
+  useRegisterItemText,
+} from '../../utils/field-selection.js'
 import {
   resolveClassName,
   resolveStyle,
 } from '../../utils/resolve-state-props.js'
-import {
-  resolveLabel,
-  stringifyAsValue,
-} from '../../utils/resolve-value-label.js'
 import type { ComponentProps } from '../../utils/types.js'
 import { preventedBeforePart, usePart } from '../../utils/use-part.js'
 import { useSelectContext } from '../contexts/select-context.js'
@@ -132,81 +126,17 @@ function SelectItemImpl<Value = unknown>(
 
   const selectContext = useSelectContext<Value>()
 
-  // Serialize value for registry key and internal lookups
-  const serializedValue = React.useMemo(
-    () => stringifyAsValue(value, selectContext.itemToStringValue),
-    [value, selectContext.itemToStringValue],
-  )
-
-  // A null value serializes to '' which the listbox treats as "no id" and skips
-  // registration. Give a clearable (null) item an explicit id so it still
-  // registers and is selectable; its label still feeds filtering via keywords.
-  const generatedItemId = React.useId()
-  const listboxId =
-    value === null ? `select-clear-${generatedItemId}` : undefined
-
-  // Resolve the item entry (label + keywords) from the items prop, for
-  // auto-populating textValue and filter keywords.
-  const itemFromItems = React.useMemo(
-    () => resolveItemFromItems(selectContext.items, serializedValue),
-    [selectContext.items, serializedValue],
-  )
-  const labelFromItems = itemFromItems?.label
-
-  // Auto-resolve label from object value shape { label }
-  const labelFromObjectValue = React.useMemo(
-    () => resolveLabel(value, selectContext.itemToStringLabel),
-    [value, selectContext.itemToStringLabel],
-  )
-
-  // Auto-populate textValue: explicit prop > label from items (if string) > label from object > undefined
-  const textValue = React.useMemo(() => {
-    if (textValueProp !== undefined) return textValueProp
-    if (typeof labelFromItems === 'string') return labelFromItems
-    // For object values, use the resolved label
-    if (labelFromObjectValue && labelFromObjectValue !== serializedValue) {
-      return labelFromObjectValue
-    }
-    return undefined
-  }, [textValueProp, labelFromItems, labelFromObjectValue, serializedValue])
-
-  // Auto-add the label plus any items[].keywords to the filter keywords.
-  const keywords = React.useMemo(() => {
-    const labelStr =
-      typeof labelFromItems === 'string'
-        ? labelFromItems
-        : labelFromObjectValue && labelFromObjectValue !== serializedValue
-          ? labelFromObjectValue
-          : undefined
-    return mergeKeywords(keywordsProp, [
-      labelStr,
-      ...(itemFromItems?.keywords ?? []),
-    ])
-  }, [
-    keywordsProp,
-    labelFromItems,
-    labelFromObjectValue,
-    serializedValue,
-    itemFromItems,
-  ])
-
-  const textRef = React.useRef<string | undefined>(textValue)
-
-  // Track if this item is selected using custom equality.
-  // A `null` item is selected when there is no selection; an empty string is
-  // still treated as "no selection" and never matches an item.
-  const selected = selectContext.multiple
-    ? itemIncludes(
-        selectContext.values,
-        value,
-        selectContext.isItemEqualToValue,
-      )
-    : selectContext.value !== '' &&
-      compareItemEquality(
-        selectContext.value,
-        value,
-        selectContext.isItemEqualToValue,
-      )
+  // Its value's text, keywords and selected state, and what picking it does
+  // (`useFieldSelectionItem`, shared with the other field's items)
+  const { serializedValue, listboxId, textValue, keywords, selected, select } =
+    useFieldSelectionItem(selectContext, {
+      value,
+      textValue: textValueProp,
+      keywords: keywordsProp,
+      disabled,
+      onSelect,
+      clearIdPrefix: 'select-clear-',
+    })
 
   // Determine close behavior: single-select closes, multi-select stays open
   const closeOnClick = !selectContext.multiple
@@ -223,51 +153,10 @@ function SelectItemImpl<Value = unknown>(
   })
 
   // Register the select handler that updates the value
-  React.useEffect(() => {
-    const handleSelect = () => {
-      if (disabled) return
-
-      if (selectContext.multiple) {
-        // A null item clears all selections in multi-select mode.
-        if (value == null) {
-          selectContext.onValuesChange([])
-        } else {
-          // Toggle value in array using custom equality
-          const newValues = selected
-            ? removeItem(
-                selectContext.values,
-                value,
-                selectContext.isItemEqualToValue,
-              )
-            : [...selectContext.values, value]
-          selectContext.onValuesChange(newValues)
-        }
-      } else {
-        // Set single value (null clears the selection)
-        selectContext.onValueChange(value)
-      }
-
-      onSelect?.()
-    }
-    return item.registerSelect(handleSelect)
-  }, [disabled, selectContext, value, selected, onSelect, item])
+  React.useEffect(() => item.registerSelect(select), [item, select])
 
   // Register item text for Select.Value display
-  React.useEffect(() => {
-    // Use textValue if provided, otherwise extract from children
-    const text = textRef.current
-    if (text) {
-      return selectContext.registerItemText(serializedValue, text)
-    }
-  }, [serializedValue, selectContext])
-
-  // Update text ref when children might have changed (for extraction)
-  React.useEffect(() => {
-    if (!textValue && typeof children === 'string') {
-      textRef.current = children
-      selectContext.registerItemText(serializedValue, children)
-    }
-  }, [children, textValue, serializedValue, selectContext])
+  useRegisterItemText(selectContext, serializedValue, textValue, children)
 
   const state: SelectItem.State = React.useMemo(
     () => ({
