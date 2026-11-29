@@ -68,7 +68,17 @@ export interface LayerFocusSettings<N> {
    * @default true
    */
   readonly finalFocus: LayerFinalFocus<N>
+  /**
+   * Keeps Tab inside the popup (the Dialog kind): its focus guards wrap
+   * Tab and Shift+Tab around its tabbable elements, and focus moving out
+   * doesn't dismiss it.
+   * @default false
+   */
+  readonly trapFocus: boolean
 }
+
+/** One of the focus guards around a popup's content. */
+export type LayerFocusGuard = 'start' | 'end'
 
 /** What closed the layer, as its popup's menu saw it. */
 export interface LayerCloseCause<E> {
@@ -151,6 +161,32 @@ export interface LayerController<N extends ContainingNode<N>, E> {
    * it returns in the microtask.
    */
   exitComplete(): void
+  /**
+   * Tab reached one of the focus guards around the popup (`start`, just
+   * before it; `end`, just after it), from `from` (the element focus left),
+   * as Base UI's portal focus guards have it. Leaving the popup (or a
+   * layer nested in it), focus goes, from `start`, back to the trigger, and
+   * the popup stays open; from `end`, to the tabbable element after the
+   * trigger (else the page's first), and the layer asks to be dismissed
+   * (`focus-out`). With `trapFocus`, the guards wrap instead. Reached from
+   * outside the popup (Tab from the page's last element, or from an anchor
+   * just before the guards), focus passes the popup by, and it stays open.
+   * The guards are the layer's own elements (`contains`).
+   */
+  focusGuard(guard: LayerFocusGuard, event: E, from: N | null): void
+  /**
+   * Tab from the trigger while the popup is open: focus moves to the
+   * popup's first tabbable element, as Base UI's guards take it. Returns
+   * whether it moved (the caller then prevents the key's own move). Not for
+   * an anchor that keeps focus outside the popup (a combobox's input): Tab
+   * from there leaves, and dismisses as focus leaves it.
+   */
+  tabIntoPopup(): boolean
+  /**
+   * Whether Tab has nowhere to go: the focus is trapped and the popup has
+   * no tabbable element (the caller then prevents it).
+   */
+  holdsTab(): boolean
   configure(
     settings: Partial<LayerSettings<E>> & Partial<LayerFocusSettings<N>>,
   ): void
@@ -240,6 +276,7 @@ class Layer<N extends ContainingNode<N>, E>
       onDismiss: options.onDismiss,
       initialFocus: options.initialFocus,
       finalFocus: options.finalFocus ?? true,
+      trapFocus: options.trapFocus ?? false,
     }
     const layer = this
     this.#press = new OutsidePress<N, E>({
@@ -433,6 +470,72 @@ class Layer<N extends ContainingNode<N>, E>
     }
   }
 
+  focusGuard(guard: LayerFocusGuard, event: E, from: N | null): void {
+    const environment = this.#environment
+    if (!environment || !this.#snapshot.open) return
+    const popup = this.#options.getPopup()
+    const focus = (node: N | null | undefined) => {
+      if (node) environment.focus(node, { preventScroll: false })
+    }
+    if (this.#settings.trapFocus) {
+      const tabbables = popup ? environment.tabbables(popup) : []
+      focus(guard === 'start' ? tabbables.at(-1) : tabbables[0])
+      return
+    }
+    const skip = (node: N) => this.contains(node)
+    // From inside the popup, or a layer nested in it (not its trigger, an
+    // anchor or a guard of its own)
+    const leaving =
+      from !== null &&
+      this.contains(from) &&
+      (!this.containsOwn(from) || !!popup?.contains(from))
+    if (!leaving) {
+      // Passing by, from before the popup or after it: on, past it, or to
+      // the page itself when nothing's there
+      const past = popup
+        ? environment.tabbableAround(popup, guard === 'start' ? 1 : -1, skip)
+        : null
+      if (past) focus(past)
+      else environment.blur()
+      return
+    }
+    const trigger = this.#options.getTrigger?.() ?? null
+    if (guard === 'start') {
+      focus(trigger)
+      return
+    }
+    // Past the layer's own content (and the layers nested in it), round to
+    // the page's start when nothing follows
+    focus(
+      trigger
+        ? (environment.tabbableAround(trigger, 1, skip, { wrap: true }) ??
+            trigger)
+        : null,
+    )
+    if (this.#settings.focusOut) {
+      this.#dismiss({ reason: REASONS.focusOut, event })
+    }
+  }
+
+  tabIntoPopup(): boolean {
+    const environment = this.#environment
+    const popup = this.#options.getPopup()
+    if (!environment || !this.#snapshot.open || !popup) return false
+    const first = environment.firstTabbable(popup)
+    if (!first) return false
+    environment.focus(first, { preventScroll: false })
+    return true
+  }
+
+  holdsTab(): boolean {
+    const environment = this.#environment
+    const popup = this.#options.getPopup()
+    if (!environment || !this.#snapshot.open || !this.#settings.trapFocus) {
+      return false
+    }
+    return !popup || environment.tabbables(popup).length === 0
+  }
+
   dispose(): void {
     this.close()
     this.#press.reset()
@@ -474,7 +577,8 @@ class Layer<N extends ContainingNode<N>, E>
 
   #focusOut(input: Extract<LayerInput<N, E>, { type: 'focusout' }>): void {
     // Focus leaving the layer, or a layer nested in it (portaled out of it)
-    if (!this.#settings.focusOut || !this.contains(input.target)) return
+    if (!this.#settings.focusOut || this.#settings.trapFocus) return
+    if (!this.contains(input.target)) return
     const { event: move } = input
     if (typeof move === 'object' && move !== null) {
       if (this.#focusMoves.has(move)) return

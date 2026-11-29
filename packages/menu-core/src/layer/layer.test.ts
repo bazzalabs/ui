@@ -1187,3 +1187,173 @@ describe('focus', () => {
     })
   })
 })
+
+describe('focus guards', () => {
+  /**
+   * A page with a button before the trigger and one after it, then the
+   * popup portaled at its end (first and last rows), between its guards.
+   */
+  function guardSetup(
+    options: Parameters<typeof setup>[1] & { nothingAfter?: boolean } = {},
+  ) {
+    const page = createFakePage()
+    const before = page.node(page.body, 'before', true)
+    const trigger = page.node(page.body, 'trigger', true)
+    const after = options.nothingAfter
+      ? page.node(page.body, 'after (not tabbable)')
+      : page.node(page.body, 'after', true)
+    const guards: FakeNode[] = []
+    const context = setup(page, {
+      trigger,
+      contains: (target) =>
+        trigger.contains(target) ||
+        context.popup.contains(target) ||
+        guards.some((guard) => guard.contains(target)),
+      ...options,
+    })
+    const first = page.node(context.popup, 'first', true)
+    const last = page.node(context.popup, 'last', true)
+    guards.push(
+      page.node(page.body, 'start guard', true),
+      page.node(page.body, 'end guard', true),
+    )
+    context.layer.open('keyboard')
+    page.focus.active = last
+    const guardEvent = (): FakeEvent => ({
+      type: 'focus',
+      defaultPrevented: false,
+    })
+    return { ...context, before, trigger, after, first, last, guardEvent }
+  }
+
+  it('takes Tab out of the popup to the tabbable after the trigger, past the popup’s content, and asks to be dismissed', () => {
+    const { page, layer, last, after, dismissals, guardEvent } = guardSetup()
+    const event = guardEvent()
+
+    layer.focusGuard('end', event, last)
+
+    expect(page.focus.active).toBe(after)
+    expect(dismissals).toEqual([{ reason: 'focus-out', event }])
+  })
+
+  it('goes round to the page’s first tabbable when nothing follows the trigger', () => {
+    const { page, layer, before, last, dismissals, guardEvent } = guardSetup({
+      nothingAfter: true,
+    })
+
+    layer.focusGuard('end', guardEvent(), last)
+
+    expect(page.focus.active).toBe(before)
+    expect(dismissals).toHaveLength(1)
+  })
+
+  it('passes over a layer nested in it, and falls back to the trigger when nothing else takes focus', () => {
+    const page = createFakePage()
+    const trigger = page.node(page.body, 'trigger', true)
+    const { layer, popup } = setup(page, { trigger })
+    const child = setup(page, { trigger: page.node(popup), parent: layer })
+    const row = page.node(child.popup, 'child row', true)
+    layer.open('keyboard')
+    child.layer.open('keyboard')
+
+    layer.focusGuard('end', { type: 'focus', defaultPrevented: false }, row)
+
+    expect(page.focus.active).toBe(trigger)
+  })
+
+  it('takes Shift+Tab out of the popup (or from the popup itself) back to the trigger, and stays open', () => {
+    const { page, layer, trigger, first, popup, dismissals, guardEvent } =
+      guardSetup()
+
+    layer.focusGuard('start', guardEvent(), first)
+    expect(page.focus.active).toBe(trigger)
+    page.focus.active = popup
+    layer.focusGuard('start', guardEvent(), popup)
+    expect(page.focus.active).toBe(trigger)
+    expect(dismissals).toEqual([])
+  })
+
+  it('passes focus by when it comes from outside the popup, or from the trigger, and stays open', () => {
+    const { page, layer, trigger, after, dismissals, guardEvent } = guardSetup()
+
+    // Tab from the page's last element (or an anchor just before the
+    // guards): nothing past the popup, so to the page
+    layer.focusGuard('start', guardEvent(), after)
+    expect(page.focus.active).toBe(page.body)
+    layer.focusGuard('start', guardEvent(), trigger)
+    expect(page.focus.active).toBe(page.body)
+    // Shift+Tab from past the popup: on to what's before it
+    layer.focusGuard('end', guardEvent(), null)
+    expect(page.focus.active).toBe(after)
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('doesn’t ask to be dismissed with focusOut false', () => {
+    const { page, layer, last, after, dismissals, guardEvent } = guardSetup({
+      focusOut: false,
+    })
+
+    layer.focusGuard('end', guardEvent(), last)
+
+    expect(page.focus.active).toBe(after)
+    expect(dismissals).toEqual([])
+  })
+
+  it('wraps Tab and Shift+Tab inside the popup when it traps focus, from wherever, and a focus move out doesn’t dismiss it', () => {
+    const {
+      page,
+      layer,
+      trigger,
+      first,
+      last,
+      outside,
+      dismissals,
+      guardEvent,
+    } = guardSetup({ trapFocus: true, outsidePress: false })
+
+    layer.focusGuard('end', guardEvent(), last)
+    expect(page.focus.active).toBe(first)
+    layer.focusGuard('start', guardEvent(), null)
+    expect(page.focus.active).toBe(last)
+
+    page.pointerdown(outside)
+    page.focusout(last, outside)
+    page.focusout(trigger, outside)
+    expect(dismissals).toEqual([])
+  })
+
+  it('holds Tab when it traps focus and nothing in the popup takes it', () => {
+    const page = createFakePage()
+    const { layer } = setup(page, { trapFocus: true })
+    layer.open('keyboard')
+    expect(layer.holdsTab()).toBe(true)
+
+    const filled = guardSetup({ trapFocus: true })
+    expect(filled.layer.holdsTab()).toBe(false)
+    const free = guardSetup()
+    expect(free.layer.holdsTab()).toBe(false)
+  })
+
+  it('takes Tab from the trigger into the popup’s first tabbable', () => {
+    const { page, layer, first } = guardSetup()
+    expect(layer.tabIntoPopup()).toBe(true)
+    expect(page.focus.active).toBe(first)
+
+    const empty = createFakePage()
+    const closed = setup(empty)
+    expect(closed.layer.tabIntoPopup()).toBe(false)
+    closed.layer.open('keyboard')
+    expect(closed.layer.tabIntoPopup()).toBe(false)
+  })
+
+  it('does nothing once closed', () => {
+    const { page, layer, last, dismissals, guardEvent } = guardSetup()
+    layer.close()
+
+    layer.focusGuard('end', guardEvent(), last)
+
+    expect(page.focus.active).toBe(last)
+    expect(dismissals).toEqual([])
+  })
+})

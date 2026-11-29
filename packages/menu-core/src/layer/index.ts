@@ -17,6 +17,7 @@ export {
   type LayerController,
   type LayerDismissal,
   type LayerDismissReason,
+  type LayerFocusGuard,
   type LayerFocusSettings,
   type LayerOptions,
   type LayerSettings,

@@ -1,8 +1,10 @@
 'use client'
 
+import { platform } from '@base-ui/utils/platform'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import { useValueAsRef } from '@base-ui/utils/useValueAsRef'
+import { visuallyHidden } from '@base-ui/utils/visuallyHidden'
 import { warn } from '@base-ui/utils/warn'
 import {
   createLayer,
@@ -18,8 +20,10 @@ import {
 } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
+  focusInside as controlFocusInside,
   type DomLayerEnvironment,
   domLayerEnvironment,
+  LAYER_FOCUS_GUARD,
 } from './dom-environment.js'
 
 /** A popup's layer, on the DOM. */
@@ -71,6 +75,20 @@ export interface UseLayerParams {
    * out, the dismissal its layer last asked for.
    */
   getCloseCause?: (() => LayerCloseCause<Event> | undefined) | undefined
+  /**
+   * Keeps Tab inside the popup (the Dialog kind): its focus guards wrap,
+   * and focus moving out doesn't dismiss it.
+   * @default false
+   */
+  trapFocus?: boolean | undefined
+  /**
+   * Renders focus guards around the popup (`focusGuards`). An anchor's
+   * popup (the Combobox kind) has none, as Base UI's Combobox: Tab inside
+   * it follows the page's order, and leaving it that way doesn't dismiss
+   * it. A trap wraps through its guards.
+   * @default true
+   */
+  focusGuards?: boolean | undefined
   /** Asks for a dismissal; returns what became of it. */
   onDismiss: (dismissal: LayerDismissal<Event>) => OpenRequestResult
 }
@@ -91,21 +109,56 @@ export interface LayerPopupProps {
 }
 
 /**
- * Handlers the trigger takes, and any element outside the popup that keeps
- * focus while it's open (a combobox's input, a suggestion menu's host).
+ * Handlers the trigger takes. An element outside the popup that keeps focus
+ * while it's open (a combobox's input, a suggestion menu's host) takes
+ * `anchorProps` instead.
  */
 export interface LayerTriggerProps {
   /**
    * Feeds its keys to the layer before they reach the document, so an
-   * `Escape` the layer closes on doesn't close a dialog it's in too.
+   * `Escape` the layer closes on doesn't close a dialog it's in too; Tab
+   * goes into the open popup, as Base UI's focus guards take it.
    */
   onKeyDown: (event: React.KeyboardEvent) => void
+}
+
+/**
+ * Handlers an element outside the popup that keeps focus while it's open
+ * takes: its keys reach the layer first, as the trigger's do, and Tab
+ * leaves it as the page has it (focus moving out then dismisses).
+ */
+export interface LayerAnchorProps {
+  onKeyDown: (event: React.KeyboardEvent) => void
+}
+
+/**
+ * One of the focus guards rendered around the popup element, as its
+ * siblings: a `<span>` just before it (`start`), and one just after it
+ * (`end`). Tab past them leaves the popup as Base UI's portal focus guards
+ * take it, or wraps inside it with `trapFocus`; reached from outside, they
+ * pass focus by.
+ */
+export interface LayerFocusGuardProps {
+  ref: React.RefCallback<HTMLElement>
+  tabIndex: 0
+  /** VoiceOver's virtual cursor triggers a `button` (WebKit), as Base UI's. */
+  role: 'button' | undefined
+  'aria-hidden': true | undefined
+  style: React.CSSProperties
+  'data-layer-focus-guard': ''
+  onFocus: (event: React.FocusEvent) => void
 }
 
 export interface UseLayerReturn {
   layer: DomLayer
   popupProps: LayerPopupProps
   triggerProps: LayerTriggerProps
+  anchorProps: LayerAnchorProps
+  /** `null` with `focusGuards` false: the popup renders none. */
+  focusGuards: {
+    start: LayerFocusGuardProps
+    end: LayerFocusGuardProps
+  } | null
   /**
    * Call once the popup's exit completes (it unmounted, its exit animation
    * done): focus returns then (`finalFocus`).
@@ -131,6 +184,9 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
   const latest = useValueAsRef(params)
   const onDismiss = useStableCallback(params.onDismiss)
 
+  const [guards] = React.useState(() => new Set<Element>())
+  // Puts the popup back in Tab's order (`keepTabOrder`), while it's open
+  const [focusInside] = React.useState(() => ({ enable: () => {} }))
   const [{ layer, claims, fed }] = React.useState(() => {
     const claimed = new WeakSet<Event>()
     const keys = new WeakSet<Event>()
@@ -153,8 +209,10 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
               ])
             : environment
         },
+        // Its focus guards are its own elements: focus on one hasn't left
         contains: (target) =>
-          target !== null && latest.current.contains(target),
+          target !== null &&
+          (latest.current.contains(target) || guards.has(target as Element)),
         getPopup: () => latest.current.getPopup(),
         getTrigger: () => latest.current.getTrigger?.() ?? null,
         isExempt: (target) =>
@@ -173,6 +231,8 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     focusOut = true,
     initialFocus,
     finalFocus = true,
+    trapFocus = false,
+    focusGuards = true,
   } = params
   useIsoLayoutEffect(() => {
     layer.configure({
@@ -181,8 +241,17 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       focusOut,
       initialFocus,
       finalFocus,
+      trapFocus,
     })
-  }, [layer, outsidePress, escapeKey, focusOut, initialFocus, finalFocus])
+  }, [
+    layer,
+    outsidePress,
+    escapeKey,
+    focusOut,
+    initialFocus,
+    finalFocus,
+    trapFocus,
+  ])
 
   useIsoLayoutEffect(() => {
     if (!params.open) return undefined
@@ -202,16 +271,34 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     for (const element of elements) {
       element.addEventListener('focusout', onFocusOut)
     }
+    const stopTabOrder = keepTabOrder(
+      layer,
+      latest.current.getPopup(),
+      guards,
+      latest.current.trapFocus ?? false,
+      (node) => latest.current.contains(node),
+      focusInside,
+    )
     return () => {
       for (const element of elements) {
         element.removeEventListener('focusout', onFocusOut)
       }
+      stopTabOrder()
       // This render's props: the close is its
       layer.close(latest.next.getCloseCause?.())
     }
   }, [layer, params.open])
 
-  const { popupProps, triggerProps } = React.useMemo(() => {
+  // As Base UI's guards: a `button` under VoiceOver on WebKit, after
+  // hydration
+  const [guardRole, setGuardRole] = React.useState<'button' | undefined>()
+  useIsoLayoutEffect(() => {
+    if (platform.screenReader.voiceOver && platform.engine.webkit) {
+      setGuardRole('button')
+    }
+  }, [])
+
+  const value = React.useMemo(() => {
     const claim = (event: React.SyntheticEvent) => {
       claims.add(event.nativeEvent)
     }
@@ -226,20 +313,125 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       // further up (an overlay the popup is in)
       if (native.cancelBubble) event.stopPropagation()
     }
-    const popup: LayerPopupProps = {
-      onKeyDown,
+    const isTab = (event: React.KeyboardEvent) =>
+      event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey
+    const popupProps: LayerPopupProps = {
+      onKeyDown(event) {
+        onKeyDown(event)
+        // Trapped, with nothing to take it: Tab stays where it is
+        if (isTab(event) && layer.holdsTab()) event.preventDefault()
+      },
       onPointerDownCapture: claim,
       onMouseDownCapture: claim,
       onClickCapture: claim,
       onTouchMoveCapture: claim,
       onTouchEndCapture: claim,
     }
-    return { popupProps: popup, triggerProps: { onKeyDown } }
-  }, [layer, claims, fed])
+    const triggerProps: LayerTriggerProps = {
+      onKeyDown(event) {
+        onKeyDown(event)
+        if (!isTab(event) || event.shiftKey) return
+        focusInside.enable()
+        if (layer.tabIntoPopup()) event.preventDefault()
+      },
+    }
+    const guard = (which: 'start' | 'end'): LayerFocusGuardProps => {
+      let current: Element | null = null
+      return {
+        ref: (element) => {
+          if (current) guards.delete(current)
+          current = element
+          if (element) guards.add(element)
+        },
+        tabIndex: 0,
+        role: guardRole,
+        'aria-hidden': guardRole ? undefined : true,
+        style: visuallyHidden,
+        [LAYER_FOCUS_GUARD]: '',
+        onFocus: (event) => {
+          const from = event.relatedTarget
+          layer.focusGuard(
+            which,
+            event.nativeEvent,
+            from instanceof Node ? from : null,
+          )
+        },
+      }
+    }
+    return {
+      popupProps,
+      triggerProps,
+      anchorProps: { onKeyDown },
+      focusGuards: focusGuards
+        ? { start: guard('start'), end: guard('end') }
+        : null,
+    }
+  }, [layer, claims, fed, guards, guardRole, focusInside, focusGuards])
 
   const onExitComplete = React.useCallback(() => layer.exitComplete(), [layer])
 
-  return { layer, popupProps, triggerProps, onExitComplete }
+  return { layer, ...value, onExitComplete }
+}
+
+/**
+ * Keeps the popup in Tab's order only while focus is inside it, as Base
+ * UI's portal does: once focus leaves it for an element outside, its
+ * tabbable elements leave Tab's order (`disableFocusInside`), so Tab across
+ * the page passes it by, and they come back as focus enters it again. Its
+ * focus guards are tabbable only while focus is inside it (an anchor's
+ * focus never is: Tab from it passes them by). A trap keeps both.
+ */
+function keepTabOrder(
+  layer: DomLayer,
+  popup: Element | null,
+  guards: Set<Element>,
+  trapFocus: boolean,
+  ownElement: (node: Node) => boolean,
+  focusInside: { enable: () => void },
+): () => void {
+  if (trapFocus || !(popup instanceof HTMLElement)) return () => {}
+  const inside = (node: EventTarget | null) =>
+    node instanceof Node &&
+    (popup.contains(node) ||
+      guards.has(node as Element) ||
+      // A layer nested in it
+      (layer.contains(node) && !ownElement(node)))
+  const content = controlFocusInside(popup)
+  const setGuards = (tabbable: boolean) => {
+    for (const guard of guards)
+      (guard as HTMLElement).tabIndex = tabbable ? 0 : -1
+  }
+  const enable = () => {
+    content.enable()
+    setGuards(true)
+  }
+  const onFocusIn = (event: Event) => {
+    if (!inside((event as FocusEvent).relatedTarget)) enable()
+  }
+  const onFocusOut = (event: Event) => {
+    const to = (event as FocusEvent).relatedTarget
+    if (to && !inside(to)) {
+      content.disable()
+      setGuards(false)
+    }
+  }
+  // Focus may be inside already: an `autoFocus` child, or one that focused
+  // itself from its own layout effect, before this one
+  setGuards(inside(domLayerEnvironment(popup.ownerDocument).activeElement()))
+  focusInside.enable = enable
+  const targets = [popup, ...guards]
+  for (const target of targets) {
+    target.addEventListener('focusin', onFocusIn)
+    target.addEventListener('focusout', onFocusOut)
+  }
+  return () => {
+    for (const target of targets) {
+      target.removeEventListener('focusin', onFocusIn)
+      target.removeEventListener('focusout', onFocusOut)
+    }
+    focusInside.enable = () => {}
+    content.enable()
+  }
 }
 
 /**
