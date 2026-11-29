@@ -64,6 +64,10 @@ const opened = { open: (value: unknown) => (value ? OPEN_ATTRIBUTES : null) }
  * `aria-expanded`, `aria-controls` (the popup's id while it's open from
  * it), and `data-popup-open` (with `data-pressed` when a press opened it).
  *
+ * While its popup is mounted from it, Base UI's focus guards sit just
+ * before and just after it: Tab onto the one before from the page, or
+ * Shift+Tab off the trigger, closes the popup.
+ *
  * The consumer's handlers run first, and its `preventBaseUIHandler()` skips
  * the trigger's toggle and its button keys, as Base UI's (so a member's
  * press-close, `useTriggerPressClose`, keeps a click from reopening it).
@@ -86,10 +90,11 @@ export const OverlayTrigger = React.forwardRef<
     ...rest
   } = props
   const store = useOverlayRoot()
-  const { triggerProps } = useOverlayLayer()
+  const { triggerProps, outerGuards } = useOverlayLayer()
   const generatedId = React.useId()
   const [element, setElement] = React.useState<HTMLElement | null>(null)
   const open = store.useState('open')
+  const mounted = store.useState('mounted')
   const triggerElement = store.useState('triggerElement')
   const openReason = store.useState('openReason')
   const popupId = store.useState('popupId')
@@ -158,7 +163,7 @@ export const OverlayTrigger = React.forwardRef<
   }, [disabled, nativeButton, store])
 
   const state: OverlayTriggerState = { open: openedHere, disabled }
-  return usePart({
+  const trigger = usePart({
     render,
     ref: [forwardedRef, setElement],
     state,
@@ -201,6 +206,16 @@ export const OverlayTrigger = React.forwardRef<
     },
     defaultTagName: 'button',
   })
+  // Base UI's guards around the trigger its popup is mounted from: the
+  // trigger stays the same element as they come and go
+  const guards = mounted && active ? outerGuards : null
+  return (
+    <>
+      {guards && <span {...guards.beforeTrigger} />}
+      {trigger}
+      {guards && <span {...guards.afterTrigger} />}
+    </>
+  )
 })
 
 export namespace OverlayTrigger {

@@ -317,15 +317,44 @@ describe('the marker: the popover kind against Base UI’s Popover', () => {
       steps: [
         [
           async () => {
-            // Within Base UI's 500ms after a hover's open, a click keeps it
-            // open (later, it closes it): well inside it, whatever the load
-            await userEvent.hover(screen.getByText('trigger'))
-            await sleep(100)
+            // The pointer entering the trigger, dispatched here rather than
+            // through the browser: Base UI's popover opens on it at once
+            // (no delay), so the click below lands a frame after the open,
+            // well inside Base UI's 500ms in which a click keeps a hover's
+            // open, whatever the load (later, it closes it)
+            const trigger = screen.getByText('trigger')
+            act(() => {
+              const pointer = { bubbles: true, pointerType: 'mouse' }
+              trigger.dispatchEvent(new PointerEvent('pointerover', pointer))
+              trigger.dispatchEvent(
+                new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+              )
+              trigger.dispatchEvent(
+                new MouseEvent('mouseover', { bubbles: true }),
+              )
+              trigger.dispatchEvent(new MouseEvent('mouseenter'))
+            })
             expect(popupOpen()).toBe(true)
+            // A frame, for the marks an open puts on from its effects
+            await act(
+              () =>
+                new Promise<void>((resolve) =>
+                  requestAnimationFrame(() => resolve()),
+                ),
+            )
           },
           [],
         ],
-        [() => click(), ['backdrop', 'page']],
+        [
+          async () => {
+            // At once, with no wait before it
+            act(() => {
+              screen.getByText('trigger').click()
+            })
+            await sleep()
+          },
+          ['backdrop', 'page'],
+        ],
       ],
     },
     ...(

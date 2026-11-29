@@ -31,8 +31,10 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import {
   type DomLayer,
+  type LayerAnchorProps,
   type LayerBackdropProps,
   type LayerFocusGuardProps,
+  type LayerOuterGuards,
   type LayerPopupProps,
   type LayerTriggerProps,
   useLayer,
@@ -129,6 +131,13 @@ export interface OverlayRootState {
    * default (the trigger notes itself as it opens it, UI-772).
    */
   readonly triggerElement: Element | null
+  /**
+   * An element outside the popup that keeps focus while it's open and
+   * stands for its trigger when it has none (a suggestion menu's host, the
+   * Anchored kind's): Tab out of the popup goes back to it or past it, and
+   * a press on it isn't outside (`useOverlayAnchor`).
+   */
+  readonly anchorElement: Element | null
   /** The popup's id when it sets none of its own (`aria-controls`). */
   readonly floatingId: string | undefined
   /** Where focus moves as it opens: its popup's `initialFocus`. */
@@ -148,6 +157,7 @@ const selectors = {
   popupElement: (state: OverlayRootState) => state.popupElement,
   positionerElement: (state: OverlayRootState) => state.positionerElement,
   triggerElement: (state: OverlayRootState) => state.triggerElement,
+  anchorElement: (state: OverlayRootState) => state.anchorElement,
   /** The popup's id, its own or the root's (Base UI's `popupId`). */
   popupId: (state: OverlayRootState) =>
     state.popupElement?.id || state.floatingId,
@@ -211,6 +221,7 @@ export class OverlayRootStore extends ReactStore<
         popupElement: null,
         positionerElement: null,
         triggerElement: null,
+        anchorElement: null,
         floatingId,
         initialFocus: undefined,
         finalFocus: undefined,
@@ -288,6 +299,13 @@ export class OverlayRootStore extends ReactStore<
     }
   }
 
+  /** The anchor element's ref callback (`useOverlayAnchor`). */
+  readonly setAnchorElement = (element: Element | null): void => {
+    if (this.state.anchorElement !== element) {
+      this.set('anchorElement', element)
+    }
+  }
+
   /** Notes the trigger the popup opens from (`null`: none). */
   setTriggerElement(element: Element | null): void {
     if (this.state.triggerElement !== element) {
@@ -311,11 +329,14 @@ export function useOverlayRoot(): OverlayRootStore {
 export interface OverlayLayerParts {
   readonly layer: DomLayer
   readonly triggerProps: LayerTriggerProps
+  readonly anchorProps: LayerAnchorProps
   readonly popupProps: LayerPopupProps
   readonly focusGuards: {
     readonly start: LayerFocusGuardProps
     readonly end: LayerFocusGuardProps
   } | null
+  /** The focus guards outside the popup, while it doesn't trap focus. */
+  readonly outerGuards: LayerOuterGuards | null
   /** The internal backdrop's, while one is in force (`modal`), else `null`. */
   readonly backdropProps: LayerBackdropProps | null
 }
@@ -329,6 +350,22 @@ export function useOverlayLayer(): OverlayLayerParts {
     throw new Error('A popover part must be used within its overlay root')
   }
   return parts
+}
+
+/**
+ * The props of an element outside the popup that keeps focus while it's
+ * open and stands for its trigger when there's none (a suggestion menu's
+ * host): its keys reach the layer first, Tab out of the popup goes back to
+ * it (Shift+Tab) or past it (Tab), and a press on it isn't outside. Base
+ * UI's popover with no trigger leaves Shift+Tab out of it on its guard.
+ */
+export function useOverlayAnchor(): {
+  ref: (element: Element | null) => void
+  onKeyDown: LayerAnchorProps['onKeyDown']
+} {
+  const store = useOverlayRoot()
+  const { anchorProps } = useOverlayLayer()
+  return { ref: store.setAnchorElement, onKeyDown: anchorProps.onKeyDown }
 }
 
 /** Every animation of an element, as the DOM has them, flushed as React's. */
@@ -509,20 +546,31 @@ function useOverlayLayerWiring(
   const {
     layer,
     triggerProps,
+    anchorProps,
     popupProps,
     focusGuards,
+    outerGuards,
     backdropProps,
     onExitComplete,
   } = useLayer({
     ...settings,
     outsidePress: closeOnOutsidePress,
     open: open && popupElement !== null,
+    mounted: popupElement !== null,
     openType: openMethod,
     initialFocus,
     finalFocus,
     contains: (target) => {
-      const { positionerElement, popupElement: popup } = store.state
-      if (positionerElement?.contains(target) || popup?.contains(target)) {
+      const {
+        positionerElement,
+        popupElement: popup,
+        anchorElement,
+      } = store.state
+      if (
+        positionerElement?.contains(target) ||
+        popup?.contains(target) ||
+        anchorElement?.contains(target)
+      ) {
         return true
       }
       for (const trigger of store.context.triggers) {
@@ -532,7 +580,10 @@ function useOverlayLayerWiring(
     },
     getPopup: () => store.state.popupElement,
     getPositioner: () => store.state.positionerElement,
-    getTrigger: () => store.state.triggerElement ?? store.context.exitTrigger,
+    getTrigger: () =>
+      store.state.triggerElement ??
+      store.state.anchorElement ??
+      store.context.exitTrigger,
     getCloseCause: () => store.context.closeCause,
     onDismiss: (dismissal) =>
       store.requestDismissal(dismissal.reason, dismissal.event),
@@ -550,11 +601,21 @@ function useOverlayLayerWiring(
     () => ({
       layer,
       triggerProps,
+      anchorProps,
       popupProps,
       focusGuards,
+      outerGuards,
       backdropProps: backdrop,
     }),
-    [layer, triggerProps, popupProps, focusGuards, backdrop],
+    [
+      layer,
+      triggerProps,
+      anchorProps,
+      popupProps,
+      focusGuards,
+      outerGuards,
+      backdrop,
+    ],
   )
   return { value, onExitComplete }
 }
