@@ -10,6 +10,7 @@ export type {
 } from '../internal/popup-menu/index.js'
 
 export {
+  defineNodes,
   PopupMenuCheckboxGroup as CheckboxGroup,
   PopupMenuCheckboxGroupValue as CheckboxGroupValue,
   PopupMenuCheckboxItem as CheckboxItem,

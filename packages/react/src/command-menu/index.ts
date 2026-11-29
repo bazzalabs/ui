@@ -140,6 +140,7 @@ export {
   DataSurfaceContext,
   defaultGetResolvedId,
   defineCheckboxGroup,
+  defineNodes,
   defineRadioGroup,
   isDisplayCheckboxGroupNode,
   isDisplayGroupNode,
