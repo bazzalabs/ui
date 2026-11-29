@@ -7,7 +7,10 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { useComposedHandler } from '../../../../utils/use-part.js'
+import {
+  recordRenderArrival,
+  useComposedHandler,
+} from '../../../../utils/use-part.js'
 import {
   getSlotAttribute,
   useMaybeComponentName,
@@ -231,7 +234,7 @@ export const PopupMenuInput = React.forwardRef<
   const slotAttr = getSlotAttribute(componentName, 'input')
 
   const element = useRender({
-    render,
+    render: recordRenderArrival(render, { onKeyDown: handleKeyDownWithBack }),
     ref: [internalRef, forwardedRef],
     state,
     props: {

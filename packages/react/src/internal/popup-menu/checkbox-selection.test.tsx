@@ -52,6 +52,15 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** Skips the menu's handling (`preventBaseUIHandler()`) or only the browser's. */
+function skipOrPrevent(event: React.SyntheticEvent, call: string) {
+  if (call === 'preventDefault()') event.preventDefault()
+  else
+    (
+      event as unknown as { preventBaseUIHandler: () => void }
+    ).preventBaseUIHandler()
+}
+
 describe('range selection', () => {
   const makeRows = (
     spies: ReturnType<typeof vi.fn>[],
@@ -262,7 +271,10 @@ describe('range selection', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument()
   })
 
-  it('lets the consumer prevent Shift+Enter range selection', async () => {
+  it.each([
+    ['preventBaseUIHandler()', true],
+    ['preventDefault()', false],
+  ] as const)('lets the consumer skip Shift+Enter range selection with %s: %s', async (call, skips) => {
     const user = userEvent.setup()
     const spies = Array.from({ length: 5 }, () => vi.fn())
     render(
@@ -276,7 +288,7 @@ describe('range selection', () => {
                   data-testid="list"
                   onKeyDown={(event) => {
                     if (event.shiftKey && event.key === 'Enter')
-                      event.preventDefault()
+                      skipOrPrevent(event, call)
                   }}
                 >
                   {makeRows(spies)}
@@ -292,6 +304,33 @@ describe('range selection', () => {
     list.focus()
     await user.keyboard('{Enter}')
     await user.keyboard('{ArrowDown}{ArrowDown}{Shift>}{Enter}{/Shift}')
+    expect(spies[0]).toHaveBeenCalledTimes(1)
+    // `preventDefault()` only blocks the browser's default: the range applies.
+    expect(spies.slice(1).every((spy) => spy.mock.calls.length === 0)).toBe(
+      skips,
+    )
+  })
+
+  it('leaves Shift+Enter a child inside the list prevented', async () => {
+    const user = userEvent.setup()
+    const spies = Array.from({ length: 5 }, () => vi.fn())
+    render(
+      <Menu>
+        {makeRows(spies)}
+        <button
+          type="button"
+          data-testid="child"
+          onKeyDown={(event) => event.preventDefault()}
+        />
+      </Menu>,
+    )
+    await openMenu(user)
+    await user.keyboard('{Enter}')
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    fireEvent.keyDown(screen.getByTestId('child'), {
+      key: 'Enter',
+      shiftKey: true,
+    })
     expect(spies[0]).toHaveBeenCalledTimes(1)
     expect(spies.slice(1).every((spy) => spy.mock.calls.length === 0)).toBe(
       true,
@@ -1194,7 +1233,10 @@ describe('keyboard span selection', () => {
     noCalls(spies)
     expect(screen.getByTestId('cb-b')).toHaveAttribute('data-highlighted')
   })
-  it('lets the consumer prevent span navigation', async () => {
+  it.each([
+    ['preventBaseUIHandler()', true],
+    ['preventDefault()', false],
+  ] as const)('lets the consumer skip span navigation with %s: %s', async (call, skips) => {
     const user = userEvent.setup()
     const spies = spies5()
     render(
@@ -1207,7 +1249,7 @@ describe('keyboard span selection', () => {
                 <DropdownMenu.List
                   data-testid="list"
                   onKeyDown={(e) => {
-                    if (e.shiftKey) e.preventDefault()
+                    if (e.shiftKey) skipOrPrevent(e, call)
                   }}
                 >
                   {makeKeyboardRows(spies)}
@@ -1220,9 +1262,37 @@ describe('keyboard span selection', () => {
     )
     await openMenu(user)
     await user.keyboard('{Shift>}{ArrowDown}{/Shift}')
+    if (skips) {
+      noCalls(spies)
+      expect(screen.getByTestId('cb-a')).toHaveAttribute('data-highlighted')
+    } else {
+      // `preventDefault()` only blocks the browser's default: the span moves.
+      expect(screen.getByTestId('cb-b')).toHaveAttribute('data-highlighted')
+    }
+  })
+  it('leaves Shift+ArrowDown a child inside the list prevented', async () => {
+    const user = userEvent.setup()
+    const spies = spies5()
+    render(
+      <Menu>
+        {makeKeyboardRows(spies)}
+        <button
+          type="button"
+          data-testid="child"
+          onKeyDown={(event) => event.preventDefault()}
+        />
+      </Menu>,
+    )
+    await openMenu(user)
+    fireEvent.keyDown(screen.getByTestId('child'), {
+      key: 'ArrowDown',
+      shiftKey: true,
+    })
+    fireEvent.keyUp(screen.getByTestId('child'), { key: 'Shift' })
     noCalls(spies)
     expect(screen.getByTestId('cb-a')).toHaveAttribute('data-highlighted')
   })
+
   it('supports an input-driven command menu', async () => {
     const user = userEvent.setup()
     const spies = [vi.fn(), vi.fn(), vi.fn()]

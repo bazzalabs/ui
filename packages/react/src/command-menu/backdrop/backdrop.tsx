@@ -10,7 +10,11 @@ import {
   useMenuElement,
 } from '../../internal/popup-menu/members.js'
 import { REASONS } from '../../utils/events/index.js'
-import { useComposedHandler } from '../../utils/use-part.js'
+import {
+  preventedBeforePart,
+  recordRenderArrival,
+  useComposedHandler,
+} from '../../utils/use-part.js'
 
 export interface CommandMenuBackdropProps extends Dialog.Backdrop.Props {}
 export type CommandMenuBackdropState = Dialog.Backdrop.State
@@ -21,26 +25,26 @@ export type CommandMenuBackdropState = Dialog.Backdrop.State
  * Pressing down on the backdrop closes the menu immediately (pointerdown),
  * matching the outside-press behavior of the other menus, instead of waiting
  * for the Dialog's click-time dismissal. Consumers can opt out by calling
- * `event.preventDefault()` in their own `onPointerDown`.
+ * `event.preventBaseUIHandler()` in their own `onPointerDown`.
  */
 export const CommandMenuBackdrop = React.forwardRef<
   HTMLDivElement,
   CommandMenuBackdrop.Props
 >(function CommandMenuBackdrop(props, forwardedRef) {
-  const { onPointerDown, ...rest } = props
+  const { onPointerDown, render, ...rest } = props
   const tier = useMaybeMenuSurfaceTier()
   const closeAll = useMaybeMenuSurfaceSettings()?.closeAll
   // A press here is the backdrop's to handle (it closes on pointerdown unless
-  // the consumer prevents it), not an outside press.
+  // the consumer skips it), not an outside press.
   const backdropRef = useMergedRefs(forwardedRef, useMenuElement('backdrop'))
 
   // After the consumer's handler (`useComposedHandler`): its
-  // `preventDefault()` or `preventBaseUIHandler()` keeps the menu open.
+  // `preventBaseUIHandler()` keeps the menu open.
   const handleOwnPointerDown = React.useCallback<
     NonNullable<Dialog.Backdrop.Props['onPointerDown']>
   >(
     (event) => {
-      if (event.defaultPrevented) {
+      if (preventedBeforePart(event)) {
         return
       }
 
@@ -61,6 +65,7 @@ export const CommandMenuBackdrop = React.forwardRef<
     <Dialog.Backdrop
       ref={backdropRef}
       {...rest}
+      render={recordRenderArrival(render, { onPointerDown: handlePointerDown })}
       onPointerDown={handlePointerDown}
       data-command-menu-backdrop=""
     />

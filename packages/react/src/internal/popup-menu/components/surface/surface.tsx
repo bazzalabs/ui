@@ -8,7 +8,7 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { usePart } from '../../../../utils/use-part.js'
+import { preventedBeforePart, usePart } from '../../../../utils/use-part.js'
 import {
   defaultFilter,
   type FilterFn,
@@ -607,7 +607,7 @@ export const PopupMenuSurface = React.forwardRef<
   // tree (replaces Base UI's emergent focus-out close).
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
       if (event.key !== 'Tab') return
       if (!popupMenuContext.explicitTabBehavior) return
       const target = event.target as Node
@@ -717,7 +717,8 @@ export const PopupMenuSurface = React.forwardRef<
 
   // The consumer's `onPointerMove`, `onKeyDown` and `onFocus` run first
   // (`usePart`); the Surface's run after, unless `preventBaseUIHandler()`
-  // skips them (and Tab handling skips a `preventDefault()`ed key too).
+  // skips them (and Tab handling skips a key a child already prevented,
+  // `preventedBeforePart`).
   const element = usePart({
     render,
     ref: [surfaceRef, tier.surfaceRef, forwardedRef, elementRef],

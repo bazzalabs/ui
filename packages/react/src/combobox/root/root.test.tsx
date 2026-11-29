@@ -287,6 +287,48 @@ describe('<Combobox.Root />', () => {
       ).toEqual([[false, 'escape-key']])
     })
 
+    it.each([
+      ['closes', false],
+      ['asks to close once when the consumer cancels', true],
+    ] as const)('Escape in its open input %s', async (_, cancel) => {
+      const onOpenChange = vi.fn(
+        (open: boolean, details: { cancel: () => void }) => {
+          if (cancel && !open) details.cancel()
+        },
+      )
+      render(
+        <Combobox.Root defaultOpen onOpenChange={onOpenChange}>
+          <Combobox.Input data-testid="input" />
+          <Combobox.Portal>
+            <Combobox.Positioner>
+              <Combobox.Popup>
+                <Combobox.Surface data-testid="surface">
+                  <Combobox.List>
+                    <Combobox.Item value="apple">Apple</Combobox.Item>
+                  </Combobox.List>
+                </Combobox.Surface>
+              </Combobox.Popup>
+            </Combobox.Positioner>
+          </Combobox.Portal>
+        </Combobox.Root>,
+      )
+      await waitFor(() => {
+        expect(screen.getByTestId('surface')).toBeInTheDocument()
+      })
+      screen.getByTestId('input').focus()
+
+      // The input's own Escape closes it; the menu's keys leave it alone.
+      fireEvent.keyDown(screen.getByTestId('input'), { key: 'Escape' })
+      await new Promise((r) => setTimeout(r, 30))
+      expect(
+        onOpenChange.mock.calls.map(([open, details]) => [
+          open,
+          (details as unknown as { reason: string }).reason,
+        ]),
+      ).toEqual([[false, 'escape-key']])
+      expect(screen.queryByTestId('surface') === null).toBe(!cancel)
+    })
+
     it('keeps filtering after its consumer cancels a close', async () => {
       let setInputValue: (value: string) => void = () => {}
       function Controlled() {

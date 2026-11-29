@@ -11,7 +11,11 @@ import {
   stringifyAsValue,
 } from '../../utils/resolve-value-label.js'
 import type { ComponentProps } from '../../utils/types.js'
-import { useComposedHandler } from '../../utils/use-part.js'
+import {
+  preventedBeforePart,
+  recordRenderArrival,
+  useComposedHandler,
+} from '../../utils/use-part.js'
 import { useComboboxContext } from '../contexts/combobox-context.js'
 
 export interface ComboboxIconState extends PopupMenuIconState {}
@@ -28,7 +32,7 @@ export const ComboboxIcon = React.forwardRef<
   HTMLSpanElement,
   ComboboxIcon.Props
 >(function ComboboxIcon(props, forwardedRef) {
-  const { onPointerDown, onClick, ...rest } = props
+  const { onPointerDown, onClick, render, ...rest } = props
 
   const comboboxContext = useComboboxContext()
   const { store } = useMenuSurfaceTier()
@@ -44,10 +48,10 @@ export const ComboboxIcon = React.forwardRef<
   )
 
   // After the consumer's handler (`useComposedHandler`, below), which
-  // `preventDefault()` or `preventBaseUIHandler()` in skips it.
+  // `preventBaseUIHandler()` in skips it.
   const handleOwnClick = React.useCallback(
     (event: React.MouseEvent<HTMLSpanElement>) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
 
       if (open) {
         comboboxContext.closeCombobox()
@@ -79,6 +83,7 @@ export const ComboboxIcon = React.forwardRef<
   return (
     <PopupMenuIcon
       {...rest}
+      render={recordRenderArrival(render, { onClick: handleClick })}
       ref={forwardedRef}
       onPointerDown={handlePointerDown}
       onClick={handleClick}

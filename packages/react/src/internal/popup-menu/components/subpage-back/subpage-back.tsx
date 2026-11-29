@@ -6,7 +6,7 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { usePart } from '../../../../utils/use-part.js'
+import { preventedBeforePart, usePart } from '../../../../utils/use-part.js'
 import {
   getSlotAttribute,
   useMaybeComponentName,
@@ -70,7 +70,7 @@ export const PopupMenuSubpageBack = React.forwardRef<
 
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
-      if (event.defaultPrevented || disabled) {
+      if (preventedBeforePart(event) || disabled) {
         return
       }
 

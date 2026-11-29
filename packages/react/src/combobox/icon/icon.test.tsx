@@ -83,7 +83,21 @@ describe('Combobox.Icon', () => {
     )
   })
 
-  it("doesn't toggle when the consumer's onClick prevents default", () => {
+  it("doesn't toggle when the consumer's onClick calls preventBaseUIHandler()", () => {
+    const onIconClick = vi.fn((event: React.MouseEvent) =>
+      (
+        event as unknown as { preventBaseUIHandler: () => void }
+      ).preventBaseUIHandler(),
+    )
+    render(<ComboboxWithIcon onIconClick={onIconClick} />)
+
+    fireEvent.click(screen.getByTestId('icon'))
+
+    expect(onIconClick).toHaveBeenCalledOnce()
+    expect(screen.queryByTestId('popup')).not.toBeInTheDocument()
+  })
+
+  it("still toggles when the consumer's onClick prevents default", async () => {
     const onIconClick = vi.fn((event: React.MouseEvent) =>
       event.preventDefault(),
     )
@@ -92,7 +106,7 @@ describe('Combobox.Icon', () => {
     fireEvent.click(screen.getByTestId('icon'))
 
     expect(onIconClick).toHaveBeenCalledOnce()
-    expect(screen.queryByTestId('popup')).not.toBeInTheDocument()
+    expect(await screen.findByTestId('popup')).toBeInTheDocument()
   })
 
   it('prevents pointerdown default, then calls the consumer handler', () => {

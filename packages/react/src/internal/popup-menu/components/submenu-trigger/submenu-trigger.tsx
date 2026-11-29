@@ -9,7 +9,11 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { composeHandlers } from '../../../../utils/use-part.js'
+import {
+  composeHandlers,
+  preventedBeforePart,
+  recordRenderArrival,
+} from '../../../../utils/use-part.js'
 import { ItemContext } from '../../../listbox/index.js'
 import {
   getSlotAttribute,
@@ -223,9 +227,9 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
   // trigger highlight itself
   // Each pointer handler holds or releases the hover trail whatever the
   // consumer's handler does; the rest runs after it (`composeHandlers`), and
-  // a consumer's `preventDefault()` or `preventBaseUIHandler()` skips it.
+  // a consumer's `preventBaseUIHandler()` skips it (not its `preventDefault()`).
   const handleOwnPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented) return
+    if (preventedBeforePart(event)) return
     if (disabled) return
     if (!isMouseLikePointerType(event.pointerType)) return
 
@@ -249,7 +253,7 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
   }
 
   const handleOwnPointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented) return
+    if (preventedBeforePart(event)) return
     if (disabled) return
     if (!isMouseLikePointerType(event.pointerType)) return
 
@@ -268,7 +272,7 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
   // track the exit (holding the trail itself)
   const handleOwnPointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
     if (
-      !event.defaultPrevented &&
+      !preventedBeforePart(event) &&
       !disabled &&
       isMouseLikePointerType(event.pointerType)
     ) {
@@ -315,7 +319,11 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
 
   // Use useRender to create the element with state-based data attributes
   const element = useRender({
-    render,
+    render: recordRenderArrival(render, {
+      onPointerMove: handlePointerMove,
+      onPointerEnter: handlePointerEnter,
+      onPointerLeave: handlePointerLeave,
+    }),
     ref: [item.ref, item.rowRef, forwardedRef],
     state,
     stateAttributesMapping,

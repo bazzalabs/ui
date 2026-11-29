@@ -7,7 +7,10 @@
 
 import * as React from 'react'
 import { REASONS } from '../../../utils/events/index.js'
-import { useComposedHandler } from '../../../utils/use-part.js'
+import {
+  preventedBeforePart,
+  useComposedHandler,
+} from '../../../utils/use-part.js'
 import { type ListboxStore, useListboxKeyboard } from '../../listbox/index.js'
 import {
   useCheckboxGestureKind,
@@ -201,10 +204,12 @@ export function usePopupMenuKeyboard(
   })
 
   // The consumer's handler runs first (`useComposedHandler`, below); its
-  // `preventDefault()` or `preventBaseUIHandler()` skips everything here.
+  // `preventBaseUIHandler()` skips everything here, its `preventDefault()`
+  // doesn't, and a key a child already prevented is skipped
+  // (`preventedBeforePart`).
   const handleOwnKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
       const isComposing = event.nativeEvent.isComposing || event.keyCode === 229
       const selection = selectionSlot?.state.current ?? null
       const activeGesture = selection?.state.gesture

@@ -21,8 +21,8 @@ import { useFocusOwner } from './index.js'
  * for every handler a part composes with its consumer's. Each case runs the
  * event three times: as it is, which shows the part's effect; with the
  * consumer calling `event.preventBaseUIHandler()`, which skips it (rule 2);
- * and with the consumer calling `event.preventDefault()`, which skips it only
- * where it always has (rule 3).
+ * and with the consumer calling `event.preventDefault()`, which never skips
+ * it (rule 3): it only blocks the browser's default action.
  */
 
 type Handler = (event: React.SyntheticEvent) => void
@@ -93,7 +93,7 @@ async function highlightOnMove(
     move(screen.getByTestId('row'))
     results.push(screen.getByTestId('row').hasAttribute('data-highlighted'))
   })
-  expect(results).toEqual([true, false, false])
+  expect(results).toEqual([true, false, true])
 }
 
 describe('a DropdownMenu row composes its own handlers with the consumer’s', () => {
@@ -113,7 +113,7 @@ describe('a DropdownMenu row composes its own handlers with the consumer’s', (
       )
       fireEvent.click(screen.getByTestId('row'))
     })
-    expect(onSelect).toHaveBeenCalledOnce()
+    expect(onSelect).toHaveBeenCalledTimes(2)
     await highlightOnMove((onPointerMove) => (
       <DropdownMenu.Item data-testid="row" onPointerMove={onPointerMove}>
         A
@@ -139,7 +139,7 @@ describe('a DropdownMenu row composes its own handlers with the consumer’s', (
       )
       fireEvent.click(screen.getByTestId('row'))
     })
-    expect(onValueChange).toHaveBeenCalledOnce()
+    expect(onValueChange).toHaveBeenCalledTimes(2)
     await highlightOnMove((onPointerMove) => (
       <DropdownMenu.RadioGroup>
         <DropdownMenu.RadioItem
@@ -169,7 +169,7 @@ describe('a DropdownMenu row composes its own handlers with the consumer’s', (
       )
       fireEvent.click(screen.getByTestId('row'))
     })
-    expect(onCheckedChange).toHaveBeenCalledOnce()
+    expect(onCheckedChange).toHaveBeenCalledTimes(2)
     await highlightOnMove((onPointerMove) => (
       <DropdownMenu.CheckboxItem
         data-testid="row"
@@ -197,7 +197,7 @@ describe('a DropdownMenu row composes its own handlers with the consumer’s', (
       )
       fireEvent.click(screen.getByTestId('row'))
     })
-    expect(onSelect).toHaveBeenCalledOnce()
+    expect(onSelect).toHaveBeenCalledTimes(2)
     await highlightOnMove((onPointerMove) => (
       <DropdownMenu.LinkItem
         href="#a"
@@ -268,7 +268,7 @@ describe('a DropdownMenu row composes its own handlers with the consumer’s', (
       await act(async () => {})
       opened.push(onSubpage())
     })
-    expect(opened).toEqual([true, false, false])
+    expect(opened).toEqual([true, false, true])
     const highlighted: boolean[] = []
     await each(async (consumer) => {
       render(<SubpageMenu trigger={{ onPointerMove: consumer }} />)
@@ -278,7 +278,7 @@ describe('a DropdownMenu row composes its own handlers with the consumer’s', (
         screen.getByTestId('trigger').hasAttribute('data-highlighted'),
       )
     })
-    expect(highlighted).toEqual([true, false, false])
+    expect(highlighted).toEqual([true, false, true])
   })
 
   it('SubpageBackItem and SubpageBack: click goes back, pointer move highlights', async () => {
@@ -295,7 +295,7 @@ describe('a DropdownMenu row composes its own handlers with the consumer’s', (
         await act(async () => {})
         stayed.push(onSubpage())
       })
-      expect(stayed, testId).toEqual([false, true, true])
+      expect(stayed, testId).toEqual([false, true, false])
     }
     const highlighted: boolean[] = []
     await each(async (consumer) => {
@@ -307,7 +307,7 @@ describe('a DropdownMenu row composes its own handlers with the consumer’s', (
         screen.getByTestId('back-item').hasAttribute('data-highlighted'),
       )
     })
-    expect(highlighted).toEqual([true, false, false])
+    expect(highlighted).toEqual([true, false, true])
   })
 
   it('SubmenuTrigger: pointer enter and move open its submenu', async () => {
@@ -346,7 +346,7 @@ describe('a DropdownMenu row composes its own handlers with the consumer’s', (
       })
       opened.push(screen.queryByTestId('submenu') !== null)
     })
-    expect(opened).toEqual([true, false, false])
+    expect(opened).toEqual([true, false, true])
   })
 })
 
@@ -394,7 +394,7 @@ describe('a SubmenuTrigger composes its own pointer leave with the consumer’s'
       })
       stayed.push(screen.queryByTestId('submenu') !== null)
     })
-    expect(stayed).toEqual([false, true, true])
+    expect(stayed).toEqual([false, true, false])
   })
 })
 
@@ -469,7 +469,7 @@ describe('a DropdownMenu Surface, List and Input compose their own handlers with
         ) ?? null,
       )
     })
-    expect(highlighted).toEqual(['b', 'a', 'a'])
+    expect(highlighted).toEqual(['b', 'a', 'b'])
   })
 
   it('useListboxKeyboard, used on its own: Escape in a submenu closes the tree', async () => {
@@ -520,7 +520,7 @@ describe('a DropdownMenu Surface, List and Input compose their own handlers with
       closed.push(closeAll.mock.calls.length > 0)
     })
     expect(errors).toEqual([])
-    expect(closed).toEqual([true, false, false])
+    expect(closed).toEqual([true, false, true])
   })
 
   it('Input: a key on it navigates', async () => {
@@ -535,7 +535,7 @@ describe('a DropdownMenu Surface, List and Input compose their own handlers with
         ) ?? null,
       )
     })
-    expect(highlighted).toEqual(['b', 'a', 'a'])
+    expect(highlighted).toEqual(['b', 'a', 'b'])
   })
 
   it('Surface: Tab with no focus zones closes the menu', async () => {
@@ -552,7 +552,7 @@ describe('a DropdownMenu Surface, List and Input compose their own handlers with
       fireEvent.keyDown(screen.getByTestId('input'), { key: 'Tab' })
       closed.push(onOpenChange.mock.calls.some(([open]) => open === false))
     })
-    expect(closed).toEqual([true, false, false])
+    expect(closed).toEqual([true, false, true])
   })
 
   /** Whether the surface takes focus ownership back from no one on `act`. */
@@ -644,8 +644,8 @@ describe('Select and Combobox parts compose their own handlers with the consumer
       )
       fireEvent.click(screen.getByTestId('row'))
     })
-    expect(onValueChange).toHaveBeenCalledOnce()
-    expect(highlighted).toEqual([true, false, false])
+    expect(onValueChange).toHaveBeenCalledTimes(2)
+    expect(highlighted).toEqual([true, false, true])
   })
 
   function Combo({
@@ -721,8 +721,8 @@ describe('Select and Combobox parts compose their own handlers with the consumer
       )
       fireEvent.click(screen.getByTestId('row'))
     })
-    expect(onValueChange).toHaveBeenCalledOnce()
-    expect(highlighted).toEqual([true, false, false])
+    expect(onValueChange).toHaveBeenCalledTimes(2)
+    expect(highlighted).toEqual([true, false, true])
   })
 
   it('Combobox.Clear: click clears', async () => {
@@ -733,7 +733,7 @@ describe('Select and Combobox parts compose their own handlers with the consumer
       )
       fireEvent.click(screen.getByTestId('clear'))
     })
-    expect(onValueChange).toHaveBeenCalledOnce()
+    expect(onValueChange).toHaveBeenCalledTimes(2)
   })
 
   it('Combobox.Icon: click opens', async () => {
@@ -745,7 +745,7 @@ describe('Select and Combobox parts compose their own handlers with the consumer
       await act(async () => {})
       opened.push(onOpenChange.mock.calls.some(([open]) => open === true))
     })
-    expect(opened).toEqual([true, false, false])
+    expect(opened).toEqual([true, false, true])
   })
 
   it('Combobox.Surface: pointer move focuses the input', async () => {
@@ -781,7 +781,7 @@ describe('Select and Combobox parts compose their own handlers with the consumer
         await act(async () => {})
         opened.push(onOpenChange.mock.calls.some(([open]) => open === true))
       })
-      expect(opened, name).toEqual([true, false, false])
+      expect(opened, name).toEqual([true, false, true])
     }
 
     const closed: boolean[] = []
@@ -805,7 +805,7 @@ describe('Select and Combobox parts compose their own handlers with the consumer
       })
       closed.push(onOpenChange.mock.calls.some(([open]) => open === false))
     })
-    expect(closed).toEqual([true, false, false])
+    expect(closed).toEqual([true, false, true])
   })
 })
 
@@ -843,7 +843,7 @@ describe('a ContextMenu.Trigger composes its own handlers with the consumer’s'
       await act(async () => {})
       opened.push(isOpen())
     })
-    expect(opened).toEqual([true, false, false])
+    expect(opened).toEqual([true, false, true])
   })
 
   /** Touch start, then `then` at 250ms, then past the 500ms long press. */
@@ -876,7 +876,7 @@ describe('a ContextMenu.Trigger composes its own handlers with the consumer’s'
     await each(async (consumer) => {
       started.push(await longPress({ onTouchStart: consumer }))
     })
-    expect(started, 'onTouchStart').toEqual([true, false, false])
+    expect(started, 'onTouchStart').toEqual([true, false, true])
     // Skipping a move, an end or a cancel skips the stop, so the long press
     // still opens the menu.
     for (const [name, fire] of [
@@ -934,7 +934,7 @@ describe('a CommandMenu.Backdrop composes its own handlers with the consumer’s
       fireEvent.pointerDown(screen.getByTestId('backdrop'))
       closed.push(onOpenChange.mock.calls.some(([open]) => open === false))
     })
-    expect(closed).toEqual([true, false, false])
+    expect(closed).toEqual([true, false, true])
   })
 })
 
@@ -1110,5 +1110,460 @@ describe('preventBaseUIHandler() stays on the element it was called on', () => {
       cleanup()
     }
     expect(focused).toEqual([true, false])
+  })
+})
+
+describe('a part’s handler skips an event a child already prevented (rule 4)', () => {
+  it('Surface: Tab a child prevented doesn’t close the menu', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <DropdownMenu.Root defaultOpen onOpenChange={onOpenChange}>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup>
+              <DropdownMenu.Surface>
+                <input
+                  data-testid="child"
+                  onKeyDown={(event) => event.preventDefault()}
+                />
+                <DropdownMenu.List>
+                  <DropdownMenu.Item>A</DropdownMenu.Item>
+                </DropdownMenu.List>
+              </DropdownMenu.Surface>
+            </DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>,
+    )
+    await act(async () => {})
+    fireEvent.keyDown(screen.getByTestId('child'), { key: 'Tab' })
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('List: a key a child prevented doesn’t navigate', async () => {
+    render(
+      <Menu>
+        <DropdownMenu.Item data-testid="a">A</DropdownMenu.Item>
+        <DropdownMenu.Item data-testid="b">
+          B
+          <button
+            type="button"
+            data-testid="child"
+            onKeyDown={(event) => event.preventDefault()}
+          />
+        </DropdownMenu.Item>
+      </Menu>,
+    )
+    await act(async () => {})
+    fireEvent.keyDown(screen.getByTestId('child'), { key: 'ArrowDown' })
+    expect(screen.getByTestId('a')).toHaveAttribute('data-highlighted')
+  })
+
+  it('Item: a click a child prevented doesn’t select it', async () => {
+    const onSelect = vi.fn()
+    render(
+      <Menu>
+        <DropdownMenu.Item onSelect={onSelect}>
+          A
+          <button
+            type="button"
+            data-testid="child"
+            onClick={(event) => event.preventDefault()}
+          >
+            Action
+          </button>
+        </DropdownMenu.Item>
+      </Menu>,
+    )
+    fireEvent.click(screen.getByTestId('child'))
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+})
+
+describe('a `render` element’s handlers are the consumer’s', () => {
+  const Div = (props: React.ComponentProps<'div'>) => <div {...props} />
+  const Anchor = (props: React.ComponentProps<'a'>) => <a {...props} />
+
+  /**
+   * Runs `scenario` for each consumer handler on the `render` element, with
+   * and without a handler for the event on the part as well.
+   */
+  async function eachOnRender(
+    scenario: (consumer: Handler, onPart: Handler | undefined) => Promise<void>,
+  ): Promise<boolean[][]> {
+    const runs: boolean[][] = []
+    for (const onPart of [undefined, keep]) {
+      const results: boolean[] = []
+      await each(async (consumer) => {
+        results.push(...(await collect(() => scenario(consumer, onPart))))
+      })
+      runs.push(results)
+    }
+    return runs
+  }
+  let pushed: boolean[] = []
+  const push = (value: boolean) => pushed.push(value)
+  async function collect(run: () => Promise<void>) {
+    pushed = []
+    await run()
+    return pushed
+  }
+  const both = [
+    [true, false, true],
+    [true, false, true],
+  ]
+
+  it('Item: a click selects it', async () => {
+    const runs = await eachOnRender(async (consumer, onPart) => {
+      const onSelect = vi.fn()
+      render(
+        <Menu>
+          <DropdownMenu.Item
+            data-testid="row"
+            onClick={onPart}
+            onSelect={onSelect}
+            render={<Div onClick={consumer} />}
+          >
+            A
+          </DropdownMenu.Item>
+        </Menu>,
+      )
+      fireEvent.click(screen.getByTestId('row'))
+      push(onSelect.mock.calls.length > 0)
+    })
+    expect(runs).toEqual(both)
+  })
+
+  it('Item: a click selects it, from a `render` function’s element', async () => {
+    const selected: boolean[] = []
+    for (const consumer of [keep, prevent]) {
+      const onSelect = vi.fn()
+      render(
+        <Menu>
+          <DropdownMenu.Item
+            data-testid="row"
+            onSelect={onSelect}
+            render={(props) => (
+              <Div
+                {...props}
+                onClick={(event) => {
+                  consumer(event)
+                  props.onClick?.(event)
+                }}
+              />
+            )}
+          >
+            A
+          </DropdownMenu.Item>
+        </Menu>,
+      )
+      fireEvent.click(screen.getByTestId('row'))
+      selected.push(onSelect.mock.calls.length > 0)
+      cleanup()
+    }
+    expect(selected).toEqual([true, true])
+  })
+
+  it('LinkItem: a click selects it', async () => {
+    const runs = await eachOnRender(async (consumer, onPart) => {
+      const onSelect = vi.fn()
+      render(
+        <Menu>
+          <DropdownMenu.LinkItem
+            href="#a"
+            data-testid="row"
+            onClick={onPart}
+            onSelect={onSelect}
+            render={<Anchor href="#a" onClick={consumer} />}
+          >
+            A
+          </DropdownMenu.LinkItem>
+        </Menu>,
+      )
+      fireEvent.click(screen.getByTestId('row'))
+      await act(async () => {})
+      push(onSelect.mock.calls.length > 0)
+    })
+    expect(runs).toEqual(both)
+  })
+
+  it('List: a key on it navigates', async () => {
+    const runs = await eachOnRender(async (consumer, onPart) => {
+      render(
+        <DropdownMenu.Root defaultOpen>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Positioner>
+              <DropdownMenu.Popup>
+                <DropdownMenu.Surface>
+                  <DropdownMenu.List
+                    data-testid="list"
+                    onKeyDown={onPart}
+                    render={<Div onKeyDown={consumer} />}
+                  >
+                    <DropdownMenu.Item data-testid="a">A</DropdownMenu.Item>
+                    <DropdownMenu.Item data-testid="b">B</DropdownMenu.Item>
+                  </DropdownMenu.List>
+                </DropdownMenu.Surface>
+              </DropdownMenu.Popup>
+            </DropdownMenu.Positioner>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>,
+      )
+      await act(async () => {})
+      fireEvent.keyDown(screen.getByTestId('list'), { key: 'ArrowDown' })
+      push(screen.getByTestId('b').hasAttribute('data-highlighted'))
+    })
+    expect(runs).toEqual(both)
+  })
+
+  it('Input: a key on it navigates', async () => {
+    const Input = (props: React.ComponentProps<'input'>) => <input {...props} />
+    const runs = await eachOnRender(async (consumer, onPart) => {
+      render(
+        <DropdownMenu.Root defaultOpen>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Positioner>
+              <DropdownMenu.Popup>
+                <DropdownMenu.Surface>
+                  <DropdownMenu.Input
+                    data-testid="input"
+                    onKeyDown={onPart}
+                    render={<Input onKeyDown={consumer} />}
+                  />
+                  <DropdownMenu.List>
+                    <DropdownMenu.Item data-testid="a">A</DropdownMenu.Item>
+                    <DropdownMenu.Item data-testid="b">B</DropdownMenu.Item>
+                  </DropdownMenu.List>
+                </DropdownMenu.Surface>
+              </DropdownMenu.Popup>
+            </DropdownMenu.Positioner>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>,
+      )
+      await act(async () => {})
+      fireEvent.keyDown(screen.getByTestId('input'), { key: 'ArrowDown' })
+      push(screen.getByTestId('b').hasAttribute('data-highlighted'))
+    })
+    expect(runs).toEqual(both)
+  })
+
+  it('SubmenuTrigger: pointer enter and move open its submenu', async () => {
+    const runs = await eachOnRender(async (consumer, onPart) => {
+      render(
+        <Menu>
+          <DropdownMenu.Submenu>
+            <DropdownMenu.SubmenuTrigger
+              data-testid="trigger"
+              onPointerEnter={onPart}
+              onPointerMove={onPart}
+              render={
+                <Div onPointerEnter={consumer} onPointerMove={consumer} />
+              }
+            >
+              More
+            </DropdownMenu.SubmenuTrigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Positioner>
+                <DropdownMenu.Popup data-testid="submenu">
+                  <DropdownMenu.Surface>
+                    <DropdownMenu.List>
+                      <DropdownMenu.Item>Sub</DropdownMenu.Item>
+                    </DropdownMenu.List>
+                  </DropdownMenu.Surface>
+                </DropdownMenu.Popup>
+              </DropdownMenu.Positioner>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Submenu>
+        </Menu>,
+      )
+      await act(async () => {})
+      const trigger = screen.getByTestId('trigger')
+      fireEvent.pointerEnter(trigger, { pointerType: 'mouse' })
+      move(trigger)
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      })
+      push(screen.queryByTestId('submenu') !== null)
+    })
+    expect(runs).toEqual(both)
+  })
+
+  it('Combobox.Icon: a click opens it', async () => {
+    const Span = (props: React.ComponentProps<'span'>) => <span {...props} />
+    const runs = await eachOnRender(async (consumer, onPart) => {
+      const onOpenChange = vi.fn()
+      render(
+        <Combobox.Root onOpenChange={onOpenChange}>
+          <Combobox.Input />
+          <Combobox.Icon
+            data-testid="icon"
+            onClick={onPart}
+            render={<Span onClick={consumer} />}
+          />
+          <Combobox.Portal>
+            <Combobox.Positioner>
+              <Combobox.Popup>
+                <Combobox.Surface>
+                  <Combobox.List>
+                    <Combobox.Item value="a">A</Combobox.Item>
+                  </Combobox.List>
+                </Combobox.Surface>
+              </Combobox.Popup>
+            </Combobox.Positioner>
+          </Combobox.Portal>
+        </Combobox.Root>,
+      )
+      fireEvent.click(screen.getByTestId('icon'))
+      await act(async () => {})
+      push(onOpenChange.mock.calls.some(([open]) => open === true))
+    })
+    expect(runs).toEqual(both)
+  })
+
+  function Backdrop(props: CommandMenu.Backdrop.Props) {
+    return (
+      <CommandMenu.Portal>
+        <CommandMenu.Backdrop data-testid="backdrop" {...props} />
+        <CommandMenu.Popup>
+          <CommandMenu.Surface>
+            <CommandMenu.Input />
+            <CommandMenu.List>
+              <CommandMenu.Item>One</CommandMenu.Item>
+            </CommandMenu.List>
+          </CommandMenu.Surface>
+        </CommandMenu.Popup>
+      </CommandMenu.Portal>
+    )
+  }
+
+  it('CommandMenu.Backdrop: a press on it closes the menu', async () => {
+    const runs = await eachOnRender(async (consumer, onPart) => {
+      const onOpenChange = vi.fn()
+      render(
+        <CommandMenu.Root defaultOpen onOpenChange={onOpenChange}>
+          <Backdrop
+            onPointerDown={onPart}
+            render={<Div onPointerDown={consumer} />}
+          />
+        </CommandMenu.Root>,
+      )
+      await waitFor(() =>
+        expect(screen.getByTestId('backdrop')).toBeInTheDocument(),
+      )
+      fireEvent.pointerDown(screen.getByTestId('backdrop'))
+      push(onOpenChange.mock.calls.some(([open]) => open === false))
+    })
+    expect(runs).toEqual(both)
+  })
+
+  it('Combobox.Input: a click and a key open it', async () => {
+    for (const [name, fire] of [
+      ['onClick', (input: HTMLElement) => fireEvent.click(input)],
+      [
+        'onKeyDown',
+        (input: HTMLElement) => fireEvent.keyDown(input, { key: 'ArrowDown' }),
+      ],
+    ] as const) {
+      const runs = await eachOnRender(async (consumer, onPart) => {
+        const onOpenChange = vi.fn()
+        render(
+          <Combobox.Root onOpenChange={onOpenChange}>
+            <Combobox.Input
+              data-testid="input"
+              {...{ [name]: onPart }}
+              render={<input {...{ [name]: consumer }} />}
+            />
+            <Combobox.Portal>
+              <Combobox.Positioner>
+                <Combobox.Popup>
+                  <Combobox.Surface>
+                    <Combobox.List>
+                      <Combobox.Item value="a">A</Combobox.Item>
+                    </Combobox.List>
+                  </Combobox.Surface>
+                </Combobox.Popup>
+              </Combobox.Positioner>
+            </Combobox.Portal>
+          </Combobox.Root>,
+        )
+        fire(screen.getByTestId('input'))
+        await act(async () => {})
+        push(onOpenChange.mock.calls.some(([open]) => open === true))
+      })
+      expect(runs, name).toEqual(both)
+    }
+  })
+
+  it('Combobox.Input: a key on its open menu navigates it', async () => {
+    const runs = await eachOnRender(async (consumer, onPart) => {
+      render(
+        <Combobox.Root defaultOpen>
+          <Combobox.Input
+            data-testid="input"
+            onKeyDown={onPart}
+            render={<input onKeyDown={consumer} />}
+          />
+          <Combobox.Portal>
+            <Combobox.Positioner>
+              <Combobox.Popup>
+                <Combobox.Surface>
+                  <Combobox.List>
+                    <Combobox.Item value="a" data-testid="a">
+                      A
+                    </Combobox.Item>
+                    <Combobox.Item value="b" data-testid="b">
+                      B
+                    </Combobox.Item>
+                  </Combobox.List>
+                </Combobox.Surface>
+              </Combobox.Popup>
+            </Combobox.Positioner>
+          </Combobox.Portal>
+        </Combobox.Root>,
+      )
+      await act(async () => {})
+      const before = screen.getByTestId('b').hasAttribute('data-highlighted')
+      fireEvent.keyDown(screen.getByTestId('input'), { key: 'ArrowDown' })
+      await act(async () => {})
+      push(screen.getByTestId('b').hasAttribute('data-highlighted') !== before)
+    })
+    expect(runs).toEqual(both)
+  })
+
+  it('a child inside the `render` element that prevents still skips the part', async () => {
+    const onSelect = vi.fn()
+    const onOpenChange = vi.fn()
+    render(
+      <Menu>
+        <DropdownMenu.Item onSelect={onSelect} render={<div />}>
+          <button
+            type="button"
+            data-testid="child"
+            onClick={(event) => event.preventDefault()}
+          >
+            A
+          </button>
+        </DropdownMenu.Item>
+      </Menu>,
+    )
+    fireEvent.click(screen.getByTestId('child'))
+    expect(onSelect).not.toHaveBeenCalled()
+    cleanup()
+
+    render(
+      <CommandMenu.Root defaultOpen onOpenChange={onOpenChange}>
+        <Backdrop render={<div />}>
+          <Div
+            data-testid="child"
+            onPointerDown={(event) => event.preventDefault()}
+          />
+        </Backdrop>
+      </CommandMenu.Root>,
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('backdrop')).toBeInTheDocument(),
+    )
+    fireEvent.pointerDown(screen.getByTestId('child'))
+    expect(onOpenChange).not.toHaveBeenCalled()
   })
 })

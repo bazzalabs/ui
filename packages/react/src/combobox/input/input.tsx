@@ -14,6 +14,7 @@ import {
   resolveStyle,
 } from '../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../utils/types.js'
+import { recordRenderArrival } from '../../utils/use-part.js'
 import { useComboboxContext } from '../contexts/combobox-context.js'
 import { useIsInsideInputWrapper } from '../input-wrapper/input-wrapper-context.js'
 import { ComboboxInputDataAttributes } from './input.data-attrs.js'
@@ -185,7 +186,7 @@ export const ComboboxInput = React.forwardRef<
   const triggerRef = useMenuElement('trigger')
 
   const element = useRender({
-    render,
+    render: recordRenderArrival(render, { onKeyDown: handleKeyDown }),
     ref: [mergedRef, triggerRef],
     state,
     props: {

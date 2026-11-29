@@ -2,6 +2,7 @@
 
 import { useStore } from '@base-ui/utils/store'
 import * as React from 'react'
+import { preventedBeforePart } from '../../../utils/use-part.js'
 import { useMaybeCollectionRows } from '../contexts/collection-row-context.js'
 import { useGroupContext } from '../contexts/group-context.js'
 import type { ItemContextValue } from '../contexts/item-context.js'
@@ -451,7 +452,7 @@ export function useListboxItem(
   // Event handlers
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
       if (disabled) return
       if (activatable === false) return
       if (!registrationId) return
@@ -477,7 +478,7 @@ export function useListboxItem(
 
   const handlePointerMove = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (event.defaultPrevented) return
+      if (preventedBeforePart(event)) return
       if (disabled) return
       if (!registrationId) return
 

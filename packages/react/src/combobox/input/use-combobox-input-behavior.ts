@@ -240,78 +240,64 @@ export function useComboboxInputBehavior(
   )
 
   // Each handler below runs after the consumer's (`useComposedHandler`), and a
-  // consumer's `preventDefault()` or `preventBaseUIHandler()` skips it.
+  // consumer's `preventBaseUIHandler()` skips it (not its `preventDefault()`).
+  // The input has no children, so none skips an event already prevented.
 
   // Handle focus
-  const handleOwnFocus = React.useCallback(
-    (event: React.FocusEvent<HTMLInputElement>) => {
-      if (event.defaultPrevented) return
+  const handleOwnFocus = React.useCallback(() => {
+    const isOpen = store.select('open')
 
-      const isOpen = store.select('open')
+    // If popup is already open, input is getting focus while open
+    // Mark as already focused so click handler knows not to apply cursorBehavior
+    if (isOpen) {
+      wasAlreadyFocusedRef.current = true
+    }
 
-      // If popup is already open, input is getting focus while open
-      // Mark as already focused so click handler knows not to apply cursorBehavior
-      if (isOpen) {
-        wasAlreadyFocusedRef.current = true
+    if (comboboxContext.openOnFocus && !disabled && !isOpen) {
+      // Pre-set the input value BEFORE opening to avoid the empty intermediate state
+      if (hasValue && !comboboxContext.multiple) {
+        const labelValue =
+          getValueText(comboboxContext.value) ??
+          resolveLabel(comboboxContext.value, comboboxContext.itemToStringLabel)
+        comboboxContext.onInputValueChange(labelValue)
       }
-
-      if (comboboxContext.openOnFocus && !disabled && !isOpen) {
-        // Pre-set the input value BEFORE opening to avoid the empty intermediate state
-        if (hasValue && !comboboxContext.multiple) {
-          const labelValue =
-            getValueText(comboboxContext.value) ??
-            resolveLabel(
-              comboboxContext.value,
-              comboboxContext.itemToStringLabel,
-            )
-          comboboxContext.onInputValueChange(labelValue)
-        }
-        comboboxContext.openCombobox()
-      }
-    },
-    [comboboxContext, disabled, store, hasValue, getValueText],
-  )
+      comboboxContext.openCombobox()
+    }
+  }, [comboboxContext, disabled, store, hasValue, getValueText])
   const handleFocus = useComposedHandler(onFocus, handleOwnFocus)
 
   // Handle blur - close combobox when focus moves outside
-  const handleOwnBlur = React.useCallback(
-    (event: React.FocusEvent<HTMLInputElement>) => {
-      if (event.defaultPrevented) return
+  const handleOwnBlur = React.useCallback(() => {
+    // Use requestAnimationFrame to check where focus moved to
+    // This allows the click on an item to complete before we check
+    requestAnimationFrame(() => {
+      const activeElement = document.activeElement
 
-      // Use requestAnimationFrame to check where focus moved to
-      // This allows the click on an item to complete before we check
-      requestAnimationFrame(() => {
-        const activeElement = document.activeElement
+      // Check if focus moved to something inside the popup
+      // The popup is rendered in a portal, so we need to check if the active element
+      // is inside any element with role="listbox" that belongs to this combobox
+      const listbox = document.getElementById(comboboxContext.listId)
+      const isInsideListbox = listbox?.contains(activeElement)
 
-        // Check if focus moved to something inside the popup
-        // The popup is rendered in a portal, so we need to check if the active element
-        // is inside any element with role="listbox" that belongs to this combobox
-        const listbox = document.getElementById(comboboxContext.listId)
-        const isInsideListbox = listbox?.contains(activeElement)
+      // Also check if focus is still on the input itself
+      const isOnInput = activeElement === comboboxContext.inputRef.current
 
-        // Also check if focus is still on the input itself
-        const isOnInput = activeElement === comboboxContext.inputRef.current
-
-        if (!isInsideListbox && !isOnInput) {
-          // Reset the "already focused" flag when closing
-          wasAlreadyFocusedRef.current = false
-          // Use outside-press if blur was caused by a pointer event, otherwise focus-out
-          const pointerEvent = outsidePointerEventRef.current
-          const reason = pointerEvent ? REASONS.outsidePress : REASONS.focusOut
-          outsidePointerEventRef.current = null
-          comboboxContext.closeCombobox(reason, pointerEvent ?? undefined)
-        }
-      })
-    },
-    [comboboxContext],
-  )
+      if (!isInsideListbox && !isOnInput) {
+        // Reset the "already focused" flag when closing
+        wasAlreadyFocusedRef.current = false
+        // Use outside-press if blur was caused by a pointer event, otherwise focus-out
+        const pointerEvent = outsidePointerEventRef.current
+        const reason = pointerEvent ? REASONS.outsidePress : REASONS.focusOut
+        outsidePointerEventRef.current = null
+        comboboxContext.closeCombobox(reason, pointerEvent ?? undefined)
+      }
+    })
+  }, [comboboxContext])
   const handleBlur = useComposedHandler(onBlur, handleOwnBlur)
 
   // Handle click
   const handleOwnClick = React.useCallback(
     (event: React.MouseEvent<HTMLInputElement>) => {
-      if (event.defaultPrevented) return
-
       const isOpen = store.select('open')
 
       if (!disabled && !isOpen) {
@@ -348,16 +334,15 @@ export function useComboboxInputBehavior(
   )
   const handleClick = useComposedHandler(onClick, handleOwnClick)
 
-  // Handle keyboard when popup is closed (opening it) or Escape to close
-  const handleOwnKeyDownWhenClosed = React.useCallback(
-    (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.defaultPrevented) return
-
+  // Handle keyboard when popup is closed (opening it) or Escape to close.
+  // Whether it handled the key: the menu's keys then leave it alone.
+  const handleInputKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>): boolean => {
       // Handle Escape to close popup (input stays focused)
       if (open && event.key === 'Escape') {
         event.preventDefault()
         comboboxContext.closeCombobox(REASONS.escapeKey)
-        return
+        return true
       }
 
       // If popup is closed, open it on arrow keys or Enter
@@ -379,15 +364,12 @@ export function useComboboxInputBehavior(
             comboboxContext.onInputValueChange(labelValue)
           }
           comboboxContext.openCombobox()
-          return
+          return true
         }
       }
+      return false
     },
     [open, comboboxContext, hasValue, getValueText],
-  )
-  const handleKeyDownWhenClosed = useComposedHandler(
-    onKeyDown,
-    handleOwnKeyDownWhenClosed,
   )
 
   // The keyboard hook closes the menu with no reason of its own here (the
@@ -400,7 +382,7 @@ export function useComboboxInputBehavior(
 
   // Use centralized keyboard navigation hook for when popup is open
   // This handles Enter to select, arrow keys for navigation, Escape to close, etc.
-  const { handleKeyDown: handleKeyDownFromHook } = usePopupMenuKeyboard({
+  const { handleKeyDown: handleMenuKeyDown } = usePopupMenuKeyboard({
     store,
     surfaceId: 'combobox-input', // Input acts as a virtual surface for keyboard handling
     focusOwnerStore,
@@ -409,19 +391,25 @@ export function useComboboxInputBehavior(
     subpageContext: null,
     enabled: open, // Only enabled when popup is open
     enableTypeToSearch: false,
-    onKeyDown: handleKeyDownWhenClosed, // Chain with our closed-state handler
     closeAll: closeFromKeyboard,
     // Skip focus owner check because the input is outside the Surface
     // but should still handle keyboard navigation when the popup is open
     skipFocusOwnerCheck: true,
   })
+  const handleOwnKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (!handleInputKeyDown(event)) handleMenuKeyDown(event)
+    },
+    [handleInputKeyDown, handleMenuKeyDown],
+  )
+  const handleKeyDown = useComposedHandler(onKeyDown, handleOwnKeyDown)
 
   return {
     handleChange,
     handleFocus,
     handleBlur,
     handleClick,
-    handleKeyDown: handleKeyDownFromHook,
+    handleKeyDown,
     selectionRef,
   }
 }
