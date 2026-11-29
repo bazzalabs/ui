@@ -1,23 +1,19 @@
 'use client'
 
-import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
-import { useCallback, useImperativeHandle } from 'react'
+import type { PopoverRootProps } from '@base-ui/react/popover'
 import type { VirtualItem } from '../../internal/listbox/index.js'
-import {
-  type GetResolvedIdFn,
-  type PopupMenuDebugOptions,
-  type PopupMenuHighlightChangeHandler,
-  type PopupMenuIdScope,
-  PopupMenuProviders,
-  type PopupMenuRootActions,
-  type UsePopupMenuRootParams,
-  usePopupMenuRoot,
+import type {
+  GetResolvedIdFn,
+  PopupMenuDebugOptions,
+  PopupMenuHighlightChangeHandler,
+  PopupMenuIdScope,
+  PopupMenuRootActions,
 } from '../../internal/popup-menu/index.js'
 import {
-  askFromBaseUI,
-  OverlayShell,
+  MenuRootLayer,
   POPOVER,
-  popupActionsOf,
+  useMenuRoot,
+  useMenuRootActions,
 } from '../../internal/popup-menu/members.js'
 import type {
   DropdownMenuHighlightChangeEventDetails,
@@ -188,78 +184,30 @@ export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
     ...rest
   } = props
 
-  // Use shared hook to create stores and utilities
-  const {
-    store,
-    focusOwnerStore,
-    openChainStore,
-    registerSurface,
-    closeAll,
-    virtualization,
-    disabled: menuDisabled,
-    setDisabled,
-    menuTreeResolver,
-  } = usePopupMenuRoot({
-    // Cast to generic type - component handles type safety via narrowed types
-    onOpenChange:
-      onOpenChange as unknown as UsePopupMenuRootParams['onOpenChange'],
+  const root = useMenuRoot({
+    open: openProp,
+    onOpenChange,
     defaultOpen,
     virtualized,
     items: itemsProp,
-    onHighlightChange:
-      onHighlightChange as unknown as UsePopupMenuRootParams['onHighlightChange'],
+    onHighlightChange,
     closeOnOutsidePress,
     disabled,
     getResolvedId,
     idScope,
   })
-
-  // The Base UI root's actions, which the popup also uses to complete a close
-  // in the frame it closes when nothing animates (`useCloseInOneFrame`).
-  const popoverActionsRef = popupActionsOf(store)
-
-  useImperativeHandle(
-    actionsRef,
-    () => ({
-      close: () => {
-        popoverActionsRef.current?.close()
-      },
-      unmount: () => {
-        popoverActionsRef.current?.unmount()
-      },
-      setDisabled,
-    }),
-    [setDisabled, popoverActionsRef],
-  )
-
-  // Sync controlled open prop to store
-  store.useControlledProp('openProp', openProp)
-
-  // Get open state from store for Popover
-  const open = store.useState('open')
-
-  // Wrapper to adapt Popover's event details to our handleOpenChange
-  const handlePopoverOpenChange = useCallback(
-    (nextOpen: boolean, popoverDetails: Popover.Root.ChangeEventDetails) => {
-      // Through the root's gate; a change that doesn't go through cancels
-      // Base UI's too, so Base UI skips its dismissal's side effects
-      askFromBaseUI(store, nextOpen, popoverDetails)
-    },
-    [store],
-  )
+  useMenuRootActions(root, actionsRef)
 
   return (
-    <PopupMenuProviders
-      store={store}
-      menuTreeResolver={menuTreeResolver}
-      focusOwnerStore={focusOwnerStore}
-      openChainStore={openChainStore}
-      disabled={menuDisabled}
-      depth={0}
-      closeAll={closeAll}
+    <MenuRootLayer
+      root={root}
+      kind={POPOVER}
+      overlay={{
+        ...rest,
+        onOpenChangeComplete: onOpenChangeCompleteProp,
+        modal,
+      }}
       explicitTabBehavior
-      registerSurface={registerSurface}
-      virtualization={virtualization}
       menuType="dropdown"
       closeOnOutsidePress={closeOnOutsidePress}
       rangeSelection={rangeSelection}
@@ -268,18 +216,8 @@ export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
       debug={debug}
       componentName="dropdown-menu"
     >
-      <OverlayShell
-        {...rest}
-        kind={POPOVER}
-        store={store}
-        open={open}
-        onOpenChange={handlePopoverOpenChange}
-        onOpenChangeComplete={onOpenChangeCompleteProp}
-        modal={modal}
-      >
-        {children}
-      </OverlayShell>
-    </PopupMenuProviders>
+      {children}
+    </MenuRootLayer>
   )
 }
 

@@ -35,6 +35,12 @@ export { useMenuElement } from './hooks/use-menu-element.js'
 export { useTriggerPressClose } from './hooks/use-trigger-press-close.js'
 export { DIALOG } from './shell/dialog.js'
 export {
+  MenuRootLayer,
+  type MenuRootSetup,
+  useMenuRoot,
+  useMenuRootActions,
+} from './shell/menu-root.js'
+export {
   ANCHORED,
   type OverlayKind,
   OverlayShell,

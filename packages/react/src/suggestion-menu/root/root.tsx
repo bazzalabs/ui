@@ -1,6 +1,6 @@
 'use client'
 
-import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
+import type { PopoverRootProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
 import {
@@ -8,18 +8,15 @@ import {
   type GetResolvedIdFn,
   type PopupMenuHighlightChangeHandler,
   type PopupMenuIdScope,
-  PopupMenuProviders,
-  type UsePopupMenuRootParams,
   useFocusOwner,
   useForwardedKeyDown,
-  usePopupMenuRoot,
 } from '../../internal/popup-menu/index.js'
 import {
   ANCHORED,
-  askFromBaseUI,
   getRequestReason,
-  OverlayShell,
+  MenuRootLayer,
   type PopupMenuOpenChangeReason,
+  useMenuRoot,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
 } from '../../internal/popup-menu/members.js'
@@ -198,38 +195,25 @@ export function SuggestionMenuRoot<Payload = unknown>(
     handle.getState,
   )
 
-  const {
-    store,
-    focusOwnerStore,
-    openChainStore,
-    registerSurface,
-    closeAll,
-    virtualization,
-    handleOpenChange,
-    disabled,
-    menuTreeResolver,
-  } = usePopupMenuRoot({
+  const root = useMenuRoot({
+    open: openProp,
     // A request that matches the current state isn't reported: the store's
     // open cell drops it (in an editor, choosing a row edits the text, and
     // the trigger code then calls `close()` too). Until a controlled
     // parent's `open` prop follows, the change it was told of counts as
     // current in the task it was asked in; a reversal still reaches it.
-    onOpenChange:
-      onOpenChange as unknown as UsePopupMenuRootParams['onOpenChange'],
+    onOpenChange,
     defaultOpen,
     virtualized,
     items: itemsProp,
-    onHighlightChange:
-      onHighlightChange as unknown as UsePopupMenuRootParams['onHighlightChange'],
+    onHighlightChange,
     closeOnOutsidePress: 'pointerdown',
     // Pressing the host input, or focusing it, never dismisses the menu.
     getDismissExemptElements: () => [handle.host],
     getResolvedId,
     idScope,
   })
-
-  store.useControlledProp('openProp', openProp)
-  const open = store.useState('open')
+  const { store, open, handleOpenChange } = root
   // Tell the handle once the change has happened (a controlled parent may
   // refuse it), with the reason of the request behind it (`none` when a
   // controlled parent set `open` with none), e.g. so a text-field binding
@@ -463,15 +447,6 @@ export function SuggestionMenuRoot<Payload = unknown>(
     measureKey,
   )
 
-  const handlePopoverOpenChange = React.useCallback(
-    (nextOpen: boolean, details: Popover.Root.ChangeEventDetails) => {
-      // Through the root's gate; a change that doesn't go through cancels
-      // Base UI's too, so Base UI skips its dismissal's side effects
-      askFromBaseUI(store, nextOpen, details)
-    },
-    [store],
-  )
-
   const rootContext = React.useMemo(
     () => ({
       handle: handle as SuggestionMenuHandle,
@@ -485,39 +460,28 @@ export function SuggestionMenuRoot<Payload = unknown>(
   )
 
   return (
-    <PopupMenuProviders
-      store={store}
-      menuTreeResolver={menuTreeResolver}
-      focusOwnerStore={focusOwnerStore}
-      openChainStore={openChainStore}
-      disabled={disabled}
-      depth={0}
-      closeAll={closeAll}
-      registerSurface={registerSurface}
-      virtualization={virtualization}
-      virtualAnchor={virtualAnchor}
-      menuType="context"
-      externalFocus
-      closeOnOutsidePress="pointerdown"
-      componentName="suggestion-menu"
-    >
-      <KeyboardBridge forwardKeyDownRef={forwardKeyDownRef} />
-      <SuggestionMenuResultsStatus announcement={announcement} />
-      <SuggestionMenuRootContext.Provider value={rootContext}>
-        <OverlayShell
-          {...rest}
-          kind={ANCHORED}
-          store={store}
-          open={open}
-          onOpenChange={handlePopoverOpenChange}
-          onOpenChangeComplete={onOpenChangeCompleteProp}
-        >
-          {typeof children === 'function'
-            ? children({ payload, query })
-            : children}
-        </OverlayShell>
-      </SuggestionMenuRootContext.Provider>
-    </PopupMenuProviders>
+    <SuggestionMenuRootContext.Provider value={rootContext}>
+      <MenuRootLayer
+        root={root}
+        kind={ANCHORED}
+        overlay={{ ...rest, onOpenChangeComplete: onOpenChangeCompleteProp }}
+        virtualAnchor={virtualAnchor}
+        menuType="context"
+        externalFocus
+        closeOnOutsidePress="pointerdown"
+        componentName="suggestion-menu"
+        beside={
+          <>
+            <KeyboardBridge forwardKeyDownRef={forwardKeyDownRef} />
+            <SuggestionMenuResultsStatus announcement={announcement} />
+          </>
+        }
+      >
+        {typeof children === 'function'
+          ? children({ payload, query })
+          : children}
+      </MenuRootLayer>
+    </SuggestionMenuRootContext.Provider>
   )
 }
 

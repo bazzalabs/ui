@@ -4,21 +4,19 @@ import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
-import {
-  type PopupMenuDebugOptions,
-  type PopupMenuHighlightChangeHandler,
-  PopupMenuProviders,
-  type PopupMenuRootActions,
-  type UsePopupMenuRootParams,
-  usePopupMenuRoot,
+import type {
+  PopupMenuDebugOptions,
+  PopupMenuHighlightChangeHandler,
+  PopupMenuRootActions,
 } from '../../internal/popup-menu/index.js'
 import {
   askRootOpen,
+  MenuRootLayer,
   mirrorToBaseUI,
-  OverlayShell,
   POPOVER,
   type PopupMenuOpenChangeReason,
-  popupActionsOf,
+  useMenuRoot,
+  useMenuRootActions,
 } from '../../internal/popup-menu/members.js'
 import { useFieldBinding } from '../../utils/base-ui-field.js'
 import { REASONS } from '../../utils/events/index.js'
@@ -422,22 +420,11 @@ export function ComboboxRoot<
   const fieldBinding = useFieldBinding()
 
   // ===== Open State =====
-  // Use shared hook to create stores and utilities
-  const {
-    store,
-    focusOwnerStore,
-    openChainStore,
-    registerSurface,
-    closeAll,
-    virtualization,
-    handleOpenChange: baseHandleOpenChange,
-    disabled: menuDisabled,
-    setDisabled,
-    menuTreeResolver,
-  } = usePopupMenuRoot({
-    // Cast to generic type - component handles type safety via narrowed types
-    onOpenChange:
-      onOpenChange as unknown as UsePopupMenuRootParams['onOpenChange'],
+  // The root's stores, controlled `open` and actions (`useMenuRoot`,
+  // `useMenuRootActions`)
+  const root = useMenuRoot({
+    open: openProp,
+    onOpenChange,
     defaultOpen,
     virtualized,
     items: virtualItems,
@@ -445,30 +432,12 @@ export function ComboboxRoot<
     // A Field's `disabled` disables it too
     disabled: fieldBinding.field.disabled || disabledProp,
   })
-
-  // The Base UI root's actions, which the popup also uses to complete a close
-  // in the frame it closes when nothing animates (`useCloseInOneFrame`).
-  const popoverActionsRef = popupActionsOf(store)
-
-  React.useImperativeHandle(
-    actionsRef,
-    () => ({
-      close: () => {
-        popoverActionsRef.current?.close()
-      },
-      unmount: () => {
-        popoverActionsRef.current?.unmount()
-      },
-      setDisabled,
-    }),
-    [setDisabled, popoverActionsRef],
-  )
-
-  // Sync controlled open prop to store
-  store.useControlledProp('openProp', openProp)
-
-  // Get open state from store for Popover
-  const open = store.useState('open')
+  useMenuRootActions(root, actionsRef)
+  const {
+    store,
+    handleOpenChange: baseHandleOpenChange,
+    disabled: menuDisabled,
+  } = root
 
   // Base UI's own changes, through the root's gate (the close policy),
   // except a close while the input has focus: this prevents base-ui's
@@ -737,35 +706,24 @@ export function ComboboxRoot<
     <ComboboxContext.Provider
       value={comboboxContextValue as ComboboxContextValue<unknown>}
     >
-      <PopupMenuProviders
-        menuTreeResolver={menuTreeResolver}
-        store={store}
-        focusOwnerStore={focusOwnerStore}
-        openChainStore={openChainStore}
-        disabled={menuDisabled}
-        depth={0}
-        closeAll={closeAll}
-        registerSurface={registerSurface}
-        virtualization={virtualization}
+      <MenuRootLayer
+        root={root}
+        kind={POPOVER}
+        overlay={{
+          ...rest,
+          onOpenChangeComplete: onOpenChangeCompleteProp,
+          modal,
+        }}
+        onBaseUIOpenChange={handlePopoverOpenChange}
         menuType="dropdown"
         externalFocus
         inputEmbedded={layout === 'input-embedded'}
         componentName="combobox"
         debug={debug}
+        beside={hiddenInputs}
       >
-        {hiddenInputs}
-        <OverlayShell
-          {...rest}
-          kind={POPOVER}
-          store={store}
-          open={open}
-          onOpenChange={handlePopoverOpenChange}
-          onOpenChangeComplete={onOpenChangeCompleteProp}
-          modal={modal}
-        >
-          {children}
-        </OverlayShell>
-      </PopupMenuProviders>
+        {children}
+      </MenuRootLayer>
     </ComboboxContext.Provider>
   )
 }
