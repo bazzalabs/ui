@@ -48,7 +48,12 @@ export interface LayerSettings<E> {
 
 export interface LayerOptions<N extends ContainingNode<N>, E>
   extends Partial<Omit<LayerSettings<E>, 'onDismiss'>> {
-  readonly environment: LayerEnvironment<N, E>
+  /**
+   * The page the layer runs on, read each time it opens: its popup's
+   * document then, which may not exist as the layer is made (rendering on
+   * a server).
+   */
+  readonly environment: () => LayerEnvironment<N, E>
   /** @default realClock */
   readonly clock?: Clock
   /**
@@ -127,8 +132,9 @@ class Layer<N extends ContainingNode<N>, E>
   implements LayerController<N, E>, StackedLayer<N>
 {
   readonly #options: LayerOptions<N, E>
-  readonly #environment: LayerEnvironment<N, E>
-  readonly #stack: LayerStack<N>
+  // The page it opened on, and its stack (until it opens again)
+  #environment: LayerEnvironment<N, E> | null = null
+  #stack: LayerStack<N> | null = null
   readonly #clock: Clock
   readonly #press: OutsidePress<N, E>
   readonly #listeners = new Set<() => void>()
@@ -138,20 +144,26 @@ class Layer<N extends ContainingNode<N>, E>
   #page: PageSnapshot<N> | null = null
   #stopListening = () => {}
   #pendingFocusOut = new Set<() => void>()
+  /** The focus moves read, once each (the page and an element report them). */
+  #focusMoves = new WeakSet<object>()
 
   constructor(options: LayerOptions<N, E>) {
     this.#options = options
-    this.#environment = options.environment
     this.#clock = options.clock ?? realClock
-    this.#stack = layerStackOf<N>(options.environment.scope)
     this.#settings = {
       outsidePress: options.outsidePress ?? 'pointerdown',
       escapeKey: options.escapeKey ?? true,
       focusOut: options.focusOut ?? true,
       onDismiss: options.onDismiss,
     }
+    const layer = this
     this.#press = new OutsidePress<N, E>({
-      environment: this.#environment,
+      // Read only while open
+      get environment() {
+        const environment = layer.#environment
+        if (!environment) throw new Error('The layer has never opened')
+        return environment
+      },
       clock: this.#clock,
       mode: () => this.#settings.outsidePress,
       isOpen: () => this.#snapshot.open,
@@ -174,16 +186,20 @@ class Layer<N extends ContainingNode<N>, E>
 
   open(): void {
     if (this.#snapshot.open) return
+    const environment = this.#options.environment()
+    const stack = layerStackOf<N>(environment.scope)
+    this.#environment = environment
+    this.#stack = stack
     const { parent, getTrigger } = this.#options
     this.#parent =
       parent !== undefined
         ? (parent as Layer<N, E> | null)
-        : (this.#stack.holding(getTrigger?.() ?? null) as Layer<N, E> | null)
-    this.#page = this.#environment.snapshotPage()
+        : (stack.holding(getTrigger?.() ?? null) as Layer<N, E> | null)
+    this.#page = environment.snapshotPage()
     this.#press.reset()
     this.#snapshot = { open: true, topmost: false }
-    this.#stack.push(this)
-    this.#stopListening = this.#environment.listen((input) => {
+    stack.push(this)
+    this.#stopListening = environment.listen((input) => {
       this.handle(input)
     })
   }
@@ -198,7 +214,7 @@ class Layer<N extends ContainingNode<N>, E>
     this.#page?.release()
     this.#page = null
     this.#snapshot = { open: false, topmost: false }
-    this.#stack.remove(this)
+    this.#stack?.remove(this)
     this.#parent = null
     this.#emit()
   }
@@ -226,13 +242,13 @@ class Layer<N extends ContainingNode<N>, E>
   }
 
   contains(target: N | null): boolean {
-    return this.#snapshot.open
+    return this.#snapshot.open && this.#stack
       ? this.#stack.contains(this, target)
       : this.containsOwn(target)
   }
 
   restack(): void {
-    const topmost = this.#stack.topmost() === this
+    const topmost = this.#stack?.topmost() === this
     if (topmost === this.#snapshot.topmost) return
     this.#snapshot = { open: this.#snapshot.open, topmost }
     this.#emit()
@@ -256,12 +272,25 @@ class Layer<N extends ContainingNode<N>, E>
   }
 
   #keyDown(input: Extract<LayerInput<N, E>, { type: 'keydown' }>): boolean {
-    if (input.key !== 'Escape' || !this.#settings.escapeKey) return false
+    if (input.key !== 'Escape') return false
     // An IME's Escape ends its composition; an overlay inside the layer
     // closed on it already
     if (input.composing || input.handled) return false
-    if (this.#stack.topmost() !== this) return false
-    if (!this.#stack.consume(input.event)) return false
+    const stack = this.#stack
+    const environment = this.#environment
+    if (!stack || !environment) return false
+    const topmost = stack.topmost()
+    if (topmost !== this) {
+      // Fed to this layer while one nested in it is on top (focus on a
+      // submenu's trigger, in this popup): the key is the nested one's,
+      // which stops it before the document, whether this one takes
+      // Escape or not
+      return topmost !== null && stack.nests(topmost, this)
+        ? (topmost as Layer<N, E>).handle(input)
+        : false
+    }
+    if (!this.#settings.escapeKey) return false
+    if (!stack.consume(input.event)) return false
     const result = this.#dismiss({
       reason: REASONS.escapeKey,
       event: input.event,
@@ -269,8 +298,8 @@ class Layer<N extends ContainingNode<N>, E>
     // As Base UI's popups do with a key they close on: what's further up
     // (a dialog the menu is in) keeps it
     if (result !== 'canceled' && result !== 'refused') {
-      this.#environment.preventDefault(input.event)
-      this.#environment.stopPropagation(input.event)
+      environment.preventDefault(input.event)
+      environment.stopPropagation(input.event)
     }
     return true
   }
@@ -278,16 +307,30 @@ class Layer<N extends ContainingNode<N>, E>
   #focusOut(input: Extract<LayerInput<N, E>, { type: 'focusout' }>): void {
     // Focus leaving the layer, or a layer nested in it (portaled out of it)
     if (!this.#settings.focusOut || !this.contains(input.target)) return
+    const { event: move } = input
+    if (typeof move === 'object' && move !== null) {
+      if (this.#focusMoves.has(move)) return
+      this.#focusMoves.add(move)
+    }
+    // Focus leaving the popup (or a layer nested in it) leaves it only
+    // under a pointer pressed outside: a script's or the keyboard's move
+    // doesn't dismiss, as Base UI's portaled popups have it (Tab out of
+    // the popup is its focus guards'). From its trigger, any move does.
+    const popup = this.#options.getPopup()
+    const fromPopup =
+      !this.containsOwn(input.target) || !!popup?.contains(input.target)
+    if (fromPopup && !this.#press.pointerDownOutside) return
     const { relatedTarget, event } = input
+    const environment = this.#environment
+    if (!environment) return
     // Decided once the move is over: what took focus may claim it first
-    const cancel = this.#environment.afterDispatch(event, () => {
+    const cancel = environment.afterDispatch(event, () => {
       this.#pendingFocusOut.delete(cancel)
       if (!this.#snapshot.open || !this.#settings.focusOut) return
       // Focus going nowhere (a press on nothing focusable) stays a press's
       // to dismiss
       if (relatedTarget === null || this.contains(relatedTarget)) return
       // An element holding the popup is related to it, as Base UI has it
-      const popup = this.#options.getPopup()
       if (popup && relatedTarget.contains(popup)) return
       if (this.#isExempt(relatedTarget)) return
       const press = this.#press.thisTask

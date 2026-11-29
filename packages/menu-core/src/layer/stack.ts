@@ -17,9 +17,15 @@ export class LayerStack<N> {
   readonly #open: StackedLayer<N>[] = []
   readonly #consumed = new WeakSet<object>()
 
+  /**
+   * Adds an opened layer on top, or under the layers nested in it that
+   * opened first (a UI framework opens children before their parent).
+   */
   push(layer: StackedLayer<N>): void {
     if (this.#open.includes(layer)) return
-    this.#open.push(layer)
+    const child = this.#open.findIndex((other) => this.nests(other, layer))
+    if (child === -1) this.#open.push(layer)
+    else this.#open.splice(child, 0, layer)
     this.#restack()
   }
 
@@ -65,6 +71,14 @@ export class LayerStack<N> {
     if (this.#consumed.has(event)) return false
     this.#consumed.add(event)
     return true
+  }
+
+  /** Whether `layer` is nested in `ancestor`, at any depth. */
+  nests(layer: StackedLayer<N>, ancestor: StackedLayer<N>): boolean {
+    for (let parent = layer.parent; parent; parent = parent.parent) {
+      if (parent === ancestor) return true
+    }
+    return false
   }
 
   #restack(): void {

@@ -29,7 +29,7 @@ function setup(
   const outside = page.node(page.body, 'outside')
   const dismissals: Array<LayerDismissal<FakeEvent>> = []
   const layer = createLayer<FakeNode, FakeEvent>({
-    environment: page.environment,
+    environment: () => page.environment,
     clock,
     contains: (target) => trigger.contains(target) || popup.contains(target),
     getPopup: () => popup,
@@ -115,6 +115,29 @@ describe('the stack', () => {
     })
     independent.layer.open()
     expect(independent.layer.parent).toBeNull()
+  })
+
+  it('keeps a layer under a layer nested in it that opened first', () => {
+    const page = createFakePage()
+    const parent = setup(page)
+    const child = setup(page, { parent: parent.layer })
+    // A UI framework's effects open a child before its parent
+    child.layer.open()
+    parent.layer.open()
+
+    expect(child.layer.getSnapshot().topmost).toBe(true)
+    expect(parent.layer.getSnapshot().topmost).toBe(false)
+  })
+
+  it('reads its page as it opens, not as it is made', () => {
+    const page = createFakePage()
+    const environment = vi.fn(() => page.environment)
+    const { layer } = setup(page, { environment })
+    expect(environment).not.toHaveBeenCalled()
+
+    layer.open()
+    expect(environment).toHaveBeenCalledTimes(1)
+    expect(page.listening()).toBe(1)
   })
 
   it('keeps a page of its own per scope', () => {
@@ -527,6 +550,61 @@ describe('Escape', () => {
     expect(lower.dismissals).toEqual([])
   })
 
+  it('hands a key fed to a layer to the layer nested in it on top, which stops it', () => {
+    const page = createFakePage()
+    const parent = setup(page)
+    const child = setup(page, { parent: parent.layer })
+    parent.layer.open()
+    child.layer.open()
+    const event: FakeEvent = { type: 'keydown', defaultPrevented: false }
+    const input = {
+      type: 'keydown',
+      key: 'Escape',
+      event,
+      composing: false,
+      handled: false,
+    } as const
+
+    // Focus on the child's trigger, a row in the parent's popup
+    expect(parent.layer.handle(input)).toBe(true)
+
+    expect(child.dismissals).toEqual([{ reason: 'escape-key', event }])
+    expect(parent.dismissals).toEqual([])
+    expect(event.propagationStopped).toBe(true)
+
+    // Not to an unrelated layer on top
+    const other = setup(page)
+    other.layer.open()
+    expect(
+      parent.layer.handle({
+        ...input,
+        event: { type: 'keydown', defaultPrevented: false },
+      }),
+    ).toBe(false)
+    expect(other.dismissals).toEqual([])
+  })
+
+  it('hands a key to the nested layer on top though the layer it was fed to ignores Escape', () => {
+    const page = createFakePage()
+    const parent = setup(page, { escapeKey: false })
+    const child = setup(page, { parent: parent.layer })
+    parent.layer.open()
+    child.layer.open()
+    const event: FakeEvent = { type: 'keydown', defaultPrevented: false }
+
+    expect(
+      parent.layer.handle({
+        type: 'keydown',
+        key: 'Escape',
+        event,
+        composing: false,
+        handled: false,
+      }),
+    ).toBe(true)
+    expect(child.dismissals).toEqual([{ reason: 'escape-key', event }])
+    expect(parent.dismissals).toEqual([])
+  })
+
   it('takes a key once, from a popup’s own handler and from the page', () => {
     const { page, layer, dismissals } = setup()
     layer.open()
@@ -587,16 +665,36 @@ describe('Escape', () => {
 })
 
 describe('focus-out', () => {
-  it('dismisses as focus leaves for an element outside, once the move is over', () => {
-    const { page, layer, item, dismissals } = setup()
+  it('dismisses as focus leaves its trigger for an element outside, once the move is over', () => {
+    const { page, layer, trigger, dismissals } = setup()
     layer.open()
     const outside = page.node()
 
-    const event = page.focusout(item, outside, {
+    const event = page.focusout(trigger, outside, {
       onTheWay: () => expect(dismissals).toEqual([]),
     })
 
     expect(dismissals).toEqual([{ reason: 'focus-out', event }])
+  })
+
+  it('dismisses as focus leaves its popup only under a pointer pressed outside: not for a script’s or the keyboard’s move', () => {
+    // Presses don't dismiss it: only the focus move can
+    const { page, layer, item, outside, dismissals } = setup(undefined, {
+      outsidePress: false,
+    })
+    layer.open()
+
+    page.focusout(item, outside)
+    expect(dismissals).toEqual([])
+
+    page.pointerdown(outside)
+    const event = page.focusout(item, outside)
+    expect(dismissals).toEqual([{ reason: 'focus-out', event }])
+
+    // Released: a later move is a script's again
+    page.dispatch({ type: 'pointerup', target: outside })
+    page.focusout(item, outside)
+    expect(dismissals).toHaveLength(1)
   })
 
   it("doesn't dismiss as focus moves nowhere, inside, into a nested layer, or to an exempt element", () => {
@@ -607,20 +705,21 @@ describe('focus-out', () => {
     outer.layer.open()
     inner.layer.open()
 
-    page.focusout(outer.item, null)
-    page.focusout(outer.item, outer.trigger)
-    page.focusout(outer.item, inner.item)
-    page.focusout(outer.item, page.node(exempt))
+    page.focusout(outer.trigger, null)
+    page.focusout(outer.trigger, outer.item)
+    page.focusout(outer.trigger, inner.item)
+    page.focusout(outer.trigger, page.node(exempt))
 
     expect(outer.dismissals).toEqual([])
   })
 
   it('dismisses as focus leaves a nested layer for outside both, not for back inside it', () => {
     const page = createFakePage()
-    const outer = setup(page)
+    const outer = setup(page, { outsidePress: false })
     const inner = setup(page, { trigger: page.node(outer.item) })
     outer.layer.open()
     inner.layer.open()
+    page.pointerdown(page.body)
 
     page.focusout(inner.item, outer.item)
     expect(outer.dismissals).toEqual([])
@@ -630,10 +729,10 @@ describe('focus-out', () => {
   })
 
   it('doesn’t dismiss as focus moves to an element holding the popup', () => {
-    const { page, layer, item, dismissals } = setup()
+    const { page, layer, trigger, dismissals } = setup()
     layer.open()
 
-    page.focusout(item, page.body)
+    page.focusout(trigger, page.body)
 
     expect(dismissals).toEqual([])
   })
@@ -657,16 +756,34 @@ describe('focus-out', () => {
     expect(dismissals).toEqual([])
   })
 
+  it('reads a focus move once, from the page and from its element', () => {
+    const { page, layer, trigger, outside, dismissals } = setup()
+    layer.open()
+
+    const event = page.focusout(trigger, outside, {
+      // The trigger's own listener reports it too
+      onTheWay: (move) =>
+        layer.handle({
+          type: 'focusout',
+          target: trigger,
+          relatedTarget: outside,
+          event: move,
+        }),
+    })
+
+    expect(dismissals).toEqual([{ reason: 'focus-out', event }])
+  })
+
   it('ignores focus leaving an element not its own, and doesn’t dismiss with focusOut false or once closed', () => {
-    const { page, layer, item, dismissals } = setup()
+    const { page, layer, trigger, dismissals } = setup()
     layer.open()
     const outside = page.node()
 
     page.focusout(page.node(), outside)
     layer.configure({ focusOut: false })
-    page.focusout(item, outside)
+    page.focusout(trigger, outside)
     layer.configure({ focusOut: true })
-    const event = page.focusout(item, outside, { stopped: true })
+    const event = page.focusout(trigger, outside, { stopped: true })
     layer.close()
     page.finish(event)
 
