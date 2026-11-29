@@ -1,0 +1,390 @@
+import type { ContainingNode } from '../elements/element-registry.js'
+import type { Clock, ClockHandle } from '../platform/clock.js'
+import type {
+  LayerEnvironment,
+  LayerInput,
+  LayerPoint,
+  PageSnapshot,
+} from './environment.js'
+
+/**
+ * When a press outside a layer dismisses it:
+ * - `pointerdown`: as the press starts, whatever the pointer;
+ * - `click`: a mouse's or a pen's once it clicks, a touch's once it taps or
+ *   moves away (Base UI's "intentional" and "sloppy" presses).
+ */
+export type OutsidePressMode = 'pointerdown' | 'click'
+
+/** One press outside the layer, from its `pointerdown` to the next one. */
+export interface OutsidePressGesture<E> {
+  readonly event: E
+  /** A dismissal reported it (its own, or a focus-out it caused). */
+  reported: boolean
+  /** A part of the layer claimed it (content it portals out). */
+  claimed: boolean
+}
+
+/** What the press tracker needs of its layer. */
+export interface PressHost<N extends ContainingNode<N>, E> {
+  readonly environment: LayerEnvironment<N, E>
+  readonly clock: Clock
+  mode(): OutsidePressMode | false
+  isOpen(): boolean
+  /** Inside the layer's own elements (its popup and its trigger). */
+  containsOwn(target: N | null): boolean
+  /** Inside its popup, where a press starts "inside". */
+  containsPopup(target: N | null): boolean
+  /** Inside the layer, or a layer nested in it. */
+  contains(target: N | null): boolean
+  isExempt(target: N | null): boolean
+  claimed(event: E): boolean
+  page(): PageSnapshot<N> | null
+  /** Reports an outside press (once per gesture). */
+  dismiss(event: E): void
+}
+
+// A touch that moves this far is a swipe away: past the first, its end
+// dismisses; past the second, it dismisses at once. Base UI's.
+const TOUCH_END_DISTANCE = 5
+const TOUCH_MOVE_DISTANCE = 10
+// A touch held this long (a long press) no longer dismisses.
+const TOUCH_HOLD_MS = 1000
+
+interface TouchState {
+  readonly start: LayerPoint
+  dismissOnTouchEnd: boolean
+  dismissOnMouseDown: boolean
+}
+
+/**
+ * A layer's outside presses: which press is outside it, and when it
+ * dismisses the layer, in either mode. Click mode follows Base UI's
+ * `useDismiss`: a click needs a press seen while the layer was open (or
+ * none at all: a virtual click), a press that starts inside and ends
+ * outside doesn't click outside, and presses on a scrollbar or an element
+ * put on the page while the layer was open don't count.
+ */
+export class OutsidePress<N extends ContainingNode<N>, E> {
+  readonly #host: PressHost<N, E>
+  #gesture: OutsidePressGesture<E> | null = null
+  /** The gesture, while its task runs (a focus-out it causes). */
+  #thisTask: OutsidePressGesture<E> | null = null
+  #endOfTask: ClockHandle | undefined
+  #cancelPending = () => {}
+  /** What waits on an event's dispatch, dropped when the layer resets. */
+  readonly #pending = new Set<() => void>()
+  // Click mode
+  #pointerType = ''
+  #sawPress = false
+  #startedInside = false
+  #startPrevented = false
+  #suppressClick = false
+  #suppressTimer: ClockHandle | undefined
+  #touch: TouchState | null = null
+  #touchTimer: ClockHandle | undefined
+  /** A touch held too long ended: its compatibility `mousedown` is next. */
+  #heldTouchEnded = false
+
+  constructor(host: PressHost<N, E>) {
+    this.#host = host
+  }
+
+  /** The outside press of the current task, if any. */
+  get thisTask(): OutsidePressGesture<E> | null {
+    return this.#thisTask
+  }
+
+  handle(input: LayerInput<N, E>): void {
+    const mode = this.#host.mode()
+    if (!mode) return
+    switch (input.type) {
+      case 'pointerdown':
+        this.#pointerDown(input, mode)
+        break
+      case 'pointerup':
+      case 'pointercancel':
+        this.#pressEnd(input, mode)
+        break
+      case 'mousedown':
+        if (mode === 'click') this.#mouseDown(input)
+        break
+      case 'click':
+        if (mode === 'click') this.#click(input)
+        break
+      case 'touchstart':
+      case 'touchmove':
+      case 'touchend':
+        if (mode === 'click') this.#touchEvent(input)
+        break
+    }
+  }
+
+  /** Forgets every press: the layer opened or closed. */
+  reset(): void {
+    for (const cancel of [...this.#pending]) cancel()
+    this.#endTask()
+    this.#gesture = null
+    this.#sawPress = false
+    this.#startedInside = false
+    this.#startPrevented = false
+    this.#endSuppression()
+    this.#endTouch()
+    this.#heldTouchEnded = false
+  }
+
+  /** `environment.afterDispatch`, dropped when the layer resets. */
+  #afterDispatch(event: E, run: () => void): () => void {
+    const drop = () => {
+      this.#pending.delete(drop)
+      cancel()
+    }
+    const cancel = this.#host.environment.afterDispatch(event, () => {
+      this.#pending.delete(drop)
+      run()
+    })
+    this.#pending.add(drop)
+    return drop
+  }
+
+  #pointerDown(
+    input: Extract<LayerInput<N, E>, { type: 'pointerdown' }>,
+    mode: OutsidePressMode,
+  ): void {
+    const host = this.#host
+    const { target, event } = input
+    this.#cancelPending()
+    this.#clearTouchTimer()
+    this.#gesture = null
+    this.#heldTouchEnded = false
+    // Only a primary press can click
+    if (input.button === 0) this.#sawPress = true
+    this.#pointerType = input.pointerType
+
+    // Only a press on the popup starts inside, as Base UI has it: one from
+    // the trigger released outside clicks outside
+    if (host.containsPopup(target)) {
+      if (input.button === 0 && !this.#startedInside) {
+        this.#startedInside = true
+        this.#startPrevented = false
+        this.#readStartPrevented(event)
+      }
+      return
+    }
+    if (host.isExempt(target) || host.contains(target)) return
+
+    // A new press outside: a drag-out's suppressed click is over
+    this.#endSuppression()
+    const gesture: OutsidePressGesture<E> = {
+      event,
+      reported: false,
+      claimed: false,
+    }
+    this.#gesture = gesture
+    this.#thisTask = gesture
+    host.clock.clearTimeout(this.#endOfTask)
+    this.#endOfTask = host.clock.setTimeout(() => this.#endTask(), 0)
+
+    // Decide once the press reaches its target, after the layer's parts on
+    // the way could claim it
+    this.#cancelPending = this.#afterDispatch(event, () => {
+      this.#cancelPending = () => {}
+      if (this.#gesture !== gesture || !host.isOpen()) return
+      if (host.claimed(event)) {
+        gesture.claimed = true
+        return
+      }
+      if (mode === 'pointerdown') this.#report(gesture)
+    })
+  }
+
+  #readStartPrevented(event: E): void {
+    const { environment } = this.#host
+    this.#afterDispatch(event, () => {
+      if (this.#startedInside && environment.isDefaultPrevented(event)) {
+        this.#startPrevented = true
+      }
+    })
+  }
+
+  #pressEnd(
+    input: Extract<LayerInput<N, E>, { type: 'pointerup' | 'pointercancel' }>,
+    mode: OutsidePressMode,
+  ): void {
+    // A cancelled press makes no click
+    if (input.type === 'pointercancel') this.#sawPress = false
+    if (!this.#startedInside) return
+    const prevented = this.#startPrevented
+    this.#startedInside = false
+    this.#startPrevented = false
+    if (mode !== 'click' || this.#pointerType === 'touch') return
+    if (input.type === 'pointercancel') {
+      if (prevented) this.#suppressFor(0)
+      return
+    }
+    if (this.#host.contains(input.target)) return
+    // A prevented press may make no click, or one at once (Firefox): skip
+    // the one at once only
+    if (prevented) {
+      this.#suppressFor(0)
+      return
+    }
+    // A press from inside released outside: its click isn't an outside one
+    this.#host.clock.clearTimeout(this.#suppressTimer)
+    this.#suppressClick = true
+  }
+
+  #mouseDown(input: Extract<LayerInput<N, E>, { type: 'mousedown' }>): void {
+    this.#clearTouchTimer()
+    const host = this.#host
+    if (host.containsPopup(input.target) && this.#startedInside) {
+      this.#readStartPrevented(input.event)
+    }
+    if (host.containsOwn(input.target)) return
+    // A tap's compatibility event: the touch dismisses here, unless it
+    // was held too long (its `touchend` came first)
+    if (this.#pointerType !== 'touch') return
+    const held =
+      this.#heldTouchEnded || (this.#touch && !this.#touch.dismissOnMouseDown)
+    this.#heldTouchEnded = false
+    if (held) return
+    this.#pressOutside(input)
+  }
+
+  #click(input: Extract<LayerInput<N, E>, { type: 'click' }>): void {
+    this.#clearTouchTimer()
+    // A touch dismisses as it taps or moves away, never on its click. A
+    // virtual click (the keyboard's, assistive technology's) is no touch's,
+    // whatever pressed last
+    if (this.#pointerType === 'touch' && !input.virtual) return
+    const host = this.#host
+    const { target, event } = input
+    if (host.isExempt(target) || host.contains(target)) return
+    this.#afterDispatch(event, () => {
+      if (!this.#outsideFacts(input)) return
+      // A click no press made while the layer was open finishes the press
+      // that opened it (a drag release)
+      if (!input.virtual && !this.#sawPress) return
+      if (this.#suppressClick) {
+        this.#endSuppression()
+        return
+      }
+      this.#reportGesture(event, input.virtual)
+    })
+  }
+
+  #touchEvent(
+    input: Extract<
+      LayerInput<N, E>,
+      { type: 'touchstart' | 'touchmove' | 'touchend' }
+    >,
+  ): void {
+    const host = this.#host
+    if (input.type === 'touchstart') {
+      this.#pointerType = 'touch'
+      this.#heldTouchEnded = false
+    }
+    if (host.containsOwn(input.target)) return
+    if (input.type === 'touchstart') {
+      if (!input.point) return
+      const touch: TouchState = {
+        start: input.point,
+        dismissOnTouchEnd: false,
+        dismissOnMouseDown: true,
+      }
+      this.#touch = touch
+      this.#clearTouchTimer()
+      this.#touchTimer = host.clock.setTimeout(() => {
+        touch.dismissOnTouchEnd = false
+        touch.dismissOnMouseDown = false
+      }, TOUCH_HOLD_MS)
+      return
+    }
+    const touch = this.#touch
+    if (!touch) return
+    if (input.type === 'touchend') {
+      if (touch.dismissOnTouchEnd) this.#pressOutside(input)
+      // Held too long: its compatibility `mousedown`, after this, mustn't
+      // dismiss either
+      this.#heldTouchEnded = !touch.dismissOnMouseDown
+      this.#endTouch()
+      return
+    }
+    if (!input.point) return
+    const distance = Math.hypot(
+      input.point.x - touch.start.x,
+      input.point.y - touch.start.y,
+    )
+    if (distance > TOUCH_END_DISTANCE) touch.dismissOnTouchEnd = true
+    if (distance > TOUCH_MOVE_DISTANCE) {
+      this.#pressOutside(input)
+      this.#endTouch()
+    }
+  }
+
+  /** A touch's press outside (Base UI's "sloppy" press). */
+  #pressOutside(input: LayerInput<N, E>): void {
+    if (!('target' in input)) return
+    const { target, event } = input
+    if (this.#host.isExempt(target) || this.#host.contains(target)) return
+    this.#afterDispatch(event, () => {
+      if (this.#outsideFacts(input)) this.#reportGesture(event)
+    })
+  }
+
+  /**
+   * What's true of every press that dismisses in click mode: the layer is
+   * still open, no part of it claimed the event, and the press is on an
+   * element that was on the page as the layer opened, off its scrollbars.
+   */
+  #outsideFacts(input: LayerInput<N, E>): boolean {
+    const host = this.#host
+    if (!host.isOpen() || !('target' in input)) return false
+    if (host.claimed(input.event)) return false
+    if (host.page()?.isNew(input.target)) return false
+    if (input.type.startsWith('touch')) return true
+    return !host.environment.isScrollbarPress(input)
+  }
+
+  /**
+   * Reports `event`, which ends the press's gesture, unless a focus-out the
+   * press caused reported it.
+   */
+  #reportGesture(event: E, virtual = false): void {
+    const gesture = virtual ? null : this.#gesture
+    this.#report(gesture ?? { event, reported: false, claimed: false }, event)
+  }
+
+  #report(gesture: OutsidePressGesture<E>, event = gesture.event): void {
+    if (gesture.reported) return
+    gesture.reported = true
+    this.#host.dismiss(event)
+  }
+
+  #suppressFor(ms: number): void {
+    const { clock } = this.#host
+    this.#suppressClick = true
+    clock.clearTimeout(this.#suppressTimer)
+    this.#suppressTimer = clock.setTimeout(() => {
+      this.#suppressClick = false
+    }, ms)
+  }
+
+  #endSuppression(): void {
+    this.#host.clock.clearTimeout(this.#suppressTimer)
+    this.#suppressClick = false
+  }
+
+  #endTask(): void {
+    this.#host.clock.clearTimeout(this.#endOfTask)
+    this.#thisTask = null
+  }
+
+  #clearTouchTimer(): void {
+    this.#host.clock.clearTimeout(this.#touchTimer)
+  }
+
+  #endTouch(): void {
+    this.#clearTouchTimer()
+    this.#touch = null
+  }
+}
