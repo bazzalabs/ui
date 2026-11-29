@@ -298,7 +298,10 @@ describe('scroll lock and backdrop: the popover kind against Base UI’s Popover
       name: 'modal, opened by a hover, then clicked: both, from the click',
       popup: { modal: true, hover: true },
       run: async () => {
-        await hover()
+        // Within Base UI's 500ms after a hover's open, a click keeps it open
+        // (later, it closes it): well inside it, whatever the load
+        await userEvent.hover(trigger())
+        await sleep(100)
         await click()
       },
       expected: CUT_OUT,
