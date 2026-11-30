@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { CommandMenu } from '../../command-menu/index.js'
 import { ContextMenu } from '../../context-menu/index.js'
+import { DropdownMenu } from '../../dropdown-menu/index.js'
 import { hiddenElements } from './layer/test-helpers.js'
 
 // What carries `aria-hidden="true"` while today's CommandMenu is open (Base
@@ -98,6 +99,52 @@ describe('ContextMenu: aria-hidden outside it', () => {
       expect(screen.getByTestId('popup')).toBeInTheDocument()
       expect(hiddenElements()).toEqual(['guard', 'guard', 'guard', 'guard'])
 
+      view.unmount()
+      expect(hiddenElements()).toEqual([])
+    })
+  }
+})
+
+// DropdownMenu (UI-775, pinned before UI-785 moves it onto our own layer):
+// Base UI's popover hides nothing of the page, modal or not, only its
+// focus guards
+describe('DropdownMenu: aria-hidden outside it', () => {
+  for (const [name, modal] of [
+    ['modal by default: none but its guards', undefined],
+    ['modal={false}: none but its guards', false],
+    ['modal="trap-focus": none but its guards', 'trap-focus'],
+  ] as const) {
+    it(name, async () => {
+      const view = render(
+        <div data-testid="app">
+          <button type="button" data-testid="before">
+            before
+          </button>
+          <DropdownMenu.Root modal={modal}>
+            <DropdownMenu.Trigger data-testid="trigger">
+              Open
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Positioner>
+                <DropdownMenu.Popup data-testid="popup">
+                  <DropdownMenu.Surface>
+                    <DropdownMenu.List>
+                      <DropdownMenu.Item>A</DropdownMenu.Item>
+                    </DropdownMenu.List>
+                  </DropdownMenu.Surface>
+                </DropdownMenu.Popup>
+              </DropdownMenu.Positioner>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          <div aria-live="polite" data-testid="live" />
+          <div data-testid="after">after</div>
+        </div>,
+      )
+      await userEvent.click(screen.getByTestId('trigger'))
+      await sleep()
+      expect(screen.getByTestId('popup')).toBeInTheDocument()
+      // The popup's, the portal's and the trigger's
+      expect(hiddenElements()).toEqual(Array(6).fill('guard'))
       view.unmount()
       expect(hiddenElements()).toEqual([])
     })
