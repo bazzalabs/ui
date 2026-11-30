@@ -12,6 +12,7 @@ import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
 import { useMenuElement } from '../../hooks/use-menu-element.js'
+import { useOverlayParts } from '../../shell/overlay-shell.js'
 
 // ============================================================================
 // Types
@@ -99,7 +100,8 @@ function isHorizontalSide(side: Side): boolean {
 
 /**
  * Positions the popup menu against its anchor.
- * Wraps Popover.Positioner with:
+ * Wraps its menu's popup layer's positioner (Base UI's popover's, or ours)
+ * with:
  * - Automatic virtualAnchor from PopupMenuContext (for context menus)
  * - Smart default positioning based on depth and menu type
  * - Smart collision avoidance: shift for horizontal menus, flip for vertical
@@ -382,9 +384,10 @@ export const PopupMenuPositioner = React.forwardRef<
   const slotAttr = getSlotAttribute(componentName, 'positioner')
 
   const positionerRef = useMergedRefs(ref, useMenuElement('positioner'))
+  const Positioner = useOverlayParts()?.Positioner ?? Popover.Positioner
 
   return (
-    <Popover.Positioner
+    <Positioner
       ref={positionerRef}
       side={side}
       align={baseUIAlign}

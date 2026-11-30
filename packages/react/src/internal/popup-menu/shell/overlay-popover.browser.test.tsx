@@ -2180,6 +2180,84 @@ describe('our popup', () => {
   })
 })
 
+describe('a key a handler on the popup before the layer’s already took', () => {
+  /** What the handler does with the key: `skip`, `prevent`, `stop`. */
+  type Mode = string
+  const handle = (mode: Mode) => (event: React.KeyboardEvent) => {
+    if (event.key !== 'Escape') return
+    if (mode.includes('prevent')) event.nativeEvent.preventDefault()
+    if (mode.includes('stop')) event.stopPropagation()
+    if (mode.includes('skip')) {
+      ;(
+        event as unknown as { preventBaseUIHandler: () => void }
+      ).preventBaseUIHandler()
+    }
+  }
+
+  async function escapeIn(
+    Version: React.ComponentType<{ mode: Mode }>,
+    mode: Mode,
+  ) {
+    const view = render(<Version mode={mode} />)
+    await click(screen.getByTestId('open'))
+    await settle()
+    await focus(screen.getByTestId('popup'))
+    await keys('{Escape}')
+    await settle()
+    const open =
+      screen.queryByTestId('popup')?.hasAttribute('data-open') ?? false
+    view.unmount()
+    return open
+  }
+
+  function BaseUI(props: { mode: Mode }) {
+    return (
+      <Popover.Root>
+        <Popover.Trigger data-testid="open">trigger</Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner>
+            <Popover.Popup data-testid="popup" onKeyDown={handle(props.mode)}>
+              <button type="button">first</button>
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    )
+  }
+
+  function Ours(props: { mode: Mode }) {
+    return (
+      <OverlayRoot>
+        <OverlayTrigger data-testid="open">trigger</OverlayTrigger>
+        <OverlayPortal>
+          <OverlayPositioner>
+            <OverlayPopup data-testid="popup" onKeyDown={handle(props.mode)}>
+              <button type="button">first</button>
+            </OverlayPopup>
+          </OverlayPositioner>
+        </OverlayPortal>
+      </OverlayRoot>
+    )
+  }
+
+  // Base UI's popup leaves a key whose handler before it both skipped its
+  // handler and stopped it, as a gesture's Escape the engine ended
+  // (`endHandledEvent`): it stays open. Anything less closes it, a prevented
+  // default included (§6.3 rule 3)
+  it.each([
+    ['its `preventBaseUIHandler()` alone', 'skip', false],
+    ['its `preventDefault()` alone', 'prevent', false],
+    ['its `stopPropagation()` alone', 'stop', false],
+    ['`preventDefault()` and `preventBaseUIHandler()`', 'prevent+skip', false],
+    ['`stopPropagation()` and `preventDefault()`', 'stop+prevent', false],
+    ['`stopPropagation()` and `preventBaseUIHandler()`', 'stop+skip', true],
+    ['all three', 'stop+prevent+skip', true],
+  ] as const)('%s: as Base UI’s popup', async (_, mode, staysOpen) => {
+    expect(await escapeIn(BaseUI, mode)).toBe(staysOpen)
+    expect(await escapeIn(Ours, mode)).toBe(staysOpen)
+  })
+})
+
 /** A button in the popup that closes it on Enter, as a menu's row does. */
 function ClosingRow() {
   const store = useOverlayRoot()

@@ -22,6 +22,7 @@ import type {
 import type { MenuTreeResolver } from '../menu-tree/resolver.js'
 import { createMenuTreeResolver } from '../menu-tree/resolver.js'
 import type { GetResolvedIdFn, PopupMenuIdScope } from '../menu-tree/types.js'
+import { isOnOwnLayer } from '../shell/own-layer.js'
 import type { FocusOwnerStore } from '../store/FocusOwnerStore.js'
 import { MenuTreeStore, type RootAskOptions } from '../store/MenuTreeStore.js'
 import type { OpenChainStore } from '../store/OpenChainStore.js'
@@ -390,6 +391,9 @@ export function usePopupMenuRoot(
         }
         // With 'click', the press only waits for a focus-out it causes
         if (closeOnOutsidePress !== 'pointerdown') return
+        // On our own layer, the layer hears the press (it's noted above,
+        // for a focus-out it causes and for the submenus)
+        if (isOnOwnLayer(store)) return
         closeAllRef.current(REASONS.outsidePress, event)
       }
       const timeout = setTimeout(decide)

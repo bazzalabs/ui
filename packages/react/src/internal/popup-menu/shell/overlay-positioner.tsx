@@ -1,5 +1,6 @@
 'use client'
 
+import { useDirection } from '@base-ui/react/direction-provider'
 import { useRender } from '@base-ui/react/use-render'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import {
@@ -454,7 +455,14 @@ export const OverlayPositioner = React.forwardRef<
   HTMLDivElement,
   OverlayPositioner.Props
 >(function OverlayPositioner(props, forwardedRef) {
-  const [placementProps, elementProps] = pickPlacementProps(props)
+  const [picked, elementProps] = pickPlacementProps(props)
+  // Base UI's positioner reads its direction from its `DirectionProvider`;
+  // the prop wins
+  const contextDirection = useDirection()
+  const placementProps = {
+    ...picked,
+    direction: picked.direction ?? contextDirection,
+  }
   const { render, className, style, children, ...rest } = elementProps
   const store = useOverlayRoot()
   const open = store.useState('open')

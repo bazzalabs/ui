@@ -19,6 +19,7 @@ import {
 } from '../store/MenuTreeStore.js'
 import {
   type OverlayKind,
+  type OverlayRootProps,
   OverlayShell,
   type OverlayShellProps,
 } from './overlay-shell.js'
@@ -142,17 +143,21 @@ type MenuRootProvidersProps = Omit<
   | 'children'
 >
 
-export interface MenuRootLayerProps extends MenuRootProvidersProps {
+export interface MenuRootLayerProps<RootProps = OverlayRootProps>
+  extends MenuRootProvidersProps {
   /** The root's setup (`useMenuRoot`). */
   root: MenuRootSetup
-  /** How the popup layer opens: `POPOVER`, `ANCHORED` or `DIALOG`. */
-  kind: OverlayKind
+  /**
+   * How the popup layer opens: `POPOVER`, `ANCHORED` or `DIALOG`, or on
+   * our own layer (`LAYER_POPOVER`…).
+   */
+  kind: OverlayKind<RootProps>
   /**
    * The popup layer's own props: the consumer's Base UI root props, `modal`,
    * `onOpenChangeComplete`, the member's `onCloseComplete`.
    */
   overlay?: Omit<
-    OverlayShellProps,
+    OverlayShellProps<RootProps>,
     'kind' | 'store' | 'open' | 'onOpenChange' | 'children'
   >
   /**
@@ -160,7 +165,7 @@ export interface MenuRootLayerProps extends MenuRootProvidersProps {
    * from being asked (Combobox, while its input has focus); the root's
    * (`handleBaseUIOpenChange`) otherwise.
    */
-  onBaseUIOpenChange?: OverlayShellProps['onOpenChange'] | undefined
+  onBaseUIOpenChange?: OverlayShellProps<RootProps>['onOpenChange'] | undefined
   /** Rendered inside the providers, beside the popup layer. */
   beside?: React.ReactNode
   children: React.ReactNode
@@ -171,7 +176,9 @@ export interface MenuRootLayerProps extends MenuRootProvidersProps {
  * settings) around its popup layer (`OverlayShell`, open with the root's
  * store, telling Base UI's changes to its gate).
  */
-export function MenuRootLayer(props: MenuRootLayerProps) {
+export function MenuRootLayer<RootProps = OverlayRootProps>(
+  props: MenuRootLayerProps<RootProps>,
+) {
   const {
     root,
     kind,
@@ -195,12 +202,16 @@ export function MenuRootLayer(props: MenuRootLayerProps) {
       virtualization={root.virtualization}
     >
       {beside}
-      <OverlayShell
-        {...overlay}
+      <OverlayShell<RootProps>
+        {...(overlay as OverlayShellProps<RootProps>)}
         kind={kind}
         store={root.store}
         open={root.open}
         onOpenChange={onBaseUIOpenChange}
+        // Its layer, on our own, hears the member's outside press and reads
+        // the tree
+        closeOnOutsidePress={providers.closeOnOutsidePress ?? 'pointerdown'}
+        rootLevel
       >
         {children}
       </OverlayShell>

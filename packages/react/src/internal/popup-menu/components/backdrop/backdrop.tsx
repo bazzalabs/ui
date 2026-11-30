@@ -14,6 +14,7 @@ import {
   useMaybeSubmenuContext,
   useOpenChain,
 } from '../../index.js'
+import { useOverlayParts } from '../../shell/overlay-shell.js'
 
 export interface PopupMenuBackdropProps extends PopoverBackdropProps {
   /**
@@ -90,6 +91,7 @@ export const PopupMenuBackdrop = React.forwardRef<
   // A press on a backdrop the consumer made interactive is Base UI's
   // dismissal to handle, not an outside press.
   const backdropRef = useMergedRefs(forwardedRef, useMenuElement('backdrop'))
+  const Backdrop = useOverlayParts()?.Backdrop ?? Popover.Backdrop
 
   if (!shouldShow) {
     return null
@@ -103,7 +105,7 @@ export const PopupMenuBackdrop = React.forwardRef<
   }))
 
   return (
-    <Popover.Backdrop
+    <Backdrop
       ref={backdropRef}
       {...(slotAttr ? { [slotAttr]: '' } : {})}
       {...rest}

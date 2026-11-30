@@ -21,6 +21,7 @@ import {
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
 import { useMaybeMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMaybeMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
+import { useOverlayParts } from '../../shell/overlay-shell.js'
 import { runDeferredSteps } from '../../utils/defer-to-popup.js'
 import { PopupMenuPopupDataAttributes } from './popup.data-attrs.js'
 import {
@@ -80,7 +81,7 @@ export interface PopupMenuPopupProps
 
 /**
  * A container for the popup menu contents.
- * Wraps Popover.Popup with:
+ * Wraps its menu's popup layer's popup (Base UI's popover's, or ours) with:
  * - Aim guard clearing when pointer enters submenu
  * - Focus ownership transfer when pointer enters submenu
  * - Auto-focus disabled for submenus (focus managed by FocusOwner system)
@@ -302,10 +303,11 @@ export const PopupMenuPopup = React.forwardRef<
   // here skips it (`composeHandlers`).
   const handleKeyDown = thenAlways(rest.onKeyDown, runDeferredSteps)
   const handleMouseDown = composeHandlers(rest.onMouseDown, runDeferredSteps)
+  const Popup = useOverlayParts()?.Popup ?? Popover.Popup
 
   return (
     <PopupBodyProviders surfaceId={surfaceId} subpages={subpages}>
-      <Popover.Popup
+      <Popup
         ref={combinedRef}
         initialFocus={initialFocus}
         finalFocus={finalFocus}
@@ -338,7 +340,7 @@ export const PopupMenuPopup = React.forwardRef<
         onMouseDown={handleMouseDown}
       >
         <PopupBodyContent>{children}</PopupBodyContent>
-      </Popover.Popup>
+      </Popup>
     </PopupBodyProviders>
   )
 })

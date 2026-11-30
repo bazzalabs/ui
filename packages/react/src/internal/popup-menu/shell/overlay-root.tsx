@@ -3,6 +3,7 @@
 import { ReactStore } from '@base-ui/utils/store'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { useStableCallback } from '@base-ui/utils/useStableCallback'
+import { useValueAsRef } from '@base-ui/utils/useValueAsRef'
 import {
   type AnimationsEnvironment,
   type ChangeEventDetails,
@@ -43,7 +44,7 @@ import {
   useLayer,
 } from '../layer/use-layer.js'
 import type { OverlayHandle } from './overlay-handle.js'
-import type { OverlayKind } from './overlay-shell.js'
+import type { OverlayTreeElements } from './overlay-shell.js'
 import { useImplicitActiveTrigger } from './overlay-triggers.js'
 
 // ============================================================================
@@ -53,6 +54,9 @@ import { useImplicitActiveTrigger } from './overlay-triggers.js'
 // has them; and its popup's layer (UI-772), what dismisses it, moves focus
 // and applies its modality. Unwired: the members switch from UI-774.
 // ============================================================================
+
+/** The layer kinds our root takes: not the dialog's. */
+export type OverlayLayerKind = Exclude<LayerKind, 'dialog'>
 
 /** An open change the root's parts ask for, with what made it. */
 export type OverlayOpenChangeDetails = ChangeEventDetails<string>
@@ -99,16 +103,23 @@ export interface OverlayRootOwnProps<Payload = unknown> {
   modal?: boolean | 'trap-focus' | undefined
   /**
    * Its popup's kind, for its layer's rules (an anchored one is never
-   * modal).
+   * modal; a covering one's backdrop covers the whole page, a context
+   * menu's).
    * @default 'popover'
    */
-  kind?: Extract<LayerKind, 'popover' | 'anchored'> | undefined
+  kind?: OverlayLayerKind | undefined
   /**
    * When a press outside closes it. Left out, as Base UI's popover takes a
    * mouse's press: on its `click` (`pointerdown` with `modal:
    * 'trap-focus'`, so the page's `aria-hidden` goes at once).
    */
   closeOnOutsidePress?: OutsidePressMode | undefined
+  /**
+   * What its menu tree holds beside its own elements (its popups, a nested
+   * tree's too), what it exempts (a host input), and content its popups
+   * claim: a press there isn't outside (the shell's, at a menu's root).
+   */
+  treeElements?: OverlayTreeElements | undefined
   /**
    * The id of the trigger it's open from, as Base UI's popover's: with
    * `open`, a controlled popover's (a trigger's `id`).
@@ -639,6 +650,7 @@ export function OverlayRoot<Payload = unknown>(
     modal = false,
     kind = 'popover',
     closeOnOutsidePress = modal === 'trap-focus' ? 'pointerdown' : 'click',
+    treeElements,
     children,
     clock = realClock,
   } = props
@@ -697,6 +709,7 @@ export function OverlayRoot<Payload = unknown>(
     kind,
     modal,
     closeOnOutsidePress,
+    treeElements,
   )
 
   const unmount = useStableCallback(() => {
@@ -774,10 +787,13 @@ export function OverlayRoot<Payload = unknown>(
 function useOverlayLayerWiring(
   store: OverlayRootStore,
   open: boolean,
-  kind: Extract<LayerKind, 'popover' | 'anchored'>,
+  kind: OverlayLayerKind,
   modal: boolean | 'trap-focus',
   closeOnOutsidePress: OutsidePressMode,
+  treeElements: OverlayTreeElements | undefined,
 ) {
+  // The menu tree's, read when the layer asks
+  const tree = useValueAsRef(treeElements)
   const popupElement = store.useState('popupElement')
   // Read for `measure()`: a positioner mounted late renders the root again
   store.useState('positionerElement')
@@ -821,8 +837,10 @@ function useOverlayLayerWiring(
       for (const trigger of store.context.triggers.values()) {
         if (trigger.contains(target)) return true
       }
-      return false
+      return tree.current?.contains(target) ?? false
     },
+    isExempt: (target) => tree.current?.isExempt(target) ?? false,
+    claimed: (event) => tree.current?.claimed(event) ?? false,
     getPopup: () => store.state.popupElement,
     getPositioner: () => store.state.positionerElement,
     getTrigger: () =>
@@ -959,40 +977,4 @@ export function presenceAttributes(
   }
   if (state.instant) attributes['data-instant'] = state.instant
   return attributes
-}
-
-/**
- * An overlay kind on our own root, its `Root` typed with the root's own
- * props. The shell's `OverlayKind` is typed for Base UI's popover root
- * (its function `children`, `handle`, `triggerId`), which `OverlayRoot`
- * doesn't take: UI-774 retypes the shell to this as the members switch,
- * once Kian decides those props' fate (decision 1). Editing the shell here
- * would change `dist`, whose source maps hold its source.
- */
-export interface LayerOverlayKind {
-  readonly name: OverlayKind['name']
-  readonly Root: React.ComponentType<OverlayRootOwnProps>
-  /** Its modality, when the kind fixes it. */
-  readonly modal?: false
-}
-
-/**
- * A menu opened from a trigger, on our own root: the kind the members move
- * to from UI-774, Base UI's `POPOVER` until then.
- */
-export const LAYER_POPOVER: LayerOverlayKind = {
-  name: 'popover',
-  Root: OverlayRoot,
-}
-
-/** An anchored menu's root: never modal. */
-function AnchoredOverlayRoot(props: OverlayRootOwnProps) {
-  return <OverlayRoot {...props} kind="anchored" modal={false} />
-}
-
-/** A menu at a point the member gives, never modal, on our own root. */
-export const LAYER_ANCHORED: LayerOverlayKind = {
-  name: 'anchored',
-  Root: AnchoredOverlayRoot,
-  modal: false,
 }

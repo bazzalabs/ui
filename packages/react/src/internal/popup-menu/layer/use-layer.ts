@@ -496,16 +496,28 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
   }, [])
 
   const value = React.useMemo(() => {
+    /**
+     * Whether a handler on the popup before the layer's took the key, as
+     * Base UI's popup reads it: it skipped Base UI's handler
+     * (`preventBaseUIHandler()`) and stopped the key's propagation, as
+     * `endHandledEvent` does with the Escape that cancels a gesture.
+     * Either alone still reaches the layer, as Base UI's dismissal; so
+     * does a prevented default, which Base UI's popup doesn't read.
+     */
+    const handledBefore = (event: React.KeyboardEvent) =>
+      event.isPropagationStopped() &&
+      (event as { baseUIHandlerPrevented?: boolean }).baseUIHandlerPrevented ===
+        true
     const claim = (event: React.SyntheticEvent) => {
       claims.add(event.nativeEvent)
     }
-    const onKeyDown = (event: React.KeyboardEvent) => {
+    const onKeyDown = (event: React.KeyboardEvent, handled = false) => {
       const native = event.nativeEvent
       fed.add(native)
       const environment = domLayerEnvironment(
         (event.currentTarget as Node).ownerDocument ?? document,
       )
-      if (!layer.handle(environment.readKey(native))) return
+      if (!layer.handle(environment.readKey(native, handled))) return
       // The layer stopped the key it closed on: so do React's handlers
       // further up (an overlay the popup is in)
       if (native.cancelBubble) event.stopPropagation()
@@ -514,7 +526,7 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey
     const popupProps: LayerPopupProps = {
       onKeyDown(event) {
-        onKeyDown(event)
+        onKeyDown(event, handledBefore(event))
         // Trapped, with nothing to take it: Tab stays where it is
         if (isTab(event) && layer.holdsTab()) event.preventDefault()
       },

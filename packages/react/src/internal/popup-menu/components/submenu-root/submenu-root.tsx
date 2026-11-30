@@ -43,7 +43,11 @@ import type {
   PopupMenuOpenChangeReason,
 } from '../../events.js'
 import type { PopupMenuRootActions } from '../../hooks/use-popup-menu-root.js'
-import { OverlayShell, POPOVER } from '../../shell/overlay-shell.js'
+import {
+  OverlayShell,
+  POPOVER,
+  useMaybeOverlayKind,
+} from '../../shell/overlay-shell.js'
 import { mirrorToBaseUI } from '../../store/MenuTreeStore.js'
 
 export interface PopupMenuSubmenuRootProps
@@ -286,6 +290,13 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
     }
   }, [open, childSurfaceId, openChainStore])
 
+  // Its popup layer opens as its parent's submenus do (`kind.submenu`): on
+  // our own layer, its parent's kind when it has none; else Base UI's
+  // popover, as outside a shell
+  const parentKind = useMaybeOverlayKind()
+  const kind =
+    parentKind?.submenu ?? (parentKind?.ownLayer ? parentKind : POPOVER)
+
   // Base UI's own changes (a press on the trigger, its dismissal) go the same
   // way; a consumer's `cancel()` cancels Base UI's details too. Its
   // dismissal from outside the tree's popups is the root's to decide when
@@ -527,7 +538,7 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
           <ListboxContextProvider.Provider value={listboxContextValue}>
             <OverlayShell
               {...rest}
-              kind={POPOVER}
+              kind={kind}
               store={store}
               open={open}
               onOpenChange={handlePopoverOpenChange}
