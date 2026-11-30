@@ -160,4 +160,34 @@ describe('OverlayRootStore', () => {
     act(() => store.setOpenMethod('touch'))
     expect(renders).toBe(before + 1)
   })
+
+  it('publishes its triggers’ layer parts once, changing only with theirs, and clears them as it unmounts', () => {
+    // Modal: its backdrop's parts change as it opens and closes, which its
+    // triggers don't use
+    const { view } = setup({ modal: true })
+    const seen: unknown[] = [store.state.layerParts]
+    const own = store
+    const stop = own.subscribe(() => {
+      if (own.state.layerParts !== seen.at(-1)) {
+        seen.push(own.state.layerParts)
+      }
+    })
+    request(true, 'trigger-press')
+    request(false, 'outside-press')
+    // Never cleared while mounted, and a new value only for new parts
+    expect(seen).not.toContain(undefined)
+    for (let index = 1; index < seen.length; index++) {
+      const [before, after] = [seen[index - 1], seen[index]] as {
+        triggerProps: unknown
+        outerGuards: unknown
+      }[]
+      expect(
+        before?.triggerProps !== after?.triggerProps ||
+          before?.outerGuards !== after?.outerGuards,
+      ).toBe(true)
+    }
+    view.unmount()
+    expect(own.state.layerParts).toBeUndefined()
+    stop()
+  })
 })

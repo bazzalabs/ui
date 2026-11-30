@@ -1,6 +1,7 @@
 'use client'
 
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import * as React from 'react'
 import type { OverlayRootState, OverlayRootStore } from './overlay-root.js'
 
@@ -22,57 +23,103 @@ function syncTriggerCount(store: OverlayRootStore): void {
 
 /**
  * A trigger's registration with its root by `id`, and what it forwards
- * while the popup is mounted from it, as Base UI's trigger does:
- * - registering, it's the active trigger's element if its id is the
- *   active one's, or claims the open popup if it has none;
+ * while the popup is mounted from it, as Base UI's trigger does
+ * (`useTriggerRegistration`, `useTriggerDataForwarding`):
+ * - its element registers as it's attached (the returned ref callback,
+ *   stable), in the commit it mounts in, before any layout effect: a
+ *   handle's `open(id)` from one finds it. As it registers, it's the active
+ *   trigger's element if its id is the active one's, or claims the open
+ *   popup if it has none;
+ * - a layout effect moves the registration when its store or its id
+ *   changes (a handle's root attaching or detaching);
  * - while the popup is mounted from it, its element and its `payload` are
  *   the root's.
  *
  * Its hover settings (`openOnHover`, `disabled`, `closeDelay`), which Base
  * UI's forwards too, are its own in its root's hover controller already
  * (`useTriggerHover`), read there for the trigger the popup is open from.
- * Returns whether the popup is mounted from it.
  */
 export function useTriggerData(
   store: OverlayRootStore,
   id: string,
-  element: Element | null,
   payload: unknown,
-): boolean {
+): {
+  /** Its element's ref callback. */
+  readonly ref: (element: Element | null) => void
+  /** Whether the popup is mounted from it. */
+  readonly mountedHere: boolean
+} {
   const mountedHere = store.useState('isMountedByTrigger', id)
-  // Its payload is forwarded below, while the popup is mounted from it
-  useIsoLayoutEffect(() => {
-    if (!element) return undefined
-    const { triggers } = store.context
-    triggers.set(id, element)
+  /** Where its element is registered, as `(store, id, element)`. */
+  const registration = React.useRef<{
+    store: OverlayRootStore
+    id: string
+    element: Element
+  } | null>(null)
+  const element = React.useRef<Element | null>(null)
+
+  // Stable, reading the committed render's store, id and payload (Base UI's
+  // `useStableCallback`, updated as the render commits, before refs attach)
+  const ref = useStableCallback((next: Element | null) => {
+    element.current = next
+    const current = registration.current
+    if (current) {
+      // Registered where it belongs already
+      if (
+        current.element === next &&
+        current.store === store &&
+        current.id === id
+      ) {
+        return
+      }
+      registration.current = null
+      const { triggers } = current.store.context
+      // Another trigger of the same id may have taken it since
+      if (triggers.get(current.id) === current.element) {
+        triggers.delete(current.id)
+        syncTriggerCount(current.store)
+      }
+    }
+    if (!next) return
+    registration.current = { store, id, element: next }
+    store.context.triggers.set(id, next)
     syncTriggerCount(store)
     const { open } = store.state
     const activeId = store.select('activeTriggerId')
     if (activeId === id) {
       store.update({
-        triggerElement: element,
+        triggerElement: next,
         ...(open ? { payload } : null),
       } as Pick<OverlayRootState, 'triggerElement' | 'payload'>)
     } else if (activeId == null && open) {
       // Open with no trigger yet: the first to register claims it
-      store.update({ ownTriggerId: id, triggerElement: element, payload })
+      store.update({ ownTriggerId: id, triggerElement: next, payload })
     }
+  })
+
+  // Moves the registration to its store and id now; gone as it unmounts
+  useIsoLayoutEffect(() => {
+    ref(element.current)
     return () => {
-      if (triggers.get(id) === element) {
-        triggers.delete(id)
-        syncTriggerCount(store)
+      const current = registration.current
+      if (!current) return
+      registration.current = null
+      const { triggers } = current.store.context
+      if (triggers.get(current.id) === current.element) {
+        triggers.delete(current.id)
+        syncTriggerCount(current.store)
       }
     }
-  }, [store, id, element])
+  }, [ref, store, id])
 
   useIsoLayoutEffect(() => {
     if (!mountedHere) return
-    store.update({ triggerElement: element, payload } as Pick<
+    store.update({ triggerElement: element.current, payload } as Pick<
       OverlayRootState,
       'triggerElement' | 'payload'
     >)
-  }, [mountedHere, store, element, payload])
-  return mountedHere
+  }, [mountedHere, store, payload])
+  return { ref, mountedHere }
 }
 
 /**

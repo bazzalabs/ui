@@ -1413,6 +1413,8 @@ describe('focus guards', () => {
         trigger.contains(target) ||
         context.popup.contains(target) ||
         guards.some((guard) => guard.contains(target)),
+      // Its focus guards beside its popup, as the DOM's layer gives them
+      getInsideElements: () => guards,
       ...options,
     })
     const first = page.node(context.popup, 'first', true)
@@ -1438,6 +1440,40 @@ describe('focus guards', () => {
 
     expect(page.focus.active).toBe(after)
     expect(dismissals).toEqual([{ reason: 'focus-out', event }])
+  })
+
+  it('takes Tab out of its end to another trigger of its root after its own, telling the guard after its trigger', () => {
+    const page = createFakePage()
+    const trigger = page.node(page.body, 'trigger', true)
+    const afterTrigger = page.node(page.body, 'after-trigger guard', true)
+    const other = page.node(page.body, 'other trigger', true)
+    const dismissals: LayerDismissal<FakeEvent>[] = []
+    const context = setup(page, {
+      trigger,
+      // Its root's triggers are its own: a press on one isn't outside
+      contains: (target) =>
+        trigger.contains(target) ||
+        other.contains(target) ||
+        context.popup.contains(target),
+      getOuterGuards: () => ({ 'after-trigger': afterTrigger }),
+      onDismiss: (dismissal) => {
+        dismissals.push(dismissal)
+        return 'applied'
+      },
+    })
+    const last = page.node(context.popup, 'last', true)
+    context.layer.open('keyboard')
+    page.focus.active = last
+
+    context.layer.focusGuard(
+      'end',
+      { type: 'focus', defaultPrevented: false },
+      last,
+    )
+    expect(page.focus.active).toBe(other)
+    expect(dismissals.map((dismissal) => dismissal.trigger)).toEqual([
+      afterTrigger,
+    ])
   })
 
   it('goes round to the page’s first tabbable when nothing follows the trigger', () => {

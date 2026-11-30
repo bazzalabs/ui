@@ -41,9 +41,14 @@ export type LayerDismissReason =
   | typeof REASONS.focusOut
 
 /** A dismissal a layer asks for: its reason, and the event behind it. */
-export interface LayerDismissal<E> {
+export interface LayerDismissal<E, N = unknown> {
   readonly reason: LayerDismissReason
   readonly event: E
+  /**
+   * For a focus-out a trigger's focus guard made: that guard, as Base UI's
+   * trigger guards tell their close (its `trigger`).
+   */
+  readonly trigger?: N
   /**
    * For a focus-out: the press outside the layer, in the same task, that
    * moved focus, when no dismissal reported the press yet (it's this one's
@@ -454,7 +459,8 @@ class Layer<N extends ContainingNode<N>, E>
       insideElements: () => this.#options.getInsideElements?.() ?? [],
       outerGuards: () => this.#options.getOuterGuards?.() ?? {},
       enableFocusInside: () => this.#options.enableFocusInside?.(),
-      dismiss: (event) => this.#dismiss({ reason: REASONS.focusOut, event }),
+      dismiss: (event, guard) =>
+        this.#dismiss({ reason: REASONS.focusOut, event, trigger: guard }),
       parent: () => {
         const parent = this.#parent ?? this.#closedParent
         return parent ? parent.#focusOrder : null
@@ -1010,7 +1016,7 @@ class Layer<N extends ContainingNode<N>, E>
     return target !== null && (this.#options.isExempt?.(target) ?? false)
   }
 
-  #dismiss(dismissal: LayerDismissal<E>): OpenRequestResult {
+  #dismiss(dismissal: LayerDismissal<E, N>): OpenRequestResult {
     const result = this.#settings.onDismiss(dismissal)
     if (result === 'applied' || result === 'controlled') {
       this.#lastDismissal = dismissal
