@@ -127,7 +127,7 @@ export const POPOVER: OverlayKind = {
 }
 
 /**
- * A field's list (Select, Combobox): Base UI's popover, with no shared
+ * A field's list (Combobox's): Base UI's popover, with no shared
  * positioner (the member's own) and no submenus.
  */
 export const LIST_POPOVER: OverlayKind = {

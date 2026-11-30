@@ -10,8 +10,9 @@ import type {
   PopupMenuRootActions,
 } from '../../internal/popup-menu/index.js'
 import {
-  LIST_POPOVER,
   MenuRootLayer,
+  type OverlayKind,
+  POPOVER,
   useMenuRoot,
   useMenuRootActions,
 } from '../../internal/popup-menu/members.js'
@@ -278,7 +279,25 @@ export function SelectRoot<
   Value = unknown,
   Multiple extends boolean | undefined = false,
 >(props: SelectRootProps<Value, Multiple>): React.JSX.Element {
+  return <SelectRootOfKind {...props} kind={POPOVER} />
+}
+
+/**
+ * The select's root on the popup layer of `kind`: Base UI's popover
+ * (`POPOVER`, today's), or our own (`LAYER_POPOVER`), for the
+ * comparisons of the two (`own-layer.browser.test.tsx`). Not a part. A
+ * seam until UI-787, which removes it: `SelectRoot` then sets its kind
+ * (ours) directly.
+ */
+export function SelectRootOfKind<
+  Value = unknown,
+  Multiple extends boolean | undefined = false,
+  RootProps = unknown,
+>(
+  props: SelectRootProps<Value, Multiple> & { kind: OverlayKind<RootProps> },
+): React.JSX.Element {
   const {
+    kind,
     // Open state
     open: openProp,
     onOpenChange,
@@ -490,15 +509,17 @@ export function SelectRoot<
     <SelectContext.Provider
       value={selectContextValue as SelectContextValue<unknown>}
     >
-      <MenuRootLayer
+      <MenuRootLayer<RootProps>
         root={root}
-        kind={LIST_POPOVER}
-        overlay={{
-          ...rest,
-          onCloseComplete: handleCloseComplete,
-          onOpenChangeComplete,
-          modal,
-        }}
+        kind={kind}
+        overlay={
+          {
+            ...rest,
+            onCloseComplete: handleCloseComplete,
+            onOpenChangeComplete,
+            modal,
+          } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
+        }
         menuType="dropdown"
         closeOnOutsidePress={closeOnOutsidePress}
         componentName="select"

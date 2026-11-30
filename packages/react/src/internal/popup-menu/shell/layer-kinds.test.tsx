@@ -43,7 +43,8 @@ describe('the overlay kinds', () => {
       Arrow: Popover.Arrow,
       Trigger: Popover.Trigger,
     })
-    // Select's and Combobox's: their own positioner, no submenus
+    // Combobox's: its own positioner, no submenus (Select's is POPOVER,
+    // its Trigger and Positioner rendering its parts, since UI-776)
     expect(names(LIST_POPOVER)).toEqual([
       'Portal',
       'Popup',
@@ -148,7 +149,7 @@ describe('the overlay kinds', () => {
       Popover.Portal,
     ])
     // Outside both, a shared part has no menu root; in a dialog's (whose
-    // popup is the member's own), or a kind without it (Select's has no
+    // popup is the member's own), or a kind without it (Combobox's has no
     // shared positioner), its root has no such part
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => render(<Read />)).toThrow(
