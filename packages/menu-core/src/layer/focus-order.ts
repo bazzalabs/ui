@@ -51,8 +51,11 @@ export interface FocusOrderHost<N extends ContainingNode<N>, E> {
   outerGuards(): LayerOuterGuardElements<N>
   /** Puts the popup's content back in Tab's order, before focus enters it. */
   enableFocusInside(): void
-  /** Asks for a `focus-out` dismissal. */
-  dismiss(event: E): OpenRequestResult
+  /**
+   * Asks for a `focus-out` dismissal: from the trigger's focus guard that
+   * took focus (`guard`), as Base UI's trigger guards tell it, or none.
+   */
+  dismiss(event: E, guard?: N): OpenRequestResult
   /** The focus order of the layer it's nested in, while it's open. */
   parent(): FocusOrder<N, E> | null
   /** A guard moved focus as the popup exits: that wins over its return. */
@@ -133,7 +136,9 @@ export class FocusOrder<N extends ContainingNode<N>, E> {
       this.#focus(environment, host.trigger(), false)
       return
     }
-    this.leaveAtEnd(event)
+    // Base UI's end guard hands focus on to the guard after the trigger,
+    // which closes the popup telling itself
+    this.leaveAtEnd(event, host.outerGuards()['after-trigger'] ?? undefined)
   }
 
   /** Whether it keeps Tab inside its popup. */
@@ -180,7 +185,7 @@ export class FocusOrder<N extends ContainingNode<N>, E> {
       // Base UI's trigger's guard: whichever way focus came, the popup
       // closes and focus goes back before it (asked once closed too: focus
       // leaving the trigger for it may have closed the popup first)
-      this.#dismiss(event)
+      this.#dismiss(event, node)
       const before = environment.tabbableAround(node, -1, skip)
       if (before) this.#focus(environment, before)
       else environment.blur()
@@ -212,7 +217,8 @@ export class FocusOrder<N extends ContainingNode<N>, E> {
       else environment.blur()
       return
     }
-    this.leaveAtEnd(event)
+    // Base UI's guard after the trigger tells the close it made
+    this.leaveAtEnd(event, guard === 'after-trigger' ? node : undefined)
   }
 
   /**
@@ -224,12 +230,12 @@ export class FocusOrder<N extends ContainingNode<N>, E> {
    * does. When the dismissal is canceled, focus wraps to the popup's first
    * tabbable element instead, as Base UI's guards take it round.
    */
-  leaveAtEnd(event: E): void {
+  leaveAtEnd(event: E, guard?: N): void {
     const host = this.#host
     const environment = host.environment()
     if (!environment) return
     const popup = host.popup()
-    const result = this.#dismiss(event)
+    const result = this.#dismiss(event, guard)
     if (result === 'canceled' || result === 'refused') {
       this.#focus(
         environment,
@@ -292,10 +298,10 @@ export class FocusOrder<N extends ContainingNode<N>, E> {
    * asked for, as Base UI's guards ask while they're on the page, and
    * reads as gone through whatever becomes of it: the popup is closing.
    */
-  #dismiss(event: E): OpenRequestResult {
+  #dismiss(event: E, guard?: N): OpenRequestResult {
     const host = this.#host
     if (!host.focusOut()) return 'applied'
-    const result = host.dismiss(event)
+    const result = host.dismiss(event, guard)
     return host.isOpen() ? result : 'applied'
   }
 
@@ -317,8 +323,15 @@ export class FocusOrder<N extends ContainingNode<N>, E> {
 
   /** What Tab passes over leaving the popup: its own, and its outer guards. */
   #passedOver(node: N): boolean {
-    if (this.#host.contains(node)) return true
-    const guards = this.#host.outerGuards()
+    const host = this.#host
+    // Its popup's content, or a layer nested in it: not its triggers, which
+    // Tab reaches as Base UI's guards take it (only the positioner's
+    // content is passed over)
+    if (host.popup()?.contains(node)) return true
+    if (host.contains(node) && !host.containsOwn(node)) return true
+    // Its own focus guards, inside and out
+    if (host.insideElements().includes(node)) return true
+    const guards = host.outerGuards()
     return Object.values(guards).includes(node)
   }
 }

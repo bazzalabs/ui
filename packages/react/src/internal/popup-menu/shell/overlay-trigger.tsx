@@ -14,8 +14,9 @@ import {
   usePart,
 } from '../../../utils/use-part.js'
 import { buttonHandlers } from './overlay-button.js'
+import { type OverlayHandle, useOverlayHandleStore } from './overlay-handle.js'
 import { useTriggerHover } from './overlay-hover.js'
-import { useOverlayLayer, useOverlayRoot } from './overlay-root.js'
+import { useMaybeOverlayRoot } from './overlay-root.js'
 import { useTriggerData } from './overlay-triggers.js'
 
 // ============================================================================
@@ -34,7 +35,7 @@ export interface OverlayTriggerState extends Record<string, unknown> {
   disabled: boolean
 }
 
-export interface OverlayTriggerProps
+export interface OverlayTriggerProps<Payload = unknown>
   extends ComponentProps<'button', OverlayTrigger.State> {
   /** @default false */
   disabled?: boolean | undefined
@@ -69,8 +70,16 @@ export interface OverlayTriggerProps
    * What it gives the popup as it opens it: the root's `children` function
    * gets it while the popup is mounted from it.
    */
-  payload?: unknown
+  payload?: Payload | undefined
+  /**
+   * Its root's handle (`createOverlayHandle`), for a trigger rendered
+   * outside the root's tree: it opens the root with the same handle.
+   */
+  handle?: OverlayHandle<Payload> | undefined
 }
+
+/** Its keys while no root's layer is there to hear them. */
+const NO_KEYS = () => {}
 
 /** Its attributes while open: `data-pressed` too when a press opened it. */
 const OPEN_ATTRIBUTES = { 'data-popup-open': '' }
@@ -110,10 +119,10 @@ const opened = { open: (value: unknown) => (value ? OPEN_ATTRIBUTES : null) }
  * is its focus order, which Base UI's focus guards give whatever a handler
  * does.
  */
-export const OverlayTrigger = React.forwardRef<
-  HTMLButtonElement,
-  OverlayTrigger.Props
->(function OverlayTrigger(props, forwardedRef) {
+export const OverlayTrigger = React.forwardRef(function OverlayTrigger(
+  props: OverlayTrigger.Props,
+  forwardedRef: React.ForwardedRef<HTMLButtonElement>,
+) {
   const {
     render,
     className,
@@ -125,10 +134,24 @@ export const OverlayTrigger = React.forwardRef<
     closeDelay,
     id: idProp,
     payload,
+    handle,
     ...rest
   } = props
-  const store = useOverlayRoot()
-  const { triggerProps, outerGuards } = useOverlayLayer()
+  // Its handle's store (the attached root's, else its stand-in), else the
+  // root it renders in, as Base UI's trigger finds its store
+  const handleStore = useOverlayHandleStore(handle)
+  const rootStore = useMaybeOverlayRoot()
+  const store = handleStore ?? rootStore
+  if (!store) {
+    throw new Error(
+      'A popover trigger must be used within its overlay root, or be given its handle',
+    )
+  }
+  // Its root's layer's, published on the store: a trigger outside the
+  // root's tree has them too; none while no root is attached
+  const layerParts = store.useState('layerParts')
+  const layerKeyDown = layerParts?.triggerProps.onKeyDown ?? NO_KEYS
+  const outerGuards = layerParts?.outerGuards ?? null
   const generatedId = React.useId()
   const id = idProp ?? generatedId
   const [element, setElement] = React.useState<HTMLElement | null>(null)
@@ -138,7 +161,8 @@ export const OverlayTrigger = React.forwardRef<
   // Registered by its id; while mounted from it, its element and payload
   // are the root's. Unmounting, it stays the one the popup is open from, as
   // Base UI's: no other trigger takes it over
-  const mountedHere = useTriggerData(store, id, element, payload)
+  const registration = useTriggerData(store, id, payload)
+  const { mountedHere } = registration
   const hover = useTriggerHover(store, element, {
     openOnHover,
     delay,
@@ -194,7 +218,7 @@ export const OverlayTrigger = React.forwardRef<
   const state: OverlayTriggerState = { open: openedHere, disabled }
   const trigger = usePart({
     render,
-    ref: [forwardedRef, setElement],
+    ref: [forwardedRef, registration.ref, setElement],
     state,
     stateAttributesMapping:
       openReason === REASONS.triggerPress ? openedByPress : opened,
@@ -236,7 +260,7 @@ export const OverlayTrigger = React.forwardRef<
       // Kept: the layer hears its keys whatever the consumer's handler does
       onKeyDown: disabled
         ? undefined
-        : thenAlways(rest.onKeyDown, triggerProps.onKeyDown),
+        : thenAlways(rest.onKeyDown, layerKeyDown),
     },
     defaultTagName: 'button',
   })
@@ -250,9 +274,15 @@ export const OverlayTrigger = React.forwardRef<
       {guards && <span {...guards.afterTrigger} />}
     </>
   )
-})
+}) as OverlayTriggerComponent
+
+/** The trigger, typed by the payload its handle carries. */
+type OverlayTriggerComponent = <Payload = unknown>(
+  props: OverlayTrigger.Props<Payload> & React.RefAttributes<HTMLButtonElement>,
+) => React.ReactElement | null
 
 export namespace OverlayTrigger {
   export type State = OverlayTriggerState
-  export interface Props extends OverlayTriggerProps {}
+  export interface Props<Payload = unknown>
+    extends OverlayTriggerProps<Payload> {}
 }

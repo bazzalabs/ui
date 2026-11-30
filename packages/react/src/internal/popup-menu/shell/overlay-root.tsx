@@ -31,7 +31,7 @@ import {
 } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { isNode } from '../layer/dom-environment.js'
+import { isHTMLElement, isNode } from '../layer/dom-environment.js'
 import {
   type DomLayer,
   type LayerAnchorProps,
@@ -42,6 +42,7 @@ import {
   type LayerTriggerProps,
   useLayer,
 } from '../layer/use-layer.js'
+import type { OverlayHandle } from './overlay-handle.js'
 import type { OverlayKind } from './overlay-shell.js'
 import { useImplicitActiveTrigger } from './overlay-triggers.js'
 
@@ -116,6 +117,12 @@ export interface OverlayRootOwnProps<Payload = unknown> {
   /** The id of the trigger it's open from at first, with `defaultOpen`. */
   defaultTriggerId?: string | null | undefined
   /**
+   * Its handle (`createOverlayHandle`): triggers with the same handle open
+   * it from anywhere, outside its React tree too, and the handle opens and
+   * closes it imperatively.
+   */
+  handle?: OverlayHandle<Payload> | undefined
+  /**
    * Its content, or a function of the payload of the trigger it's open
    * from (`payload` on `OverlayTrigger`).
    */
@@ -162,6 +169,12 @@ export interface OverlayRootState {
   /** How many triggers it has, counted while open. */
   readonly triggerCount: number
   /**
+   * What its layer gives its triggers (their keys, their focus guards),
+   * while the root is mounted: published on the store, as Base UI's trigger
+   * props are, for a trigger outside the root's tree.
+   */
+  readonly layerParts: OverlayTriggerLayerParts | undefined
+  /**
    * An element outside the popup that keeps focus while it's open and
    * stands for its trigger when it has none (a suggestion menu's host, the
    * Anchored kind's): Tab out of the popup goes back to it or past it, and
@@ -192,6 +205,7 @@ const selectors = {
   positionerElement: (state: OverlayRootState) => state.positionerElement,
   triggerElement: (state: OverlayRootState) => state.triggerElement,
   triggerCount: (state: OverlayRootState) => state.triggerCount,
+  layerParts: (state: OverlayRootState) => state.layerParts,
   /** The id of the trigger it's open from: its prop's, else its own. */
   activeTriggerId: activeTriggerIdOf,
   payload: (state: OverlayRootState) => state.payload,
@@ -299,6 +313,7 @@ export class OverlayRootStore extends ReactStore<
         triggerIdProp: triggerId.prop,
         payload: undefined,
         triggerCount: 0,
+        layerParts: undefined,
         anchorElement: null,
         floatingId,
         initialFocus: undefined,
@@ -393,8 +408,12 @@ export class OverlayRootStore extends ReactStore<
    * `requestOpenChange` for a layer's dismissal, answered as the layer
    * takes it: canceled, waiting on its controlled `open`, or applied.
    */
-  requestDismissal(reason: string, event: Event): OpenRequestResult {
-    const details = this.requestOpenChange(false, reason, event)
+  requestDismissal(
+    reason: string,
+    event: Event,
+    trigger?: Element,
+  ): OpenRequestResult {
+    const details = this.requestOpenChange(false, reason, event, trigger)
     if (details.isCanceled) return 'canceled'
     return this.context.controlled ? 'controlled' : 'applied'
   }
@@ -504,6 +523,11 @@ export class OverlayRootStore extends ReactStore<
 
 const OverlayRootContext = React.createContext<OverlayRootStore | null>(null)
 
+/** The store of the popover root a part renders in, if it's in one. */
+export function useMaybeOverlayRoot(): OverlayRootStore | null {
+  return React.useContext(OverlayRootContext)
+}
+
 /** The store of the popover root a part renders in. */
 export function useOverlayRoot(): OverlayRootStore {
   const store = React.useContext(OverlayRootContext)
@@ -512,6 +536,12 @@ export function useOverlayRoot(): OverlayRootStore {
   }
   return store
 }
+
+/** What the root's layer gives its triggers: their keys, their guards. */
+export type OverlayTriggerLayerParts = Pick<
+  OverlayLayerParts,
+  'triggerProps' | 'outerGuards'
+>
 
 /** What the root's layer gives its parts to render (`useLayer`'s). */
 export interface OverlayLayerParts {
@@ -602,6 +632,7 @@ export function OverlayRoot<Payload = unknown>(
     defaultOpen = false,
     triggerId: triggerIdProp,
     defaultTriggerId = null,
+    handle,
     onOpenChange,
     onOpenChangeComplete,
     actionsRef,
@@ -702,6 +733,15 @@ export function OverlayRoot<Payload = unknown>(
   }, [mounted, open, clock, store, unmount])
 
   React.useImperativeHandle(actionsRef, () => store.actions, [store])
+  // Its triggers', inside its tree or not: what they use alone, so the
+  // rest changing doesn't render them, and gone once it unmounts
+  const { triggerProps, outerGuards } = parts.value
+  const triggerParts = React.useMemo<OverlayTriggerLayerParts>(
+    () => ({ triggerProps, outerGuards }),
+    [triggerProps, outerGuards],
+  )
+  store.useSyncedValue('layerParts', triggerParts)
+  useIsoLayoutEffect(() => () => store.set('layerParts', undefined), [store])
 
   // Its hover open's timers and listeners go with it
   React.useEffect(() => () => store.hover?.dispose(), [store])
@@ -709,6 +749,12 @@ export function OverlayRoot<Payload = unknown>(
   return (
     <OverlayRootContext.Provider value={store}>
       <OverlayLayerContext.Provider value={parts.value}>
+        {handle && (
+          <OverlayHandleAttachment
+            handle={handle as OverlayHandle<unknown>}
+            store={store}
+          />
+        )}
         {typeof children === 'function' ? children({ payload }) : children}
       </OverlayLayerContext.Provider>
     </OverlayRootContext.Provider>
@@ -785,7 +831,11 @@ function useOverlayLayerWiring(
       store.context.exitTrigger,
     getCloseCause: () => store.context.closeCause,
     onDismiss: (dismissal) =>
-      store.requestDismissal(dismissal.reason, dismissal.event),
+      store.requestDismissal(
+        dismissal.reason,
+        dismissal.event,
+        isHTMLElement(dismissal.trigger) ? dismissal.trigger : undefined,
+      ),
   })
   store.context.layer = layer
   // The trigger it's open from moving while it stays open: Base UI's focus
@@ -839,6 +889,21 @@ function useOverlayLayerWiring(
     ],
   )
   return { value, onExitComplete }
+}
+
+/**
+ * Attaches a root's store to its handle for as long as it's mounted, as
+ * Base UI's `PopupHandleAttachment`: rendered first, its layout effect runs
+ * before the root's other children's, which may call the handle in its
+ * first commit.
+ */
+function OverlayHandleAttachment(props: {
+  handle: OverlayHandle<unknown>
+  store: OverlayRootStore
+}): null {
+  const { handle, store } = props
+  useIsoLayoutEffect(() => handle.attachStore(store), [handle, store])
+  return null
 }
 
 /**
