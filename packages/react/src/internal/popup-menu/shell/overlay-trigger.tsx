@@ -15,6 +15,7 @@ import {
   usePart,
 } from '../../../utils/use-part.js'
 import { buttonHandlers } from './overlay-button.js'
+import { useTriggerHover } from './overlay-hover.js'
 import { useOverlayLayer, useOverlayRoot } from './overlay-root.js'
 
 // ============================================================================
@@ -23,8 +24,8 @@ import { useOverlayLayer, useOverlayRoot } from './overlay-root.js'
 // popup on a click, notes how it opened it and becomes the trigger it's
 // placed against, with Base UI's ARIA and data attributes. Its keys reach
 // the popup's layer first (`Escape`, Tab into the open popup). Unwired until
-// the members switch (UI-774); its hover open is UI-773's, its focus guards
-// UI-780's.
+// the members switch (UI-774). It opens on hover with `openOnHover`
+// (UI-773), and has Base UI's focus guards beside it (UI-780).
 // ============================================================================
 
 export interface OverlayTriggerState extends Record<string, unknown> {
@@ -43,6 +44,22 @@ export interface OverlayTriggerProps
    * @default true
    */
   nativeButton?: boolean | undefined
+  /**
+   * Whether a mouse resting on it opens its popup, which closes as the
+   * pointer leaves it and the popup (Base UI's safe polygon between them).
+   * @default false
+   */
+  openOnHover?: boolean | undefined
+  /**
+   * How long the mouse rests on it before it opens, with `openOnHover`.
+   * @default 300
+   */
+  delay?: number | undefined
+  /**
+   * How long after the pointer leaves before it closes, with `openOnHover`.
+   * @default 0
+   */
+  closeDelay?: number | undefined
 }
 
 /** Its attributes while open: `data-pressed` too when a press opened it. */
@@ -63,6 +80,11 @@ const opened = { open: (value: unknown) => (value ? OPEN_ATTRIBUTES : null) }
  * opened from none, as Base UI's). It has `aria-haspopup="dialog"`,
  * `aria-expanded`, `aria-controls` (the popup's id while it's open from
  * it), and `data-popup-open` (with `data-pressed` when a press opened it).
+ *
+ * With `openOnHover`, a mouse resting on it for `delay` opens its popup
+ * (`trigger-hover`), as Base UI's (`useTriggerHover`); a click within
+ * 500ms of that keeps it open, and makes it a click's open (its modal
+ * effects come on); a later one closes it.
  *
  * While its popup is mounted from it, Base UI's focus guards sit just
  * before and just after it: Tab onto the one before from the page, or
@@ -86,6 +108,9 @@ export const OverlayTrigger = React.forwardRef<
     style,
     disabled = false,
     nativeButton = true,
+    openOnHover = false,
+    delay,
+    closeDelay,
     id: idProp,
     ...rest
   } = props
@@ -100,6 +125,12 @@ export const OverlayTrigger = React.forwardRef<
   const popupId = store.useState('popupId')
   const active = element !== null && triggerElement === element
   const openedHere = open && active
+  const hover = useTriggerHover(store, element, {
+    openOnHover,
+    delay,
+    closeDelay,
+    disabled,
+  })
 
   // On the page, it's one of the popup's triggers. Mounting while it's open
   // with none it opened from, it's that one, as Base UI's trigger claims it
@@ -129,6 +160,7 @@ export const OverlayTrigger = React.forwardRef<
     }
     return {
       onPointerDown(event: React.PointerEvent) {
+        hover?.onPointerDown(event)
         button.onPointerDown(event)
         if (disabled || preventedBeforePart(event)) return
         pointerType.current = event.pointerType
@@ -147,8 +179,12 @@ export const OverlayTrigger = React.forwardRef<
         pointerType.current = ''
         noteOpenMethod(type)
         const self = event.currentTarget
+        const { open: isOpen, triggerElement: from } = store.state
+        // A click soon after a hover opened it keeps it open (Base UI's
+        // patient click)
+        const sticks = isOpen && from === self && !!store.hover?.sticks()
         // A press on another trigger of the open popup opens it there
-        const next = !store.state.open || store.state.triggerElement !== self
+        const next = !isOpen || from !== self || sticks
         const details = store.requestOpenChange(
           next,
           REASONS.triggerPress,
@@ -160,7 +196,7 @@ export const OverlayTrigger = React.forwardRef<
       onKeyDown: button.onKeyDown,
       onKeyUp: button.onKeyUp,
     }
-  }, [disabled, nativeButton, store])
+  }, [disabled, nativeButton, store, hover])
 
   const state: OverlayTriggerState = { open: openedHere, disabled }
   const trigger = usePart({
@@ -171,6 +207,8 @@ export const OverlayTrigger = React.forwardRef<
       openReason === REASONS.triggerPress ? openedByPress : opened,
     props: {
       onPointerDown: own.onPointerDown,
+      onPointerEnter: hover?.onPointerEnter,
+      onMouseMove: hover?.onMouseMove,
       onClick: own.onClick,
       onKeyDown: own.onKeyDown,
       onKeyUp: own.onKeyUp,

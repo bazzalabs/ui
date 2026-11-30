@@ -8,6 +8,7 @@ import {
   type ChangeEventDetails,
   type Clock,
   createChangeEventDetails,
+  HoverOpenController,
   type InstantType,
   initialPresence,
   instantTypeFor,
@@ -19,6 +20,7 @@ import {
   modalSettings,
   type OpenRequestResult,
   type OutsidePressMode,
+  type PhysicalSide,
   presenceFor,
   REASONS,
   realClock,
@@ -29,6 +31,7 @@ import {
 } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { isNode } from '../layer/dom-environment.js'
 import {
   type DomLayer,
   type LayerAnchorProps,
@@ -187,6 +190,14 @@ interface OverlayRootStoreContext {
   exitTrigger: Element | null
   /** Its triggers on the page: a press on one isn't outside the popup. */
   readonly triggers: Set<Element>
+  /** Its popup's layer, while the root renders it. */
+  layer: DomLayer | null
+  /**
+   * The physical side its positioner placed the popup on last (`top`,
+   * `right`, `bottom`, `left`, Base UI's placement's), for the hover's safe
+   * polygon; `null` while no positioner is placing it.
+   */
+  placedSide: PhysicalSide | null
 }
 
 const NOOP = () => {}
@@ -204,6 +215,11 @@ export class OverlayRootStore extends ReactStore<
   typeof selectors
 > {
   readonly actions: OverlayRootActions
+  /**
+   * Its triggers' hover open (UI-773), once a trigger that opens on hover
+   * has mounted (`ensureHover`); `null` while none has.
+   */
+  hover: HoverOpenController<Element> | null = null
 
   constructor(
     open: boolean,
@@ -235,6 +251,8 @@ export class OverlayRootStore extends ReactStore<
         closeCause: undefined,
         exitTrigger: null,
         triggers: new Set(),
+        layer: null,
+        placedSide: null,
       },
       selectors,
     )
@@ -262,13 +280,40 @@ export class OverlayRootStore extends ReactStore<
     this.context.onOpenChange(open, details)
     if (details.isCanceled) return details
     this.context.closeCause = open ? undefined : { reason, event }
-    const changes = {
+    const hover = reason === REASONS.triggerHover
+    this.hover?.send({
+      type: 'open.change',
+      open,
+      wasOpen: this.state.open,
+      reason,
+      eventType: event?.type,
+    })
+    const changes: Pick<
+      OverlayRootState,
+      'openReason' | 'instant' | 'openMethod'
+    > = {
       openReason: reason,
       instant: instantTypeFor(open, reason, event),
+      // A hover's open moves no focus and has no modal effects; any other
+      // reason's open of a hover's one takes them back (a press on its
+      // trigger, or another), as Base UI's popover follows its latest open
+      // reason. Its open method is unknown then, as Base UI's, noted only
+      // while closed
+      openMethod:
+        open && hover
+          ? 'hover'
+          : open && this.state.openMethod === 'hover'
+            ? null
+            : this.state.openMethod,
     }
-    if (this.context.controlled) this.update(changes)
-    // oxlint-disable-next-line bazza/no-raw-controlled-state -- the popover root's own `open` while no prop controls it, as Base UI's popover store keeps it: not a listbox store's controlled cell (the menu's open stays its store's)
-    else this.update({ ...changes, open })
+    const apply = () => {
+      if (this.context.controlled) this.update(changes)
+      // oxlint-disable-next-line bazza/no-raw-controlled-state -- the popover root's own `open` while no prop controls it, as Base UI's popover store keeps it: not a listbox store's controlled cell (the menu's open stays its store's)
+      else this.update({ ...changes, open })
+    }
+    // A hover's change renders at once, as Base UI's popover store has it
+    if (hover) flushSync(apply)
+    else apply()
     return details
   }
 
@@ -280,6 +325,80 @@ export class OverlayRootStore extends ReactStore<
     const details = this.requestOpenChange(false, reason, event)
     if (details.isCanceled) return 'canceled'
     return this.context.controlled ? 'controlled' : 'applied'
+  }
+
+  /**
+   * Its triggers' hover open, made the first time a trigger asks: its
+   * timers on the root's clock, the popup's side and rects from its
+   * positioner (Base UI's floating element), its open changes asked of
+   * the root (`trigger-hover`).
+   */
+  ensureHover(): HoverOpenController<Element> {
+    this.hover ??= new HoverOpenController<Element>({
+      clock: this.context.clock,
+      onOpenChange: (open, event, trigger) => {
+        const details = this.requestOpenChange(
+          open,
+          REASONS.triggerHover,
+          event as Event,
+          trigger,
+        )
+        if (open && trigger && !details.isCanceled) {
+          this.setTriggerElement(trigger)
+        }
+      },
+      isOpen: () => this.state.open,
+      isClosing: () => this.state.transitionStatus === 'ending',
+      activeTrigger: () => this.state.triggerElement,
+      side: () => this.context.placedSide,
+      rects: () => {
+        const trigger = this.state.triggerElement
+        const floating = this.#floating()
+        if (!trigger || !floating) return null
+        return {
+          trigger: trigger.getBoundingClientRect(),
+          popup: floating.getBoundingClientRect(),
+        }
+      },
+      hasOpenChild: () => this.context.layer?.hasNestedOpen() ?? false,
+      listen: (onMove) => {
+        const doc = (this.state.triggerElement ?? this.#floating())
+          ?.ownerDocument
+        if (!doc) return () => {}
+        const listener = (event: MouseEvent) => {
+          onMove({
+            type: 'move',
+            point: { x: event.clientX, y: event.clientY },
+            over: this.pointerOver(event.target),
+          })
+        }
+        doc.addEventListener('mousemove', listener)
+        return () => doc.removeEventListener('mousemove', listener)
+      },
+    })
+    return this.hover
+  }
+
+  /** Its popup's floating element, as Base UI's: its positioner. */
+  #floating(): HTMLElement | null {
+    return this.state.positionerElement ?? this.state.popupElement
+  }
+
+  /** What `target` is in, for the safe polygon: the popup, its trigger. */
+  pointerOver(target: EventTarget | null): 'popup' | 'trigger' | null {
+    if (!isNode(target)) return null
+    if (this.#floating()?.contains(target)) return 'popup'
+    if (this.state.triggerElement?.contains(target)) return 'trigger'
+    return null
+  }
+
+  /** Whether `target` is in one of the popup's triggers. */
+  inTrigger(target: EventTarget | null): boolean {
+    if (!isNode(target)) return false
+    for (const trigger of this.context.triggers) {
+      if (trigger.contains(target)) return true
+    }
+    return false
   }
 
   /** Notes how the popup is opening: only while it's closed, as Base UI's. */
@@ -485,6 +604,7 @@ export function OverlayRoot(props: OverlayRootOwnProps) {
       openReason: null,
       triggerElement: null,
     })
+    store.hover?.send({ type: 'exit.complete' })
     store.context.onOpenChangeComplete(false)
     // Focus returns now (`finalFocus`), and the backdrop goes
     parts.onExitComplete()
@@ -506,6 +626,9 @@ export function OverlayRoot(props: OverlayRootOwnProps) {
   }, [mounted, open, clock, store, unmount])
 
   React.useImperativeHandle(actionsRef, () => store.actions, [store])
+
+  // Its hover open's timers and listeners go with it
+  React.useEffect(() => () => store.hover?.dispose(), [store])
 
   return (
     <OverlayRootContext.Provider value={store}>
@@ -588,6 +711,7 @@ function useOverlayLayerWiring(
     onDismiss: (dismissal) =>
       store.requestDismissal(dismissal.reason, dismissal.event),
   })
+  store.context.layer = layer
   // The same backdrop props while what they render is the same
   const backdropInert = backdropProps?.inert
   const backdropClip = backdropProps?.style.clipPath

@@ -347,7 +347,7 @@ export function isNode(value: unknown): value is Node {
 }
 
 /** Whether `value` is an HTML element, of any window. */
-function isHTMLElement(value: unknown): value is HTMLElement {
+export function isHTMLElement(value: unknown): value is HTMLElement {
   return (
     isNode(value) &&
     value.nodeType === 1 &&

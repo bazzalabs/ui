@@ -465,6 +465,15 @@ export const OverlayPositioner = React.forwardRef<
   const arrowRef = React.useRef<HTMLElement | null>(null)
   const getArrow = React.useCallback(() => arrowRef.current, [])
   const placement = usePlacement(store, element, placementProps, getArrow)
+  // The physical side it placed the popup on, for the hover's safe polygon
+  // (Base UI's reads its placement's)
+  const { physicalSide } = placement
+  useIsoLayoutEffect(() => {
+    store.context.placedSide = physicalSide
+    return () => {
+      store.context.placedSide = null
+    }
+  }, [store, physicalSide])
   const { backdropProps } = useOverlayLayer()
   useTriggerChangeInstant(store)
 
