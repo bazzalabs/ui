@@ -80,10 +80,11 @@ interface Scene {
   /** The second trigger alone opens on hover (`openOnHover`, delay 100). */
   hoverSecond?: boolean
   /**
-   * The root given a Base UI popover handle, opened by a detached Base UI
-   * `Popover.Trigger` (`detached`, payload `'P'`) outside it. Gone with the
-   * root's Base UI `handle` (UI-785): its script is skipped, until UI-786
-   * brings our own.
+   * The root given a handle, opened by a detached trigger (`detached`,
+   * payload `'P'`) outside it: recorded with Base UI's (`Popover.createHandle`
+   * and a `Popover.Trigger`), run with ours since UI-786
+   * (`DropdownMenu.createHandle` and a `DropdownMenu.Trigger`), the API it
+   * changed.
    */
   baseUIHandle?: boolean
   /** Inside an open, non-modal Base UI Dialog. */
@@ -152,13 +153,20 @@ function DataRows() {
   return <>{list.nodes.map(list.renderNode)}</>
 }
 
+/** The async loader's answers, given by `settle()`. */
+const pendingAnswers: Array<() => void> = []
+
 function useData(data: Scene['data']) {
   const [loader] = React.useState(() =>
     createVanillaQueryLoader({
+      // Its answer waits for the harness: `settle()` gives it as it
+      // starts, so it commits as `settle()`'s `act` ends, however long the
+      // step before took (a step outside `act` taking longer than the
+      // network would commit it before, and measure its rows a frame early)
       fetcher: (query: string) =>
-        new Promise<ItemDef[]>((resolve) =>
-          setTimeout(() => resolve([item(`found-${query}`)]), 50),
-        ),
+        new Promise<ItemDef[]>((resolve) => {
+          pendingAnswers.push(() => resolve([item(`found-${query}`)]))
+        }),
       debounce: 0,
     }),
   )
@@ -440,6 +448,7 @@ function Menu(props: { scene: Scene }) {
 
 function Version(props: { scene: Scene }) {
   const { scene } = props
+  const [handle] = React.useState(() => DropdownMenu.createHandle<string>())
   const root = (
     <DropdownMenu.Root
       modal={scene.modal}
@@ -455,12 +464,23 @@ function Version(props: { scene: Scene }) {
       {...(scene.triggerId !== undefined
         ? { triggerId: scene.triggerId, defaultOpen: true }
         : {})}
+      {...(scene.baseUIHandle ? { handle } : {})}
     >
       <Menu scene={scene} />
     </DropdownMenu.Root>
   )
   const content = (
     <>
+      {scene.baseUIHandle && (
+        <DropdownMenu.Trigger
+          handle={handle}
+          payload="P"
+          data-testid="detached"
+          style={{ position: 'fixed', top: 200, left: 250 }}
+        >
+          detached
+        </DropdownMenu.Trigger>
+      )}
       {scene.inDialog ? (
         <Dialog.Root defaultOpen modal={false}>
           <Dialog.Portal>
@@ -643,6 +663,8 @@ const transcript = (result: Result) =>
 
 const settle = () =>
   act(async () => {
+    // The loader's answers asked for so far (`pendingAnswers`)
+    for (const answer of pendingAnswers.splice(0)) answer()
     for (let index = 0; index < 4; index++) {
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => resolve()),
@@ -656,6 +678,8 @@ const wait = (ms: number) =>
 
 async function run(script: Pick<Script, 'scene' | 'steps'>): Promise<Result> {
   changes = []
+  // A script before's, never given
+  pendingAnswers.length = 0
   await resetBrowserPointer()
   const view = render(<Version scene={script.scene ?? {}} />)
   await settle()
@@ -1222,6 +1246,9 @@ const scripts: Script[] = [
     // to the second trigger, where the old DropdownMenu sent it back to the
     // first (Base UI's focus manager returning it as the popup's trigger
     // changed)
+    // UI-786: the move to the second trigger is an open change the
+    // consumer hears (`trigger-hover`, from the second), as Base UI's
+    // popover tells it; the old DropdownMenu kept it to itself
     flips: [
       {
         step: 'rested on the second',
@@ -1232,6 +1259,11 @@ const scripts: Script[] = [
         step: 'rested 300 ms',
         today: { focus: 'trigger' },
         ours: { focus: 'list' },
+      },
+      {
+        step: 'changes',
+        today: ['root: true trigger-press'],
+        ours: ['root: true trigger-press', 'root: true trigger-hover'],
       },
     ],
   },
@@ -1275,6 +1307,62 @@ const scripts: Script[] = [
       })
       expect(at(today, 'trigger clicked').popup).toBe('unmounted')
     },
+    // UI-786: a press on another trigger than the one it's open from moves
+    // it there (`trigger-press`, from the first), as Base UI's popover does;
+    // the old DropdownMenu's press closed it. A press on the one it's open
+    // from still closes it, on `pointerdown`
+    flips: [
+      {
+        step: 'trigger clicked',
+        today: {
+          popup: 'unmounted',
+          highlighted: null,
+          trigger: {
+            expanded: 'false',
+            haspopup: 'dialog',
+            controlsPopup: null,
+            popupOpen: false,
+            pressed: false,
+          },
+          marked: [],
+          hidden: [],
+          guards: 0,
+          backdropPart: null,
+          arrow: null,
+          positioner: null,
+          rows: [],
+          rowWidth: null,
+        },
+        ours: {
+          popup: { at: [5, 60] },
+          highlighted: 'a',
+          trigger: {
+            expanded: 'true',
+            haspopup: 'dialog',
+            controlsPopup: true,
+            popupOpen: true,
+            pressed: true,
+          },
+          marked: ['backdrop-part', 'page'],
+          hidden: ['arrow'],
+          guards: 6,
+          backdropPart: { 'data-open': '', 'data-closed': null },
+          arrow: {
+            'data-side': 'bottom',
+            'data-align': 'center',
+            'aria-hidden': 'true',
+          },
+          positioner: { 'data-side': 'bottom', 'data-align': 'center' },
+          rows: ['a', 'b', 'more'],
+          rowWidth: '36px',
+        },
+      },
+      {
+        step: 'changes',
+        today: ['root: true trigger-press', 'root: false trigger-press'],
+        ours: ['root: true trigger-press', 'root: true trigger-press'],
+      },
+    ],
   },
   {
     name: 'the root’s triggerId naming the second trigger (ids t1, t2), open',
@@ -1299,6 +1387,38 @@ const scripts: Script[] = [
         trigger2: { expanded: 'false' },
       })
     },
+    // UI-786 (decision 3's flip): the Trigger's `id` is its trigger's, so
+    // `triggerId` names it: open from the second, placed against it, it's
+    // expanded and names the popup; not modal, with a trigger, no backdrop
+    // covers the page, and the guards beside the trigger come (as Base UI's
+    // popover has it)
+    flips: ['opened', 'its ids on its triggers’ elements'].map((step) => ({
+      step,
+      today: {
+        popup: { at: [0, 0] },
+        trigger2: {
+          expanded: 'false',
+          haspopup: 'dialog',
+          controlsPopup: null,
+          popupOpen: false,
+          pressed: false,
+        },
+        backdrop: 'full' as const,
+        guards: 4,
+      },
+      ours: {
+        popup: { at: [5, 340] },
+        trigger2: {
+          expanded: 'true',
+          haspopup: 'dialog',
+          controlsPopup: true,
+          popupOpen: true,
+          pressed: false,
+        },
+        backdrop: 'none' as const,
+        guards: 6,
+      },
+    })),
   },
 
   // Submenus
@@ -1660,8 +1780,68 @@ const scripts: Script[] = [
         'root: true trigger-press',
       ])
     },
-    skipped:
-      'the root’s Base UI handle is gone (UI-785); UI-786 brings our own',
+    // Run with our handle (UI-786), whose first press is Base UI's handle's
+    // to the field. Its second press closes it (`trigger-press`), focus back
+    // on the detached trigger, as Base UI's popover has it: the outside
+    // press and reopen recorded was the old DropdownMenu's bug
+    flips: [
+      {
+        step: 'detached clicked again',
+        today: {
+          popup: { at: [215, 231] },
+          focus: 'list',
+          highlighted: 'a',
+          detached: {
+            expanded: 'true',
+            haspopup: 'dialog',
+            controlsPopup: true,
+            popupOpen: true,
+            pressed: true,
+          },
+          marked: ['backdrop-part', 'page'],
+          hidden: ['arrow'],
+          guards: 6,
+          backdropPart: { 'data-open': '', 'data-closed': null },
+          arrow: {
+            'data-side': 'bottom',
+            'data-align': 'center',
+            'aria-hidden': 'true',
+          },
+          positioner: { 'data-side': 'bottom', 'data-align': 'center' },
+          rows: ['a', 'b', 'more'],
+          rowWidth: '36px',
+        },
+        ours: {
+          popup: 'unmounted',
+          focus: 'detached',
+          highlighted: null,
+          detached: {
+            expanded: 'false',
+            haspopup: 'dialog',
+            controlsPopup: null,
+            popupOpen: false,
+            pressed: false,
+          },
+          marked: [],
+          hidden: [],
+          guards: 0,
+          backdropPart: null,
+          arrow: null,
+          positioner: null,
+          rows: [],
+          rowWidth: null,
+        },
+      },
+      {
+        step: 'changes',
+        today: [
+          'root: true trigger-press',
+          'root: false outside-press',
+          'root: true trigger-press',
+        ],
+        ours: ['root: true trigger-press', 'root: false trigger-press'],
+      },
+    ],
   },
   {
     name: 'in a Base UI Dialog: Escape closes the menu alone',

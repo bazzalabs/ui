@@ -7,6 +7,7 @@ import {
   useMenuElement,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
+  useOverlayOpenedByTrigger,
   useTriggerPressClose,
 } from '../../internal/popup-menu/members.js'
 import { mergeElementProps } from '../../utils/merge-element-props.js'
@@ -16,6 +17,8 @@ import {
 } from '../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../utils/types.js'
 import { recordRenderArrival } from '../../utils/use-part.js'
+import { type DropdownMenuHandle, overlayHandleOf } from '../handle/handle.js'
+import { DropdownMenuRootHandleContext } from '../root/root-handle-context.js'
 import { DropdownMenuTriggerDataAttributes } from './trigger.data-attrs.js'
 
 export { DropdownMenuTriggerDataAttributes }
@@ -31,7 +34,7 @@ export interface DropdownMenuTriggerState extends Record<string, unknown> {
   disabled: boolean
 }
 
-export interface DropdownMenuTriggerProps
+export interface DropdownMenuTriggerProps<Payload = unknown>
   extends ComponentProps<'button', DropdownMenuTrigger.State> {
   /**
    * Whether the trigger is disabled.
@@ -54,6 +57,23 @@ export interface DropdownMenuTriggerProps
    * @default 0
    */
   closeDelay?: number
+  /**
+   * Its id, on its element too: the root's `triggerId` and
+   * `defaultTriggerId` name it, and so does the handle's `open()`.
+   * Generated when left out.
+   */
+  id?: string
+  /**
+   * What it gives the menu as it opens it: the root's `children` function
+   * gets it while the menu is open from it.
+   */
+  payload?: Payload
+  /**
+   * The handle of the menu it opens (`DropdownMenu.createHandle()`), for a
+   * trigger rendered outside that menu's `DropdownMenu.Root`. A detached
+   * trigger toggles the menu on its click, as Base UI's popover trigger.
+   */
+  handle?: DropdownMenuHandle<Payload>
 }
 
 const stateAttributesMapping = {
@@ -126,12 +146,40 @@ const DropdownMenuTriggerInner = React.forwardRef<
  * with configurable `delay` and `closeDelay`.
  *
  * When `closeOnOutsidePress` is set to `'pointerdown'` on the Root,
- * the trigger will close the menu immediately on pointerdown when open.
+ * the trigger closes the menu open from it immediately on pointerdown. A
+ * press on a trigger while the menu is open from another moves the menu to
+ * it, as Base UI's popover does.
  */
-export const DropdownMenuTrigger = React.forwardRef<
+export const DropdownMenuTrigger = React.forwardRef(
+  function DropdownMenuTrigger(
+    props: DropdownMenuTrigger.Props,
+    forwardedRef: React.ForwardedRef<HTMLButtonElement>,
+  ) {
+    // A trigger with the handle of another root than the one it's in (or of
+    // a root while it's in none) is a detached one: that root's
+    const rootHandle = React.useContext(DropdownMenuRootHandleContext)
+    if (props.handle !== undefined && props.handle !== rootHandle) {
+      return <DetachedTrigger {...props} ref={forwardedRef} />
+    }
+    return <TreeTrigger {...props} ref={forwardedRef} />
+  },
+) as DropdownMenuTriggerComponent
+
+/** The trigger, typed by the payload its handle carries. */
+type DropdownMenuTriggerComponent = <Payload = unknown>(
+  props: DropdownMenuTrigger.Props<Payload> &
+    React.RefAttributes<HTMLButtonElement>,
+) => React.ReactElement | null
+
+/**
+ * A trigger in its root's tree: a press on it closes the menu open from it
+ * on `pointerdown` (with `closeOnOutsidePress="pointerdown"`), and moves the
+ * menu open from another trigger to it; it's one of the tree's elements.
+ */
+const TreeTrigger = React.forwardRef<
   HTMLButtonElement,
   DropdownMenuTrigger.Props
->(function DropdownMenuTrigger(props, forwardedRef) {
+>(function TreeTrigger(props, forwardedRef) {
   const {
     disabled,
     openOnHover,
@@ -139,6 +187,10 @@ export const DropdownMenuTrigger = React.forwardRef<
     closeDelay,
     onPointerDown,
     onClick,
+    id,
+    payload,
+    // Its root's own: the root's store is the handle's
+    handle: _handle,
     ...rest
   } = props
 
@@ -153,6 +205,11 @@ export const DropdownMenuTrigger = React.forwardRef<
   } = useMenuSurfaceSettings()
   const isOpen = store.useState('open')
   const isDisabled = disabled || rootDisabled
+  // Its id, its trigger part's: generated here when left out, so it knows
+  // whether the menu is open from it
+  const generatedId = React.useId()
+  const triggerId = id ?? generatedId
+  const openedHere = useOverlayOpenedByTrigger(triggerId)
 
   const registerTrigger = useMenuElement('trigger')
 
@@ -169,11 +226,13 @@ export const DropdownMenuTrigger = React.forwardRef<
     [forwardedRef, registerTrigger],
   )
 
-  // A press on the trigger closes the open menu on pointerdown, after the
-  // consumer's handler, and keeps the click it fires from its popup
-  // layer's trigger's toggle, which would reopen it
+  // A press on the trigger the menu is open from closes it on pointerdown,
+  // after the consumer's handler, and keeps the click it fires from its
+  // popup layer's trigger's toggle, which would reopen it. A press on
+  // another trigger leaves the menu to that toggle, which moves it there,
+  // as Base UI's popover does
   const pressClose = useTriggerPressClose({
-    isOpen,
+    isOpen: isOpen && openedHere,
     closeAll,
     closeOnOutsidePress,
     onPointerDown,
@@ -187,6 +246,8 @@ export const DropdownMenuTrigger = React.forwardRef<
       openOnHover={openOnHover}
       delay={delay}
       closeDelay={closeDelay}
+      id={triggerId}
+      payload={payload}
       render={(triggerProps, triggerState) => (
         <DropdownMenuTriggerInner
           {...rest}
@@ -202,7 +263,52 @@ export const DropdownMenuTrigger = React.forwardRef<
   )
 })
 
+/**
+ * A trigger outside its root's tree, tied to it by its handle: it opens and
+ * closes the menu as Base UI's detached popover trigger does (its click
+ * toggles it, `trigger-press`; a click on it while the menu is open from
+ * another trigger opens it here), with the menu's trigger attributes. The
+ * root's settings don't reach it: only its own `disabled` disables it.
+ */
+const DetachedTrigger = React.forwardRef<
+  HTMLButtonElement,
+  DropdownMenuTrigger.Props
+>(function DetachedTrigger(props, forwardedRef) {
+  const {
+    disabled = false,
+    openOnHover,
+    delay = 100,
+    closeDelay,
+    id,
+    payload,
+    handle,
+    ...rest
+  } = props
+  return (
+    <OverlayTrigger
+      ref={forwardedRef}
+      handle={overlayHandleOf(handle)}
+      disabled={disabled}
+      openOnHover={openOnHover}
+      delay={delay}
+      closeDelay={closeDelay}
+      id={id}
+      payload={payload}
+      render={(triggerProps, triggerState) => (
+        <DropdownMenuTriggerInner
+          {...rest}
+          disabled={disabled}
+          triggerProps={triggerProps}
+          triggerState={triggerState}
+          ref={triggerProps.ref as React.Ref<HTMLButtonElement>}
+        />
+      )}
+    />
+  )
+})
+
 export namespace DropdownMenuTrigger {
-  export interface Props extends DropdownMenuTriggerProps {}
+  export interface Props<Payload = unknown>
+    extends DropdownMenuTriggerProps<Payload> {}
   export type State = DropdownMenuTriggerState
 }

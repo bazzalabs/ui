@@ -154,6 +154,37 @@ Use the `closeOnClick` prop to close the menu when an item is selected.
 
 </ComponentOnly>
 
+### Detached triggers
+
+Open one menu from triggers anywhere on the page, outside its `Root` too. Create a handle with `DropdownMenu.createHandle()` and pass it to the `Root` and each `Trigger`. Each trigger can give the menu a `payload`, which the `Root`'s `children` function receives while the menu is open from that trigger.
+
+<ComponentOnly>
+
+<Example name="dropdown-menu-detached-triggers">
+<Example.PreviewCode>
+
+```tsx
+const fileMenu = DropdownMenu.createHandle<string>()
+
+<DropdownMenu.Trigger id="report-trigger" handle={fileMenu} payload="report.pdf">
+  Actions
+</DropdownMenu.Trigger>
+
+<DropdownMenu.Root handle={fileMenu} modal={false}>
+  {({ payload: file }) => (
+    <DropdownMenu.Portal>{/* actions for `file` */}</DropdownMenu.Portal>
+  )}
+</DropdownMenu.Root>
+```
+
+</Example.PreviewCode>
+
+</Example>
+
+</ComponentOnly>
+
+A click on the trigger the menu is open from closes it. With `modal={false}`, a click on another trigger moves the menu there; a modal menu's backdrop takes that click, so it only closes the menu, as Base UI's modal popover does. The handle opens the menu from a trigger by its `id` either way (`fileMenu.open('report-trigger')`), and closes it (`fileMenu.close()`). The `Root`'s `triggerId` (controlled, with `open`) and `defaultTriggerId` (with `defaultOpen`) name the trigger it's open from.
+
 ### Navigate to another page
 
 Use `DropdownMenu.LinkItem` to render a row as an `<a>` element. It navigates on click, `Enter`, or a matching `shortcut`, and modifier-clicks open the link in a new tab as usual. Unlike `Item`, `closeOnClick` defaults to `false`.

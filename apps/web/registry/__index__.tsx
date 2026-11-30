@@ -165,6 +165,10 @@ export const examples = {
       'close-on-click': ex(
         () => import('@/registry/examples/styled/dropdown-menu/close-on-click'),
       ),
+      'detached-triggers': ex(
+        () =>
+          import('@/registry/examples/styled/dropdown-menu/detached-triggers'),
+      ),
       'link-item': ex(
         () => import('@/registry/examples/styled/dropdown-menu/link-item'),
       ),

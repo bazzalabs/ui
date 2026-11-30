@@ -1,5 +1,6 @@
 'use client'
 
+import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
 import type {
   GetResolvedIdFn,
@@ -11,6 +12,7 @@ import type {
 import {
   LAYER_POPOVER,
   MenuRootLayer,
+  type OverlayRootChildren,
   useMenuRoot,
   useMenuRootActions,
 } from '../../internal/popup-menu/members.js'
@@ -18,8 +20,10 @@ import type {
   DropdownMenuHighlightChangeEventDetails,
   DropdownMenuOpenChangeEventDetails,
 } from '../events.js'
+import { type DropdownMenuHandle, overlayHandleOf } from '../handle/handle.js'
+import { DropdownMenuRootHandleContext } from './root-handle-context.js'
 
-export interface DropdownMenuRootProps {
+export interface DropdownMenuRootProps<Payload = unknown> {
   /**
    * Whether the dropdown menu is open.
    * Use for controlled mode.
@@ -43,8 +47,8 @@ export interface DropdownMenuRootProps {
   defaultOpen?: boolean
 
   /**
-   * The id of the trigger the dropdown menu is open from.
-   * Use with `open` for controlled mode.
+   * The id of the trigger the dropdown menu is open from (its `id`), which
+   * it's placed against. Use with `open` for controlled mode.
    */
   triggerId?: string | null
 
@@ -53,6 +57,13 @@ export interface DropdownMenuRootProps {
    * Use with `defaultOpen` for uncontrolled mode.
    */
   defaultTriggerId?: string | null
+
+  /**
+   * A handle from `DropdownMenu.createHandle()`, which ties the menu to
+   * triggers with the same `handle` rendered anywhere, outside the root
+   * too, and opens and closes it imperatively.
+   */
+  handle?: DropdownMenuHandle<Payload>
 
   /**
    * Determines if the dropdown menu enters a modal state when open.
@@ -163,15 +174,29 @@ export interface DropdownMenuRootProps {
    */
   debug?: PopupMenuDebugOptions
 
-  children: React.ReactNode
+  /**
+   * The menu's parts, or a function of the `payload` of the trigger it's
+   * open from (`undefined` while it's open from none, or closed).
+   */
+  children: DropdownMenuRootChildren<Payload>
 }
+
+/**
+ * A dropdown menu's parts, or a function of the `payload` of the trigger
+ * it's open from.
+ */
+export type DropdownMenuRootChildren<Payload = unknown> =
+  | React.ReactNode
+  | ((context: { payload: Payload | undefined }) => React.ReactNode)
 
 /**
  * Groups all parts of the dropdown menu.
  * Manages open state and provides context to children.
  * Doesn't render its own HTML element.
  */
-export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
+export function DropdownMenuRoot<Payload = unknown>(
+  props: DropdownMenuRoot.Props<Payload>,
+) {
   const {
     open: openProp,
     onOpenChange,
@@ -192,6 +217,7 @@ export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
     debug,
     triggerId,
     defaultTriggerId,
+    handle,
     children,
   } = props
 
@@ -209,8 +235,12 @@ export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
   })
   useMenuRootActions(root, actionsRef)
 
+  // Its triggers with another handle are detached ones, of another root:
+  // said only where it changes, so a menu with no handle adds nothing
+  const enclosingHandle = React.useContext(DropdownMenuRootHandleContext)
+
   // On our own popup layer, its submenus too
-  return (
+  const layer = (
     <MenuRootLayer
       root={root}
       kind={LAYER_POPOVER}
@@ -219,6 +249,9 @@ export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
         modal,
         triggerId,
         defaultTriggerId,
+        handle: overlayHandleOf(handle),
+        // Its triggers outside it, a handle's, are disabled with it
+        disabled: root.disabled,
       }}
       explicitTabBehavior
       menuType="dropdown"
@@ -229,13 +262,23 @@ export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
       debug={debug}
       componentName="dropdown-menu"
     >
-      {children}
+      {children as OverlayRootChildren<unknown>}
     </MenuRootLayer>
+  )
+  return handle === enclosingHandle ? (
+    layer
+  ) : (
+    <DropdownMenuRootHandleContext.Provider
+      value={handle as DropdownMenuHandle<unknown> | undefined}
+    >
+      {layer}
+    </DropdownMenuRootHandleContext.Provider>
   )
 }
 
 export namespace DropdownMenuRoot {
-  export interface Props extends DropdownMenuRootProps {}
+  export interface Props<Payload = unknown>
+    extends DropdownMenuRootProps<Payload> {}
   export type OpenChangeEventDetails = DropdownMenuOpenChangeEventDetails
   export type HighlightChangeEventDetails =
     DropdownMenuHighlightChangeEventDetails

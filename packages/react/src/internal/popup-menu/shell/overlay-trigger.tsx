@@ -127,7 +127,7 @@ export const OverlayTrigger = React.forwardRef(function OverlayTrigger(
     render,
     className,
     style,
-    disabled = false,
+    disabled: disabledProp = false,
     nativeButton = true,
     openOnHover = false,
     delay,
@@ -149,6 +149,11 @@ export const OverlayTrigger = React.forwardRef(function OverlayTrigger(
   }
   // Its root's layer's, published on the store: a trigger outside the
   // root's tree has them too; none while no root is attached
+  // Its own `disabled`, or, outside its root (a handle's), its root's as
+  // that root last committed it: inside, the member passes its root's in
+  // the commit that changes it
+  const rootDisabled = store.useState('disabled')
+  const disabled = disabledProp || (store !== rootStore && rootDisabled)
   const layerParts = store.useState('layerParts')
   const layerKeyDown = layerParts?.triggerProps.onKeyDown ?? NO_KEYS
   const outerGuards = layerParts?.outerGuards ?? null

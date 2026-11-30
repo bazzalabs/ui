@@ -27,6 +27,7 @@ type Entry<N> = readonly [role: ElementRole, element: N, surfaceId?: string]
 export class ElementRegistry<N extends ContainingNode<N> = Node> {
   readonly #entries = new Set<Entry<N>>()
   readonly #nested = new Set<ElementRegistry<N>>()
+  readonly #adopted = new Set<(target: N | null) => boolean>()
   readonly #claimed = new WeakSet<object>()
   /**
    * The exempt elements, read on each check. The tree's root sets it on each
@@ -66,12 +67,28 @@ export class ElementRegistry<N extends ContainingNode<N> = Node> {
   }
 
   /**
-   * Whether `target` is inside an element the tree registered, or one a
-   * nested tree did.
+   * Adopts the elements `owns` says it holds, read on each check, until the
+   * returned function removes it: elements the tree's parts don't render
+   * but are its own all the same (a popup layer's triggers rendered outside
+   * the tree, tied to it by a handle).
+   */
+  adopt(owns: (target: N | null) => boolean): () => void {
+    this.#adopted.add(owns)
+    return () => {
+      this.#adopted.delete(owns)
+    }
+  }
+
+  /**
+   * Whether `target` is inside an element the tree registered or adopted,
+   * or one a nested tree did.
    */
   owns(target: N | null): boolean {
     for (const [, element] of this.#entries) {
       if (element.contains(target)) return true
+    }
+    for (const owns of this.#adopted) {
+      if (owns(target)) return true
     }
     for (const registry of this.#nested) {
       if (registry.owns(target)) return true

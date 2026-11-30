@@ -46,6 +46,7 @@ import {
 import type { OverlayHandle } from './overlay-handle.js'
 import type { OverlayTreeElements } from './overlay-shell.js'
 import { useImplicitActiveTrigger } from './overlay-triggers.js'
+import { markTriggerMove } from './trigger-move.js'
 
 // ============================================================================
 // Our own popover root (UI-699): open and mounted state, presence (the
@@ -101,6 +102,12 @@ export interface OverlayRootOwnProps<Payload = unknown> {
    * @default false
    */
   modal?: boolean | 'trap-focus' | undefined
+  /**
+   * Whether its triggers are disabled, every one of them, those rendered
+   * outside it with its handle too (a menu root's `disabled`).
+   * @default false
+   */
+  disabled?: boolean | undefined
   /**
    * Its popup's kind, for its layer's rules (an anchored one is never
    * modal; a covering one's backdrop covers the whole page, a context
@@ -159,6 +166,8 @@ export interface OverlayRootState {
    */
   readonly openMethod: LayerOpenType
   readonly modal: boolean | 'trap-focus'
+  /** Whether its triggers are disabled (its `disabled`). */
+  readonly disabled: boolean
   /** The popup element, whose animations its presence waits for. */
   readonly popupElement: HTMLElement | null
   /**
@@ -214,6 +223,7 @@ const selectors = {
   openReason: (state: OverlayRootState) => state.openReason,
   openMethod: (state: OverlayRootState) => state.openMethod,
   modal: (state: OverlayRootState) => state.modal,
+  disabled: (state: OverlayRootState) => state.disabled,
   popupElement: (state: OverlayRootState) => state.popupElement,
   positionerElement: (state: OverlayRootState) => state.positionerElement,
   triggerElement: (state: OverlayRootState) => state.triggerElement,
@@ -319,6 +329,7 @@ export class OverlayRootStore extends ReactStore<
         openReason: null,
         openMethod: null,
         modal,
+        disabled: false,
         popupElement: null,
         positionerElement: null,
         triggerElement: null,
@@ -367,6 +378,15 @@ export class OverlayRootStore extends ReactStore<
     trigger?: Element,
   ): OverlayOpenChangeDetails {
     const details = createChangeEventDetails(reason, event, trigger)
+    // Open, asked to open from another trigger: still a change to tell
+    if (
+      open &&
+      this.state.open &&
+      trigger &&
+      trigger !== this.state.triggerElement
+    ) {
+      markTriggerMove(details)
+    }
     this.context.onOpenChange(open, details)
     if (details.isCanceled) return details
     this.context.closeCause = open ? undefined : { reason, event }
@@ -554,6 +574,14 @@ export function useOverlayRoot(): OverlayRootStore {
   return store
 }
 
+/**
+ * Whether the popover root a part renders in is open from the trigger with
+ * `id` (its active trigger).
+ */
+export function useOverlayOpenedByTrigger(id: string): boolean {
+  return useOverlayRoot().useState('isOpenedByTrigger', id)
+}
+
 /** What the root's layer gives its triggers: their keys, their guards. */
 export type OverlayTriggerLayerParts = Pick<
   OverlayLayerParts,
@@ -658,6 +686,7 @@ export function OverlayRoot<Payload = unknown>(
     onOpenChangeComplete,
     actionsRef,
     modal = false,
+    disabled = false,
     kind = 'popover',
     closeOnOutsidePress = modal === 'trap-focus' ? 'pointerdown' : 'click',
     treeElements,
@@ -686,7 +715,7 @@ export function OverlayRoot<Payload = unknown>(
   const nextPresence = presenceFor(presence, open)
   if (nextPresence !== presence) setPresence(nextPresence)
   const { mounted, transitionStatus } = nextPresence
-  store.useSyncedValues({ mounted, transitionStatus, modal })
+  store.useSyncedValues({ mounted, transitionStatus, modal, disabled })
 
   // A frame after it opens, it has no transition: its starting style goes
   useIsoLayoutEffect(() => {
@@ -804,6 +833,20 @@ function useOverlayLayerWiring(
 ) {
   // The menu tree's, read when the layer asks
   const tree = useValueAsRef(treeElements)
+  // Its triggers are the tree's own, those outside the tree too (a handle's
+  // detached ones): a press on one isn't outside the menu, for the member
+  // root's and its submenus' outside-press bookkeeping either
+  const adopt = treeElements?.adopt
+  useIsoLayoutEffect(
+    () =>
+      adopt?.((target) => {
+        for (const trigger of store.context.triggers.values()) {
+          if (trigger.contains(target)) return true
+        }
+        return false
+      }),
+    [adopt, store],
+  )
   const popupElement = store.useState('popupElement')
   // Shown by its presence: open or exiting, not closed and kept mounted
   const presenceMounted = store.useState('mounted')

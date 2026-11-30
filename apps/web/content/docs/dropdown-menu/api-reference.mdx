@@ -7,6 +7,16 @@ tiers:
   - primitives
 ---
 
+## Handle
+
+Ties the menu to triggers rendered anywhere, outside its `Root` too. Create it with `DropdownMenu.createHandle<Payload>()`, outside React or in `React.useState`, and pass it as `handle` to `DropdownMenu.Root` and to each `DropdownMenu.Trigger`. Its methods act on the `Root` using it; while none is mounted, they're ignored.
+
+| Member | Description |
+|---|---|
+| `open(triggerId)` | Opens the menu from the trigger with that `id` (reason `imperative-action`). Throws when no trigger with the handle has that `id`. With `''`, it opens from no trigger. |
+| `close()` | Closes the menu (reason `imperative-action`). |
+| `isOpen` | Whether the menu is open. |
+
 ## Root
 
 Groups all parts of the dropdown menu. Manages open state and provides context to children. Doesn't render its own HTML element.

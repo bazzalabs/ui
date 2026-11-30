@@ -2,7 +2,11 @@
 
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { useStableCallback } from '@base-ui/utils/useStableCallback'
-import { decideOpenChange, type OpenRequestResult } from '@bazza-ui/menu-core'
+import {
+  createChangeEventDetails,
+  decideOpenChange,
+  type OpenRequestResult,
+} from '@bazza-ui/menu-core'
 import * as React from 'react'
 import type { ChangeEventDetails } from '../../../utils/events/index.js'
 import { REASONS } from '../../../utils/events/index.js'
@@ -237,6 +241,8 @@ export function usePopupMenuRoot(
         event,
         options?.engine ?? false,
         options?.cause,
+        options?.trigger,
+        options?.move ?? false,
       ),
   )
 
@@ -431,6 +437,8 @@ export function usePopupMenuRoot(
       event: Event | undefined,
       engine: boolean,
       cause?: CloseCause,
+      trigger?: Element,
+      move = false,
     ) => {
       // For a focus-out only the element gaining focus (`relatedTarget`)
       // counts: `target` is the element losing it.
@@ -456,9 +464,27 @@ export function usePopupMenuRoot(
       })
       if (decision.type !== 'allow') return 'refused'
       outsidePointerEventRef.current = null
-      return tree.requestOpen(newOpen, decision.reason, decision.event, cause)
+      // Open, moving to another trigger: its `open` stays, and the consumer
+      // hears the change all the same, as Base UI's popover tells it (its
+      // cancel keeps the popup where it is)
+      if (move && newOpen && store.select('open')) {
+        const details = createChangeEventDetails(
+          decision.reason,
+          decision.event,
+          trigger,
+        )
+        stableOnOpenChange(true, details)
+        return details.isCanceled ? 'canceled' : 'applied'
+      }
+      return tree.requestOpen(
+        newOpen,
+        decision.reason,
+        decision.event,
+        cause,
+        trigger,
+      )
     },
-    [tree, isExemptNode, elements],
+    [tree, store, stableOnOpenChange, isExemptNode, elements],
   )
 
   const handleOpenChange = React.useCallback(

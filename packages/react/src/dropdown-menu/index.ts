@@ -9,8 +9,17 @@ export * as DropdownMenu from './index.parts.js'
 // Dropdown-menu specific components
 // ============================================================================
 
+// Handle (detached triggers)
+export {
+  createDropdownMenuHandle,
+  type DropdownMenuHandle,
+} from './handle/handle.js'
 // Root
-export type { DropdownMenuRoot, DropdownMenuRootProps } from './root/root.js'
+export type {
+  DropdownMenuRoot,
+  DropdownMenuRootChildren,
+  DropdownMenuRootProps,
+} from './root/root.js'
 
 // Trigger
 export { DropdownMenuTriggerDataAttributes } from './trigger/trigger.data-attrs.js'

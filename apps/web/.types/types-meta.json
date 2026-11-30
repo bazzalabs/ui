@@ -14306,9 +14306,59 @@
           }
         ]
       },
+      "DropdownMenuHandle": {
+        "name": "DropdownMenuHandle",
+        "kind": "interface",
+        "typeParams": [
+          {
+            "name": "Payload",
+            "default": "unknown"
+          }
+        ],
+        "doc": "Ties a dropdown menu to triggers rendered anywhere, outside its root's\nReact tree too (`handle` on `DropdownMenu.Root` and `DropdownMenu.Trigger`),\nand opens and closes it imperatively. Its methods act on the root using it\n(the newest one mounted); while none is mounted, they're ignored. Create\nit with `DropdownMenu.createHandle()`.",
+        "props": [
+          {
+            "name": "open",
+            "type": "(triggerId: string) => void",
+            "required": true,
+            "description": "Opens the menu from the trigger with `triggerId` (its `id`), with the\nreason `imperative-action`. Throws when no trigger with the handle has\nthat id. With `''`, it opens from no trigger."
+          },
+          {
+            "name": "close",
+            "type": "() => void",
+            "required": true,
+            "description": "Closes the menu, with the reason `imperative-action`."
+          },
+          {
+            "name": "isOpen",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether the menu is open: `false` while no root uses the handle."
+          }
+        ]
+      },
+      "DropdownMenuRootChildren": {
+        "name": "DropdownMenuRootChildren",
+        "kind": "typealias",
+        "typeParams": [
+          {
+            "name": "Payload",
+            "default": "unknown"
+          }
+        ],
+        "doc": "A dropdown menu's parts, or a function of the `payload` of the trigger\nit's open from.",
+        "definition": "| React.ReactNode\n| ((context: { payload: Payload | undefined }) => React.ReactNode)"
+      },
       "DropdownMenuRootProps": {
         "name": "DropdownMenuRootProps",
         "kind": "interface",
+        "typeParams": [
+          {
+            "name": "Payload",
+            "default": "unknown"
+          }
+        ],
         "props": [
           {
             "name": "open",
@@ -14337,7 +14387,7 @@
             "type": "string | null | undefined",
             "formattedType": "null | string",
             "required": false,
-            "description": "The id of the trigger the dropdown menu is open from.\nUse with `open` for controlled mode."
+            "description": "The id of the trigger the dropdown menu is open from (its `id`), which\nit's placed against. Use with `open` for controlled mode."
           },
           {
             "name": "defaultTriggerId",
@@ -14345,6 +14395,14 @@
             "formattedType": "null | string",
             "required": false,
             "description": "The id of the trigger the dropdown menu is initially open from.\nUse with `defaultOpen` for uncontrolled mode."
+          },
+          {
+            "name": "handle",
+            "type": "DropdownMenuHandle<Payload> | undefined",
+            "formattedType": "DropdownMenuHandle<Payload>",
+            "required": false,
+            "description": "A handle from `DropdownMenu.createHandle()`, which ties the menu to\ntriggers with the same `handle` rendered anywhere, outside the root\ntoo, and opens and closes it imperatively.",
+            "referencePath": "@bazza-ui/react.DropdownMenuHandle"
           },
           {
             "name": "modal",
@@ -14456,8 +14514,11 @@
           },
           {
             "name": "children",
-            "type": "ReactNode",
-            "required": true
+            "type": "DropdownMenuRootChildren<Payload>",
+            "formattedType": "null | string | number | bigint | false | true | Iterable<ReactNode> | Promise<AwaitedReactNode> | ReactElement | ReactPortal | (context: { payload: Payload | undefined; }) => ReactNode",
+            "required": true,
+            "description": "The menu's parts, or a function of the `payload` of the trigger it's\nopen from (`undefined` while it's open from none, or closed).",
+            "referencePath": "@bazza-ui/react.DropdownMenuRootChildren"
           }
         ]
       },
@@ -14487,6 +14548,12 @@
       "DropdownMenuTriggerProps": {
         "name": "DropdownMenuTriggerProps",
         "kind": "interface",
+        "typeParams": [
+          {
+            "name": "Payload",
+            "default": "unknown"
+          }
+        ],
         "props": [
           {
             "name": "disabled",
@@ -14518,6 +14585,28 @@
             "required": false,
             "description": "Delay before closing when pointer leaves (in milliseconds).\nOnly applies when `openOnHover` is true.",
             "default": "0"
+          },
+          {
+            "name": "id",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Its id, on its element too: the root's `triggerId` and\n`defaultTriggerId` name it, and so does the handle's `open()`.\nGenerated when left out."
+          },
+          {
+            "name": "payload",
+            "type": "Payload | undefined",
+            "formattedType": "Payload",
+            "required": false,
+            "description": "What it gives the menu as it opens it: the root's `children` function\ngets it while the menu is open from it."
+          },
+          {
+            "name": "handle",
+            "type": "DropdownMenuHandle<Payload> | undefined",
+            "formattedType": "DropdownMenuHandle<Payload>",
+            "required": false,
+            "description": "The handle of the menu it opens (`DropdownMenu.createHandle()`), for a\ntrigger rendered outside that menu's `DropdownMenu.Root`. A detached\ntrigger toggles the menu on its click, as Base UI's popover trigger.",
+            "referencePath": "@bazza-ui/react.DropdownMenuHandle"
           },
           {
             "name": "style",

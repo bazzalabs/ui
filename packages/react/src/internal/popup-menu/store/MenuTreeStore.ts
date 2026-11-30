@@ -35,6 +35,7 @@ import type {
   PopupMenuOpenChangeReason,
 } from '../events.js'
 import type { MenuTreeResolver } from '../menu-tree/resolver.js'
+import { isTriggerMove } from '../shell/trigger-move.js'
 import { FocusOwnerStore } from './FocusOwnerStore.js'
 import { OpenChainStore } from './OpenChainStore.js'
 import {
@@ -215,6 +216,13 @@ export interface RootAskOptions {
   readonly engine?: boolean
   /** What the root's submenus are told when the root closes. */
   readonly cause?: CloseCause
+  /** The trigger the change came from, for the consumer's details. */
+  readonly trigger?: Element | undefined
+  /**
+   * An open popup asked to open from another trigger (`isTriggerMove`):
+   * the root's `open` stays, and the consumer is told all the same.
+   */
+  readonly move?: boolean
 }
 
 /** How a surface the root closes with it is closed (`registerSurface`). */
@@ -328,6 +336,7 @@ export class MenuTreeStore extends ReactStore<
     reason?: PopupMenuOpenChangeReason,
     event?: Event,
     cause?: CloseCause,
+    trigger?: Element,
   ): CellRequestResult {
     if (!this.#root) return 'noop'
     return changeOpen(
@@ -338,6 +347,7 @@ export class MenuTreeStore extends ReactStore<
       reason,
       event,
       cause,
+      trigger,
     )
   }
 
@@ -625,6 +635,8 @@ export function askRootOpen(
 export interface BaseUIOpenChangeDetails {
   readonly reason: string
   readonly event: Event | undefined
+  /** The trigger it came from (a detached one's too). */
+  readonly trigger?: Element | undefined
   cancel(): void
 }
 
@@ -662,6 +674,7 @@ export function askFromBaseUI(
       open,
       details.reason as PopupMenuOpenChangeReason,
       details.event,
+      { trigger: details.trigger, move: isTriggerMove(details) },
     ),
     details,
   )
