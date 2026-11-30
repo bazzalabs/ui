@@ -10,21 +10,24 @@ import type {
 /**
  * When a press outside a layer dismisses it:
  * - `pointerdown`: a mouse's or a pen's as it starts;
- * - `click`: a mouse's or a pen's once it clicks.
+ * - `click`: a mouse's or a pen's once it clicks;
+ * - `sloppy`: a mouse's or a pen's as it starts, and never a click, as
+ *   Base UI's combobox takes a mouse's press (its "sloppy" outside press).
  *
- * In either mode, as Base UI's popover dismisses on its "intentional"
- * click, an outside click no outside press made dismisses too: a virtual
+ * In `pointerdown` and `click` modes, as Base UI's popover dismisses on its
+ * "intentional" click, an outside click no outside press made dismisses
+ * too: a virtual
  * one (a script's `click()`, the keyboard's, assistive technology's), or
  * one that follows a press inside the popup released inside (a `<label>`
  * in it clicking a control outside). A press from inside released outside
  * (a drag out) makes no outside click.
  *
- * A touch's, in either mode, once it taps (its compatibility `mousedown`) or
+ * A touch's, in every mode, once it taps (its compatibility `mousedown`) or
  * moves away: Base UI's "sloppy" press skips a touch's `pointerdown`, so a
  * scroll or a long press starting outside doesn't dismiss at once (Base
  * UI's "intentional" and "sloppy" presses).
  */
-export type OutsidePressMode = 'pointerdown' | 'click'
+export type OutsidePressMode = 'pointerdown' | 'click' | 'sloppy'
 
 /** One press outside the layer, from its `pointerdown` to the next one. */
 export interface OutsidePressGesture<E> {
@@ -141,8 +144,11 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
         // In `pointerdown` mode, only a click no outside press made: a
         // virtual one, or one after a press on the popup. An outside
         // press's click follows the press, which dismissed (or didn't:
-        // claimed, canceled)
-        if (mode === 'click' || input.virtual || this.#pressedPopup) {
+        // claimed, canceled). In `sloppy` mode, none
+        if (
+          mode === 'click' ||
+          (mode === 'pointerdown' && (input.virtual || this.#pressedPopup))
+        ) {
           this.#click(input)
         }
         break
@@ -230,7 +236,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
         return
       }
       // A touch's waits for its tap or its move away
-      if (mode === 'pointerdown' && input.pointerType !== 'touch') {
+      if (mode !== 'click' && input.pointerType !== 'touch') {
         this.#report(gesture)
       }
     })

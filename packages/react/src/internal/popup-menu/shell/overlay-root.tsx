@@ -122,6 +122,26 @@ export interface OverlayRootOwnProps<Payload = unknown> {
    */
   closeOnOutsidePress?: OutsidePressMode | undefined
   /**
+   * Whether focus guards go around its popup. An anchor's popup (a
+   * combobox's, whose focus stays in its input) has none, as Base UI's
+   * combobox: Tab out of the input goes by the page's order.
+   * @default true
+   */
+  focusGuards?: boolean | undefined
+  /**
+   * Whether focus moving out dismisses it. An anchor's popup whose member
+   * closes it as its own anchor loses focus (a combobox's input, as Base
+   * UI's) leaves it to the member.
+   * @default true
+   */
+  focusOut?: boolean | undefined
+  /**
+   * What its modal backdrop is cut out around, read as it renders: a
+   * combobox's input group, as Base UI's combobox cuts it out. Left out,
+   * the trigger it's open from (else its anchor).
+   */
+  getCutout?: (() => Element | null) | undefined
+  /**
    * What its menu tree holds beside its own elements (its popups, a nested
    * tree's too), what it exempts (a host input), and the presses its parts
    * claim: a press there isn't outside (the shell's, at a menu's root). A
@@ -689,6 +709,9 @@ export function OverlayRoot<Payload = unknown>(
     disabled = false,
     kind = 'popover',
     closeOnOutsidePress = modal === 'trap-focus' ? 'pointerdown' : 'click',
+    focusGuards = true,
+    focusOut = true,
+    getCutout,
     treeElements,
     children,
     clock = realClock,
@@ -748,6 +771,9 @@ export function OverlayRoot<Payload = unknown>(
     kind,
     modal,
     closeOnOutsidePress,
+    focusGuards,
+    focusOut,
+    getCutout,
     treeElements,
   )
 
@@ -829,8 +855,12 @@ function useOverlayLayerWiring(
   kind: OverlayLayerKind,
   modal: boolean | 'trap-focus',
   closeOnOutsidePress: OutsidePressMode,
+  withFocusGuards: boolean,
+  focusOut: boolean,
+  getCutout: (() => Element | null) | undefined,
   treeElements: OverlayTreeElements | undefined,
 ) {
+  const cutout = useValueAsRef(getCutout)
   // The menu tree's, read when the layer asks
   const tree = useValueAsRef(treeElements)
   // Its triggers are the tree's own, those outside the tree too (a handle's
@@ -871,6 +901,8 @@ function useOverlayLayerWiring(
   } = useLayer({
     ...settings,
     outsidePress: closeOnOutsidePress,
+    focusGuards: withFocusGuards,
+    focusOut,
     open: open && popupElement !== null,
     mounted: popupElement !== null,
     shown: presenceMounted && popupElement !== null,
@@ -905,6 +937,7 @@ function useOverlayLayerWiring(
       store.state.triggerElement ??
       store.state.anchorElement ??
       store.context.exitTrigger,
+    getCutout: getCutout ? () => cutout.current?.() ?? null : undefined,
     getCloseCause: () => store.context.closeCause,
     onDismiss: (dismissal) =>
       store.requestDismissal(

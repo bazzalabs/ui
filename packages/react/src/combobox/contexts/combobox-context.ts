@@ -118,6 +118,9 @@ export interface ComboboxContextValue<Value = unknown> {
   inputWrapperRef: React.RefObject<HTMLElement | null>
   /** Callback to set the input wrapper element */
   setInputWrapperElement: (element: HTMLElement | null) => void
+  /** Its Clear and its Icon: a press on either isn't outside it */
+  clearRef: React.RefObject<HTMLElement | null>
+  iconRef: React.RefObject<HTMLElement | null>
 
   // ===== Behavior =====
   /** Whether to close on selection (default: true for single, false for multiple) */

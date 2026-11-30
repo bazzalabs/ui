@@ -1,5 +1,6 @@
 'use client'
 
+import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
   PopupMenuIcon,
@@ -84,12 +85,14 @@ export const ComboboxIcon = React.forwardRef<
     [comboboxContext, open],
   )
   const handleClick = useComposedHandler(onClick, handleOwnClick)
+  // A press on it isn't outside the combobox, in a wrapper or not
+  const ref = useMergedRefs(forwardedRef, comboboxContext.iconRef)
 
   return (
     <PopupMenuIcon
       {...rest}
       render={recordRenderArrival(render, { onClick: handleClick })}
-      ref={forwardedRef}
+      ref={ref}
       onPointerDown={handlePointerDown}
       onClick={handleClick}
     />

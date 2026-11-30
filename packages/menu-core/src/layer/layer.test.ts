@@ -417,6 +417,32 @@ describe('an outside press (pointerdown)', () => {
     })
   }
 
+  it('sloppy mode: dismisses a mouse’s press as it starts, never a click (a virtual one, or after a press inside released inside), and a touch as it taps', () => {
+    const { page, layer, item, outside, dismissals } = setup(undefined, {
+      outsidePress: 'sloppy',
+    })
+    layer.open()
+
+    page.dispatch({ type: 'click', target: outside, virtual: true })
+    page.dispatch({
+      type: 'pointerdown',
+      target: item,
+      pointerType: 'mouse',
+      button: 0,
+    })
+    page.dispatch({ type: 'pointerup', target: item })
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+    expect(dismissals).toEqual([])
+
+    const press = page.pointerdown(outside)
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: press }])
+    const mousedown = page.tap(outside)
+    expect(dismissals.at(-1)).toEqual({
+      reason: 'outside-press',
+      event: mousedown,
+    })
+  })
+
   it('takes no press with outsidePress false, or once it closed', () => {
     const { page, layer, dismissals } = setup(undefined, {
       outsidePress: false,

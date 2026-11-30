@@ -81,6 +81,11 @@ export interface UseLayerParams {
   /** Its trigger, which nests the layer when no `LayerContext` does. */
   getTrigger?: (() => Element | null) | undefined
   /**
+   * What its modal backdrop is cut out around (`cutoutTrigger`). Left out,
+   * its trigger.
+   */
+  getCutout?: (() => Element | null) | undefined
+  /**
    * The element positioning the popup, whose width a touch's open measures
    * (`lockScroll`). Left out, the popup.
    */
@@ -721,7 +726,9 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
           userSelect: 'none',
           WebkitUserSelect: 'none',
           clipPath: backdrop.cutoutTrigger
-            ? cutoutClipPath(params.getTrigger?.() ?? null)
+            ? cutoutClipPath(
+                (params.getCutout ?? params.getTrigger)?.() ?? null,
+              )
             : undefined,
         },
       }

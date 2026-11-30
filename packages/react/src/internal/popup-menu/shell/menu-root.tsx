@@ -213,9 +213,14 @@ export function MenuRootLayer<RootProps = OverlayRootProps>(
         store={root.store}
         open={root.open}
         onOpenChange={onBaseUIOpenChange}
-        // Its layer, on our own, hears the member's outside press and reads
+        // Its layer, on our own, hears the member's outside press (the
+        // layer's own when the member gives one, else the menu's) and reads
         // the tree
-        closeOnOutsidePress={providers.closeOnOutsidePress ?? 'pointerdown'}
+        closeOnOutsidePress={
+          overlay?.closeOnOutsidePress ??
+          providers.closeOnOutsidePress ??
+          'pointerdown'
+        }
         rootLevel
       >
         {children}

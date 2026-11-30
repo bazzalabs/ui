@@ -7,6 +7,7 @@ import {
   useMenuElement,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
+  useOverlayAnchor,
 } from '../../internal/popup-menu/members.js'
 import {
   blurField,
@@ -24,6 +25,7 @@ import {
 import type { ComponentProps } from '../../utils/types.js'
 import {
   recordRenderArrival,
+  thenAlways,
   useComposedHandler,
 } from '../../utils/use-part.js'
 import { useComboboxContext } from '../contexts/combobox-context.js'
@@ -252,10 +254,19 @@ export const ComboboxInput = React.forwardRef<
 
   // The input opens and anchors the popup: a press on it isn't an outside press
   const triggerRef = useMenuElement('trigger')
+  // Its popup layer's anchor: it keeps focus while the popup is open, and
+  // its keys reach the layer, after the consumer's and its own handlers
+  // (the layer's Escape closes the topmost popup alone, and stops), as an
+  // anchor's (`useOverlayAnchor`)
+  const anchor = useOverlayAnchor()
+  const handleKeyDownThenLayer = React.useMemo(
+    () => thenAlways(handleKeyDown, anchor.onKeyDown),
+    [handleKeyDown, anchor.onKeyDown],
+  )
 
   const element = useRender({
     render: recordRenderArrival(render, { onKeyDown: handleKeyDown }),
-    ref: [mergedRef, triggerRef],
+    ref: [mergedRef, triggerRef, anchor.ref],
     state,
     stateAttributesMapping: fieldValidityMapping,
     props: {
@@ -285,7 +296,7 @@ export const ComboboxInput = React.forwardRef<
       onFocus: inField ? handleFocusInField : handleFocus,
       onBlur: inField ? handleBlurInField : handleBlur,
       onClick: handleClick,
-      onKeyDown: handleKeyDown,
+      onKeyDown: handleKeyDownThenLayer,
     },
     defaultTagName: 'input',
   })

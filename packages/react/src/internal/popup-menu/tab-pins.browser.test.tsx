@@ -136,8 +136,9 @@ describe('Tab out of a Select', () => {
 
 describe('Tab out of a Combobox, from its input', () => {
   for (const [key, to] of [
-    // Today focus is lost: UI-699 moves it to the next tabbable (decided)
-    [TAB, 'BODY'],
+    // No focus guards around its popup (UI-791): on to the next tabbable.
+    // On Base UI's popover, focus was lost to the body
+    [TAB, 'after'],
     [SHIFT_TAB, 'before'],
   ] as const) {
     it(`${key === TAB ? 'Tab' : 'Shift+Tab'} closes it with focus-out, focus to ${to}`, async () => {

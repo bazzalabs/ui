@@ -94,7 +94,7 @@ export const ComboboxClear = React.forwardRef<
 
   const element = usePart({
     render,
-    ref: forwardedRef,
+    ref: [forwardedRef, comboboxContext.clearRef],
     state,
     consumer: rest,
     props: {

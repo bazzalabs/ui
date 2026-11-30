@@ -1,14 +1,16 @@
 'use client'
 
-import type { Popover, PopoverPositionerProps } from '@base-ui/react/popover'
 import { useRender } from '@base-ui/react/use-render'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
+  type OverlayPlacementProps,
+  OverlayPositioner,
+  type OverlayPositionerState,
   useMenuElement,
-  useOverlayPart,
 } from '../../internal/popup-menu/members.js'
 import { composeStyle } from '../../utils/resolve-state-props.js'
+import type { ComponentProps } from '../../utils/types.js'
 import { useComboboxContext } from '../contexts/combobox-context.js'
 import {
   type Align,
@@ -25,7 +27,21 @@ export { ComboboxPositionerDataAttributes }
 // Types
 // ============================================================================
 
-export interface ComboboxPositionerProps extends PopoverPositionerProps {
+export interface ComboboxPositionerState
+  extends Omit<OverlayPositionerState, 'align'> {
+  /** How the popup is aligned on its side. */
+  align: Align
+}
+
+export interface ComboboxPositionerProps
+  extends ComponentProps<'div', ComboboxPositioner.State>,
+    Omit<OverlayPlacementProps, 'align' | 'listStartOffset'> {
+  /**
+   * How to align the popup against the input on its side (`center` with
+   * `layout="input-embedded"`).
+   * @default 'start'
+   */
+  align?: Align | undefined
   /**
    * Override the layout mode for the popup.
    * If not provided, uses the `layout` from `Combobox.Root`.
@@ -111,8 +127,7 @@ interface InputEmbeddedElementProps {
 
 /**
  * Applies the consumer's `render` prop to the input-embedded positioner, whose
- * popup layer's positioner's own render function is taken by the
- * side-aware layout.
+ * own render function is taken by the side-aware layout.
  * `props` already carries the positioner's data attributes, so `state` only
  * goes to a render function.
  */
@@ -163,8 +178,6 @@ export const ComboboxPositioner = React.forwardRef<
   } = props
 
   const comboboxContext = useComboboxContext()
-  // Its popup layer's positioner: Base UI's popover's, or ours
-  const Positioner = useOverlayPart('Positioner')
   const positionerRef = useMergedRefs(
     forwardedRef,
     useMenuElement('positioner'),
@@ -200,18 +213,21 @@ export const ComboboxPositioner = React.forwardRef<
   // the actual side after collision detection
   if (isInputEmbedded) {
     return (
-      <Positioner
+      <OverlayPositioner
         ref={positionerRef}
         side={side}
         align={effectiveAlign}
         sideOffset={effectiveSideOffset}
         anchor={anchor}
-        className={className}
-        style={basePositionerStyles}
+        className={className as StateProps['className']}
+        style={basePositionerStyles as StateProps['style']}
         data-input-embedded=""
         {...{ [ComboboxPositionerDataAttributes.slot]: '' }}
         {...rest}
-        render={(renderProps, state) => {
+        render={(renderProps, overlayState) => {
+          // Its alignment is the Combobox's (it never asks for
+          // `list-start`)
+          const state = overlayState as ComboboxPositioner.State
           const actualSide = state.side as Side
 
           // Context value with actual side
@@ -293,25 +309,35 @@ export const ComboboxPositioner = React.forwardRef<
 
   return (
     <ComboboxPositionerContext.Provider value={contextValue}>
-      <Positioner
+      <OverlayPositioner
         ref={positionerRef}
         side={side}
         align={effectiveAlign}
         sideOffset={effectiveSideOffset}
         anchor={anchor}
-        className={className}
-        style={positionerStyles}
+        className={className as StateProps['className']}
+        style={positionerStyles as StateProps['style']}
         {...{ [ComboboxPositionerDataAttributes.slot]: '' }}
         {...rest}
-        render={render}
+        render={render as StateProps['render']}
       >
         {children}
-      </Positioner>
+      </OverlayPositioner>
     </ComboboxPositionerContext.Provider>
   )
 })
 
+/**
+ * The positioner's props that are functions of its state. Its state's
+ * `align` is the Combobox's (`start`, `center` or `end`): it never asks
+ * its popup layer's positioner for `list-start`.
+ */
+type StateProps = Pick<
+  React.ComponentProps<typeof OverlayPositioner>,
+  'render' | 'className' | 'style'
+>
+
 export namespace ComboboxPositioner {
   export type Props = ComboboxPositionerProps
-  export type State = Popover.Positioner.State
+  export type State = ComboboxPositionerState
 }
