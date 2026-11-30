@@ -230,6 +230,16 @@ export interface LayerController<N extends ContainingNode<N>, E> {
    */
   updateOpenType(openType: LayerOpenType): void
   /**
+   * The open popup's trigger changed from `previous` (a root's active
+   * trigger moving while it stays open), as Base UI's focus manager, whose
+   * return effect runs again for its new reference: focus returns to where
+   * it would have gone had the popup closed then (the previous trigger, by
+   * default), if it's inside the popup, or on nothing; and what's focused
+   * now is the element focused before it opened, from then on. Nothing
+   * while a hover's open lasts (Base UI's focus manager is off).
+   */
+  triggerChanged(previous: N | null): void
+  /**
    * Tab reached one of the focus guards around the popup (`start`, just
    * before it; `end`, just after it), from `from` (the element focus left),
    * as Base UI's portal focus guards have it. Leaving the popup (or a
@@ -729,25 +739,78 @@ class Layer<N extends ContainingNode<N>, E>
     this.#exitFrame = null
   }
 
-  #returnFocus(environment: LayerEnvironment<N, E>, pending: PendingReturn) {
+  triggerChanged(previous: N | null): void {
+    const environment = this.#environment
+    if (!this.#snapshot.open || !environment) return
+    if (this.#modalOpen.openType === 'hover') return
+    const pending: PendingReturn = {
+      closeType: '',
+      openType: this.#openType,
+      afterInput: false,
+    }
+    const focusedBefore = this.#focusedBefore
+    // Read as the change happens, as Base UI's cleanup reads it before it
+    // queues its return
+    const now = environment.activeElement()
+    // Inside its popup, or a layer nested in it, as Base UI's floating
+    // tree (its triggers aren't)
+    const inside =
+      now !== null &&
+      (!!this.#options.getPopup()?.contains(now) ||
+        (this.#stack?.nestedIn(this) ?? []).some((layer) =>
+          layer.containsOwn(now),
+        ))
+    this.#focusedBefore = now
+    if (now) environment.rememberFocus(now)
+    const seq = this.#openSeq
+    const cycle = this.#cycle
+    environment.queueMicrotask(() => {
+      // Closed, or opened again, meanwhile: that's its own return
+      if (seq !== this.#openSeq || cycle !== this.#cycle) return
+      if (!this.#snapshot.open) return
+      this.#returnFocus(environment, pending, {
+        previous,
+        focusedBefore,
+        active: now,
+        inside,
+      })
+    })
+  }
+
+  #returnFocus(
+    environment: LayerEnvironment<N, E>,
+    pending: PendingReturn,
+    // As it was as its trigger changed (`triggerChanged`): the trigger and
+    // the element focused before, what was focused then and whether it was
+    // inside
+    before?: {
+      previous: N | null
+      focusedBefore: N | null
+      active: N | null
+      inside: boolean
+    },
+  ) {
     const { target, explicit } = returnFocusTarget(this.#settings.finalFocus, {
       ...pending,
-      trigger: this.#options.getTrigger?.() ?? null,
-      focusedBefore: this.#focusedBefore,
+      trigger: before
+        ? before.previous
+        : (this.#options.getTrigger?.() ?? null),
+      focusedBefore: before ? before.focusedBefore : this.#focusedBefore,
       remembered: environment.lastFocused(),
       isOnPage: (node) => environment.isOnPage(node),
     })
     if (target === null) return
     // The element, if it's tabbable, else its first tabbable element
     const returnTo = environment.firstTabbable(target, { self: true }) ?? target
-    const active = environment.activeElement()
+    const active = before ? before.active : environment.activeElement()
     // Focus that moved somewhere else meanwhile stays there, unless
     // `finalFocus` named where it goes: inside the popup, or a layer nested
     // in it, it hasn't moved
-    const inside =
-      active !== null &&
-      (!!this.#options.getPopup()?.contains(active) ||
-        this.#nestedAtClose.some((layer) => layer.containsOwn(active)))
+    const inside = before
+      ? before.inside
+      : active !== null &&
+        (!!this.#options.getPopup()?.contains(active) ||
+          this.#nestedAtClose.some((layer) => layer.containsOwn(active)))
     const moved = active !== returnTo && environment.isOnPage(active) && !inside
     if (!explicit && moved) return
     environment.focus(returnTo, {

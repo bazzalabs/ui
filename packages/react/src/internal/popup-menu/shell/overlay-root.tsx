@@ -43,6 +43,7 @@ import {
   useLayer,
 } from '../layer/use-layer.js'
 import type { OverlayKind } from './overlay-shell.js'
+import { useImplicitActiveTrigger } from './overlay-triggers.js'
 
 // ============================================================================
 // Our own popover root (UI-699): open and mounted state, presence (the
@@ -66,7 +67,12 @@ export interface OverlayRootActions {
   unmount: () => void
 }
 
-export interface OverlayRootOwnProps {
+/** The content of a root: its own, or a function of its active trigger's payload. */
+export type OverlayRootChildren<Payload> =
+  | React.ReactNode
+  | ((context: { payload: Payload | undefined }) => React.ReactNode)
+
+export interface OverlayRootOwnProps<Payload = unknown> {
   /** Whether it's open. Left out, it keeps its own (`defaultOpen`). */
   open?: boolean | undefined
   /** @default false */
@@ -102,7 +108,18 @@ export interface OverlayRootOwnProps {
    * 'trap-focus'`, so the page's `aria-hidden` goes at once).
    */
   closeOnOutsidePress?: OutsidePressMode | undefined
-  children?: React.ReactNode
+  /**
+   * The id of the trigger it's open from, as Base UI's popover's: with
+   * `open`, a controlled popover's (a trigger's `id`).
+   */
+  triggerId?: string | null | undefined
+  /** The id of the trigger it's open from at first, with `defaultOpen`. */
+  defaultTriggerId?: string | null | undefined
+  /**
+   * Its content, or a function of the payload of the trigger it's open
+   * from (`payload` on `OverlayTrigger`).
+   */
+  children?: OverlayRootChildren<Payload>
   /** @default realClock */
   clock?: Clock | undefined
 }
@@ -130,10 +147,20 @@ export interface OverlayRootState {
    */
   readonly positionerElement: HTMLElement | null
   /**
-   * The trigger the popup opened from, which it's placed against by
-   * default (the trigger notes itself as it opens it, UI-772).
+   * The element of the trigger the popup is open from (Base UI's
+   * `activeTriggerElement`), which it's placed against by default: the
+   * one an open change came from, or the active trigger's as it registers
+   * (`useImplicitActiveTrigger`, `useTriggerDataForwarding`).
    */
   readonly triggerElement: Element | null
+  /** The id of the trigger it's open from, its own (`activeTriggerId`). */
+  readonly ownTriggerId: string | null
+  /** Its `triggerId` prop, while given: it wins over its own. */
+  readonly triggerIdProp: string | null | undefined
+  /** The active trigger's payload, as it forwarded it. */
+  readonly payload: unknown
+  /** How many triggers it has, counted while open. */
+  readonly triggerCount: number
   /**
    * An element outside the popup that keeps focus while it's open and
    * stands for its trigger when it has none (a suggestion menu's host, the
@@ -149,6 +176,10 @@ export interface OverlayRootState {
   readonly finalFocus: LayerFinalFocus<Node> | undefined
 }
 
+function activeTriggerIdOf(state: OverlayRootState): string | null {
+  return state.triggerIdProp ?? state.ownTriggerId
+}
+
 const selectors = {
   open: (state: OverlayRootState) => state.open,
   mounted: (state: OverlayRootState) => state.mounted,
@@ -160,6 +191,26 @@ const selectors = {
   popupElement: (state: OverlayRootState) => state.popupElement,
   positionerElement: (state: OverlayRootState) => state.positionerElement,
   triggerElement: (state: OverlayRootState) => state.triggerElement,
+  triggerCount: (state: OverlayRootState) => state.triggerCount,
+  /** The id of the trigger it's open from: its prop's, else its own. */
+  activeTriggerId: activeTriggerIdOf,
+  payload: (state: OverlayRootState) => state.payload,
+  /** Whether it's open from the trigger `id`. */
+  isOpenedByTrigger: (state: OverlayRootState, id: string) =>
+    state.open && activeTriggerIdOf(state) === id,
+  /** Whether it's mounted from the trigger `id`. */
+  isMountedByTrigger: (state: OverlayRootState, id: string) =>
+    state.mounted && activeTriggerIdOf(state) === id,
+  /**
+   * The popup's id for the trigger `id`'s `aria-controls`: while open from
+   * it, or open from none with it the only trigger.
+   */
+  triggerPopupId: (state: OverlayRootState, id: string) =>
+    state.open &&
+    (activeTriggerIdOf(state) === id ||
+      (activeTriggerIdOf(state) == null && state.triggerCount === 1))
+      ? state.popupElement?.id || state.floatingId
+      : undefined,
   anchorElement: (state: OverlayRootState) => state.anchorElement,
   /** The popup's id, its own or the root's (Base UI's `popupId`). */
   popupId: (state: OverlayRootState) =>
@@ -188,8 +239,11 @@ interface OverlayRootStoreContext {
    * then), for focus to return to; none once it opens again.
    */
   exitTrigger: Element | null
-  /** Its triggers on the page: a press on one isn't outside the popup. */
-  readonly triggers: Set<Element>
+  /**
+   * Its triggers on the page, by id (Base UI's trigger map): a press on one
+   * isn't outside the popup.
+   */
+  readonly triggers: Map<string, Element>
   /** Its popup's layer, while the root renders it. */
   layer: DomLayer | null
   /**
@@ -225,6 +279,10 @@ export class OverlayRootStore extends ReactStore<
     open: boolean,
     modal: boolean | 'trap-focus',
     floatingId?: string,
+    triggerId: { own: string | null; prop: string | null | undefined } = {
+      own: null,
+      prop: undefined,
+    },
   ) {
     super(
       {
@@ -237,6 +295,10 @@ export class OverlayRootStore extends ReactStore<
         popupElement: null,
         positionerElement: null,
         triggerElement: null,
+        ownTriggerId: triggerId.own,
+        triggerIdProp: triggerId.prop,
+        payload: undefined,
+        triggerCount: 0,
         anchorElement: null,
         floatingId,
         initialFocus: undefined,
@@ -250,7 +312,7 @@ export class OverlayRootStore extends ReactStore<
         clock: realClock,
         closeCause: undefined,
         exitTrigger: null,
-        triggers: new Set(),
+        triggers: new Map(),
         layer: null,
         placedSide: null,
       },
@@ -288,10 +350,20 @@ export class OverlayRootStore extends ReactStore<
       reason,
       eventType: event?.type,
     })
+    // The trigger it's open from now, as Base UI's `createPopupOpenState`
+    // has it: a close from none keeps it, for its exit and focus's return
+    const triggerId = trigger?.id ?? null
+    const moves = Boolean(triggerId) || open
     const changes: Pick<
       OverlayRootState,
-      'openReason' | 'instant' | 'openMethod'
+      | 'ownTriggerId'
+      | 'triggerElement'
+      | 'openReason'
+      | 'instant'
+      | 'openMethod'
     > = {
+      ownTriggerId: moves ? triggerId : this.state.ownTriggerId,
+      triggerElement: moves ? (trigger ?? null) : this.state.triggerElement,
       openReason: reason,
       instant: instantTypeFor(open, reason, event),
       // A hover's open moves no focus and has no modal effects; any other
@@ -337,15 +409,12 @@ export class OverlayRootStore extends ReactStore<
     this.hover ??= new HoverOpenController<Element>({
       clock: this.context.clock,
       onOpenChange: (open, event, trigger) => {
-        const details = this.requestOpenChange(
+        this.requestOpenChange(
           open,
           REASONS.triggerHover,
           event as Event,
           trigger,
         )
-        if (open && trigger && !details.isCanceled) {
-          this.setTriggerElement(trigger)
-        }
       },
       isOpen: () => this.state.open,
       isClosing: () => this.state.transitionStatus === 'ending',
@@ -395,7 +464,7 @@ export class OverlayRootStore extends ReactStore<
   /** Whether `target` is in one of the popup's triggers. */
   inTrigger(target: EventTarget | null): boolean {
     if (!isNode(target)) return false
-    for (const trigger of this.context.triggers) {
+    for (const trigger of this.context.triggers.values()) {
       if (trigger.contains(target)) return true
     }
     return false
@@ -525,10 +594,14 @@ export const domAnimations: AnimationsEnvironment<Element> = {
  * - **Instant:** each open change asked for that isn't canceled sets the
  *   transitions it skips (`instantTypeFor`).
  */
-export function OverlayRoot(props: OverlayRootOwnProps) {
+export function OverlayRoot<Payload = unknown>(
+  props: OverlayRootOwnProps<Payload>,
+) {
   const {
     open: openProp,
     defaultOpen = false,
+    triggerId: triggerIdProp,
+    defaultTriggerId = null,
     onOpenChange,
     onOpenChangeComplete,
     actionsRef,
@@ -540,10 +613,15 @@ export function OverlayRoot(props: OverlayRootOwnProps) {
   } = props
   const floatingId = React.useId()
   const [store] = React.useState(
-    () => new OverlayRootStore(openProp ?? defaultOpen, modal, floatingId),
+    () =>
+      new OverlayRootStore(openProp ?? defaultOpen, modal, floatingId, {
+        own: defaultTriggerId,
+        prop: triggerIdProp,
+      }),
   )
   // oxlint-disable-next-line bazza/no-raw-controlled-state -- the popover root syncs its `open` prop as Base UI's popover root does: no listbox store cell is behind it
   store.useControlledProp('open', openProp)
+  store.useControlledProp('triggerIdProp', triggerIdProp)
   store.useContextCallback('onOpenChange', onOpenChange)
   store.useContextCallback('onOpenChangeComplete', onOpenChangeComplete)
   store.context.controlled = openProp !== undefined
@@ -571,19 +649,16 @@ export function OverlayRoot(props: OverlayRootOwnProps) {
     if (!open) store.set('openMethod', null)
   }, [open, store])
 
-  // As it opens: no close cause, no trigger it exited from; the only
-  // trigger on the page, when none opened it, is the one it opened from,
-  // as Base UI's root claims it (a trigger mounting while it's open with
-  // none claims itself). Before its layer opens, which reads them
+  // As it opens: no close cause, no trigger it exited from
   useIsoLayoutEffect(() => {
     if (!open) return
     store.context.closeCause = undefined
     store.context.exitTrigger = null
-    const { triggers } = store.context
-    if (!store.state.triggerElement && triggers.size === 1) {
-      store.setTriggerElement(triggers.values().next().value ?? null)
-    }
   }, [open, store])
+  // Its active trigger in step with its triggers (the only one claimed,
+  // as Base UI's root has it), before its layer opens, which reads it
+  useImplicitActiveTrigger(store)
+  const payload = store.useState('payload') as Payload | undefined
 
   const parts = useOverlayLayerWiring(
     store,
@@ -603,6 +678,7 @@ export function OverlayRoot(props: OverlayRootOwnProps) {
       transitionStatus: undefined,
       openReason: null,
       triggerElement: null,
+      ownTriggerId: null,
     })
     store.hover?.send({ type: 'exit.complete' })
     store.context.onOpenChangeComplete(false)
@@ -633,7 +709,7 @@ export function OverlayRoot(props: OverlayRootOwnProps) {
   return (
     <OverlayRootContext.Provider value={store}>
       <OverlayLayerContext.Provider value={parts.value}>
-        {children}
+        {typeof children === 'function' ? children({ payload }) : children}
       </OverlayLayerContext.Provider>
     </OverlayRootContext.Provider>
   )
@@ -696,7 +772,7 @@ function useOverlayLayerWiring(
       ) {
         return true
       }
-      for (const trigger of store.context.triggers) {
+      for (const trigger of store.context.triggers.values()) {
         if (trigger.contains(target)) return true
       }
       return false
@@ -712,6 +788,27 @@ function useOverlayLayerWiring(
       store.requestDismissal(dismissal.reason, dismissal.event),
   })
   store.context.layer = layer
+  // The trigger it's open from moving while it stays open: Base UI's focus
+  // manager runs its return again for its new trigger
+  const triggerElement = store.useState('triggerElement')
+  const committed = React.useRef<{ open: boolean; trigger: Element | null }>({
+    open: false,
+    trigger: null,
+  })
+  useIsoLayoutEffect(() => {
+    const before = committed.current
+    const isOpen = open && popupElement !== null
+    committed.current = { open: isOpen, trigger: triggerElement }
+    if (
+      before.open &&
+      isOpen &&
+      before.trigger &&
+      triggerElement &&
+      before.trigger !== triggerElement
+    ) {
+      layer.triggerChanged(before.trigger)
+    }
+  }, [layer, open, popupElement, triggerElement])
   // The same backdrop props while what they render is the same
   const backdropInert = backdropProps?.inert
   const backdropClip = backdropProps?.style.clipPath
