@@ -1,5 +1,8 @@
+import { Collapsible } from '@base-ui/react/collapsible'
 import { Dialog } from '@base-ui/react/dialog'
+import { Menu } from '@base-ui/react/menu'
 import { Popover } from '@base-ui/react/popover'
+import { Tooltip } from '@base-ui/react/tooltip'
 import { modalSettings } from '@bazza-ui/menu-core'
 import { act, render, screen } from '@testing-library/react'
 import * as React from 'react'
@@ -106,6 +109,134 @@ interface Scene {
   host?: boolean
   /** Its portal's element is a `render` element with an `id` of its own. */
   portalId?: boolean
+  /**
+   * A consumer's Base UI popover: inside the popup, portaled into a
+   * container inside it (today's DOM nesting), or elsewhere on the page.
+   */
+  consumerPopover?:
+    | 'inside'
+    | 'elsewhere'
+    | 'kept closed, a collapsible open in it'
+    | 'tooltip'
+    | 'menu'
+    | 'dialog'
+    | 'wrapped by its render'
+}
+
+/** A consumer's own Base UI popover, portaled into `container`. */
+function ConsumerPopover(props: {
+  container?: React.RefObject<HTMLDivElement | null>
+  /** Its popup wrapped by its `render` prop, so it isn't its positioner's child. */
+  wrapped?: boolean
+}) {
+  return (
+    <Popover.Root
+      onOpenChange={(open, details) =>
+        changes.push(`consumer-${open} ${details.reason}`)
+      }
+    >
+      <Popover.Trigger data-testid="consumer-trigger">
+        consumer trigger
+      </Popover.Trigger>
+      <Popover.Portal container={props.container}>
+        <Popover.Positioner>
+          <Popover.Popup
+            data-testid="consumer-popup"
+            render={
+              props.wrapped
+                ? (popupProps) => (
+                    <div className="wrap">
+                      <div {...popupProps} />
+                    </div>
+                  )
+                : undefined
+            }
+          >
+            <button type="button">consumer first</button>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+
+/**
+ * A consumer's Base UI popup inside the popup, in a container inside it:
+ * a popover (its popup wrapped by its `render` or not), one kept mounted
+ * and closed holding an open collapsible, a tooltip open as it mounts, a
+ * menu or a dialog.
+ */
+function ConsumerInside(props: {
+  kind: NonNullable<Scene['consumerPopover']>
+}) {
+  const container = React.useRef<HTMLDivElement>(null)
+  const { kind } = props
+  return (
+    <>
+      {/* First, so its ref is set as a portal kept mounted finds it */}
+      <div ref={container} data-testid="consumer-container" />
+      {kind === 'inside' && <ConsumerPopover container={container} />}
+      {kind === 'wrapped by its render' && (
+        <ConsumerPopover container={container} wrapped />
+      )}
+      {kind === 'kept closed, a collapsible open in it' && (
+        <Popover.Root>
+          <Popover.Trigger>consumer trigger</Popover.Trigger>
+          <Popover.Portal container={container} keepMounted>
+            <Popover.Positioner>
+              <Popover.Popup data-testid="consumer-popup">
+                <Collapsible.Root defaultOpen>
+                  <Collapsible.Trigger>more</Collapsible.Trigger>
+                  <Collapsible.Panel>panel</Collapsible.Panel>
+                </Collapsible.Root>
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      )}
+      {kind === 'tooltip' && (
+        <Tooltip.Root defaultOpen>
+          <Tooltip.Trigger>tooltip trigger</Tooltip.Trigger>
+          <Tooltip.Portal container={container}>
+            <Tooltip.Positioner>
+              <Tooltip.Popup data-testid="consumer-popup">tip</Tooltip.Popup>
+            </Tooltip.Positioner>
+          </Tooltip.Portal>
+        </Tooltip.Root>
+      )}
+      {kind === 'dialog' && (
+        <Dialog.Root
+          modal={false}
+          onOpenChange={(open, details) =>
+            changes.push(`consumer-${open} ${details.reason}`)
+          }
+        >
+          <Dialog.Trigger>consumer trigger</Dialog.Trigger>
+          <Dialog.Portal container={container}>
+            <Dialog.Popup data-testid="consumer-popup">
+              <button type="button">consumer first</button>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
+      {kind === 'menu' && (
+        <Menu.Root
+          onOpenChange={(open, details) =>
+            changes.push(`consumer-${open} ${details.reason}`)
+          }
+        >
+          <Menu.Trigger>consumer trigger</Menu.Trigger>
+          <Menu.Portal container={container}>
+            <Menu.Positioner>
+              <Menu.Popup data-testid="consumer-popup">
+                <Menu.Item>consumer first</Menu.Item>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+      )}
+    </>
+  )
 }
 
 /** Its root's actions, for a key handler to close it, and the nested one's. */
@@ -126,6 +257,9 @@ function Content(props: { scene: Scene; name: string }) {
       <button type="button" ref={name ? undefined : second}>
         {name}second
       </button>
+      {scene.consumerPopover &&
+        scene.consumerPopover !== 'elsewhere' &&
+        !name && <ConsumerInside kind={scene.consumerPopover} />}
     </>
   )
   if (!scene.closeOnTab) return buttons
@@ -236,66 +370,69 @@ function BasePopover(props: { scene: Scene; name?: string }) {
   const name = props.name ?? ''
   const { root, shown } = useRootProps(scene, name)
   return (
-    <Popover.Root {...root}>
-      {!scene.noTrigger && shown && (
-        <Popover.Trigger
-          data-testid={`${name}base-trigger`}
-          onClick={consumerClick(scene)}
-          disabled={scene.disabled}
-          nativeButton={!scene.span && !scene.link}
-          render={triggerRender(scene)}
-        >
-          {name}trigger
-        </Popover.Trigger>
-      )}
-      {scene.secondTrigger && (
-        <Popover.Trigger data-testid="second-base-trigger">
-          second trigger
-        </Popover.Trigger>
-      )}
-      {scene.host && <input aria-label="host" data-testid="base-host" />}
-      <Popover.Portal
-        keepMounted={scene.keepMounted}
-        render={scene.portalId ? <div id="custom-portal" /> : undefined}
-      >
-        {scene.backdropPart && (
-          <Popover.Backdrop
-            data-testid="base-backdrop-part"
-            className={scene.className}
-            style={{ position: 'fixed', inset: 0 }}
-          />
-        )}
-        <Popover.Positioner>
-          <Popover.Popup
-            data-testid={`${name}base-popup`}
-            className={scene.className}
-            {...(name ? {} : focusTargets(scene))}
+    <>
+      {scene.consumerPopover === 'elsewhere' && !name && <ConsumerPopover />}
+      <Popover.Root {...root}>
+        {!scene.noTrigger && shown && (
+          <Popover.Trigger
+            data-testid={`${name}base-trigger`}
+            onClick={consumerClick(scene)}
+            disabled={scene.disabled}
+            nativeButton={!scene.span && !scene.link}
+            render={triggerRender(scene)}
           >
-            <Content scene={scene} name={name} />
-            {scene.nested && !name && (
-              <BasePopover
-                scene={{
-                  closeOnTab:
-                    scene.nestedCloseOnTab === 'every level'
-                      ? 'every level'
-                      : scene.nestedCloseOnTab
-                        ? 'actions'
-                        : undefined,
-                  className: scene.className,
-                }}
-                name="nested-"
-              />
-            )}
-            {scene.nestedOpen && !name && (
-              <BasePopover
-                scene={{ noTrigger: true, defaultOpen: true }}
-                name="nested-"
-              />
-            )}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+            {name}trigger
+          </Popover.Trigger>
+        )}
+        {scene.secondTrigger && (
+          <Popover.Trigger data-testid="second-base-trigger">
+            second trigger
+          </Popover.Trigger>
+        )}
+        {scene.host && <input aria-label="host" data-testid="base-host" />}
+        <Popover.Portal
+          keepMounted={scene.keepMounted}
+          render={scene.portalId ? <div id="custom-portal" /> : undefined}
+        >
+          {scene.backdropPart && (
+            <Popover.Backdrop
+              data-testid="base-backdrop-part"
+              className={scene.className}
+              style={{ position: 'fixed', inset: 0 }}
+            />
+          )}
+          <Popover.Positioner>
+            <Popover.Popup
+              data-testid={`${name}base-popup`}
+              className={scene.className}
+              {...(name ? {} : focusTargets(scene))}
+            >
+              <Content scene={scene} name={name} />
+              {scene.nested && !name && (
+                <BasePopover
+                  scene={{
+                    closeOnTab:
+                      scene.nestedCloseOnTab === 'every level'
+                        ? 'every level'
+                        : scene.nestedCloseOnTab
+                          ? 'actions'
+                          : undefined,
+                    className: scene.className,
+                  }}
+                  name="nested-"
+                />
+              )}
+              {scene.nestedOpen && !name && (
+                <BasePopover
+                  scene={{ noTrigger: true, defaultOpen: true }}
+                  name="nested-"
+                />
+              )}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </>
   )
 }
 
@@ -304,66 +441,69 @@ function OurPopover(props: { scene: Scene; name?: string }) {
   const name = props.name ?? ''
   const { root, shown } = useRootProps(scene, name)
   return (
-    <OverlayRoot {...root}>
-      {!scene.noTrigger && shown && (
-        <OverlayTrigger
-          data-testid={`${name}layer-trigger`}
-          onClick={consumerClick(scene)}
-          disabled={scene.disabled}
-          nativeButton={!scene.span && !scene.link}
-          render={triggerRender(scene)}
-        >
-          {name}trigger
-        </OverlayTrigger>
-      )}
-      {scene.secondTrigger && (
-        <OverlayTrigger data-testid="second-layer-trigger">
-          second trigger
-        </OverlayTrigger>
-      )}
-      {scene.host && <OurHost />}
-      <OverlayPortal
-        keepMounted={scene.keepMounted}
-        render={scene.portalId ? <div id="custom-portal" /> : undefined}
-      >
-        {scene.backdropPart && (
-          <OverlayBackdrop
-            data-testid="layer-backdrop-part"
-            className={scene.className}
-            style={{ position: 'fixed', inset: 0 }}
-          />
-        )}
-        <OverlayPositioner>
-          <OverlayPopup
-            data-testid={`${name}layer-popup`}
-            className={scene.className}
-            {...(name ? {} : focusTargets(scene))}
+    <>
+      {scene.consumerPopover === 'elsewhere' && !name && <ConsumerPopover />}
+      <OverlayRoot {...root}>
+        {!scene.noTrigger && shown && (
+          <OverlayTrigger
+            data-testid={`${name}layer-trigger`}
+            onClick={consumerClick(scene)}
+            disabled={scene.disabled}
+            nativeButton={!scene.span && !scene.link}
+            render={triggerRender(scene)}
           >
-            <Content scene={scene} name={name} />
-            {scene.nested && !name && (
-              <OurPopover
-                scene={{
-                  closeOnTab:
-                    scene.nestedCloseOnTab === 'every level'
-                      ? 'every level'
-                      : scene.nestedCloseOnTab
-                        ? 'actions'
-                        : undefined,
-                  className: scene.className,
-                }}
-                name="nested-"
-              />
-            )}
-            {scene.nestedOpen && !name && (
-              <OurPopover
-                scene={{ noTrigger: true, defaultOpen: true }}
-                name="nested-"
-              />
-            )}
-          </OverlayPopup>
-        </OverlayPositioner>
-      </OverlayPortal>
-    </OverlayRoot>
+            {name}trigger
+          </OverlayTrigger>
+        )}
+        {scene.secondTrigger && (
+          <OverlayTrigger data-testid="second-layer-trigger">
+            second trigger
+          </OverlayTrigger>
+        )}
+        {scene.host && <OurHost />}
+        <OverlayPortal
+          keepMounted={scene.keepMounted}
+          render={scene.portalId ? <div id="custom-portal" /> : undefined}
+        >
+          {scene.backdropPart && (
+            <OverlayBackdrop
+              data-testid="layer-backdrop-part"
+              className={scene.className}
+              style={{ position: 'fixed', inset: 0 }}
+            />
+          )}
+          <OverlayPositioner>
+            <OverlayPopup
+              data-testid={`${name}layer-popup`}
+              className={scene.className}
+              {...(name ? {} : focusTargets(scene))}
+            >
+              <Content scene={scene} name={name} />
+              {scene.nested && !name && (
+                <OurPopover
+                  scene={{
+                    closeOnTab:
+                      scene.nestedCloseOnTab === 'every level'
+                        ? 'every level'
+                        : scene.nestedCloseOnTab
+                          ? 'actions'
+                          : undefined,
+                    className: scene.className,
+                  }}
+                  name="nested-"
+                />
+              )}
+              {scene.nestedOpen && !name && (
+                <OurPopover
+                  scene={{ noTrigger: true, defaultOpen: true }}
+                  name="nested-"
+                />
+              )}
+            </OverlayPopup>
+          </OverlayPositioner>
+        </OverlayPortal>
+      </OverlayRoot>
+    </>
   )
 }
 
@@ -462,6 +602,9 @@ function sample(name = '') {
   return {
     page,
     backdropOfConsumer,
+    consumerOpen:
+      document.querySelector('[data-testid="consumer-popup"][data-open]') !==
+      null,
     /** Its first button's `tabindex`: out of Tab's order while focus is outside. */
     firstInOrder:
       popup?.querySelector('button')?.getAttribute('tabindex') ?? null,
@@ -604,6 +747,25 @@ interface Script {
   premise: (outcome: Outcome) => void
   /** Which popover it samples: `nested-` for the inner one. */
   of?: string
+  /**
+   * What it leaves out of the comparison, and why (each script says): an
+   * edge known apart from Base UI's, outside what the script tests.
+   */
+  apart?: Array<keyof Sample>
+}
+
+/** `outcome` without what the script leaves out (`apart`). */
+function compared(script: Script, result: Outcome): Outcome {
+  const apart = script.apart
+  if (!apart) return result
+  return {
+    ...result,
+    samples: result.samples.map(([step, sampled]) => {
+      const kept = { ...sampled }
+      for (const key of apart) delete kept[key]
+      return [step, kept]
+    }),
+  }
 }
 
 interface Outcome {
@@ -798,7 +960,195 @@ const reopening: Script[] = [
   },
 ]
 
+/** Our popup itself (its element), focused. */
+const focusPopupItself = () =>
+  focus(
+    document.querySelector(
+      '[data-testid="base-popup"], [data-testid="layer-popup"]',
+    ) as HTMLElement,
+  )
+
+const consumerPopovers: Script[] = [
+  {
+    name: 'a consumer’s Base UI popover inside it kept mounted and closed, an open collapsible in it: Escape closes ours at once',
+    scene: { consumerPopover: 'kept closed, a collapsible open in it' },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['popup focused', focusPopupItself],
+      ['Escape', () => keys('{Escape}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'popup focused').consumerOpen).toBe(false)
+      expect(at(base, 'Escape').popup).toBe('unmounted')
+      expect(base.changes).toEqual(['true trigger-press', 'false escape-key'])
+    },
+  },
+  {
+    name: 'a consumer’s Base UI tooltip open inside it: Escape closes ours at once (a tooltip takes no Escape of the tree)',
+    scene: { consumerPopover: 'tooltip' },
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['popup focused', focusPopupItself],
+      ['Escape', () => keys('{Escape}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'popup focused').consumerOpen).toBe(true)
+      expect(at(base, 'Escape').popup).toBe('unmounted')
+      expect(base.changes).toEqual(['true trigger-press', 'false escape-key'])
+    },
+  },
+  {
+    name: 'a consumer’s Base UI menu open inside it, focus on the popup itself: Escape closes ours, the menu with it (Base UI’s tree gives it to the popover)',
+    scene: { consumerPopover: 'menu' },
+    // Base UI's mark count and ours are apart as a consumer's Base UI
+    // popup closes (the known edge, UI-701)
+    apart: ['marked'],
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['menu opened', () => click(screen.getByText('consumer trigger'))],
+      ['popup focused', focusPopupItself],
+      ['Escape', () => keys('{Escape}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'popup focused').consumerOpen).toBe(true)
+      expect(at(base, 'Escape')).toMatchObject({
+        consumerOpen: false,
+        popup: 'unmounted',
+      })
+      // The menu asks nothing: it goes with the popover
+      expect(base.changes).toEqual([
+        'true trigger-press',
+        'consumer-true trigger-press',
+        'false escape-key',
+      ])
+    },
+  },
+  {
+    name: 'a consumer’s Base UI dialog (not modal) open inside it, focus on the popup itself: Escape closes ours, the dialog with it',
+    scene: { consumerPopover: 'dialog' },
+    // Base UI's mark count and ours are apart as a consumer's Base UI
+    // popup closes (the known edge, UI-701)
+    apart: ['marked'],
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['dialog opened', () => click(screen.getByText('consumer trigger'))],
+      ['popup focused', focusPopupItself],
+      ['Escape', () => keys('{Escape}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'popup focused').consumerOpen).toBe(true)
+      expect(at(base, 'Escape')).toMatchObject({
+        consumerOpen: false,
+        popup: 'unmounted',
+      })
+      // The dialog asks nothing: it goes with the popover
+      expect(base.changes).toEqual([
+        'true trigger-press',
+        'consumer-true trigger-press',
+        'false escape-key',
+      ])
+    },
+  },
+  {
+    name: 'a consumer’s Base UI popover open inside it, focus on the popup itself: Escape closes only that one, then the next closes it',
+    scene: { consumerPopover: 'inside' },
+    // Base UI's mark count and ours are apart as a consumer's Base UI
+    // popup closes (the known edge, UI-701)
+    apart: ['marked'],
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['consumer opened', () => click(screen.getByText('consumer trigger'))],
+      ['popup focused', focusPopupItself],
+      ['Escape', () => keys('{Escape}')],
+      ['Escape again', () => keys('{Escape}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'consumer opened')).toMatchObject({
+        consumerOpen: true,
+        popup: { 'data-open': '' },
+      })
+      expect(at(base, 'Escape')).toMatchObject({
+        consumerOpen: false,
+        popup: { 'data-open': '' },
+      })
+      expect(at(base, 'Escape again').popup).toBe('unmounted')
+      expect(base.changes).toEqual([
+        'true trigger-press',
+        'consumer-true trigger-press',
+        'consumer-false escape-key',
+        'false escape-key',
+      ])
+    },
+  },
+  {
+    name: 'a consumer’s Base UI popover open inside it, its popup wrapped by its render prop: Escape closes only that one, then the next closes it',
+    scene: { consumerPopover: 'wrapped by its render' },
+    // Base UI's mark count and ours are apart as a consumer's Base UI
+    // popup closes (the known edge, UI-701)
+    apart: ['marked'],
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['consumer opened', () => click(screen.getByText('consumer trigger'))],
+      ['popup focused', focusPopupItself],
+      ['Escape', () => keys('{Escape}')],
+      ['Escape again', () => keys('{Escape}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'consumer opened')).toMatchObject({
+        consumerOpen: true,
+        popup: { 'data-open': '' },
+      })
+      expect(at(base, 'Escape')).toMatchObject({
+        consumerOpen: false,
+        popup: { 'data-open': '' },
+      })
+      expect(at(base, 'Escape again').popup).toBe('unmounted')
+      expect(base.changes).toEqual([
+        'true trigger-press',
+        'consumer-true trigger-press',
+        'consumer-false escape-key',
+        'false escape-key',
+      ])
+    },
+  },
+  {
+    name: 'a consumer’s Base UI popover open inside it, focus in that one: Escape closes only that one',
+    scene: { consumerPopover: 'inside' },
+    // The mark count (UI-701), and where the consumer's popover returns
+    // focus: in Base UI's popup tree, to its parent popup; on its own, as
+    // in ours, to its trigger (its focus manager's, not our layer's)
+    apart: ['marked', 'focus'],
+    steps: [
+      ['clicked', () => click(trigger())],
+      ['consumer opened', () => click(screen.getByText('consumer trigger'))],
+      ['Escape', () => keys('{Escape}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'consumer opened').focus).toBe('consumer first')
+      expect(at(base, 'Escape')).toMatchObject({
+        consumerOpen: false,
+        popup: { 'data-open': '' },
+      })
+    },
+  },
+  {
+    name: 'a consumer’s Base UI popover open elsewhere on the page, focus on the popup itself: Escape closes it, as it closes the other too',
+    scene: { consumerPopover: 'elsewhere' },
+    steps: [
+      ['consumer opened', () => click(screen.getByText('consumer trigger'))],
+      ['clicked', () => click(trigger())],
+      ['popup focused', focusPopupItself],
+      ['Escape', () => keys('{Escape}')],
+    ],
+    premise: (base) => {
+      expect(at(base, 'clicked')).toMatchObject({ popup: { 'data-open': '' } })
+      expect(at(base, 'Escape').popup).toBe('unmounted')
+    },
+  },
+]
+
 const scripts: Script[] = [
+  ...consumerPopovers,
   ...closingOnTab,
   ...nestedClosingOnTab,
   ...reopening,
@@ -1662,7 +2012,9 @@ describe('our popover against Base UI’s, end to end', () => {
       const scene = script.scene ?? {}
       const base = await outcome(script, <BasePopover scene={scene} />)
       script.premise(base)
-      expect(await outcome(script, <OurPopover scene={scene} />)).toEqual(base)
+      expect(
+        compared(script, await outcome(script, <OurPopover scene={scene} />)),
+      ).toEqual(compared(script, base))
     })
   }
 })

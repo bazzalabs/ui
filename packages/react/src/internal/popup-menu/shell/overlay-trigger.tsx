@@ -189,6 +189,9 @@ export const OverlayTrigger = React.forwardRef<
       disabled: nativeButton ? disabled : undefined,
       'aria-disabled': !nativeButton && disabled ? true : undefined,
       id: idProp ?? generatedId,
+      // Base UI's mark of a click trigger: a Base UI popup open elsewhere
+      // leaves a press on it to its outside press, not its focus-out
+      'data-base-ui-click-trigger': '',
       'aria-haspopup': 'dialog',
       'aria-expanded': openedHere,
       'aria-controls': openedHere ? popupId : undefined,

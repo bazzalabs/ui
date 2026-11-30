@@ -530,6 +530,24 @@ describe('an outside press (click)', () => {
 })
 
 describe('Escape', () => {
+  it('leaves an Escape to the page while a popup it doesn’t know is open inside its own', () => {
+    let foreignOpen = true
+    const { page, layer, dismissals } = setup(undefined, {
+      hasForeignPopupInside: () => foreignOpen,
+    })
+    layer.open()
+
+    const event = page.escape()
+    expect(dismissals).toEqual([])
+    // Not taken: its default and its propagation are the page's
+    expect(event.defaultPrevented).toBe(false)
+    expect(event.propagationStopped).toBeUndefined()
+
+    foreignOpen = false
+    const next = page.escape()
+    expect(dismissals).toEqual([{ reason: 'escape-key', event: next }])
+  })
+
   it('dismisses only the topmost layer, and prevents its default action', () => {
     const page = createFakePage()
     const lower = setup(page)
@@ -2469,3 +2487,70 @@ function guardSetupForReturn() {
   })
   return { ...context, before, trigger, first, guardEvent }
 }
+
+describe('a popup that lands in another document', () => {
+  it('takes the layer there as it measures: its listeners, its stack, and the page it moves focus on', () => {
+    const main = createFakePage()
+    const frame = createFakePage()
+    let page = main
+    const { layer, popup, clock, dismissals } = setup(main, {
+      environment: () => page.environment,
+    })
+    const other = setup(frame)
+    const outside = frame.node(frame.body, 'outside in the frame', true)
+    other.layer.open()
+    layer.open('keyboard')
+    // Its popup portaled into the frame, a commit after it opened
+    page = frame
+    layer.measure()
+
+    // Focus moves in on the frame's page
+    main.flush(clock)
+    frame.flush(clock)
+    expect(main.focus.calls).toEqual([])
+    expect(frame.focus.calls.map(([node]) => node)).toEqual([popup])
+
+    // Topmost of the frame's stack, above the one opened there before
+    expect(layer.getSnapshot().topmost).toBe(true)
+    const key = frame.escape()
+    expect(dismissals).toEqual([{ reason: 'escape-key', event: key }])
+    expect(other.dismissals).toEqual([])
+    // Presses on the page it left aren't heard
+    main.pointerdown(main.node(main.body, 'outside on the main page'))
+    expect(dismissals).toHaveLength(1)
+    frame.pointerdown(outside)
+    expect(reasons(dismissals)).toEqual(['escape-key', 'outside-press'])
+  })
+
+  it('drops a focus move still waiting on its dispatch on the page it left', () => {
+    const main = createFakePage()
+    const frame = createFakePage()
+    let page = main
+    // Presses don't dismiss it: only the focus move could
+    const { layer, item, outside, dismissals } = setup(main, {
+      environment: () => page.environment,
+      outsidePress: false,
+    })
+    layer.open()
+
+    // Focus leaving the popup under a press outside, decided once its
+    // dispatch is over: the popup lands in the frame meanwhile
+    main.pointerdown(outside)
+    main.focusout(item, outside, {
+      onTheWay: () => {
+        page = frame
+        layer.measure()
+      },
+    })
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('stays where it is while its popup’s page is the same', () => {
+    const { page, layer, dismissals } = setup()
+    layer.open()
+    layer.measure()
+    page.escape()
+    expect(reasons(dismissals)).toEqual(['escape-key'])
+  })
+})
