@@ -18,6 +18,7 @@ import {
 import type { ComponentProps } from '../../../utils/types.js'
 import { thenAlways, usePart } from '../../../utils/use-part.js'
 import { LayerContext } from '../layer/use-layer.js'
+import { usePopupHover } from './overlay-hover.js'
 import { useOverlayPlacement } from './overlay-positioner.js'
 import {
   useOverlayLayer,
@@ -119,6 +120,7 @@ export const OverlayPopup = React.forwardRef<
   const instant = store.useState('instant')
   const floatingId = store.useState('floatingId')
   usePopupOpenComplete(store)
+  usePopupHover(store)
 
   const layerInitialFocus = React.useMemo(
     () => layerFocus<LayerInitialFocus<Node>>(initialFocus),

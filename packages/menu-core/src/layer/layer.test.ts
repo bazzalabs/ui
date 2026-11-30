@@ -801,6 +801,29 @@ describe('focus-out', () => {
     expect(outer.dismissals).toEqual([])
   })
 
+  it('doesn’t dismiss a hover’s open as focus leaves, as Base UI’s focus manager is off then', () => {
+    const { page, layer, trigger, outside, dismissals } = setup()
+    layer.open('hover')
+    page.focusout(trigger, outside)
+    expect(dismissals).toEqual([])
+
+    layer.updateOpenType('mouse')
+    page.focusout(trigger, outside)
+    expect(reasons(dismissals)).toEqual(['focus-out'])
+  })
+
+  it('tells whether a layer nested in it is open', () => {
+    const page = createFakePage()
+    const outer = setup(page)
+    const inner = setup(page, { trigger: page.node(outer.item) })
+    outer.layer.open()
+    expect(outer.layer.hasNestedOpen()).toBe(false)
+    inner.layer.open()
+    expect(outer.layer.hasNestedOpen()).toBe(true)
+    inner.layer.close()
+    expect(outer.layer.hasNestedOpen()).toBe(false)
+  })
+
   it('dismisses as focus leaves a nested layer for outside both, not for back inside it', () => {
     const page = createFakePage()
     const outer = setup(page, { outsidePress: false })
@@ -907,6 +930,21 @@ describe('focus', () => {
 
       page.flush(clock)
       expect(page.focus.calls).toEqual([[item, { preventScroll: false }]])
+    })
+
+    it('moves nowhere on a hover’s open, and in once a click makes it a click’s, as Base UI’s focus manager comes on', () => {
+      const { page, clock, layer, item } = focusSetup()
+      layer.open('hover')
+      page.flush(clock)
+      expect(page.focus.calls).toEqual([])
+
+      layer.updateOpenType(null)
+      page.flush(clock)
+      expect(page.focus.calls).toEqual([[item, { preventScroll: false }]])
+      // From any other open type, it stays where it is
+      layer.updateOpenType('mouse')
+      page.flush(clock)
+      expect(page.focus.calls).toHaveLength(1)
     })
 
     it('moves to the popup itself on a touch’s open, or when nothing in it is tabbable, without scrolling', () => {

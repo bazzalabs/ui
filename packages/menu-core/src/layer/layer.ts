@@ -224,7 +224,9 @@ export interface LayerController<N extends ContainingNode<N>, E> {
    * How the open popup counts as opened now, for its modal effects: a
    * click on the trigger of a popup a hover opened keeps it open as a
    * click's, with a modal popover's lock and backdrop (Base UI's popover
-   * follows its latest open reason). Focus doesn't move.
+   * follows its latest open reason), and focus moves in as it would have
+   * as it opened (Base UI's focus manager, off for a hover's open, comes
+   * on). From any other open type, focus doesn't move.
    */
   updateOpenType(openType: LayerOpenType): void
   /**
@@ -291,6 +293,11 @@ export interface LayerController<N extends ContainingNode<N>, E> {
   handle(input: LayerInput<N, E>): boolean
   /** Whether `target` is inside the layer, or a layer nested in it. */
   contains(target: N | null): boolean
+  /**
+   * Whether a layer nested in it is open, as Base UI's floating tree has
+   * an open child node (a hover's safe polygon closes nothing then).
+   */
+  hasNestedOpen(): boolean
   /** The layer it opened from, while it's open. */
   readonly parent: LayerController<N, E> | null
   getSnapshot(): LayerSnapshot
@@ -565,9 +572,14 @@ class Layer<N extends ContainingNode<N>, E>
 
   updateOpenType(openType: LayerOpenType): void {
     if (!this.#snapshot.open || openType === this.#modalOpen.openType) return
+    const wasHover = this.#modalOpen.openType === 'hover'
     this.#modalOpen = { openType, widths: null }
     this.#measured = null
     this.#updateModal(true)
+    // Base UI's focus manager, off while a hover's open lasted, comes on
+    // and moves focus in
+    const environment = this.#environment
+    if (wasHover && environment) this.#moveFocusIn(environment, openType)
   }
 
   /** Re-reads its modal effects while open (measuring again, with `force`). */
@@ -774,6 +786,10 @@ class Layer<N extends ContainingNode<N>, E>
       : this.containsOwn(target)
   }
 
+  hasNestedOpen(): boolean {
+    return (this.#stack?.nestedIn(this).length ?? 0) > 0
+  }
+
   restack(): void {
     const topmost = this.#stack?.topmost() === this
     if (topmost === this.#snapshot.topmost) return
@@ -864,6 +880,9 @@ class Layer<N extends ContainingNode<N>, E>
   #focusOut(input: Extract<LayerInput<N, E>, { type: 'focusout' }>): void {
     // Focus leaving the layer, or a layer nested in it (portaled out of it)
     if (!this.#settings.focusOut || this.#settings.trapFocus) return
+    // A hover's open has Base UI's focus manager off: focus leaving doesn't
+    // dismiss it
+    if (this.#modalOpen.openType === 'hover') return
     if (!this.contains(input.target)) return
     const { event: move } = input
     if (typeof move === 'object' && move !== null) {
