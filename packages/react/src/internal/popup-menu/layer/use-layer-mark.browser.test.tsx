@@ -478,8 +478,8 @@ describe('the known edge: our counts and Base UI’s are apart (UI-701)', () => 
     await click('nested-')
     expect(markedElements()).toEqual(['page', 'positioner'])
 
-    // Its trigger again: Escape with focus on our popup itself would close
-    // ours too (a Base UI popup isn't in the layer stack; UI-699)
+    // Its trigger again (Escape would close it alone too: our layer leaves
+    // an Escape to a Base UI popup open inside ours, UI-781)
     await click('nested-')
 
     expect(popupOpen()).toBe(true)

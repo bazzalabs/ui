@@ -156,6 +156,13 @@ export interface LayerOptions<N extends ContainingNode<N>, E>
    * about to take focus in (the binding's `keepTabOrder`).
    */
   readonly enableFocusInside?: () => void
+  /**
+   * Whether a popup the layer doesn't know, inside its own (a consumer's
+   * Base UI popover in its popup), is open: an `Escape` is that one's, as
+   * Base UI's popup tree gives it to its innermost popup, so the layer
+   * leaves it to reach the page. Read as the key comes.
+   */
+  readonly hasForeignPopupInside?: () => boolean
   readonly onDismiss: LayerSettings<E>['onDismiss']
 }
 
@@ -208,6 +215,9 @@ export interface LayerController<N extends ContainingNode<N>, E> {
    * commit later, as a portal that finds its container in a layout effect
    * does): re-reads what its modal effects measure (a touch's open), and
    * tells of a change. Reads nothing again while the element is the same.
+   * A popup that landed in another document since it opened (a portal into
+   * an iframe a commit later) takes the layer there: its listeners, its
+   * stack and the page it moves focus on.
    */
   measure(): void
   /**
@@ -520,7 +530,37 @@ class Layer<N extends ContainingNode<N>, E>
   }
 
   measure(): void {
+    this.#follow()
     this.#updateModal(false)
+  }
+
+  /**
+   * Moves the open layer to the page its popup is on now, when that's
+   * another document than the one it opened on (its popup portaled into an
+   * iframe a commit late), as Base UI's listeners follow their popup's
+   * document: it listens there, joins that page's stack, and moves focus
+   * on it. Its marks follow its elements already.
+   */
+  #follow(): void {
+    const current = this.#environment
+    if (!this.#snapshot.open || !current) return
+    const environment = this.#options.environment()
+    if (environment.scope === current.scope) return
+    this.#stopListening()
+    this.#stack?.remove(this)
+    this.#page?.release()
+    this.#press.reset()
+    // A focus move still waiting on its dispatch was the old page's
+    for (const cancel of this.#pendingFocusOut) cancel()
+    this.#pendingFocusOut.clear()
+    this.#environment = environment
+    const stack = layerStackOf<N>(environment.scope)
+    this.#stack = stack
+    this.#page = environment.snapshotPage()
+    stack.push(this)
+    this.#stopListening = environment.listen((input) => {
+      this.handle(input)
+    })
   }
 
   updateOpenType(openType: LayerOpenType): void {
@@ -793,6 +833,8 @@ class Layer<N extends ContainingNode<N>, E>
         : false
     }
     if (!this.#settings.escapeKey) return false
+    // A popup it doesn't know, inside its own, takes the key: on to the page
+    if (this.#options.hasForeignPopupInside?.()) return false
     if (!stack.consume(input.event)) return false
     const result = this.#dismiss({
       reason: REASONS.escapeKey,
@@ -918,6 +960,9 @@ class Layer<N extends ContainingNode<N>, E>
       const popup = this.#options.getPopup()
       const contains = (container: N, node: N | null) =>
         container.contains(node)
+      // The page it's on now: its popup may have landed in another
+      // document since it opened
+      const page = this.#environment ?? environment
       const target = initialFocusTarget(
         this.#settings.initialFocus ?? defaultInitialFocus(popup),
         {
@@ -925,15 +970,16 @@ class Layer<N extends ContainingNode<N>, E>
           popup,
           focusedBefore,
           contains,
-          firstTabbable: (container) => environment.firstTabbable(container),
+          firstTabbable: (container) => page.firstTabbable(container),
         },
       )
       if (target === null) return
       this.#initialFrame = this.#clock.requestFrame(() => {
         if (seq !== this.#openSeq || !this.#snapshot.open) return
-        const active = environment.activeElement()
+        const now = this.#environment ?? page
+        const active = now.activeElement()
         if (active !== target && popup && contains(popup, active)) return
-        environment.focus(target, { preventScroll: target === popup })
+        now.focus(target, { preventScroll: target === popup })
       })
     })
   }

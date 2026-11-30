@@ -5,7 +5,7 @@ import type {
   LayerInput,
   PageSnapshot,
 } from '@bazza-ui/menu-core'
-import { getTabbables } from '../utils/tabbables.js'
+import { getTabbables as getShippedTabbables } from '../utils/tabbables.js'
 
 type DomInput = LayerInput<Node, Event>
 
@@ -99,7 +99,7 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
         return {
           type: 'focusout',
           target,
-          relatedTarget: related instanceof Node ? related : null,
+          relatedTarget: isNode(related) ? related : null,
           event,
         }
       }
@@ -271,7 +271,7 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
     widthOnPage(node) {
       // As Base UI's touch rule: the element's layout width, and the page's
       // without its scrollbar
-      if (!(node instanceof HTMLElement)) return null
+      if (!isHTMLElement(node)) return null
       const page = node.ownerDocument.documentElement.clientWidth
       return { popup: node.offsetWidth, page }
     },
@@ -301,8 +301,8 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
       return null
     },
     isVirtualPress: (event) =>
-      (event instanceof MouseEvent && isVirtualClick(event)) ||
-      (event instanceof PointerEvent && isVirtualPointerEvent(event)),
+      (isMouseEvent(event) && isVirtualClick(event)) ||
+      (isPointerEvent(event) && isVirtualPointerEvent(event)),
   }
 }
 
@@ -313,8 +313,61 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
  */
 function targetOf(event: Event): Node | null {
   const target = event.composedPath?.()[0] ?? event.target
-  return target instanceof Node ? target : null
+  return isNode(target) ? target : null
 }
+
+/**
+ * The tabbable elements in `container`, as `getTabbables` has them, but a
+ * hidden input of any window left out: the shared helper's check is an
+ * `instanceof HTMLInputElement`, which an iframe's input fails. That helper
+ * ships today (the Surface's Tab handling), so it's fixed where it lives
+ * once `dist` may change (UI-774); the layer reads it through this.
+ */
+function getTabbables(container: HTMLElement): HTMLElement[] {
+  return getShippedTabbables(container).filter(
+    (element) =>
+      !(
+        element.tagName === 'INPUT' &&
+        (element as HTMLInputElement).type === 'hidden'
+      ),
+  )
+}
+
+// By what they are, not `instanceof`: a popup portaled into an iframe has
+// that window's classes, and its events and nodes are that window's
+
+/** Whether `value` is a DOM node, of any window. */
+export function isNode(value: unknown): value is Node {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as Node).nodeType === 'number' &&
+    typeof (value as Node).nodeName === 'string'
+  )
+}
+
+/** Whether `value` is an HTML element, of any window. */
+function isHTMLElement(value: unknown): value is HTMLElement {
+  return (
+    isNode(value) &&
+    value.nodeType === 1 &&
+    typeof (value as HTMLElement).offsetWidth === 'number'
+  )
+}
+
+/** Whether `value` is a shadow root, of any window. */
+function isShadowRoot(value: unknown): value is ShadowRoot {
+  return isNode(value) && value.nodeType === 11 && 'host' in value
+}
+
+const isKeyboardEvent = (event: Event): event is KeyboardEvent =>
+  'key' in event && 'code' in event
+const isFocusEvent = (event: Event): event is FocusEvent =>
+  'relatedTarget' in event && event.type.startsWith('focus')
+const isMouseEvent = (event: Event): event is MouseEvent =>
+  'button' in event && 'clientX' in event
+const isPointerEvent = (event: Event): event is PointerEvent =>
+  isMouseEvent(event) && 'pointerType' in event
 
 /**
  * Base UI's `isVirtualClick`: a click no press made (the keyboard's,
@@ -343,6 +396,58 @@ export const LAYER_FOCUS_GUARD = 'data-layer-focus-guard'
  * one of the two.
  */
 export const LAYER_PORTAL = 'data-layer-portal'
+
+/**
+ * Whether a consumer's Base UI popup is open inside `popup`'s own (decision
+ * 3): an Escape is then that popup's, as Base UI's popup tree gives it to
+ * its innermost popup, and the layer leaves it to reach the page.
+ *
+ * Which popups take it, as Base UI's tree gives it with focus on the outer
+ * popup: only a popover's (probed in Chromium against Base UI 1.8.0). A
+ * menu's, a select's, a combobox's or a dialog's inside a popover leaves
+ * the Escape to the popover, which closes with it; a tooltip and a preview
+ * card take none.
+ *
+ * The one check, and it reads the DOM's nesting: inside a Base UI portal
+ * (`data-base-ui-portal`) that's inside the popup's portal container
+ * (`LAYER_PORTAL`), or the popup itself when it has none, an open popover's
+ * popup (`role="dialog"`, `data-open` and `data-side` on the popup itself,
+ * which a dialog's popup doesn't have; a `render` prop may wrap it), nothing
+ * between it and that container closed or hidden (a kept-mounted closed
+ * popup's content, an open collapsible in it, isn't one). A consumer's Base
+ * UI popover nests there today only when it's given a `container` inside
+ * ours (Base UI's
+ * portal context isn't public, so on its own it portals to the page's
+ * body). Without that nesting, the check needs another signal of a Base UI
+ * popup opened from inside ours: a trigger inside the popup that's open
+ * (`aria-expanded`, `aria-controls` naming a popup in a Base UI portal), or
+ * a React-tree one (a context a consumer's popup could read).
+ */
+export function baseUIPopupOpenInside(popup: Element | null): boolean {
+  if (!popup) return false
+  const container = popup.closest(`[${LAYER_PORTAL}]`) ?? popup
+  for (const open of container.querySelectorAll(
+    '[data-base-ui-portal] [role="dialog"][data-open][data-side]',
+  )) {
+    if (shownWithin(open, container)) return true
+  }
+  return false
+}
+
+/** Whether nothing from `element` up to `container` is closed or hidden. */
+function shownWithin(element: Element, container: Element): boolean {
+  for (
+    let at: Element | null = element;
+    at && at !== container;
+    at = at.parentElement
+  ) {
+    if (at.hasAttribute('hidden') || at.hasAttribute('data-closed')) {
+      return false
+    }
+  }
+  return true
+}
+
 const PORTALS = `[data-base-ui-portal], [${LAYER_PORTAL}]`
 const DOCUMENT = 9 // Node.DOCUMENT_NODE
 const ELEMENT = 1 // Node.ELEMENT_NODE
@@ -502,13 +607,13 @@ function isVirtualPointerEvent(event: PointerEvent) {
  * (the last pointer or key seen) for a focus move.
  */
 function interactionType(event: Event, last: LayerCloseType): LayerCloseType {
-  if (event instanceof KeyboardEvent) return 'keyboard'
-  if (event instanceof FocusEvent) return last || 'keyboard'
+  if (isKeyboardEvent(event)) return 'keyboard'
+  if (isFocusEvent(event)) return last || 'keyboard'
   if ('pointerType' in event) {
     return ((event as PointerEvent).pointerType || 'keyboard') as LayerCloseType
   }
   if ('touches' in event) return 'touch'
-  if (event instanceof MouseEvent) {
+  if (isMouseEvent(event)) {
     return last || (event.detail === 0 ? 'keyboard' : 'mouse')
   }
   return ''
@@ -554,11 +659,11 @@ const isPageNode = (node: Node | null) =>
 
 /** A node's parent, out of a shadow root to its host. */
 const parentOf = (node: Node): Node | null =>
-  node.parentNode instanceof ShadowRoot ? node.parentNode.host : node.parentNode
+  isShadowRoot(node.parentNode) ? node.parentNode.host : node.parentNode
 
 /** The element directly under the body (or the root) holding `target`. */
 function topElement(target: Node | null): Node | null {
-  let top = target instanceof ShadowRoot ? target.host : target
+  let top = isShadowRoot(target) ? target.host : target
   while (top && !isPageNode(parentOf(top))) top = parentOf(top)
   return isPageNode(top) ? null : top
 }
@@ -581,11 +686,13 @@ function snapshotPage(doc: Document): PageSnapshot<Node> {
 
 /** Base UI's check of a press landing on its target's scrollbar. */
 function isScrollbarPress(event: Event, target: Node | null): boolean {
-  if (!(target instanceof HTMLElement) || !(event instanceof MouseEvent)) {
+  if (!isHTMLElement(target) || !isMouseEvent(event)) {
     return false
   }
   const page = isPageNode(target)
-  const style = getComputedStyle(target)
+  const style = (target.ownerDocument.defaultView ?? window).getComputedStyle(
+    target,
+  )
   const scrollable = /auto|scroll/
   const canScrollX =
     (page || scrollable.test(style.overflowX)) &&

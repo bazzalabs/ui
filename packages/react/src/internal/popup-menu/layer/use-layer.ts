@@ -27,10 +27,12 @@ import {
 } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
+  baseUIPopupOpenInside,
   focusInside as controlFocusInside,
   cutoutClipPath,
   type DomLayerEnvironment,
   domLayerEnvironment,
+  isNode,
   LAYER_FOCUS_GUARD,
   LAYER_PORTAL,
 } from './dom-environment.js'
@@ -306,6 +308,10 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
         // Its focus guards: `aria-hidden` leaves them alone, as Base UI's
         getInsideElements: () => [...guards],
         getOuterGuards: () => Object.fromEntries(outer),
+        // Decision 3: an Escape is a consumer's Base UI popup's while one
+        // is open inside the popup (`baseUIPopupOpenInside`)
+        hasForeignPopupInside: () =>
+          baseUIPopupOpenInside(latest.current.getPopup()),
         // Only as a guard outside the popup takes focus in
         enableFocusInside: () => focusInside.enable(),
         isExempt: (target) =>
@@ -387,44 +393,84 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     // kept mounted, or reopened as it exits, may have it out of order
     focusInside.enable()
     layer.open(latest.current.openType)
-    // Focus moving within one shadow root never reaches the document (both
-    // ends are its host there): hear it on the trigger and the popup too,
-    // as Base UI does. The layer reads each move once.
-    const elements = [
-      latest.current.getTrigger?.() ?? null,
-      latest.current.getPopup(),
-    ].filter((element) => element !== null)
-    const onFocusOut = (event: Event) => {
-      const doc = (event.currentTarget as Node).ownerDocument ?? document
-      const input = domLayerEnvironment(doc).read(event)
-      if (input) layer.handle(input)
-    }
-    for (const element of elements) {
-      element.addEventListener('focusout', onFocusOut)
-    }
     return () => {
-      for (const element of elements) {
-        element.removeEventListener('focusout', onFocusOut)
-      }
+      followed.focusOut([])
       // This render's props: the close is its
       layer.close(latest.next.getCloseCause?.())
     }
   }, [layer, params.open])
 
-  // Its popup in Tab's order only while focus is inside it, from its open
-  // until it unmounts
+  // What it hears on its elements, which may mount a commit after it opens
+  // or change (a portal into an iframe): followed in each commit
+  // - focus moving out of the trigger or the popup, while it's open: focus
+  //   moving within one shadow root never reaches the document (both ends
+  //   are its host there), so it's heard there too, as Base UI does (the
+  //   layer reads each move once);
+  // - its popup in Tab's order only while focus is inside it, from its
+  //   open until it unmounts (`keepTabOrder`).
   const onPage = params.open || (params.mounted ?? false)
+  const [followed] = React.useState(() => {
+    let focusOutOn: Element[] = []
+    const onFocusOut = (event: Event) => {
+      const doc = (event.currentTarget as Node).ownerDocument ?? document
+      const input = domLayerEnvironment(doc).read(event)
+      if (input) layer.handle(input)
+    }
+    let tabOrderOf: Element | null = null
+    let stopTabOrder = () => {}
+    return {
+      focusOut(elements: Element[]) {
+        if (
+          elements.length === focusOutOn.length &&
+          elements.every((element, index) => element === focusOutOn[index])
+        ) {
+          return
+        }
+        for (const element of focusOutOn) {
+          element.removeEventListener('focusout', onFocusOut)
+        }
+        focusOutOn = elements
+        for (const element of focusOutOn) {
+          element.addEventListener('focusout', onFocusOut)
+        }
+      },
+      tabOrder(popup: Element | null, start: (popup: Element) => () => void) {
+        if (popup === tabOrderOf) return
+        stopTabOrder()
+        stopTabOrder = () => {}
+        tabOrderOf = popup
+        if (popup) stopTabOrder = start(popup)
+      },
+    }
+  })
   useIsoLayoutEffect(() => {
-    if (!onPage) return undefined
-    return keepTabOrder(
-      layer,
-      latest.current.getPopup(),
-      guards,
-      latest.current.trapFocus ?? false,
-      (node) => latest.current.contains(node),
-      focusInside,
+    if (params.open) {
+      followed.focusOut(
+        [
+          latest.current.getTrigger?.() ?? null,
+          latest.current.getPopup(),
+        ].filter((element) => element !== null),
+      )
+    }
+    followed.tabOrder(onPage ? latest.current.getPopup() : null, (popup) =>
+      keepTabOrder(
+        layer,
+        popup,
+        guards,
+        latest.current.trapFocus ?? false,
+        (node) => latest.current.contains(node),
+        focusInside,
+      ),
     )
-  }, [layer, onPage])
+  })
+  // Unmounted: nothing heard on its elements any more
+  useIsoLayoutEffect(
+    () => () => {
+      followed.focusOut([])
+      followed.tabOrder(null, () => () => {})
+    },
+    [followed],
+  )
 
   // A click keeping a hover's open counts as a click's (Base UI's popover
   // reads its latest open reason)
@@ -433,8 +479,9 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
   }, [layer, params.open, params.openType])
 
   // Its elements may mount a commit after it opens (a portal that finds its
-  // container in a layout effect): the layer measures them again once they
-  // change. A part rendered elsewhere calls `layer.measure()` itself.
+  // container in a layout effect, one into an iframe): the layer measures
+  // them again, and follows its popup to its document. A part rendered
+  // elsewhere calls `layer.measure()` itself.
   useIsoLayoutEffect(() => {
     if (params.open) layer.measure()
   })
@@ -503,7 +550,7 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
         [LAYER_FOCUS_GUARD]: '',
         onFocus: (event) => {
           const from = event.relatedTarget
-          onFocus(event, from instanceof Node ? from : null)
+          onFocus(event, isNode(from) ? from : null)
         },
       }
     }
@@ -610,19 +657,20 @@ function keepTabOrder(
   ownElement: (node: Node) => boolean,
   focusInside: { enable: () => void },
 ): () => void {
-  if (trapFocus || !(popup instanceof HTMLElement)) return () => {}
+  // By its node type: a popup in an iframe is that window's element
+  if (trapFocus || !isNode(popup) || popup.nodeType !== 1) return () => {}
   // Heard on its portal's element, as Base UI's portal hears it: focus
   // leaving a popover portaled inside it leaves this one too
   const container =
     popup.closest(`[${LAYER_PORTAL}], [data-base-ui-portal]`) ?? popup
   const inside = (node: EventTarget | null) =>
-    node instanceof Node &&
+    isNode(node) &&
     (container.contains(node) ||
       popup.contains(node) ||
       guards.has(node as Element) ||
       // A layer nested in it
       (layer.contains(node) && !ownElement(node)))
-  const content = controlFocusInside(popup)
+  const content = controlFocusInside(popup as HTMLElement)
   const setGuards = (tabbable: boolean) => {
     for (const guard of guards)
       (guard as HTMLElement).tabIndex = tabbable ? 0 : -1

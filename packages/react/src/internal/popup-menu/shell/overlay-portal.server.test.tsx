@@ -26,6 +26,6 @@ it('renders only the trigger of an open popup on a server', () => {
   )
 
   expect(html).toMatch(
-    /^<button type="button" tabindex="0" id="[^"]+" aria-haspopup="dialog" aria-expanded="false">trigger<\/button>$/,
+    /^<button type="button" tabindex="0" id="[^"]+" data-base-ui-click-trigger="" aria-haspopup="dialog" aria-expanded="false">trigger<\/button>$/,
   )
 })
