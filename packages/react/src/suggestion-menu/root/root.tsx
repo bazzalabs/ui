@@ -15,6 +15,7 @@ import {
   ANCHORED,
   getRequestReason,
   MenuRootLayer,
+  type OverlayKind,
   type PopupMenuOpenChangeReason,
   useMenuRoot,
   useMenuSurfaceSettings,
@@ -170,7 +171,22 @@ function warnOnce(key: string, message: string) {
 export function SuggestionMenuRoot<Payload = unknown>(
   props: SuggestionMenuRootProps<Payload>,
 ) {
+  return <SuggestionMenuRootOfKind {...props} kind={ANCHORED} />
+}
+
+/**
+ * The suggestion menu's root on the popup layer of `kind`: Base UI's
+ * popover (`ANCHORED`, today's), or our own (`LAYER_ANCHORED`), for the
+ * comparisons of the two (`own-layer.browser.test.tsx`). Not a part. A seam
+ * until UI-795, which removes it: `SuggestionMenuRoot` then sets its kind
+ * (ours) directly.
+ */
+export function SuggestionMenuRootOfKind<
+  Payload = unknown,
+  RootProps = unknown,
+>(props: SuggestionMenuRootProps<Payload> & { kind: OverlayKind<RootProps> }) {
   const {
+    kind,
     handle,
     open: openProp,
     defaultOpen = false,
@@ -461,10 +477,15 @@ export function SuggestionMenuRoot<Payload = unknown>(
 
   return (
     <SuggestionMenuRootContext.Provider value={rootContext}>
-      <MenuRootLayer
+      <MenuRootLayer<RootProps>
         root={root}
-        kind={ANCHORED}
-        overlay={{ ...rest, onOpenChangeComplete: onOpenChangeCompleteProp }}
+        kind={kind}
+        overlay={
+          {
+            ...rest,
+            onOpenChangeComplete: onOpenChangeCompleteProp,
+          } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
+        }
         virtualAnchor={virtualAnchor}
         menuType="context"
         externalFocus
