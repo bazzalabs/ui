@@ -921,6 +921,84 @@ describe('focus', () => {
     return { ...context, item, field, pressEscape }
   }
 
+  describe('as its trigger changes while open', () => {
+    it('returns focus inside the popup to the trigger it was open from, and remembers what’s focused then', () => {
+      const { page, clock, layer, trigger, item } = focusSetup()
+      layer.open(null)
+      page.flush(clock)
+      expect(page.focus.active).toBe(item)
+
+      layer.triggerChanged(trigger)
+      page.flushMicrotasks()
+      expect(page.focus.active).toBe(trigger)
+      // A script's open returns focus to what was focused as it changed
+      // (the popup's item, still on the page here), not to what was
+      // focused as it opened
+      page.focus.active = page.body
+      layer.close()
+      layer.exitComplete()
+      page.flush(clock)
+      expect(page.focus.active).toBe(item)
+    })
+
+    it('counts focus inside a layer nested in it as inside', () => {
+      const { page, clock, layer, trigger, item } = focusSetup()
+      layer.open('mouse')
+      page.flush(clock)
+      const nested = setup(page, { trigger: page.node(item) })
+      nested.layer.open('mouse')
+      page.focus.active = nested.item
+      layer.triggerChanged(trigger)
+      page.flushMicrotasks()
+      expect(page.focus.active).toBe(trigger)
+    })
+
+    it('reads what’s focused as the change happens, and returns nothing once closed or opened again meanwhile', () => {
+      const { page, clock, layer, trigger, item, field } = focusSetup()
+      layer.open('mouse')
+      page.flush(clock)
+      expect(page.focus.active).toBe(item)
+      // Inside as it changed: a move before the microtask doesn't count
+      layer.triggerChanged(trigger)
+      page.focus.active = field
+      page.flushMicrotasks()
+      expect(page.focus.active).toBe(trigger)
+
+      page.focus.active = item
+      layer.triggerChanged(trigger)
+      layer.close()
+      page.focus.calls.length = 0
+      page.flushMicrotasks()
+      expect(page.focus.calls).toEqual([])
+
+      layer.open('mouse')
+      page.focus.active = item
+      layer.triggerChanged(trigger)
+      layer.close()
+      layer.open('mouse')
+      page.focus.calls.length = 0
+      page.flushMicrotasks()
+      expect(page.focus.calls).toEqual([])
+    })
+
+    it('leaves focus that went elsewhere, and does nothing for a hover’s open', () => {
+      const { page, clock, layer, trigger, field } = focusSetup()
+      layer.open('mouse')
+      page.flush(clock)
+      page.focus.active = field
+      layer.triggerChanged(trigger)
+      page.flushMicrotasks()
+      expect(page.focus.active).toBe(field)
+
+      const hovered = focusSetup()
+      hovered.layer.open('hover')
+      hovered.page.focus.active = hovered.page.body
+      hovered.layer.triggerChanged(hovered.trigger)
+      hovered.page.flushMicrotasks()
+      expect(hovered.page.focus.calls).toEqual([])
+    })
+  })
+
   describe('as it opens', () => {
     it('moves to the popup’s first tabbable element on the next frame', () => {
       const { page, clock, layer, item } = focusSetup()

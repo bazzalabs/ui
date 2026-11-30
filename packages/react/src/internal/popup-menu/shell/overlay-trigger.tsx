@@ -1,7 +1,6 @@
 'use client'
 
 import { platform } from '@base-ui/utils/platform'
-import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { type LayerOpenType, REASONS } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
@@ -17,6 +16,7 @@ import {
 import { buttonHandlers } from './overlay-button.js'
 import { useTriggerHover } from './overlay-hover.js'
 import { useOverlayLayer, useOverlayRoot } from './overlay-root.js'
+import { useTriggerData } from './overlay-triggers.js'
 
 // ============================================================================
 // Our own popover trigger (UI-772), as Base UI's `Popover.Trigger`: a button
@@ -60,6 +60,16 @@ export interface OverlayTriggerProps
    * @default 0
    */
   closeDelay?: number | undefined
+  /**
+   * Its id, on its element too: the root's `triggerId` names it (generated
+   * when left out).
+   */
+  id?: string | undefined
+  /**
+   * What it gives the popup as it opens it: the root's `children` function
+   * gets it while the popup is mounted from it.
+   */
+  payload?: unknown
 }
 
 /** Its attributes while open: `data-pressed` too when a press opened it. */
@@ -75,11 +85,13 @@ const opened = { open: (value: unknown) => (value ? OPEN_ATTRIBUTES : null) }
  * it (`trigger-press`), and a click on another trigger of an open popup
  * opens it there. While its popup is closed, a press notes how it's opening
  * (the pointer's type, or `keyboard` for a key's click) for its focus and
- * modal rules. The trigger the popup opened from is its root's
- * `triggerElement`, which it's placed against (the only trigger, when it
- * opened from none, as Base UI's). It has `aria-haspopup="dialog"`,
- * `aria-expanded`, `aria-controls` (the popup's id while it's open from
- * it), and `data-popup-open` (with `data-pressed` when a press opened it).
+ * modal rules. It registers with its root by its `id` (UI-782): the
+ * trigger the popup is open from is its root's active one, which it's
+ * placed against, and while the popup is mounted from it, its `payload` is
+ * the root's (`useTriggerData`). It has `aria-haspopup="dialog"`,
+ * `aria-expanded` (while open from it), `aria-controls` (the popup's id
+ * while open from it, or open from none with it the only trigger), and
+ * `data-popup-open` (with `data-pressed` when a press opened it).
  *
  * With `openOnHover`, a mouse resting on it for `delay` opens its popup
  * (`trigger-hover`), as Base UI's (`useTriggerHover`); a click within
@@ -112,41 +124,27 @@ export const OverlayTrigger = React.forwardRef<
     delay,
     closeDelay,
     id: idProp,
+    payload,
     ...rest
   } = props
   const store = useOverlayRoot()
   const { triggerProps, outerGuards } = useOverlayLayer()
   const generatedId = React.useId()
+  const id = idProp ?? generatedId
   const [element, setElement] = React.useState<HTMLElement | null>(null)
-  const open = store.useState('open')
-  const mounted = store.useState('mounted')
-  const triggerElement = store.useState('triggerElement')
   const openReason = store.useState('openReason')
-  const popupId = store.useState('popupId')
-  const active = element !== null && triggerElement === element
-  const openedHere = open && active
+  const openedHere = store.useState('isOpenedByTrigger', id)
+  const popupId = store.useState('triggerPopupId', id)
+  // Registered by its id; while mounted from it, its element and payload
+  // are the root's. Unmounting, it stays the one the popup is open from, as
+  // Base UI's: no other trigger takes it over
+  const mountedHere = useTriggerData(store, id, element, payload)
   const hover = useTriggerHover(store, element, {
     openOnHover,
     delay,
     closeDelay,
     disabled,
   })
-
-  // On the page, it's one of the popup's triggers. Mounting while it's open
-  // with none it opened from, it's that one, as Base UI's trigger claims it
-  // (the root claims the only trigger as it opens). Unmounting, it stays
-  // the one it opened from, as Base UI's: no other trigger takes it over
-  useIsoLayoutEffect(() => {
-    if (!element) return undefined
-    const { triggers } = store.context
-    triggers.add(element)
-    if (store.state.open && !store.state.triggerElement) {
-      store.setTriggerElement(element)
-    }
-    return () => {
-      triggers.delete(element)
-    }
-  }, [element, store])
 
   // How a click was made: Chromium's click is a `PointerEvent`; else the
   // press before it says (Base UI's `useEnhancedClickHandler`)
@@ -185,13 +183,8 @@ export const OverlayTrigger = React.forwardRef<
         const sticks = isOpen && from === self && !!store.hover?.sticks()
         // A press on another trigger of the open popup opens it there
         const next = !isOpen || from !== self || sticks
-        const details = store.requestOpenChange(
-          next,
-          REASONS.triggerPress,
-          native,
-          self,
-        )
-        if (next && !details.isCanceled) store.setTriggerElement(self)
+        // Not canceled, the popup is open from it now (`requestOpenChange`)
+        store.requestOpenChange(next, REASONS.triggerPress, native, self)
       },
       onKeyDown: button.onKeyDown,
       onKeyUp: button.onKeyUp,
@@ -226,13 +219,13 @@ export const OverlayTrigger = React.forwardRef<
       tabIndex: !nativeButton && disabled ? -1 : 0,
       disabled: nativeButton ? disabled : undefined,
       'aria-disabled': !nativeButton && disabled ? true : undefined,
-      id: idProp ?? generatedId,
+      id,
       // Base UI's mark of a click trigger: a Base UI popup open elsewhere
       // leaves a press on it to its outside press, not its focus-out
       'data-base-ui-click-trigger': '',
       'aria-haspopup': 'dialog',
       'aria-expanded': openedHere,
-      'aria-controls': openedHere ? popupId : undefined,
+      'aria-controls': popupId,
       ...rest,
       // A disabled button calls none of the consumer's press and key
       // handlers, as Base UI's
@@ -249,7 +242,7 @@ export const OverlayTrigger = React.forwardRef<
   })
   // Base UI's guards around the trigger its popup is mounted from: the
   // trigger stays the same element as they come and go
-  const guards = mounted && active ? outerGuards : null
+  const guards = mountedHere ? outerGuards : null
   return (
     <>
       {guards && <span {...guards.beforeTrigger} />}
