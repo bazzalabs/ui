@@ -1,9 +1,8 @@
 import { createFakeClock } from '@bazza-ui/menu-core'
 import { act, render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { LAYER_ANCHORED, LAYER_POPOVER } from './layer-kinds.js'
 import {
-  LAYER_ANCHORED,
-  LAYER_POPOVER,
   OverlayRoot,
   type OverlayRootOwnProps,
   type OverlayRootStore,

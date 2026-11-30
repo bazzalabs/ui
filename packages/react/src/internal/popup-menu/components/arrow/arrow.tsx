@@ -6,6 +6,7 @@ import {
   getSlotAttribute,
   useMaybeComponentName,
 } from '../../contexts/component-name-context.js'
+import { useOverlayParts } from '../../shell/overlay-shell.js'
 
 export interface PopupMenuArrowProps extends PopoverArrowProps {}
 
@@ -22,9 +23,10 @@ export const PopupMenuArrow = React.forwardRef<
   // Get component name for slot attribute
   const componentName = useMaybeComponentName()
   const slotAttr = getSlotAttribute(componentName, 'arrow')
+  const Arrow = useOverlayParts()?.Arrow ?? Popover.Arrow
 
   return (
-    <Popover.Arrow
+    <Arrow
       ref={forwardedRef}
       {...(slotAttr ? { [slotAttr]: '' } : {})}
       {...props}

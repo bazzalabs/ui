@@ -25,9 +25,10 @@ export interface DomLayerEnvironment extends LayerEnvironment<Node, Event> {
   /**
    * A key as a layer reads it, for a popup's own handler to feed it
    * (`LayerController.handle`): nothing inside the popup handled it yet, or
-   * the handler wouldn't see it.
+   * the handler wouldn't see it, unless `handled` says a handler on the
+   * element before it did.
    */
-  readKey(event: KeyboardEvent): LayerInput<Node, Event>
+  readKey(event: KeyboardEvent, handled?: boolean): LayerInput<Node, Event>
   /** An event as the page reports it, for a listener of an element's own. */
   read(event: Event): LayerInput<Node, Event> | null
 }
@@ -122,7 +123,7 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
 
   return {
     scope: doc,
-    readKey: (event) => readKey(event),
+    readKey: (event, handled) => readKey(event, handled),
     read: (event) => toInput(event),
     listen(listener) {
       const report = (event: Event) => {

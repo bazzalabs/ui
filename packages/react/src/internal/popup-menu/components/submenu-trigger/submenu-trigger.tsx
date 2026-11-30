@@ -27,6 +27,7 @@ import {
   useMenuSurfaceTier,
 } from '../../contexts/surface-tier-context.js'
 import { usePopupMenuItem } from '../../hooks/use-popup-menu-item.js'
+import { useOverlayParts } from '../../shell/overlay-shell.js'
 import { isMouseLikePointerType } from '../../utils/is-mouse-like-pointer.js'
 import { PopupMenuSubmenuSafeTriangleArea } from './submenu-safe-triangle-area.js'
 import { PopupMenuSubmenuTriggerDataAttributes } from './submenu-trigger-indicator.js'
@@ -91,7 +92,8 @@ export interface PopupMenuSubmenuTriggerProps
 /**
  * A menu item that opens a submenu when hovered.
  * Must be used within PopupMenu.Submenu.
- * Renders a `<div>` element with role="menuitem" wrapped in Popover.Trigger.
+ * Renders a `<div>` element with role="menuitem" wrapped in its submenu's
+ * popup layer's trigger (Base UI's popover's, or ours).
  */
 export const PopupMenuSubmenuTrigger = React.forwardRef<
   HTMLDivElement,
@@ -287,6 +289,9 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
   )
   const handlePointerLeave = thenAlways(composedPointerLeave, releaseHoverTrail)
 
+  // Its submenu's popup layer's trigger: it renders inside the submenu's
+  const Trigger = useOverlayParts()?.Trigger ?? Popover.Trigger
+
   const state: PopupMenuSubmenuTrigger.State = React.useMemo(
     () => ({
       submenuTrigger: true,
@@ -345,11 +350,7 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
   })
 
   const trigger = (
-    <Popover.Trigger
-      nativeButton={false}
-      disabled={disabled}
-      render={element}
-    />
+    <Trigger nativeButton={false} disabled={disabled} render={element} />
   )
 
   // Don't render if not visible

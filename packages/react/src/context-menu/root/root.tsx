@@ -12,6 +12,7 @@ import type {
 } from '../../internal/popup-menu/index.js'
 import {
   MenuRootLayer,
+  type OverlayKind,
   POPOVER,
   useMenuRoot,
   useMenuRootActions,
@@ -213,7 +214,20 @@ function createVirtualAnchor(
  * Doesn't render its own HTML element.
  */
 export function ContextMenuRoot(props: ContextMenuRoot.Props) {
+  return <ContextMenuRootOfKind {...props} kind={POPOVER} />
+}
+
+/**
+ * The context menu's root on the popup layer of `kind`: Base UI's popover
+ * (`POPOVER`, today's), or our own, for the comparisons of the two
+ * (`own-layer.browser.test.tsx`). Not a part. A seam until UI-784, which
+ * removes it: `ContextMenuRoot` then sets its kind (ours) directly.
+ */
+export function ContextMenuRootOfKind<RootProps>(
+  props: ContextMenuRoot.Props & { kind: OverlayKind<RootProps> },
+) {
   const {
+    kind,
     open: openProp,
     onOpenChange,
     defaultOpen = false,
@@ -284,10 +298,15 @@ export function ContextMenuRoot(props: ContextMenuRoot.Props) {
 
   return (
     <ContextMenuInternalContext.Provider value={internalContextValue}>
-      <MenuRootLayer
+      <MenuRootLayer<RootProps>
         root={root}
-        kind={POPOVER}
-        overlay={{ onOpenChangeComplete: onOpenChangeCompleteProp, modal }}
+        kind={kind}
+        overlay={
+          {
+            onOpenChangeComplete: onOpenChangeCompleteProp,
+            modal,
+          } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
+        }
         explicitTabBehavior
         virtualAnchor={virtualAnchor}
         menuType="context"

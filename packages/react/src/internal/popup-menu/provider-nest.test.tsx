@@ -15,6 +15,7 @@ import {
 import { LoaderScopeContext } from './data-first/async-coordinator.js'
 import { SurfaceDataContext } from './data-first/surface-data-context.js'
 import * as PopupMenu from './index.js'
+import { OverlayKindContext } from './shell/overlay-shell.js'
 
 /**
  * The context providers above a row, outermost first, by name. The engine's
@@ -24,6 +25,7 @@ import * as PopupMenu from './index.js'
  */
 const ENGINE_CONTEXTS = new Map<unknown, string>([
   [MenuTreeContext, 'MenuTree'],
+  [OverlayKindContext, 'OverlayKind'],
   [SurfaceTierContext, 'SurfaceTier'],
   [EnclosingSurfaceContext, 'EnclosingSurface'],
   [SurfaceSettingsContext, 'SurfaceSettings'],
@@ -229,6 +231,8 @@ describe('popup menu provider nest', () => {
       'MenuTree',
       'SurfaceTier',
       'SurfaceSettings',
+      // Its popup layer's kind (`OverlayShell`)
+      'OverlayKind',
       'PopupSurfaceId',
       'SubpageStack',
       'SubpageHost',
@@ -251,6 +255,8 @@ describe('popup menu provider nest', () => {
       'SurfaceSettings',
       'PopupMenu',
       'Listbox',
+      // Its popup layer's kind (`OverlayShell`)
+      'OverlayKind',
       'PopupSurfaceId',
       'SubpageStack',
       'SubpageHost',
@@ -261,7 +267,7 @@ describe('popup menu provider nest', () => {
       'RowWidth',
     ])
     // Base UI's popover adds its own six.
-    expect(level).toHaveLength(18)
+    expect(level).toHaveLength(19)
   })
 
   // A data-first Surface keeps one provider for its loader scope, and its
@@ -274,6 +280,8 @@ describe('popup menu provider nest', () => {
       'MenuTree',
       'SurfaceTier',
       'SurfaceSettings',
+      // Its popup layer's kind (`OverlayShell`)
+      'OverlayKind',
       'PopupSurfaceId',
       'SubpageStack',
       'SubpageHost',
@@ -302,6 +310,8 @@ describe('popup menu provider nest', () => {
       'SurfaceSettings',
       'PopupMenu',
       'Listbox',
+      // Its popup layer's kind (`OverlayShell`)
+      'OverlayKind',
       'PopupSurfaceId',
       'SubpageStack',
       'SubpageHost',

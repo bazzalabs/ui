@@ -5,7 +5,8 @@ import type { OverlayKind, OverlayRootProps } from './overlay-shell.js'
 /**
  * A menu over the page, modal or not: Base UI's dialog. Its root is read
  * when the shell renders, so a member that doesn't pick this kind doesn't
- * ship Base UI's dialog.
+ * ship Base UI's dialog. Its popup is the member's own; its submenus are
+ * Base UI's popovers.
  */
 export const DIALOG: OverlayKind = {
   name: 'dialog',
