@@ -1,6 +1,6 @@
 'use client'
 
-import { Popover, type PopoverPositionerProps } from '@base-ui/react/popover'
+import type { Popover, PopoverPositionerProps } from '@base-ui/react/popover'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
@@ -12,7 +12,7 @@ import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
 import { useMenuElement } from '../../hooks/use-menu-element.js'
-import { useOverlayParts } from '../../shell/overlay-shell.js'
+import { useOverlayPart } from '../../shell/overlay-shell.js'
 
 // ============================================================================
 // Types
@@ -384,7 +384,7 @@ export const PopupMenuPositioner = React.forwardRef<
   const slotAttr = getSlotAttribute(componentName, 'positioner')
 
   const positionerRef = useMergedRefs(ref, useMenuElement('positioner'))
-  const Positioner = useOverlayParts()?.Positioner ?? Popover.Positioner
+  const Positioner = useOverlayPart('Positioner')
 
   return (
     <Positioner

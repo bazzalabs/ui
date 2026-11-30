@@ -2160,6 +2160,143 @@ describe('the part’s handler runs after the consumer’s, which can skip it (U
     expect(closed).toEqual([false, false, false])
   })
 
+  // ContextMenu's Popup and Positioner, on its popup layer (UI-784): the
+  // same contract as on Base UI's. The Positioner has no handler of its own.
+  it('ContextMenu.Popup: a pointer move over a submenu’s popup takes focus ownership', async () => {
+    let owner: ReturnType<typeof useFocusOwner> | null = null
+    function Owner() {
+      owner = useFocusOwner()
+      return null
+    }
+    const results = await eachFirst(
+      () =>
+        (owner as ReturnType<typeof useFocusOwner> | null)?.state.ownerId !=
+        null,
+      async (consumer) => {
+        render(
+          <ContextMenu.Root defaultOpen>
+            <ContextMenu.Portal>
+              <ContextMenu.Positioner>
+                <ContextMenu.Popup>
+                  <ContextMenu.Surface>
+                    <Owner />
+                    <ContextMenu.List>
+                      <ContextMenu.Submenu defaultOpen>
+                        <ContextMenu.SubmenuTrigger>
+                          More
+                        </ContextMenu.SubmenuTrigger>
+                        <ContextMenu.Portal>
+                          <ContextMenu.Positioner>
+                            <ContextMenu.Popup
+                              data-testid="submenu"
+                              onPointerMove={consumer}
+                            >
+                              <ContextMenu.Surface>
+                                <ContextMenu.List>
+                                  <ContextMenu.Item>Sub</ContextMenu.Item>
+                                </ContextMenu.List>
+                              </ContextMenu.Surface>
+                            </ContextMenu.Popup>
+                          </ContextMenu.Positioner>
+                        </ContextMenu.Portal>
+                      </ContextMenu.Submenu>
+                    </ContextMenu.List>
+                  </ContextMenu.Surface>
+                </ContextMenu.Popup>
+              </ContextMenu.Positioner>
+            </ContextMenu.Portal>
+          </ContextMenu.Root>,
+        )
+        const submenu = await screen.findByTestId('submenu')
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 120))
+        })
+        act(() =>
+          (owner as ReturnType<typeof useFocusOwner> | null)?.setOwnerId(null),
+        )
+        expect(submenu).not.toHaveAttribute('data-focused')
+        act(() => {
+          fireEvent.pointerMove(submenu, { pointerType: 'mouse' })
+        })
+        return submenu.hasAttribute('data-focused')
+      },
+    )
+    expect(results).toEqual({ ...first, effects: [true, false, true] })
+  })
+
+  it('ContextMenu.Popup: a press on what it portals out is the menu’s, whatever the consumer’s capture handler does', async () => {
+    const closed: boolean[] = []
+    await each(async (consumer) => {
+      const onOpenChange = vi.fn()
+      const onPointerDownCapture = vi.fn(consumer)
+      render(
+        <ContextMenu.Root defaultOpen onOpenChange={onOpenChange}>
+          <ContextMenu.Portal>
+            <ContextMenu.Positioner>
+              <ContextMenu.Popup onPointerDownCapture={onPointerDownCapture}>
+                {ReactDOM.createPortal(
+                  <div data-testid="portaled">Portaled</div>,
+                  document.body,
+                )}
+                <ContextMenu.Surface>
+                  <ContextMenu.List>
+                    <ContextMenu.Item>A</ContextMenu.Item>
+                  </ContextMenu.List>
+                </ContextMenu.Surface>
+              </ContextMenu.Popup>
+            </ContextMenu.Positioner>
+          </ContextMenu.Portal>
+        </ContextMenu.Root>,
+      )
+      fireEvent.pointerDown(await screen.findByTestId('portaled'))
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30))
+      })
+      expect(onPointerDownCapture).toHaveBeenCalledOnce()
+      closed.push(onOpenChange.mock.calls.some(([open]) => open === false))
+    })
+    expect(closed).toEqual([false, false, false])
+  })
+
+  it('ContextMenu.Popup and Positioner: Escape on the popup closes the menu, whatever their consumer’s key handlers do', async () => {
+    const closed: string[] = []
+    await each(async (consumer) => {
+      const onOpenChange = vi.fn()
+      const onPopupKeyDown = vi.fn(consumer)
+      const onPositionerKeyDown = vi.fn(consumer)
+      render(
+        <ContextMenu.Root defaultOpen onOpenChange={onOpenChange}>
+          <ContextMenu.Portal>
+            <ContextMenu.Positioner onKeyDown={onPositionerKeyDown}>
+              <ContextMenu.Popup data-testid="popup" onKeyDown={onPopupKeyDown}>
+                <ContextMenu.Surface>
+                  <ContextMenu.List>
+                    <ContextMenu.Item>A</ContextMenu.Item>
+                  </ContextMenu.List>
+                </ContextMenu.Surface>
+              </ContextMenu.Popup>
+            </ContextMenu.Positioner>
+          </ContextMenu.Portal>
+        </ContextMenu.Root>,
+      )
+      const popup = await screen.findByTestId('popup')
+      act(() => popup.focus())
+      fireEvent.keyDown(popup, { key: 'Escape' })
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30))
+      })
+      expect(onPopupKeyDown).toHaveBeenCalledOnce()
+      const close = onOpenChange.mock.calls.find(([open]) => open === false)
+      closed.push(
+        `${onPositionerKeyDown.mock.calls.length} ${close?.[1]?.reason ?? 'open'}`,
+      )
+    })
+    // The popup stops the key it closes on, so the Positioner around it
+    // doesn't see it, unless the consumer skipped the popup's handler: the
+    // menu still closes, at the document
+    expect(closed).toEqual(['0 escape-key', '1 escape-key', '0 escape-key'])
+  })
+
   /** A consumer handler that throws, as a bug in it would. */
   const thrower: Handler = () => {
     throw new Error('consumer')

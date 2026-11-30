@@ -2194,20 +2194,73 @@ describe('a key a handler on the popup before the layer’s already took', () =>
     }
   }
 
+  interface Outcome {
+    /** The popup is still open. */
+    open: boolean
+    /** The Positioner around the popup saw the key. */
+    seenAbove: boolean
+    /** The Base UI Dialog around it, if any, is still open. */
+    dialogOpen: boolean | null
+    /** The key reached the window, and whether its default was prevented. */
+    atWindow: 'unreached' | 'prevented' | 'not prevented'
+    /** The same, for a document listener added once the popup is open. */
+    atDocument: 'unreached' | 'prevented' | 'not prevented'
+  }
+
+  let seenAbove = false
+  const onAbove = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') seenAbove = true
+  }
+
   async function escapeIn(
     Version: React.ComponentType<{ mode: Mode }>,
     mode: Mode,
-  ) {
-    const view = render(<Version mode={mode} />)
+    inDialog = false,
+  ): Promise<Outcome> {
+    seenAbove = false
+    let atWindow: Outcome['atWindow'] = 'unreached'
+    const onWindow = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      atWindow = event.defaultPrevented ? 'prevented' : 'not prevented'
+    }
+    window.addEventListener('keydown', onWindow)
+    const view = render(
+      inDialog ? (
+        <Dialog.Root defaultOpen modal={false}>
+          <Dialog.Portal>
+            <Dialog.Popup data-testid="dialog">
+              <Version mode={mode} />
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      ) : (
+        <Version mode={mode} />
+      ),
+    )
+    await settle()
     await click(screen.getByTestId('open'))
     await settle()
+    let atDocument: Outcome['atDocument'] = 'unreached'
+    const onDocument = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      atDocument = event.defaultPrevented ? 'prevented' : 'not prevented'
+    }
+    // Registered after the popup's dismissal (Base UI's, from its open)
+    document.addEventListener('keydown', onDocument)
     await focus(screen.getByTestId('popup'))
     await keys('{Escape}')
     await settle()
-    const open =
-      screen.queryByTestId('popup')?.hasAttribute('data-open') ?? false
+    document.removeEventListener('keydown', onDocument)
+    const outcome = {
+      open: screen.queryByTestId('popup')?.hasAttribute('data-open') ?? false,
+      seenAbove,
+      dialogOpen: inDialog ? screen.queryByTestId('dialog') !== null : null,
+      atWindow,
+      atDocument,
+    }
+    window.removeEventListener('keydown', onWindow)
     view.unmount()
-    return open
+    return outcome
   }
 
   function BaseUI(props: { mode: Mode }) {
@@ -2215,7 +2268,7 @@ describe('a key a handler on the popup before the layer’s already took', () =>
       <Popover.Root>
         <Popover.Trigger data-testid="open">trigger</Popover.Trigger>
         <Popover.Portal>
-          <Popover.Positioner>
+          <Popover.Positioner onKeyDown={onAbove}>
             <Popover.Popup data-testid="popup" onKeyDown={handle(props.mode)}>
               <button type="button">first</button>
             </Popover.Popup>
@@ -2230,7 +2283,7 @@ describe('a key a handler on the popup before the layer’s already took', () =>
       <OverlayRoot>
         <OverlayTrigger data-testid="open">trigger</OverlayTrigger>
         <OverlayPortal>
-          <OverlayPositioner>
+          <OverlayPositioner onKeyDown={onAbove}>
             <OverlayPopup data-testid="popup" onKeyDown={handle(props.mode)}>
               <button type="button">first</button>
             </OverlayPopup>
@@ -2243,18 +2296,319 @@ describe('a key a handler on the popup before the layer’s already took', () =>
   // Base UI's popup leaves a key whose handler before it both skipped its
   // handler and stopped it, as a gesture's Escape the engine ended
   // (`endHandledEvent`): it stays open. Anything less closes it, a prevented
-  // default included (§6.3 rule 3)
+  // default included (§6.3 rule 3). It stops a key it closes on itself, but
+  // one whose handler it skipped goes on up (its dismissal closes it at the
+  // document), an enclosing dialog's too
+  // Base UI's outcome first: whether the popup stays open, whether the
+  // Positioner around it sees the key, whether a Base UI Dialog around it
+  // stays open, and what a document listener added once it's open sees
   it.each([
-    ['its `preventBaseUIHandler()` alone', 'skip', false],
-    ['its `preventDefault()` alone', 'prevent', false],
-    ['its `stopPropagation()` alone', 'stop', false],
-    ['`preventDefault()` and `preventBaseUIHandler()`', 'prevent+skip', false],
-    ['`stopPropagation()` and `preventDefault()`', 'stop+prevent', false],
-    ['`stopPropagation()` and `preventBaseUIHandler()`', 'stop+skip', true],
-    ['all three', 'stop+prevent+skip', true],
-  ] as const)('%s: as Base UI’s popup', async (_, mode, staysOpen) => {
-    expect(await escapeIn(BaseUI, mode)).toBe(staysOpen)
-    expect(await escapeIn(Ours, mode)).toBe(staysOpen)
+    [
+      'its `preventBaseUIHandler()` alone',
+      'skip',
+      false,
+      [false, true, null, 'prevented'],
+    ],
+    [
+      'its `preventBaseUIHandler()` alone, in a Base UI Dialog: the Dialog closes too',
+      'skip',
+      true,
+      [false, true, false, 'prevented'],
+    ],
+    [
+      'its `preventDefault()` alone',
+      'prevent',
+      false,
+      [false, false, null, 'unreached'],
+    ],
+    [
+      'its `stopPropagation()` alone',
+      'stop',
+      false,
+      [false, false, null, 'unreached'],
+    ],
+    [
+      '`preventDefault()` and `preventBaseUIHandler()`',
+      'prevent+skip',
+      false,
+      [false, true, null, 'prevented'],
+    ],
+    [
+      '`stopPropagation()` and `preventDefault()`',
+      'stop+prevent',
+      false,
+      [false, false, null, 'unreached'],
+    ],
+    [
+      '`stopPropagation()` and `preventBaseUIHandler()`',
+      'stop+skip',
+      false,
+      [true, false, null, 'unreached'],
+    ],
+    ['all three', 'stop+prevent+skip', false, [true, false, null, 'unreached']],
+    [
+      'nothing, in a Base UI Dialog: the Dialog stays open',
+      '',
+      true,
+      [false, false, true, 'unreached'],
+    ],
+  ] as const)('%s: as Base UI’s popup', async (_, mode, inDialog, expected) => {
+    const today = await escapeIn(BaseUI, mode, inDialog)
+    expect([
+      today.open,
+      today.seenAbove,
+      today.dialogOpen,
+      today.atDocument,
+    ]).toEqual(expected)
+    const ours = await escapeIn(Ours, mode, inDialog)
+    if (mode === 'skip' && inDialog) {
+      // Known difference: Base UI's Dialog leaves the key to its open child
+      // popover (its floating tree) and closes at the document, after it;
+      // ours isn't in that tree, so the Dialog's own key handler closes it
+      // as the key bubbles through it, and stops it there
+      expect(ours).toEqual({ ...today, atDocument: 'unreached' })
+      return
+    }
+    expect(ours).toEqual(today)
+  })
+})
+
+describe("focus lost to the page from inside the popup (Base UI’s `restoreFocus: 'popup'`)", () => {
+  /** A button that removes itself on `on`, with focus. */
+  function Removable(props: { on: 'click' | 'pointerdown' }) {
+    const [shown, setShown] = React.useState(true)
+    if (!shown) return null
+    return (
+      <button
+        type="button"
+        data-testid="removable"
+        onClick={props.on === 'click' ? () => setShown(false) : undefined}
+        onPointerDown={
+          props.on === 'pointerdown' ? () => setShown(false) : undefined
+        }
+      >
+        remove
+      </button>
+    )
+  }
+
+  async function removeIn(
+    version: 'base-ui' | 'ours',
+    on: 'click' | 'pointerdown',
+  ) {
+    const content = <Removable on={on} />
+    const view = render(
+      version === 'base-ui' ? (
+        <Popover.Root>
+          <Popover.Trigger data-testid="open">trigger</Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Positioner>
+              <Popover.Popup data-testid="popup">{content}</Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      ) : (
+        <OverlayRoot>
+          <OverlayTrigger data-testid="open">trigger</OverlayTrigger>
+          <OverlayPortal>
+            <OverlayPositioner>
+              <OverlayPopup data-testid="popup">{content}</OverlayPopup>
+            </OverlayPositioner>
+          </OverlayPortal>
+        </OverlayRoot>
+      ),
+    )
+    await click(screen.getByTestId('open'))
+    await settle()
+    const removable = screen.getByTestId('removable')
+    await focus(removable)
+    if (on === 'click') await keys('{Enter}')
+    else await click(removable)
+    await settle()
+    const outcome = [
+      screen.queryByTestId('popup')?.hasAttribute('data-open') ?? false,
+      focused(),
+    ]
+    view.unmount()
+    return outcome
+  }
+
+  it.each([
+    ['removed by its click (Enter)', 'click'],
+    ['removed as it’s pressed', 'pointerdown'],
+  ] as const)('the focused element %s: focus goes to the popup', async (_, on) => {
+    const today = await removeIn('base-ui', on)
+    expect(today).toEqual([true, 'popup'])
+    expect(await removeIn('ours', on)).toEqual(today)
+  })
+})
+
+describe('focus lost to the page from inside the popup, as Base UI’s focus manager has it', () => {
+  type Version = 'base-ui' | 'ours'
+  /**
+   * A popover, controlled, with a button that's removed when `hide` is
+   * called (or pressed, when `onPress` says what else the press does).
+   */
+  function Scene(props: {
+    version: Version
+    hover?: boolean
+    keepMounted?: boolean
+    onPress?: 'remove' | 'remove and close'
+    shadow?: boolean
+    controls: { hide: () => void; close: () => void }
+  }) {
+    const [open, setOpen] = React.useState(false)
+    const [shown, setShown] = React.useState(true)
+    props.controls.hide = () => setShown(false)
+    props.controls.close = () => setOpen(false)
+    const content = props.shadow ? (
+      <ShadowButton />
+    ) : (
+      shown && (
+        <button
+          type="button"
+          data-testid="removable"
+          onClick={() => {
+            if (!props.onPress) return
+            setShown(false)
+            if (props.onPress === 'remove and close') setOpen(false)
+          }}
+        >
+          remove
+        </button>
+      )
+    )
+    return props.version === 'base-ui' ? (
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger data-testid="open" openOnHover={props.hover} delay={0}>
+          trigger
+        </Popover.Trigger>
+        <Popover.Portal keepMounted={props.keepMounted}>
+          <Popover.Positioner>
+            <Popover.Popup data-testid="popup" className="exiting">
+              {content}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    ) : (
+      <OverlayRoot open={open} onOpenChange={(next) => setOpen(next)}>
+        <OverlayTrigger data-testid="open" openOnHover={props.hover} delay={0}>
+          trigger
+        </OverlayTrigger>
+        <OverlayPortal keepMounted={props.keepMounted}>
+          <OverlayPositioner>
+            <OverlayPopup data-testid="popup" className="exiting">
+              {content}
+            </OverlayPopup>
+          </OverlayPositioner>
+        </OverlayPortal>
+      </OverlayRoot>
+    )
+  }
+
+  /** A button in a shadow root, which `remove-shadow` takes out. */
+  function ShadowButton() {
+    const host = React.useRef<HTMLDivElement>(null)
+    React.useLayoutEffect(() => {
+      const root = host.current?.attachShadow({ mode: 'open' })
+      if (root) root.innerHTML = '<button type="button">in shadow</button>'
+    }, [])
+    return <div data-testid="shadow-host" ref={host} />
+  }
+
+  const wait = (ms: number) =>
+    act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+  const where = () => [
+    screen.queryByTestId('popup')?.hasAttribute('data-open') ?? 'unmounted',
+    focused(),
+  ]
+
+  async function openIt(hover = false) {
+    if (hover) {
+      await userEvent.hover(screen.getByTestId('open'))
+      await wait(100)
+    } else {
+      await click(screen.getByTestId('open'))
+    }
+    await settle()
+  }
+
+  it.each([
+    ['as it exits (an exit animation running): to the popup', 'exit'],
+    ['opened by a hover: left on the body', 'hover'],
+    [
+      'removed by the press that closes it, kept mounted: to the popup as it exits, then back to the trigger, where it stays',
+      'closed',
+    ],
+    ['in a shadow root inside the popup: to the popup', 'shadow'],
+    [
+      'inside a closed popup kept mounted, shown by the page’s CSS: left on the body',
+      'closed and shown',
+    ],
+  ] as const)('%s', async (_, scene) => {
+    const style = document.head.appendChild(document.createElement('style'))
+    style.textContent =
+      '.exiting{transition:opacity 300ms}.exiting[data-ending-style]{opacity:0}' +
+      // A consumer's CSS showing what's hidden, the closed popup too
+      (scene === 'closed and shown' ? '[hidden]{display:block !important}' : '')
+    const outcomes: unknown[][] = []
+    for (const version of ['base-ui', 'ours'] as const) {
+      const controls = { hide: () => {}, close: () => {} }
+      const view = render(
+        <Scene
+          version={version}
+          controls={controls}
+          hover={scene === 'hover'}
+          keepMounted={scene === 'closed' || scene === 'closed and shown'}
+          onPress={scene === 'closed' ? 'remove and close' : undefined}
+          shadow={scene === 'shadow'}
+        />,
+      )
+      await openIt(scene === 'hover')
+      if (scene === 'closed and shown') {
+        act(() => controls.close())
+        await wait(400)
+        const removable = screen.getByTestId('removable')
+        await focus(removable)
+        expect(document.activeElement).toBe(removable)
+        act(() => controls.hide())
+      } else if (scene === 'shadow') {
+        const host = screen.getByTestId('shadow-host')
+        const button = host.shadowRoot?.querySelector('button') as HTMLElement
+        await focus(button)
+        act(() => button.remove())
+      } else {
+        await focus(screen.getByTestId('removable'))
+        if (scene === 'closed') {
+          await keys('{Enter}')
+        } else if (scene === 'exit') {
+          act(() => controls.close())
+          await wait(50)
+          act(() => controls.hide())
+        } else {
+          act(() => controls.hide())
+        }
+      }
+      await wait(50)
+      const soon = where()
+      await wait(400)
+      outcomes.push([...soon, ...where()])
+      view.unmount()
+      await userEvent.unhover(document.body)
+    }
+    style.remove()
+    const [today, ours] = outcomes
+    expect(today).toEqual(
+      {
+        exit: [false, 'popup', 'unmounted', 'open'],
+        hover: [true, 'body', true, 'body'],
+        closed: [false, 'popup', false, 'open'],
+        shadow: [true, 'popup', true, 'popup'],
+        'closed and shown': [false, 'body', false, 'body'],
+      }[scene],
+    )
+    expect(ours).toEqual(today)
   })
 })
 

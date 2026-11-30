@@ -263,6 +263,22 @@ describe('an outside press (pointerdown)', () => {
     expect(dismissals).toEqual([])
   })
 
+  it('a press claimed from outside the layer (`pressClaimed`) is no outside press; the focus-out it causes dismisses it', () => {
+    const claimed = new WeakSet<FakeEvent>()
+    const { page, layer, item, dismissals } = setup(undefined, {
+      pressClaimed: (event) => claimed.has(event),
+    })
+    layer.open()
+    // An element of the menu tree, outside the popup
+    const tree = page.node()
+
+    page.pointerdown(tree, { onTheWay: (event) => claimed.add(event) })
+    expect(dismissals).toEqual([])
+    page.focusout(item, tree)
+
+    expect(reasons(dismissals)).toEqual(['focus-out'])
+  })
+
   it('reports a press once: a focus-out it causes first reports it', () => {
     const { page, layer, item, dismissals } = setup()
     layer.open()
@@ -579,6 +595,27 @@ describe('Escape', () => {
     expect(event.propagationStopped).toBe(true)
     expect(event.defaultPrevented).toBe(true)
     expect(page.escape().propagationStopped).toBe(true)
+  })
+
+  it('dismisses for a key a handler before skipped Base UI’s for, and leaves it to go on up', () => {
+    const { layer, dismissals } = setup()
+    layer.open()
+    const event: FakeEvent = { type: 'keydown', defaultPrevented: false }
+
+    layer.handle({
+      type: 'keydown',
+      key: 'Escape',
+      event,
+      composing: false,
+      handled: false,
+      propagates: true,
+    })
+
+    expect(reasons(dismissals)).toEqual(['escape-key'])
+    expect(event.propagationStopped).toBeUndefined()
+    expect(event.defaultPrevented).toBe(false)
+    // Base UI's dismissal stops it at the document
+    expect(event.stoppedAtDocument).toBe(true)
   })
 
   it('dismisses one layer per key, though the topmost closes as it asks', () => {

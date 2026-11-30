@@ -1,14 +1,17 @@
+import { Popover } from '@base-ui/react/popover'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ContextMenu } from '../../../context-menu/index.js'
-import { ContextMenuRootOfKind } from '../../../context-menu/root/root.js'
+import { PopupMenuProviders } from '../components/popover-providers.js'
 import { PopupMenuPortal } from '../components/portal/portal.js'
+import { useMenuElement } from '../hooks/use-menu-element.js'
 import { DIALOG } from './dialog.js'
 import {
   LAYER_ANCHORED,
   LAYER_COVERING_POPOVER,
   LAYER_POPOVER,
 } from './layer-kinds.js'
+import { MenuRootLayer, useMenuRoot } from './menu-root.js'
 import { OverlayBackdrop } from './overlay-backdrop.js'
 import { OverlayPopup } from './overlay-popup.js'
 import { OverlayPortal } from './overlay-portal.js'
@@ -16,12 +19,13 @@ import { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
 import {
   ANCHORED,
   type AnyOverlayKind,
+  LIST_POPOVER,
   type OverlayKind,
   OverlayKindContext,
   type OverlayTreeElements,
   POPOVER,
   useMaybeOverlayKind,
-  useOverlayParts,
+  useOverlayPart,
 } from './overlay-shell.js'
 import { OverlayTrigger } from './overlay-trigger.js'
 
@@ -29,9 +33,27 @@ import { OverlayTrigger } from './overlay-trigger.js'
 // parts render for each, and the kind they read where they render.
 
 describe('the overlay kinds', () => {
-  it('render ours on our own layer; Base UI’s kinds leave the shared parts their own', () => {
-    for (const kind of [POPOVER, ANCHORED]) {
-      expect(kind.parts).toBeUndefined()
+  it('render Base UI’s popover’s parts, those their members render, or ours on our own layer', () => {
+    const names = (kind: AnyOverlayKind) => Object.keys(kind.parts ?? {})
+    expect(POPOVER.parts).toEqual({
+      Portal: Popover.Portal,
+      Positioner: Popover.Positioner,
+      Popup: Popover.Popup,
+      Backdrop: Popover.Backdrop,
+      Arrow: Popover.Arrow,
+      Trigger: Popover.Trigger,
+    })
+    // Select's and Combobox's: their own positioner, no submenus
+    expect(names(LIST_POPOVER)).toEqual([
+      'Portal',
+      'Popup',
+      'Backdrop',
+      'Arrow',
+    ])
+    expect(LIST_POPOVER.parts?.Popup).toBe(Popover.Popup)
+    // SuggestionMenu's: no backdrop, no submenus
+    expect(names(ANCHORED)).toEqual(['Portal', 'Positioner', 'Popup', 'Arrow'])
+    for (const kind of [POPOVER, LIST_POPOVER, ANCHORED]) {
       expect(kind.ownLayer).toBeUndefined()
     }
     for (const kind of [
@@ -54,46 +76,107 @@ describe('the overlay kinds', () => {
   })
 
   it('open their submenus as popovers on the same layer', () => {
-    // `SubmenuRoot`'s rule
-    const submenuOf = (kind: AnyOverlayKind) =>
-      kind.submenu ?? (kind.ownLayer ? kind : POPOVER)
+    // `SubmenuRoot`'s rule; a dialog's member has no submenus
+    const submenuOf = (kind: AnyOverlayKind) => kind.submenu ?? kind
     expect(submenuOf(POPOVER)).toBe(POPOVER)
-    expect(submenuOf(ANCHORED)).toBe(POPOVER)
-    expect(submenuOf(DIALOG)).toBe(POPOVER)
     expect(submenuOf(LAYER_POPOVER)).toBe(LAYER_POPOVER)
     expect(submenuOf(LAYER_COVERING_POPOVER)).toBe(LAYER_POPOVER)
     expect(submenuOf(LAYER_ANCHORED)).toBe(LAYER_POPOVER)
   })
 
-  it('are read where a part renders: its shell’s parts, none for Base UI’s kinds or outside a shell (a root of the published engine’s own)', () => {
+  it('a submenu opens as its parent kind’s submenus do: a ContextMenu’s as LAYER_POPOVER', () => {
     const seen: unknown[] = []
     function Read() {
-      seen.push(useMaybeOverlayKind(), useOverlayParts())
+      seen.push(useMaybeOverlayKind())
       return null
     }
-    render(<Read />)
+    render(
+      <ContextMenu.Root defaultOpen>
+        <Read />
+        <ContextMenu.Portal>
+          <ContextMenu.Positioner>
+            <ContextMenu.Popup>
+              <ContextMenu.Surface>
+                <ContextMenu.List>
+                  <ContextMenu.Submenu>
+                    <Read />
+                  </ContextMenu.Submenu>
+                </ContextMenu.List>
+              </ContextMenu.Surface>
+            </ContextMenu.Popup>
+          </ContextMenu.Positioner>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>,
+    )
+    expect(seen.slice(0, 2)).toEqual([LAYER_COVERING_POPOVER, LAYER_POPOVER])
+  })
+
+  it('are read where a part renders: its shell’s, Base UI’s popover’s under the published PopupMenuProviders (a root of a consumer’s own), none elsewhere', () => {
+    const seen: unknown[] = []
+    function Read() {
+      seen.push(useMaybeOverlayKind(), useOverlayPart('Portal'))
+      return null
+    }
     render(
       <OverlayKindContext.Provider value={LAYER_POPOVER}>
         <Read />
       </OverlayKindContext.Provider>,
     )
-    render(
-      <OverlayKindContext.Provider value={DIALOG}>
-        <Read />
-      </OverlayKindContext.Provider>,
-    )
+    function Root() {
+      const root = useMenuRoot({ open: undefined })
+      return (
+        <PopupMenuProviders
+          menuTreeResolver={root.menuTreeResolver}
+          store={root.store}
+          focusOwnerStore={root.focusOwnerStore}
+          openChainStore={root.openChainStore}
+          disabled={root.disabled}
+          depth={0}
+          closeAll={root.closeAll}
+          registerSurface={root.registerSurface}
+          virtualization={root.virtualization}
+        >
+          <Read />
+        </PopupMenuProviders>
+      )
+    }
+    render(<Root />)
     expect(seen).toEqual([
-      null,
-      null,
       LAYER_POPOVER,
-      LAYER_POPOVER.parts,
-      DIALOG,
-      null,
+      OverlayPortal,
+      POPOVER,
+      Popover.Portal,
     ])
+    // Outside both, a shared part has no menu root; in a dialog's (whose
+    // popup is the member's own), or a kind without it (Select's has no
+    // shared positioner), its root has no such part
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => render(<Read />)).toThrow(
+      'PopupMenu parts must be used within a menu root',
+    )
+    expect(() =>
+      render(
+        <OverlayKindContext.Provider value={DIALOG}>
+          <Read />
+        </OverlayKindContext.Provider>,
+      ),
+    ).toThrow('Portal is not supported by this menu root')
+    function ReadPositioner() {
+      useOverlayPart('Positioner')
+      return null
+    }
+    expect(() =>
+      render(
+        <OverlayKindContext.Provider value={LIST_POPOVER}>
+          <ReadPositioner />
+        </OverlayKindContext.Provider>,
+      ),
+    ).toThrow('Positioner is not supported by this menu root')
+    error.mockRestore()
   })
 
-  it('a shared part renders its kind’s part, else Base UI’s', () => {
-    // Base UI's portal needs its root
+  it('a shared part renders its kind’s part', () => {
+    // Each needs its own root
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() =>
       render(
@@ -102,7 +185,13 @@ describe('the overlay kinds', () => {
         </OverlayKindContext.Provider>,
       ),
     ).toThrow(/overlay root/)
-    expect(() => render(<PopupMenuPortal />)).toThrow(/Base UI/)
+    expect(() =>
+      render(
+        <OverlayKindContext.Provider value={POPOVER}>
+          <PopupMenuPortal />
+        </OverlayKindContext.Provider>,
+      ),
+    ).toThrow(/Base UI/)
     error.mockRestore()
   })
 
@@ -116,13 +205,26 @@ describe('the overlay kinds', () => {
       { name: 'popover', Root: Capture },
       { name: 'popover', Root: Capture, ownLayer: true },
     ]
-    for (const kind of kinds) {
-      render(
-        <ContextMenuRootOfKind kind={kind} closeOnOutsidePress="click">
-          <ContextMenu.Trigger data-testid="trigger" />
-        </ContextMenuRootOfKind>,
+    // A trigger the tree registers (a context menu's)
+    function Trigger() {
+      return <div ref={useMenuElement('trigger')} data-testid="trigger" />
+    }
+    function Root(props: { kind: OverlayKind<Record<string, unknown>> }) {
+      const root = useMenuRoot({
+        open: undefined,
+        closeOnOutsidePress: 'click',
+      })
+      return (
+        <MenuRootLayer
+          root={root}
+          kind={props.kind}
+          closeOnOutsidePress="click"
+        >
+          <Trigger />
+        </MenuRootLayer>
       )
     }
+    for (const kind of kinds) render(<Root kind={kind} />)
     const [baseUI, ours] = [seen[0], seen.at(-1)]
     expect(baseUI).not.toHaveProperty('closeOnOutsidePress')
     expect(baseUI).not.toHaveProperty('treeElements')

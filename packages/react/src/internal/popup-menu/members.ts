@@ -34,6 +34,7 @@ export type { PopupMenuOpenChangeReason } from './events.js'
 export { useMenuElement } from './hooks/use-menu-element.js'
 export { useTriggerPressClose } from './hooks/use-trigger-press-close.js'
 export { DIALOG } from './shell/dialog.js'
+export { LAYER_COVERING_POPOVER } from './shell/layer-kinds.js'
 export {
   MenuRootLayer,
   type MenuRootSetup,
@@ -42,6 +43,7 @@ export {
 } from './shell/menu-root.js'
 export {
   ANCHORED,
+  LIST_POPOVER,
   type OverlayKind,
   OverlayShell,
   POPOVER,

@@ -10,8 +10,8 @@ import type {
   PopupMenuRootActions,
 } from '../../internal/popup-menu/index.js'
 import {
+  LIST_POPOVER,
   MenuRootLayer,
-  POPOVER,
   useMenuRoot,
   useMenuRootActions,
 } from '../../internal/popup-menu/members.js'
@@ -492,7 +492,7 @@ export function SelectRoot<
     >
       <MenuRootLayer
         root={root}
-        kind={POPOVER}
+        kind={LIST_POPOVER}
         overlay={{
           ...rest,
           onCloseComplete: handleCloseComplete,

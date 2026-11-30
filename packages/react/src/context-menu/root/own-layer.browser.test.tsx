@@ -1,28 +1,34 @@
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { act, render } from '@testing-library/react'
-import type * as React from 'react'
+import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { resetBrowserPointer } from '../../../test/browser.js'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
+import type { ItemDef } from '../../internal/popup-menu/data-first/types.js'
 import {
   backdrop,
   hiddenElements,
   markedElements,
   scrollLocked,
 } from '../../internal/popup-menu/layer/test-helpers.js'
-import { LAYER_COVERING_POPOVER } from '../../internal/popup-menu/shell/layer-kinds.js'
+import { createVanillaQueryLoader } from '../../loaders/vanilla.js'
 import { ContextMenu } from '../index.js'
-import { ContextMenuRootOfKind } from './root.js'
 
 // ============================================================================
-// The shared menu parts on our own layer (UI-774): today's ContextMenu (its
-// root on Base UI's popover, `POPOVER`) against the same ContextMenu with its
-// root on our own (`LAYER_COVERING_POPOVER`, the kind UI-784 moves it to),
-// with the same trigger, parts, page and script. Today's result is asserted
-// first, then ours must match it whole; the one change UI-784 lists (a touch
-// outside) is asserted apart, each way.
+// ContextMenu on our own popup layer (UI-784) against today's, the one on
+// Base UI's popover. UI-774 ran each script on both, today's first, and
+// found them the same; UI-784 recorded today's results whole (the snapshot,
+// one line per step) before it switched, and the switched ContextMenu must
+// match them, with the facts of today's each script asserts (`premise`).
+// What UI-784 changes is asserted apart: a touch outside, Escape with two
+// unrelated menus open, and the marks a Base UI popup inside ours leaves.
+//
+// THE SNAPSHOT IS TODAY'S: today's ContextMenu on Base UI's popover,
+// recorded before the switch. Never update it with `-u`: a mismatch is a
+// change of behaviour to fix, or to assert apart and list in a changeset.
+// `own-layer.snapshot.test.ts` fails if it's rewritten.
 // ============================================================================
 
 interface Scene {
@@ -42,9 +48,76 @@ interface Scene {
   nestedMenu?: boolean
   /** Checkbox rows `cb-a` … `cb-c`, and a drag across them selects them. */
   checkboxes?: boolean
+  /**
+   * Its Surface data-first, with an Input: rows `x` and `y` (`static`), or
+   * those and a loader's (`async`), whose answer comes 50 ms after a search.
+   */
+  data?: 'static' | 'async'
+  /** A subpage (`page-trigger` opens it), its rows `p1` and `p2`. */
+  subpage?: boolean
+  /** The List measures its rows' width (`--row-width`). */
+  rowWidth?: boolean
+  /** A button in the popup that a press removes (`removable`). */
+  removable?: boolean
+  /** The popup's `finalFocus`: the page's `final` button. */
+  finalFocus?: boolean
 }
 
 let changes: string[] = []
+
+function item(value: string): ItemDef {
+  return {
+    kind: 'item',
+    value,
+    render: ({ props }) => (
+      <ContextMenu.Item {...props} data-testid={value}>
+        {value}
+      </ContextMenu.Item>
+    ),
+  }
+}
+
+/** Where an explicit `finalFocus` sends focus as it closes. */
+const finalFocusRef = React.createRef<HTMLButtonElement>()
+
+/** A button that removes itself when pressed, focus with it. */
+function Removable() {
+  const [shown, setShown] = React.useState(true)
+  if (!shown) return null
+  return (
+    <button
+      type="button"
+      data-testid="removable"
+      onClick={() => setShown(false)}
+    >
+      Remove me
+    </button>
+  )
+}
+
+/** A data-first List's rows. */
+function DataRows() {
+  const list = ContextMenu.useDataList()
+  return <>{list.nodes.map(list.renderNode)}</>
+}
+
+/** The data-first Surface's props, its loader made once. */
+function useData(data: Scene['data']) {
+  const [loader] = React.useState(() =>
+    createVanillaQueryLoader({
+      fetcher: (query: string) =>
+        new Promise<ItemDef[]>((resolve) =>
+          setTimeout(() => resolve([item(`found-${query}`)]), 50),
+        ),
+      debounce: 0,
+    }),
+  )
+  if (!data) return {}
+  return {
+    content: [item('x'), item('y')],
+    ...(data === 'async' ? { asyncContent: loader } : {}),
+  }
+}
 
 const record =
   (level: string) => (open: boolean, details: { reason: string }) => {
@@ -53,6 +126,7 @@ const record =
 
 function Menu(props: { scene: Scene; children: React.ReactNode }) {
   const { scene } = props
+  const data = useData(scene.data)
   return (
     <>
       <ContextMenu.Trigger
@@ -66,6 +140,23 @@ function Menu(props: { scene: Scene; children: React.ReactNode }) {
       >
         outside
       </button>
+      <button
+        type="button"
+        data-testid="final"
+        ref={finalFocusRef}
+        style={{ position: 'fixed', top: 450, left: 200 }}
+      >
+        final
+      </button>
+      {scene.finalFocus && (
+        <button
+          type="button"
+          data-testid="after-final"
+          style={{ position: 'fixed', top: 500, left: 200 }}
+        >
+          after final
+        </button>
+      )}
       <ContextMenu.Portal>
         <ContextMenu.Backdrop
           data-testid="backdrop-part"
@@ -81,13 +172,36 @@ function Menu(props: { scene: Scene; children: React.ReactNode }) {
           }
         />
         <ContextMenu.Positioner data-testid="positioner">
-          <ContextMenu.Popup data-testid="popup" style={{ width: 140 }}>
+          <ContextMenu.Popup
+            data-testid="popup"
+            style={{ width: 140 }}
+            finalFocus={scene.finalFocus ? finalFocusRef : undefined}
+          >
             <ContextMenu.Arrow data-testid="arrow" />
-            <ContextMenu.Surface>
-              <ContextMenu.List>
-                <ContextMenu.Item data-testid="a">A</ContextMenu.Item>
-                <ContextMenu.Item data-testid="b">B</ContextMenu.Item>
-                {props.children}
+            {scene.removable && <Removable />}
+            <ContextMenu.Surface {...data}>
+              {scene.data && (
+                <ContextMenu.Input aria-label="Search" data-testid="input" />
+              )}
+              <ContextMenu.List measureRowWidth={scene.rowWidth}>
+                {scene.data && <DataRows />}
+                {!scene.data && (
+                  <>
+                    <ContextMenu.Item data-testid="a">A</ContextMenu.Item>
+                    <ContextMenu.Item data-testid="b">
+                      {scene.rowWidth ? 'A much longer row' : 'B'}
+                    </ContextMenu.Item>
+                    {props.children}
+                  </>
+                )}
+                {scene.subpage && (
+                  <ContextMenu.SubpageTrigger
+                    targetPageId="page"
+                    data-testid="page-trigger"
+                  >
+                    Page
+                  </ContextMenu.SubpageTrigger>
+                )}
                 {scene.checkboxes &&
                   CHECKBOXES.map((name) => (
                     <ContextMenu.CheckboxItem
@@ -133,6 +247,16 @@ function Menu(props: { scene: Scene; children: React.ReactNode }) {
                   document.body,
                 )}
             </ContextMenu.Surface>
+            {scene.subpage && (
+              <ContextMenu.Subpage pageId="page">
+                <ContextMenu.Surface>
+                  <ContextMenu.List>
+                    <ContextMenu.Item data-testid="p1">P1</ContextMenu.Item>
+                    <ContextMenu.Item data-testid="p2">P2</ContextMenu.Item>
+                  </ContextMenu.List>
+                </ContextMenu.Surface>
+              </ContextMenu.Subpage>
+            )}
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>
@@ -184,7 +308,7 @@ function Page(props: { scene: Scene; children: React.ReactNode }) {
   )
 }
 
-function Today(props: { scene: Scene }) {
+function Member(props: { scene: Scene }) {
   return (
     <Page scene={props.scene}>
       <ContextMenu.Root
@@ -197,24 +321,6 @@ function Today(props: { scene: Scene }) {
           <Submenu scene={props.scene} />
         </Menu>
       </ContextMenu.Root>
-    </Page>
-  )
-}
-
-function OnOwnLayer(props: { scene: Scene }) {
-  return (
-    <Page scene={props.scene}>
-      <ContextMenuRootOfKind
-        kind={LAYER_COVERING_POPOVER}
-        modal={props.scene.modal}
-        closeOnOutsidePress={props.scene.closeOnOutsidePress}
-        dragSelection={props.scene.checkboxes ? 'keep' : undefined}
-        onOpenChange={record('root')}
-      >
-        <Menu scene={props.scene}>
-          <Submenu scene={props.scene} />
-        </Menu>
-      </ContextMenuRootOfKind>
     </Page>
   )
 }
@@ -276,6 +382,16 @@ function sample() {
     pending: CHECKBOXES.filter((name) =>
       byTestId(`cb-${name}`)?.hasAttribute('data-pending'),
     ),
+    // The root popup's rows, by test id, as they show
+    rows: [
+      ...(byTestId('popup')?.querySelectorAll(
+        '[role="option"], [role^="menuitem"]',
+      ) ?? []),
+    ]
+      .filter((row) => row.getClientRects().length > 0)
+      .map((row) => row.getAttribute('data-testid')),
+    rowWidth:
+      byTestId('popup')?.style.getPropertyValue('--row-width').trim() || null,
   }
 }
 
@@ -291,7 +407,7 @@ interface Script {
    * A known difference in the marks on the page (`marked`), which the
    * comparison leaves out and this asserts.
    */
-  readonly knownMarks?: (today: Result, ours: Result) => void
+  readonly knownMarks?: (result: Result) => void
 }
 
 interface Result {
@@ -299,13 +415,22 @@ interface Result {
   readonly changes: readonly string[]
 }
 
-const withoutMarks = (result: Result) => ({
+const withoutMarks = (result: Result): Result => ({
   ...result,
   samples: result.samples.map(([name, { marked, ...sample }]) => [
     name,
     sample,
   ]),
 })
+
+/** A result as text: a line per step, then its open changes. */
+const transcript = (result: Result) =>
+  [
+    ...result.samples.map(
+      ([name, sample]) => `${name}: ${JSON.stringify(sample)}`,
+    ),
+    `changes: ${JSON.stringify(result.changes)}`,
+  ].join('\n')
 
 const settle = () =>
   act(async () => {
@@ -543,20 +668,17 @@ const scripts: Script[] = [
     },
     // The known edge on `MarkCounts` (`mark-outside.ts`): our layer's marks
     // and Base UI's are counted apart. While the nested Base UI popover is
-    // open it marks our portal's container where it marks Base UI's
-    // positioner; as it closes, it takes off the page's mark our layer
-    // still holds. Base UI's popups read the mark, our layer doesn't: the
-    // press outside still closes it, as today's
-    knownMarks: (today, ours) => {
-      const marks = (result: Result) =>
-        result.samples.map(([name, sample]) => [name, sample.marked])
-      expect(marks(today)).toEqual([
-        ['opened', ['backdrop-part', 'page']],
-        ['nested-trigger clicked', ['backdrop-part', 'page', 'positioner']],
-        ['nested-item clicked', ['backdrop-part', 'page']],
-        ['outside clicked', []],
+    // open it marks our portal's container where it marked Base UI's
+    // positioner (today: the backdrop part, the page, the positioner); as
+    // it closes, it takes off the page's mark our layer still holds (today
+    // the page stayed marked). Base UI's popups read the mark, our layer
+    // doesn't: the press outside still closes it, as today's
+    knownMarks: (result) => {
+      const marks = result.samples.map(([name, sample]) => [
+        name,
+        sample.marked,
       ])
-      expect(marks(ours)).toEqual([
+      expect(marks).toEqual([
         ['opened', ['backdrop-part', 'page']],
         ['nested-trigger clicked', ['backdrop-part', 'div', 'page']],
         ['nested-item clicked', ['backdrop-part']],
@@ -780,6 +902,118 @@ const scripts: Script[] = [
     },
   },
   {
+    name: 'data-first content: its rows show, a search filters them, Enter presses the one left',
+    scene: { data: 'static' },
+    steps: [opened, keys('searched', 'y'), keys('Enter', '{Enter}')],
+    premise: (today) => {
+      expect(at(today, 'opened').rows).toEqual(['x', 'y'])
+      expect(at(today, 'searched')).toMatchObject({
+        rows: ['y'],
+        highlighted: 'y',
+        focus: 'input',
+      })
+      expect(at(today, 'Enter').popup).toBe('unmounted')
+      expect(today.changes.at(-1)).toBe('root: false item-press')
+    },
+  },
+  {
+    name: 'async content: a search’s answer comes in, and shows',
+    scene: { data: 'async' },
+    steps: [
+      opened,
+      keys('searched', 'q'),
+      [
+        'answered',
+        () => new Promise<void>((resolve) => setTimeout(resolve, 150)),
+      ],
+      keys('Escape', '{Escape}'),
+    ],
+    premise: (today) => {
+      expect(at(today, 'answered')).toMatchObject({
+        popup: OPEN,
+        rows: ['found-q'],
+      })
+      expect(at(today, 'Escape').popup).toBe('unmounted')
+    },
+  },
+  {
+    name: 'a subpage: a press opens it, Escape goes back, Escape again closes it',
+    scene: { subpage: true },
+    steps: [
+      opened,
+      click('page-trigger'),
+      keys('Escape', '{Escape}'),
+      keys('Escape again', '{Escape}'),
+    ],
+    premise: (today) => {
+      expect(at(today, 'page-trigger clicked')).toMatchObject({
+        popup: OPEN,
+        rows: ['p1', 'p2'],
+      })
+      expect(at(today, 'Escape')).toMatchObject({
+        popup: OPEN,
+        rows: ['a', 'b', 'more', 'page-trigger'],
+      })
+      expect(at(today, 'Escape again').popup).toBe('unmounted')
+      expect(today.changes.at(-1)).toBe('root: false escape-key')
+    },
+  },
+  {
+    name: 'row widths: the List measures its rows, and measures them again when it opens again',
+    scene: { rowWidth: true },
+    steps: [
+      opened,
+      keys('Escape', '{Escape}'),
+      rightClick('opened again', 60, 90),
+    ],
+    premise: (today) => {
+      expect(at(today, 'opened').rowWidth).toMatch(/px$/)
+      expect(at(today, 'opened again').rowWidth).toBe(
+        at(today, 'opened').rowWidth,
+      )
+    },
+  },
+  {
+    name: 'focus lost to the body from inside the popup (its button removed) goes to the popup',
+    scene: { removable: true },
+    steps: [
+      opened,
+      [
+        'removable focused',
+        () => (byTestId('removable') as HTMLElement).focus(),
+      ],
+      keys('Enter', '{Enter}'),
+    ],
+    premise: (today) => {
+      expect(at(today, 'removable focused').focus).toBe('removable')
+      expect(at(today, 'Enter')).toMatchObject({ popup: OPEN, focus: 'popup' })
+      expect(today.changes).toEqual(['root: true trigger-context-menu'])
+    },
+  },
+  {
+    name: 'an explicit finalFocus: Tab closes it (a focus-out), focus goes there, and the Tab moves it on',
+    scene: { finalFocus: true },
+    steps: [opened, keys('Tab', '{Tab}')],
+    premise: (today) => {
+      expect(at(today, 'Tab')).toMatchObject({
+        popup: 'unmounted',
+        focus: 'after-final',
+      })
+      expect(today.changes.at(-1)).toBe('root: false focus-out')
+    },
+  },
+  {
+    name: 'an explicit finalFocus: Escape closes it, and focus goes there',
+    scene: { finalFocus: true },
+    steps: [opened, keys('Escape', '{Escape}')],
+    premise: (today) => {
+      expect(at(today, 'Escape')).toMatchObject({
+        popup: 'unmounted',
+        focus: 'final',
+      })
+    },
+  },
+  {
     name: 'Tab in the popup',
     steps: [opened, keys('Tab', '{Tab}')],
     premise: () => {},
@@ -789,47 +1023,92 @@ const scripts: Script[] = [
 describe('the shared menu parts on our own layer against today’s ContextMenu', () => {
   for (const script of scripts) {
     it(script.name, async () => {
-      const today = await run(Today, script)
-      const ours = await run(OnOwnLayer, script)
-      script.premise(today)
-      if (script.knownMarks) {
-        script.knownMarks(today, ours)
-        expect(withoutMarks(ours)).toEqual(withoutMarks(today))
-      } else {
-        expect(ours).toEqual(today)
-      }
+      const result = await run(Member, script)
+      script.premise(result)
+      // Today's, whole (but its known marks), recorded before the switch
+      script.knownMarks?.(result)
+      expect(
+        transcript(script.knownMarks ? withoutMarks(result) : result),
+      ).toMatchSnapshot()
     })
   }
 
-  // Which layer each version runs on: its portals say
-  it('runs today on Base UI’s popover, and on our own layer with our kind, submenus too', async () => {
-    const portals: Record<string, number[]> = {}
-    for (const [name, Version] of [
-      ['today', Today],
-      ['ours', OnOwnLayer],
-    ] as const) {
-      await resetBrowserPointer()
-      const view = render(<Version scene={{}} />)
-      await settle()
-      await opened[1]()
-      await settle()
-      await hover('more')[1]()
-      await settle()
-      portals[name] = [
-        document.querySelectorAll('[data-base-ui-portal]').length,
-        document.querySelectorAll('[data-layer-portal]').length,
-      ]
-      view.unmount()
-      view.container.remove()
-      await settle()
-    }
-    // Base UI's portals, ours: the menu's and its submenu's
-    expect(portals).toEqual({ today: [2, 0], ours: [0, 2] })
+  // Which layer it runs on: its portals say (today, Base UI's two)
+  it('runs on our own layer, its submenus too', async () => {
+    await resetBrowserPointer()
+    const view = render(<Member scene={{}} />)
+    await settle()
+    await opened[1]()
+    await settle()
+    await hover('more')[1]()
+    await settle()
+    // Ours: the menu's and its submenu's
+    expect([
+      document.querySelectorAll('[data-base-ui-portal]').length,
+      document.querySelectorAll('[data-layer-portal]').length,
+    ]).toEqual([0, 2])
+    view.unmount()
+    view.container.remove()
+    await settle()
   })
 
-  // The change UI-784 lists: a touch outside closes it as it taps or moves
-  // away (Base UI's popover), not as it touches down (today's root)
-  it('a touch outside: today it closes as it touches down; on our own layer, as it taps', async () => {
+  // The change UI-784 makes: with two unrelated menus open, Escape closes
+  // the one opened last alone (our layer stack's topmost, page-wide), not
+  // both (Base UI's popovers each took the key at the document)
+  it('two unrelated menus open, focus on the page: Escape closes the one opened last', async () => {
+    changes = []
+    await resetBrowserPointer()
+    const menu = (id: string) => (
+      <ContextMenu.Root modal={false} defaultOpen onOpenChange={record(id)}>
+        <ContextMenu.Portal>
+          <ContextMenu.Positioner>
+            <ContextMenu.Popup data-testid={`${id}-popup`}>
+              <ContextMenu.Surface>
+                <ContextMenu.List>
+                  <ContextMenu.Item>{id}</ContextMenu.Item>
+                </ContextMenu.List>
+              </ContextMenu.Surface>
+            </ContextMenu.Popup>
+          </ContextMenu.Positioner>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
+    )
+    const view = render(menu('first'))
+    await settle()
+    view.rerender(
+      <>
+        {menu('first')}
+        {menu('second')}
+      </>,
+    )
+    await settle()
+    // Focus on the page, in neither menu
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await userEvent.keyboard('{Escape}')
+    await settle()
+    const outcome = [
+      describeFocus(),
+      ...['first', 'second'].map((id) =>
+        byTestId(`${id}-popup`) ? `${id} open` : `${id} closed`,
+      ),
+      ...changes,
+    ]
+    view.unmount()
+    view.container.remove()
+    await settle()
+    // Today: both closed, focus on the body. Focus goes back where it was
+    // as the second opened: the first's List
+    expect(outcome).toEqual([
+      'div',
+      'first open',
+      'second closed',
+      'second: false escape-key',
+    ])
+  })
+
+  // The change UI-784 makes: a touch outside closes it as it taps or moves
+  // away (Base UI's popover's), not as it touches down (today's root's)
+  it('a touch outside: it stays open as it touches down, and closes as it taps', async () => {
     const touch = { ...MOUSE, pointerType: 'touch' }
     const script: Pick<Script, 'scene' | 'steps'> = {
       scene: { modal: false },
@@ -855,10 +1134,8 @@ describe('the shared menu parts on our own layer against today’s ContextMenu',
         ],
       ],
     }
-    const today = await run(Today, script)
-    expect(at(today, 'touched down outside').popup).toBe('unmounted')
-    expect(today.changes.at(-1)).toBe('root: false outside-press')
-    const ours = await run(OnOwnLayer, script)
+    // Today: closed as it touched down, `outside-press`
+    const ours = await run(Member, script)
     expect(at(ours, 'touched down outside').popup).toMatchObject(OPEN)
     expect(at(ours, 'tapped').popup).toBe('unmounted')
     expect(ours.changes.at(-1)).toBe('root: false outside-press')

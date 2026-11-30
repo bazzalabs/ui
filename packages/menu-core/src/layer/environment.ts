@@ -62,6 +62,13 @@ export type LayerInput<N, E> =
        * default action, as Base UI's popups do.
        */
       readonly handled: boolean
+      /**
+       * A handler on the popup before the layer's skipped Base UI's
+       * (`preventBaseUIHandler()`) without stopping the key: the layer
+       * closes on it, and leaves it to go on up, as Base UI's popup's
+       * dismissal does (a dialog the menu is in closes on it too).
+       */
+      readonly propagates?: boolean
     }
   | {
       /** Focus leaving `target` for `relatedTarget` (none: for nowhere). */
@@ -116,6 +123,12 @@ export interface LayerEnvironment<N extends ContainingNode<N>, E> {
    * layer is in, or the document) doesn't hear it.
    */
   stopPropagation(event: E): void
+  /**
+   * Prevents `event`'s default action and stops it as it reaches the
+   * document, as Base UI's dismissal does there: what listens on the way,
+   * and on the document itself (a dialog the layer is in), still hears it.
+   */
+  stopAtDocument(event: E): void
   /**
    * Whether a press landed on a scrollbar of the element it targets (the
    * page's included), which presses the scrollbar, not the element.

@@ -1,6 +1,6 @@
 'use client'
 
-import { Popover, type PopoverBackdropProps } from '@base-ui/react/popover'
+import type { Popover, PopoverBackdropProps } from '@base-ui/react/popover'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import { composeStyle } from '../../../../utils/resolve-state-props.js'
@@ -14,7 +14,7 @@ import {
   useMaybeSubmenuContext,
   useOpenChain,
 } from '../../index.js'
-import { useOverlayParts } from '../../shell/overlay-shell.js'
+import { useOverlayPart } from '../../shell/overlay-shell.js'
 
 export interface PopupMenuBackdropProps extends PopoverBackdropProps {
   /**
@@ -91,7 +91,7 @@ export const PopupMenuBackdrop = React.forwardRef<
   // A press on a backdrop the consumer made interactive is Base UI's
   // dismissal to handle, not an outside press.
   const backdropRef = useMergedRefs(forwardedRef, useMenuElement('backdrop'))
-  const Backdrop = useOverlayParts()?.Backdrop ?? Popover.Backdrop
+  const Backdrop = useOverlayPart('Backdrop')
 
   if (!shouldShow) {
     return null

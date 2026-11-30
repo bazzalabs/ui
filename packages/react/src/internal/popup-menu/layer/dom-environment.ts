@@ -5,7 +5,7 @@ import type {
   LayerInput,
   PageSnapshot,
 } from '@bazza-ui/menu-core'
-import { getTabbables as getShippedTabbables } from '../utils/tabbables.js'
+import { getTabbables } from '../utils/tabbables.js'
 
 type DomInput = LayerInput<Node, Event>
 
@@ -28,7 +28,11 @@ export interface DomLayerEnvironment extends LayerEnvironment<Node, Event> {
    * the handler wouldn't see it, unless `handled` says a handler on the
    * element before it did.
    */
-  readKey(event: KeyboardEvent, handled?: boolean): LayerInput<Node, Event>
+  readKey(
+    event: KeyboardEvent,
+    handled?: boolean,
+    propagates?: boolean,
+  ): LayerInput<Node, Event>
   /** An event as the page reports it, for a listener of an element's own. */
   read(event: Event): LayerInput<Node, Event> | null
 }
@@ -113,17 +117,34 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
   // What had focus as each popup opened, newest last (Base UI's stack)
   const remembered: Array<WeakRef<Node>> = []
 
-  const readKey = (event: KeyboardEvent, handled = false): DomInput => ({
+  const readKey = (
+    event: KeyboardEvent,
+    handled = false,
+    propagates = false,
+  ): DomInput => ({
     type: 'keydown',
     key: event.key,
     event,
     composing: event.isComposing || composition.composing(),
     handled,
+    propagates,
+  })
+
+  // Keys to stop at the document (`stopAtDocument`), by a listener there
+  // from the first layer's open on, as Base UI's dismissal listens from its
+  // popup's: kept for good, since the layer that closes on a key stops
+  // listening before the key gets there
+  const stoppedAtDocument = new WeakSet<Event>()
+  doc.addEventListener('keydown', (event) => {
+    if (!stoppedAtDocument.has(event)) return
+    event.preventDefault()
+    event.stopPropagation()
   })
 
   return {
     scope: doc,
-    readKey: (event, handled) => readKey(event, handled),
+    readKey: (event, handled, propagates) =>
+      readKey(event, handled, propagates),
     read: (event) => toInput(event),
     listen(listener) {
       const report = (event: Event) => {
@@ -168,6 +189,9 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
     isDefaultPrevented: (event) => event.defaultPrevented,
     preventDefault: (event) => event.preventDefault(),
     stopPropagation: (event) => event.stopPropagation(),
+    stopAtDocument(event) {
+      stoppedAtDocument.add(event)
+    },
     isScrollbarPress: (input) =>
       'target' in input && isScrollbarPress(input.event, input.target),
     snapshotPage: () => snapshotPage(doc),
@@ -318,20 +342,46 @@ function targetOf(event: Event): Node | null {
 }
 
 /**
- * The tabbable elements in `container`, as `getTabbables` has them, but a
- * hidden input of any window left out: the shared helper's check is an
- * `instanceof HTMLInputElement`, which an iframe's input fails. That helper
- * ships today (the Surface's Tab handling), so it's fixed where it lives
- * once `dist` may change (UI-774); the layer reads it through this.
+ * Base UI's `restoreFocus: 'popup'` (its popover's and dialog's focus
+ * manager): once focus leaves an element inside the popup that's gone
+ * (removed, or hidden) and nothing has it (the body), it goes to the popup,
+ * then again a frame later (a press that removed it on `pointerdown` would
+ * otherwise lose it again as the browser moves focus to it) if the popup
+ * is still on the page (`onPage`: open or exiting, not closed and kept
+ * mounted).
  */
-function getTabbables(container: HTMLElement): HTMLElement[] {
-  return getShippedTabbables(container).filter(
-    (element) =>
-      !(
-        element.tagName === 'INPUT' &&
-        (element as HTMLInputElement).type === 'hidden'
-      ),
-  )
+export function restoreFocusToPopup(
+  event: FocusEvent,
+  popup: Element,
+  onPage: () => boolean,
+) {
+  // What lost focus, inside a shadow root too
+  const target = targetOf(event)
+  queueMicrotask(() => {
+    const doc = popup.ownerDocument
+    if (!isHTMLElement(popup) || !popup.isConnected) return
+    if (isElementVisible(target)) return
+    if (doc.activeElement !== doc.body) return
+    popup.focus()
+    const win = doc.defaultView ?? window
+    win.requestAnimationFrame(() => {
+      if (popup.isConnected && onPage()) popup.focus()
+    })
+  })
+}
+
+/** Whether `target` is on the page and shown, as Base UI reads it. */
+function isElementVisible(target: Node | null): boolean {
+  if (!isHTMLElement(target) || !target.isConnected) return false
+  const win = target.ownerDocument.defaultView ?? window
+  const styles = win.getComputedStyle(target)
+  if (styles.visibility === 'hidden' || styles.visibility === 'collapse') {
+    return false
+  }
+  if (typeof target.checkVisibility === 'function') {
+    return target.checkVisibility()
+  }
+  return styles.display !== 'none' && styles.display !== 'contents'
 }
 
 // By what they are, not `instanceof`: a popup portaled into an iframe has

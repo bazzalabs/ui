@@ -1,6 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { CommandMenu } from '../../command-menu/index.js'
+import { ContextMenu } from '../../context-menu/index.js'
 import { hiddenElements } from './layer/test-helpers.js'
 
 // What carries `aria-hidden="true"` while today's CommandMenu is open (Base
@@ -50,6 +52,51 @@ describe('CommandMenu: aria-hidden outside it', () => {
       await sleep()
       expect(screen.getByTestId('popup')).toBeInTheDocument()
       expect(hiddenElements()).toEqual(expected)
+
+      view.unmount()
+      expect(hiddenElements()).toEqual([])
+    })
+  }
+})
+
+// ContextMenu (UI-784): Base UI's popover hides nothing of the page, modal
+// or not, only its four focus guards (the popup's and the portal's)
+describe('ContextMenu: aria-hidden outside it', () => {
+  for (const [name, modal] of [
+    ['modal by default: none but its guards', undefined],
+    ['modal={false}: none but its guards', false],
+  ] as const) {
+    it(name, async () => {
+      const view = render(
+        <div data-testid="app">
+          <button type="button" data-testid="before">
+            before
+          </button>
+          <ContextMenu.Root modal={modal}>
+            <ContextMenu.Trigger
+              data-testid="trigger"
+              style={{ width: 200, height: 200 }}
+            />
+            <ContextMenu.Portal>
+              <ContextMenu.Positioner>
+                <ContextMenu.Popup data-testid="popup">
+                  <ContextMenu.Surface>
+                    <ContextMenu.List>
+                      <ContextMenu.Item>A</ContextMenu.Item>
+                    </ContextMenu.List>
+                  </ContextMenu.Surface>
+                </ContextMenu.Popup>
+              </ContextMenu.Positioner>
+            </ContextMenu.Portal>
+          </ContextMenu.Root>
+          <div aria-live="polite" data-testid="live" />
+          <div data-testid="after">after</div>
+        </div>,
+      )
+      await userEvent.click(screen.getByTestId('trigger'), { button: 'right' })
+      await sleep()
+      expect(screen.getByTestId('popup')).toBeInTheDocument()
+      expect(hiddenElements()).toEqual(['guard', 'guard', 'guard', 'guard'])
 
       view.unmount()
       expect(hiddenElements()).toEqual([])

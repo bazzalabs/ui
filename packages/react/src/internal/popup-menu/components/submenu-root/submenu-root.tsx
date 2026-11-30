@@ -43,11 +43,7 @@ import type {
   PopupMenuOpenChangeReason,
 } from '../../events.js'
 import type { PopupMenuRootActions } from '../../hooks/use-popup-menu-root.js'
-import {
-  OverlayShell,
-  POPOVER,
-  useMaybeOverlayKind,
-} from '../../shell/overlay-shell.js'
+import { OverlayShell, useOverlayKind } from '../../shell/overlay-shell.js'
 import { mirrorToBaseUI } from '../../store/MenuTreeStore.js'
 
 export interface PopupMenuSubmenuRootProps
@@ -290,12 +286,10 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
     }
   }, [open, childSurfaceId, openChainStore])
 
-  // Its popup layer opens as its parent's submenus do (`kind.submenu`): on
-  // our own layer, its parent's kind when it has none; else Base UI's
-  // popover, as outside a shell
-  const parentKind = useMaybeOverlayKind()
-  const kind =
-    parentKind?.submenu ?? (parentKind?.ownLayer ? parentKind : POPOVER)
+  // Its popup layer opens as its parent's submenus do (`kind.submenu`), as
+  // its parent's own when it has none
+  const parentKind = useOverlayKind()
+  const kind = parentKind.submenu ?? parentKind
 
   // Base UI's own changes (a press on the trigger, its dismissal) go the same
   // way; a consumer's `cancel()` cancels Base UI's details too. Its

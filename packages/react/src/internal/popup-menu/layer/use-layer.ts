@@ -35,6 +35,7 @@ import {
   isNode,
   LAYER_FOCUS_GUARD,
   LAYER_PORTAL,
+  restoreFocusToPopup,
 } from './dom-environment.js'
 
 export { LAYER_PORTAL } from './dom-environment.js'
@@ -62,6 +63,13 @@ export interface UseLayerParams {
    * Base UI's portal keeps it. Left out, while it's open.
    */
   mounted?: boolean | undefined
+  /**
+   * Whether the popup is shown, open or exiting: not closed and kept
+   * mounted. Focus lost from inside it goes back to it only while it is
+   * (Base UI's `restoreFocus`, its focus manager on while it's mounted by
+   * presence). Left out, while it's on the page (`mounted`).
+   */
+  shown?: boolean | undefined
   /** Whether `target` is inside the popup's own elements (popup, trigger). */
   contains: (target: Node) => boolean
   getPopup: () => Element | null
@@ -75,8 +83,10 @@ export interface UseLayerParams {
   /** Elements outside the popup that don't dismiss it. */
   isExempt?: ((target: Node) => boolean) | undefined
   /**
-   * Whether something else claimed `event` for the popup (the menu tree's
-   * registry), besides the popup's own handlers.
+   * Whether something outside the popup claimed `event`'s press for it (the
+   * menu tree's registry), besides the popup's own handlers: it's no outside
+   * press, but the focus it takes leaves the popup, as Base UI's dismissal
+   * reads it (`pressClaimed`).
    */
   claimed?: ((event: Event) => boolean) | undefined
   /** @default 'pointerdown' */
@@ -316,8 +326,8 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
         enableFocusInside: () => focusInside.enable(),
         isExempt: (target) =>
           target !== null && (latest.current.isExempt?.(target) ?? false),
-        claimed: (event) =>
-          claimed.has(event) || (latest.current.claimed?.(event) ?? false),
+        claimed: (event) => claimed.has(event),
+        pressClaimed: (event) => latest.current.claimed?.(event) ?? false,
         parent: parent ?? undefined,
         onDismiss: (dismissal) => onDismiss(dismissal),
       }),
@@ -416,6 +426,17 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       const input = domLayerEnvironment(doc).read(event)
       if (input) layer.handle(input)
     }
+    // Focus lost to the page from inside the popup (what had it went) goes
+    // back to the popup, as Base UI's `restoreFocus: 'popup'`: while it's on
+    // the page, as it exits too, unless a hover opened it (Base UI's focus
+    // manager is off for a hover's open)
+    let restoreOn: Element | null = null
+    const onRestore = (event: Event) => {
+      const popup = restoreOn
+      if (!popup) return
+      // Its retry a frame later only while it's still on the page
+      restoreFocusToPopup(event as FocusEvent, popup, () => restoreOn === popup)
+    }
     let tabOrderOf: Element | null = null
     let stopTabOrder = () => {}
     return {
@@ -434,6 +455,12 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
           element.addEventListener('focusout', onFocusOut)
         }
       },
+      restore(popup: Element | null) {
+        if (popup === restoreOn) return
+        restoreOn?.removeEventListener('focusout', onRestore)
+        restoreOn = popup
+        restoreOn?.addEventListener('focusout', onRestore)
+      },
       tabOrder(popup: Element | null, start: (popup: Element) => () => void) {
         if (popup === tabOrderOf) return
         stopTabOrder()
@@ -443,7 +470,15 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       },
     }
   })
+  // Whether a hover opened it, kept as it exits
+  const hoverOpen = React.useRef(false)
   useIsoLayoutEffect(() => {
+    if (params.open) hoverOpen.current = params.openType === 'hover'
+    followed.restore(
+      (params.open || (params.shown ?? onPage)) && !hoverOpen.current
+        ? latest.current.getPopup()
+        : null,
+    )
     if (params.open) {
       followed.focusOut(
         [
@@ -467,6 +502,7 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
   useIsoLayoutEffect(
     () => () => {
       followed.focusOut([])
+      followed.restore(null)
       followed.tabOrder(null, () => () => {})
     },
     [followed],
@@ -496,6 +532,10 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
   }, [])
 
   const value = React.useMemo(() => {
+    /** Whether a handler on the popup before the layer's skipped Base UI's. */
+    const skippedBefore = (event: React.KeyboardEvent) =>
+      (event as { baseUIHandlerPrevented?: boolean }).baseUIHandlerPrevented ===
+      true
     /**
      * Whether a handler on the popup before the layer's took the key, as
      * Base UI's popup reads it: it skipped Base UI's handler
@@ -505,19 +545,26 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
      * does a prevented default, which Base UI's popup doesn't read.
      */
     const handledBefore = (event: React.KeyboardEvent) =>
-      event.isPropagationStopped() &&
-      (event as { baseUIHandlerPrevented?: boolean }).baseUIHandlerPrevented ===
-        true
+      event.isPropagationStopped() && skippedBefore(event)
     const claim = (event: React.SyntheticEvent) => {
       claims.add(event.nativeEvent)
     }
-    const onKeyDown = (event: React.KeyboardEvent, handled = false) => {
+    const onKeyDown = (
+      event: React.KeyboardEvent,
+      handled = false,
+      propagates = false,
+    ) => {
       const native = event.nativeEvent
       fed.add(native)
       const environment = domLayerEnvironment(
         (event.currentTarget as Node).ownerDocument ?? document,
       )
-      if (!layer.handle(environment.readKey(native, handled))) return
+      if (!layer.handle(environment.readKey(native, handled, propagates))) {
+        return
+      }
+      // A key it closed on that goes on up stops at the document (the
+      // layer's `stopAtDocument`)
+      if (propagates) return
       // The layer stopped the key it closed on: so do React's handlers
       // further up (an overlay the popup is in)
       if (native.cancelBubble) event.stopPropagation()
@@ -526,7 +573,13 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey
     const popupProps: LayerPopupProps = {
       onKeyDown(event) {
-        onKeyDown(event, handledBefore(event))
+        // A key a handler before skipped Base UI's popup's handler for
+        // goes on up, as Base UI's does, unless it stopped it too
+        onKeyDown(
+          event,
+          handledBefore(event),
+          skippedBefore(event) && !event.isPropagationStopped(),
+        )
         // Trapped, with nothing to take it: Tab stays where it is
         if (isTab(event) && layer.holdsTab()) event.preventDefault()
       },

@@ -9441,7 +9441,7 @@
             "type": "\"click\" | \"pointerdown\" | undefined",
             "formattedType": "\"click\" | \"pointerdown\"",
             "required": false,
-            "description": "When to close the menu on outside interactions.\n- `'pointerdown'`: Close immediately when pointer is pressed outside (default)\n- `'click'`: Close when a full click (pointerdown + pointerup) occurs outside",
+            "description": "When to close the menu on outside interactions.\n- `'pointerdown'`: Close immediately when pointer is pressed outside (default)\n- `'click'`: Close when a full click (pointerdown + pointerup) occurs outside\n\nA touch outside closes it as it taps, or moves away, in either mode, so\nstarting to scroll the page outside it doesn't close it.",
             "default": "'pointerdown'"
           },
           {
