@@ -14333,6 +14333,20 @@
             "default": "false"
           },
           {
+            "name": "triggerId",
+            "type": "string | null | undefined",
+            "formattedType": "null | string",
+            "required": false,
+            "description": "The id of the trigger the dropdown menu is open from.\nUse with `open` for controlled mode."
+          },
+          {
+            "name": "defaultTriggerId",
+            "type": "string | null | undefined",
+            "formattedType": "null | string",
+            "required": false,
+            "description": "The id of the trigger the dropdown menu is initially open from.\nUse with `defaultOpen` for uncontrolled mode."
+          },
+          {
             "name": "modal",
             "type": "\"trap-focus\" | boolean | undefined",
             "formattedType": "\"trap-focus\" | false | true",
@@ -14375,7 +14389,7 @@
             "type": "\"click\" | \"pointerdown\" | undefined",
             "formattedType": "\"click\" | \"pointerdown\"",
             "required": false,
-            "description": "When to close the menu on outside interactions (clicking outside or clicking the trigger when open).\n- `'pointerdown'`: Close immediately when pointer is pressed outside (default)\n- `'click'`: Close when a full click (pointerdown + pointerup) occurs outside",
+            "description": "When to close the menu on outside interactions (clicking outside or clicking the trigger when open).\n- `'pointerdown'`: Close immediately when pointer is pressed outside (default)\n- `'click'`: Close when a full click (pointerdown + pointerup) occurs outside\n\nA touch outside closes it as it taps, or moves away, in either mode, so\nstarting to scroll the page outside it doesn't close it.",
             "default": "'pointerdown'"
           },
           {
@@ -14443,8 +14457,7 @@
           {
             "name": "children",
             "type": "ReactNode",
-            "required": true,
-            "description": "The content of the popover.\nThis can be a regular React node or a render function that receives the `payload` of the active trigger."
+            "required": true
           }
         ]
       },

@@ -130,17 +130,6 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
     propagates,
   })
 
-  // Keys to stop at the document (`stopAtDocument`), by a listener there
-  // from the first layer's open on, as Base UI's dismissal listens from its
-  // popup's: kept for good, since the layer that closes on a key stops
-  // listening before the key gets there
-  const stoppedAtDocument = new WeakSet<Event>()
-  doc.addEventListener('keydown', (event) => {
-    if (!stoppedAtDocument.has(event)) return
-    event.preventDefault()
-    event.stopPropagation()
-  })
-
   return {
     scope: doc,
     readKey: (event, handled, propagates) =>
@@ -189,8 +178,9 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
     isDefaultPrevented: (event) => event.defaultPrevented,
     preventDefault: (event) => event.preventDefault(),
     stopPropagation: (event) => event.stopPropagation(),
-    stopAtDocument(event) {
-      stoppedAtDocument.add(event)
+    listenAtDocument(listener) {
+      doc.addEventListener('keydown', listener)
+      return () => doc.removeEventListener('keydown', listener)
     },
     isScrollbarPress: (input) =>
       'target' in input && isScrollbarPress(input.event, input.target),

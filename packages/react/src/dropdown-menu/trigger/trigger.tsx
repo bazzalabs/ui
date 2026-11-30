@@ -3,10 +3,10 @@
 import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import {
+  OverlayTrigger,
   useMenuElement,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
-  useOverlayPart,
   useTriggerPressClose,
 } from '../../internal/popup-menu/members.js'
 import { mergeElementProps } from '../../utils/merge-element-props.js'
@@ -180,11 +180,8 @@ export const DropdownMenuTrigger = React.forwardRef<
     onClick,
   })
 
-  // Its popup layer's trigger: Base UI's popover's, or ours
-  const Trigger = useOverlayPart('Trigger')
-
   return (
-    <Trigger
+    <OverlayTrigger
       ref={setRef}
       disabled={isDisabled}
       openOnHover={openOnHover}

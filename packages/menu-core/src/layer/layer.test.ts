@@ -597,8 +597,9 @@ describe('Escape', () => {
     expect(page.escape().propagationStopped).toBe(true)
   })
 
-  it('dismisses for a key a handler before skipped Base UI’s for, and leaves it to go on up', () => {
-    const { layer, dismissals } = setup()
+  it('dismisses for a key a handler before skipped Base UI’s for as it reaches the document, and stops it there', () => {
+    const page = createFakePage()
+    const { layer, dismissals } = setup(page)
     layer.open()
     const event: FakeEvent = { type: 'keydown', defaultPrevented: false }
 
@@ -611,11 +612,37 @@ describe('Escape', () => {
       propagates: true,
     })
 
-    expect(reasons(dismissals)).toEqual(['escape-key'])
+    // On its way up, open
+    expect(reasons(dismissals)).toEqual([])
     expect(event.propagationStopped).toBeUndefined()
     expect(event.defaultPrevented).toBe(false)
-    // Base UI's dismissal stops it at the document
-    expect(event.stoppedAtDocument).toBe(true)
+    // Base UI's dismissal closes it at the document, and stops it there
+    page.reachDocument(event)
+    expect(reasons(dismissals)).toEqual(['escape-key'])
+    expect(event.propagationStopped).toBe(true)
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('stays open for a key a handler before skipped Base UI’s for that closed it on its way up', () => {
+    const page = createFakePage()
+    const { layer, dismissals } = setup(page)
+    layer.open()
+    const event: FakeEvent = { type: 'keydown', defaultPrevented: false }
+
+    layer.handle({
+      type: 'keydown',
+      key: 'Escape',
+      event,
+      composing: false,
+      handled: false,
+      propagates: true,
+    })
+    // A dialog it's in closed on the key first, and the menu with it
+    layer.close()
+    page.reachDocument(event)
+
+    expect(reasons(dismissals)).toEqual([])
+    expect(event.defaultPrevented).toBe(false)
   })
 
   it('dismisses one layer per key, though the topmost closes as it asks', () => {
@@ -787,6 +814,34 @@ describe('focus-out', () => {
     // Under a press outside, it leaves as the popup does
     page.pointerdown(outside)
     const event = page.focusout(guard, outside)
+    expect(dismissals.at(-1)).toMatchObject({ reason: 'focus-out', event })
+  })
+
+  it('leaves focus moving from a popup it holds beside its own (a submenu’s) as from its popup', () => {
+    const page = createFakePage()
+    const trigger = page.node(page.body, 'trigger')
+    const submenu = page.node(page.body, 'submenu')
+    const row = page.node(submenu, 'row', true)
+    let popupOf: () => FakeNode | null = () => null
+    const { layer, popup, outside, dismissals } = setup(page, {
+      trigger,
+      // Its tree's: its own elements and its submenu's popup
+      contains: (target) =>
+        trigger.contains(target) ||
+        submenu.contains(target) ||
+        (popupOf()?.contains(target) ?? false),
+      containsPopups: (target) => submenu.contains(target),
+    })
+    popupOf = () => popup
+    layer.open('mouse')
+
+    // A script's move from the submenu's row: as from the popup, it stays
+    page.focusout(row, outside)
+    expect(dismissals).toEqual([])
+
+    // Under a press outside, it leaves
+    page.pointerdown(outside)
+    const event = page.focusout(row, outside)
     expect(dismissals.at(-1)).toMatchObject({ reason: 'focus-out', event })
   })
 
@@ -1060,6 +1115,43 @@ describe('focus', () => {
       layer.updateOpenType('mouse')
       page.flush(clock)
       expect(page.focus.calls).toHaveLength(1)
+    })
+
+    it('puts its content back in Tab’s order as a click or a key makes a hover’s open theirs, then moves in', () => {
+      const enableFocusInside = vi.fn()
+      const { page, clock, layer, item } = focusSetup({ enableFocusInside })
+      layer.open('hover')
+      page.flush(clock)
+      expect(enableFocusInside).not.toHaveBeenCalled()
+
+      // Before it looks for the popup's first tabbable
+      layer.updateOpenType('')
+      expect(enableFocusInside).toHaveBeenCalledTimes(1)
+      page.flush(clock)
+      expect(page.focus.calls).toEqual([[item, { preventScroll: false }]])
+    })
+
+    it('stays where the member moved focus as a hover’s open becomes a click’s: inside the popup, or in a popup of its tree', () => {
+      const inPopup = focusSetup()
+      const other = inPopup.page.node(inPopup.popup, 'other', true)
+      inPopup.layer.open('hover')
+      inPopup.layer.updateOpenType('mouse')
+      // Focused before the move is read, after the item it would take
+      inPopup.page.focus.active = other
+      inPopup.page.flush(inPopup.clock)
+      expect(inPopup.page.focus.calls).toEqual([])
+
+      let submenu: FakeNode | null = null
+      const inTree = focusSetup({
+        containsPopups: (target) => submenu?.contains(target) ?? false,
+      })
+      submenu = inTree.page.node(inTree.page.body, 'submenu')
+      const row = inTree.page.node(submenu, 'row', true)
+      inTree.layer.open('hover')
+      inTree.layer.updateOpenType('mouse')
+      inTree.page.focus.active = row
+      inTree.page.flush(inTree.clock)
+      expect(inTree.page.focus.calls).toEqual([])
     })
 
     it('moves to the popup itself on a touch’s open, or when nothing in it is tabbable, without scrolling', () => {
@@ -1622,6 +1714,15 @@ describe('focus guards', () => {
     expect(closed.layer.tabIntoPopup()).toBe(false)
     closed.layer.open('keyboard')
     expect(closed.layer.tabIntoPopup()).toBe(false)
+  })
+
+  it('leaves Tab from the trigger to the page while a hover opened it, as Base UI’s focus manager is off then', () => {
+    const { page, layer, last } = guardSetup()
+    layer.close()
+    page.focus.active = null
+    layer.open('hover')
+    expect(layer.tabIntoPopup()).toBe(false)
+    expect(page.focus.active).not.toBe(last)
   })
 
   it('wraps to the popup’s first tabbable when Tab out of it is canceled, as Base UI’s guards take it round', () => {

@@ -24,6 +24,10 @@ import { useOverlayLayer, useOverlayRoot } from './overlay-root.js'
 /** The portal container a popup part renders in: a nested portal goes there. */
 const PortalNodeContext = React.createContext<HTMLElement | null>(null)
 
+if (process.env.NODE_ENV !== 'production') {
+  PortalNodeContext.displayName = 'PortalNodeContext'
+}
+
 /** The `aria-owns` span's, as Base UI's (in view, unseen). */
 const OWNER_STYLE: React.CSSProperties = {
   clipPath: 'inset(50%)',
@@ -124,13 +128,13 @@ const OverlayPortalNode = React.forwardRef<
   if (!target) return null
   // Base UI's guards where the portal renders, while its popup is open, and
   // the span that owns the portal's element for assistive tech between them
-  const guards = open && node ? outerGuards : null
+  const guards = open && node && outerGuards?.beforePortal ? outerGuards : null
   // The rendered element's, as Base UI's: a `render` element may set its own
   const nodeId = node?.id || undefined
   return (
     <>
       {createPortal(element, target)}
-      {guards && <span {...guards.beforePortal} />}
+      {guards?.beforePortal && <span {...guards.beforePortal} />}
       {guards && <span aria-owns={nodeId} style={OWNER_STYLE} />}
       {node &&
         createPortal(
@@ -139,7 +143,7 @@ const OverlayPortalNode = React.forwardRef<
           </PortalNodeContext.Provider>,
           node,
         )}
-      {guards && <span {...guards.afterPortal} />}
+      {guards?.afterPortal && <span {...guards.afterPortal} />}
     </>
   )
 })

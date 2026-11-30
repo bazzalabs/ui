@@ -124,11 +124,12 @@ export interface LayerEnvironment<N extends ContainingNode<N>, E> {
    */
   stopPropagation(event: E): void
   /**
-   * Prevents `event`'s default action and stops it as it reaches the
-   * document, as Base UI's dismissal does there: what listens on the way,
-   * and on the document itself (a dialog the layer is in), still hears it.
+   * Listens for keys as they reach the document, from now until the
+   * returned function stops it, as Base UI's dismissal listens there from
+   * its popup's open: after what listens on the way, and after the
+   * document's listeners from before (a dialog the layer is in).
    */
-  stopAtDocument(event: E): void
+  listenAtDocument(listener: (event: E) => void): () => void
   /**
    * Whether a press landed on a scrollbar of the element it targets (the
    * page's included), which presses the scrollbar, not the element.

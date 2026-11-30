@@ -12,6 +12,6 @@ it('keeps the snapshot of today’s DropdownMenu as it was recorded', () => {
     new URL('./__snapshots__/own-layer.browser.test.tsx.snap', import.meta.url),
   )
   expect(createHash('sha256').update(snapshot).digest('hex')).toBe(
-    '1ea59a9af84f3fc604566b9a02e249c7f24a3c5ab7458f48a4094978afe10abc',
+    'a5f7c3a32c19acccfac9e398530b5c681e0267e4fc8e4cd62e15f383932f51ff',
   )
 })

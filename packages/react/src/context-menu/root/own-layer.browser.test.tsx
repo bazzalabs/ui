@@ -404,8 +404,8 @@ interface Script {
   readonly steps: readonly Step[]
   readonly premise: (today: Result) => void
   /**
-   * A known difference in the marks on the page (`marked`), which the
-   * comparison leaves out and this asserts.
+   * The marks on the page (`marked`), which its snapshot leaves out (a
+   * known difference when UI-784 recorded it) and this asserts.
    */
   readonly knownMarks?: (result: Result) => void
 }
@@ -666,13 +666,9 @@ const scripts: Script[] = [
         'root: false outside-press',
       ])
     },
-    // The known edge on `MarkCounts` (`mark-outside.ts`): our layer's marks
-    // and Base UI's are counted apart. While the nested Base UI popover is
-    // open it marks our portal's container where it marked Base UI's
-    // positioner (today: the backdrop part, the page, the positioner); as
-    // it closes, it takes off the page's mark our layer still holds (today
-    // the page stayed marked). Base UI's popups read the mark, our layer
-    // doesn't: the press outside still closes it, as today's
+    // Today's, now the nested DropdownMenu is on our own layer too
+    // (UI-785): the known edge on `MarkCounts` (`mark-outside.ts`), whose
+    // marks a nested Base UI popover counted apart from our layer's, is gone
     knownMarks: (result) => {
       const marks = result.samples.map(([name, sample]) => [
         name,
@@ -680,8 +676,8 @@ const scripts: Script[] = [
       ])
       expect(marks).toEqual([
         ['opened', ['backdrop-part', 'page']],
-        ['nested-trigger clicked', ['backdrop-part', 'div', 'page']],
-        ['nested-item clicked', ['backdrop-part']],
+        ['nested-trigger clicked', ['backdrop-part', 'page', 'positioner']],
+        ['nested-item clicked', ['backdrop-part', 'page']],
         ['outside clicked', []],
       ])
     },
@@ -1103,6 +1099,33 @@ describe('the shared menu parts on our own layer against today’s ContextMenu',
       'first open',
       'second closed',
       'second: false escape-key',
+    ])
+  })
+
+  // Not modal, a script moving focus from a submenu's List to the page: both
+  // stay open, as Base UI's popover had it (today's ContextMenu, and
+  // DropdownMenu's pin). UI-784's layer closed both; UI-785 has it back
+  it('not modal, a script moving focus from a submenu’s List to the page: both stay open', async () => {
+    const result = await run(Member, {
+      scene: { modal: false },
+      steps: [
+        opened,
+        hover('more'),
+        keys('ArrowRight', '{ArrowRight}'),
+        [
+          'focus to the outside button',
+          () => (byTestId('outside') as HTMLElement).focus(),
+        ],
+      ],
+    })
+    expect(at(result, 'focus to the outside button')).toMatchObject({
+      popup: OPEN,
+      submenu: OPEN,
+      focus: 'outside',
+    })
+    expect(result.changes).toEqual([
+      'root: true trigger-context-menu',
+      'submenu: true trigger-hover',
     ])
   })
 

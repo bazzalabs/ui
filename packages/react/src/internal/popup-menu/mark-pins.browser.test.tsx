@@ -139,7 +139,10 @@ describe('DropdownMenu: the marker', () => {
     expect(markedElements()).toEqual([])
   })
 
-  it('with a Base UI Popover opened from its popup, its positioner too', async () => {
+  // The known edge on `MarkCounts` (`mark-outside.ts`) since UI-785: a
+  // Base UI popover's marks are counted apart from our layer's, so it marks
+  // our portal's container (`div`) where it marked Base UI's positioner
+  it('with a Base UI Popover opened from its popup, its portal’s container', async () => {
     render(
       <Page>
         <Dropdown modal={false}>
@@ -162,7 +165,7 @@ describe('DropdownMenu: the marker', () => {
     expect(screen.getByTestId('popover')).toBeInTheDocument()
     expect(screen.getByTestId('popup')).toBeInTheDocument()
 
-    expect(markedElements()).toEqual(['page', 'positioner'])
+    expect(markedElements()).toEqual(['div', 'page'])
   })
 })
 
