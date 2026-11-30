@@ -1,10 +1,13 @@
 'use client'
 
-import { Popover, type PopoverPositionerProps } from '@base-ui/react/popover'
+import type { Popover, PopoverPositionerProps } from '@base-ui/react/popover'
 import { useRender } from '@base-ui/react/use-render'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
-import { useMenuElement } from '../../internal/popup-menu/members.js'
+import {
+  useMenuElement,
+  useOverlayPart,
+} from '../../internal/popup-menu/members.js'
 import { composeStyle } from '../../utils/resolve-state-props.js'
 import { useComboboxContext } from '../contexts/combobox-context.js'
 import {
@@ -108,7 +111,8 @@ interface InputEmbeddedElementProps {
 
 /**
  * Applies the consumer's `render` prop to the input-embedded positioner, whose
- * own `Popover.Positioner` render function is taken by the side-aware layout.
+ * popup layer's positioner's own render function is taken by the
+ * side-aware layout.
  * `props` already carries the positioner's data attributes, so `state` only
  * goes to a render function.
  */
@@ -159,6 +163,8 @@ export const ComboboxPositioner = React.forwardRef<
   } = props
 
   const comboboxContext = useComboboxContext()
+  // Its popup layer's positioner: Base UI's popover's, or ours
+  const Positioner = useOverlayPart('Positioner')
   const positionerRef = useMergedRefs(
     forwardedRef,
     useMenuElement('positioner'),
@@ -194,7 +200,7 @@ export const ComboboxPositioner = React.forwardRef<
   // the actual side after collision detection
   if (isInputEmbedded) {
     return (
-      <Popover.Positioner
+      <Positioner
         ref={positionerRef}
         side={side}
         align={effectiveAlign}
@@ -287,7 +293,7 @@ export const ComboboxPositioner = React.forwardRef<
 
   return (
     <ComboboxPositionerContext.Provider value={contextValue}>
-      <Popover.Positioner
+      <Positioner
         ref={positionerRef}
         side={side}
         align={effectiveAlign}
@@ -300,7 +306,7 @@ export const ComboboxPositioner = React.forwardRef<
         render={render}
       >
         {children}
-      </Popover.Positioner>
+      </Positioner>
     </ComboboxPositionerContext.Provider>
   )
 })
