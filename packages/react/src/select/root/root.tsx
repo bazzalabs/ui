@@ -1,6 +1,5 @@
 'use client'
 
-import type { PopoverRootProps } from '@base-ui/react/popover'
 import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
@@ -10,9 +9,8 @@ import type {
   PopupMenuRootActions,
 } from '../../internal/popup-menu/index.js'
 import {
+  LAYER_POPOVER,
   MenuRootLayer,
-  type OverlayKind,
-  POPOVER,
   useMenuRoot,
   useMenuRootActions,
 } from '../../internal/popup-menu/members.js'
@@ -44,10 +42,7 @@ type SelectValue<
 export interface SelectRootProps<
   Value = unknown,
   Multiple extends boolean | undefined = false,
-> extends Omit<
-    PopoverRootProps,
-    'open' | 'onOpenChange' | 'defaultOpen' | 'actionsRef'
-  > {
+> {
   // ===== Open State =====
   /**
    * Whether the select is open.
@@ -279,25 +274,7 @@ export function SelectRoot<
   Value = unknown,
   Multiple extends boolean | undefined = false,
 >(props: SelectRootProps<Value, Multiple>): React.JSX.Element {
-  return <SelectRootOfKind {...props} kind={POPOVER} />
-}
-
-/**
- * The select's root on the popup layer of `kind`: Base UI's popover
- * (`POPOVER`, today's), or our own (`LAYER_POPOVER`), for the
- * comparisons of the two (`own-layer.browser.test.tsx`). Not a part. A
- * seam until UI-787, which removes it: `SelectRoot` then sets its kind
- * (ours) directly.
- */
-export function SelectRootOfKind<
-  Value = unknown,
-  Multiple extends boolean | undefined = false,
-  RootProps = unknown,
->(
-  props: SelectRootProps<Value, Multiple> & { kind: OverlayKind<RootProps> },
-): React.JSX.Element {
   const {
-    kind,
     // Open state
     open: openProp,
     onOpenChange,
@@ -333,7 +310,6 @@ export function SelectRootOfKind<
     onHighlightChange,
     debug,
     children,
-    ...rest
   } = props
 
   const handleHighlightChange =
@@ -509,17 +485,14 @@ export function SelectRootOfKind<
     <SelectContext.Provider
       value={selectContextValue as SelectContextValue<unknown>}
     >
-      <MenuRootLayer<RootProps>
+      <MenuRootLayer
         root={root}
-        kind={kind}
-        overlay={
-          {
-            ...rest,
-            onCloseComplete: handleCloseComplete,
-            onOpenChangeComplete,
-            modal,
-          } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
-        }
+        kind={LAYER_POPOVER}
+        overlay={{
+          onCloseComplete: handleCloseComplete,
+          onOpenChangeComplete,
+          modal,
+        }}
         menuType="dropdown"
         closeOnOutsidePress={closeOnOutsidePress}
         componentName="select"

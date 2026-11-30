@@ -43,8 +43,10 @@ import type {
   PopupMenuOpenChangeReason,
 } from '../../events.js'
 import type { PopupMenuRootActions } from '../../hooks/use-popup-menu-root.js'
+import { isNode } from '../../layer/dom-environment.js'
 import { OverlayShell, useOverlayKind } from '../../shell/overlay-shell.js'
 import { mirrorToBaseUI } from '../../store/MenuTreeStore.js'
+import { focusDestination } from '../../utils/focus-destination.js'
 
 export interface PopupMenuSubmenuRootProps
   extends Omit<
@@ -303,16 +305,18 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
   const handlePopoverOpenChange = React.useCallback(
     (newOpen: boolean, eventDetails: Popover.Root.ChangeEventDetails) => {
       const { reason, event } = eventDetails
+      // For a focus-out, where focus goes (`focusDestination`), never the
+      // element losing it
       const target =
         reason === REASONS.focusOut
-          ? (event as FocusEvent | undefined)?.relatedTarget
+          ? focusDestination(event)
           : reason === REASONS.outsidePress
             ? event?.target
             : undefined
       const outsideTree =
         (reason === REASONS.focusOut || reason === REASONS.outsidePress) &&
         !(
-          target instanceof Node &&
+          isNode(target) &&
           elements.owns(target) &&
           !elements.inBackdrop(target)
         )
@@ -320,7 +324,7 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
         outsideTree,
         outsidePress: elements.outsidePressThisTask ?? undefined,
         // A press on, or focus moving to, an element the menu exempts
-        exempt: target instanceof Node && elements.isExempt(target),
+        exempt: isNode(target) && elements.isExempt(target),
       })
       mirrorToBaseUI(result, eventDetails)
     },

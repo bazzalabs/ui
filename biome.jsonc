@@ -11,7 +11,9 @@
       "**",
       "!**/node_modules",
       "!apps/web/app/globals.css",
-      "!apps/web/public/r/base"
+      "!apps/web/public/r/base",
+      // Generated (`gen-types`), and past `files.maxSize`
+      "!apps/web/.types/types-meta.json"
     ]
   },
   "formatter": {

@@ -457,11 +457,6 @@
       "rules": { "react-hooks/rules-of-hooks": "off" }
     },
     {
-      // Imports `useDirection` from Base UI's internals.
-      "files": ["packages/react/src/select/positioner/positioner.tsx"],
-      "rules": { "no-restricted-imports": "off" }
-    },
-    {
       // A stale `eslint-disable-line` comment.
       "files": [
         "packages/react/src/internal/popup-menu/data-first/data-list.tsx"

@@ -1805,8 +1805,12 @@ export function Part({ open }: { open: boolean }) {
 
   it('exempts allowlisted files from their rule only', async () => {
     const findings = await lintIgnoringPartRules({
-      'packages/react/src/select/positioner/positioner.tsx': `import { useDirection } from '@base-ui/react/internals/direction-context'
-export const a = useDirection // eslint-disable-line no-console
+      'packages/react/src/internal/listbox/store/ListboxStore.ts': `import { useRefWithInit } from '@base-ui/utils/useRefWithInit'
+export class Store {
+  read() {
+    return useRefWithInit(() => 1) // eslint-disable-line no-console
+  }
+}
 `,
     })
     expect(rules(findings)).toEqual(['bazza(disable-needs-reason)'])

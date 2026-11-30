@@ -1,4 +1,5 @@
 import type * as React from 'react'
+import { isNode } from '../layer/dom-environment.js'
 import type { MenuTreeStore } from '../store/MenuTreeStore.js'
 
 /**
@@ -100,7 +101,7 @@ export function isInTreePopup(
 ): boolean {
   return (
     tree !== null &&
-    target instanceof Node &&
+    isNode(target) &&
     tree.elements.popupFor(target as Element) !== null
   )
 }

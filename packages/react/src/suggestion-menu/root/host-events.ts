@@ -1,6 +1,6 @@
 'use client'
 
-import { deferToPopup } from '../../internal/popup-menu/members.js'
+import { deferToPopup, isNode } from '../../internal/popup-menu/members.js'
 
 export interface HostEventsOptions {
   isOpen: () => boolean
@@ -18,7 +18,7 @@ function isInPopup(event: Event, popup: HTMLElement | null) {
   if (!popup) return false
   // composedPath() sees through shadow roots, where `target` is retargeted.
   const target = event.composedPath()[0] ?? event.target
-  return target instanceof Node && popup.contains(target)
+  return isNode(target) && popup.contains(target)
 }
 
 /**
@@ -41,7 +41,7 @@ export function watchHost(host: Element, options: HostEventsOptions) {
     if (!options.isOpen()) return
     const next = (event as FocusEvent).relatedTarget
     const popup = options.getPopup()
-    if (next instanceof Node && popup?.contains(next)) return
+    if (isNode(next) && popup?.contains(next)) return
     clearTimeout(focusTimeout)
     focusTimeout = setTimeout(() => {
       if (!options.isOpen() || !doc.hasFocus()) return

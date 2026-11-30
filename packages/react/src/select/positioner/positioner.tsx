@@ -1,13 +1,14 @@
 'use client'
 
-import { useDirection } from '@base-ui/react/internals/direction-context'
-import type { Popover, PopoverPositionerProps } from '@base-ui/react/popover'
+import { useDirection } from '@base-ui/react/direction-provider'
 import * as React from 'react'
 import {
+  type OverlayPlacementProps,
+  OverlayPositioner,
+  type OverlayPositionerState,
   useMenuElement,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
-  useOverlayPart,
 } from '../../internal/popup-menu/members.js'
 import { clamp } from '../../utils/clamp.js'
 import { REASONS } from '../../utils/events/index.js'
@@ -17,6 +18,7 @@ import {
   getMaxScrollOffset,
   SCROLL_EDGE_TOLERANCE_PX,
 } from '../../utils/scroll-edges.js'
+import type { ComponentProps } from '../../utils/types.js'
 import { useSelectContext } from '../contexts/select-context.js'
 import {
   type Align,
@@ -39,7 +41,21 @@ export { SelectPositionerDataAttributes }
 // Types
 // ============================================================================
 
-export interface SelectPositionerProps extends PopoverPositionerProps {
+export interface SelectPositionerState
+  extends Omit<OverlayPositionerState, 'align'> {
+  /** How the popup is aligned on its side. */
+  align: Align
+}
+
+export interface SelectPositionerProps
+  extends ComponentProps<'div', SelectPositioner.State>,
+    Omit<OverlayPlacementProps, 'align' | 'listStartOffset'> {
+  /**
+   * How to align the popup against the trigger on its side, while it isn't
+   * aligned with the trigger.
+   * @default 'start'
+   */
+  align?: Align | undefined
   /**
    * Whether the positioner overlaps the trigger so the selected item's text is
    * aligned with the trigger's value text (a native-select feel).
@@ -78,7 +94,7 @@ interface AlignmentPlacement {
  * selected item's text lines up with the trigger's value, the list is
  * pre-scrolled to that item, and the popup is sized/anchored to fit the
  * viewport (Base UI parity). Otherwise it delegates to the standard anchored
- * positioning of `Popover.Positioner`.
+ * positioning of its popup layer's positioner.
  *
  * Renders a `<div>` element.
  */
@@ -91,6 +107,7 @@ export const SelectPositioner = React.forwardRef<
     side: sideProp = 'bottom',
     align: alignProp = 'start',
     sideOffset = 0,
+    render,
     className,
     style,
     children,
@@ -452,7 +469,7 @@ export const SelectPositioner = React.forwardRef<
   const shouldHide = open && alignItemWithTriggerActive && !positioned
 
   // React-owned styles in alignment mode. These explicitly override the
-  // anchored styles `Popover.Positioner` applies (position/transform/inset) so
+  // anchored styles its popup layer's positioner applies (position/inset) so
   // there's no conflict; `height` is intentionally omitted (managed
   // imperatively above and on scroll).
   const alignmentStyles: React.CSSProperties =
@@ -469,23 +486,23 @@ export const SelectPositioner = React.forwardRef<
         }
       : {}
 
-  // Its popup layer's positioner: Base UI's popover's, or ours
-  const Positioner = useOverlayPart('Positioner')
-
   return (
     <SelectPositionerContext.Provider value={contextValue}>
-      <Positioner
+      <OverlayPositioner
         ref={mergedRef}
         side={alignItemWithTriggerActive ? undefined : sideProp}
         align={alignItemWithTriggerActive ? undefined : alignProp}
         sideOffset={alignItemWithTriggerActive ? 0 : sideOffset}
         disableAnchorTracking={alignItemWithTriggerActive || undefined}
-        className={className}
-        style={composeStyle(style, (resolvedStyle) => ({
-          ...resolvedStyle,
-          ...alignmentStyles,
-          ...(shouldHide ? { visibility: 'hidden' } : {}),
-        }))}
+        render={render as StateProps['render']}
+        className={className as StateProps['className']}
+        style={
+          composeStyle(style, (resolvedStyle) => ({
+            ...resolvedStyle,
+            ...alignmentStyles,
+            ...(shouldHide ? { visibility: 'hidden' } : {}),
+          })) as StateProps['style']
+        }
         {...(alignItemWithTriggerActive
           ? { 'data-side': 'none', 'data-align': alignProp }
           : {})}
@@ -493,14 +510,24 @@ export const SelectPositioner = React.forwardRef<
         {...rest}
       >
         {children}
-      </Positioner>
+      </OverlayPositioner>
     </SelectPositionerContext.Provider>
   )
 })
 
+/**
+ * The positioner's props that are functions of its state. Its state's
+ * `align` is Select's (`start`, `center` or `end`): it never asks its
+ * popup layer's positioner for `list-start`.
+ */
+type StateProps = Pick<
+  OverlayPositioner.Props,
+  'render' | 'className' | 'style'
+>
+
 export namespace SelectPositioner {
   export type Props = SelectPositionerProps
-  export type State = Popover.Positioner.State
+  export type State = SelectPositionerState
 }
 
 // ============================================================================

@@ -62,13 +62,20 @@ export type OverlayAnchor =
 
 /** How the positioner places its popup: Base UI's Positioner's props. */
 export interface OverlayPlacementProps {
-  /** Left out, the trigger the popup opened from. */
+  /**
+   * The element the popup is placed against. Left out, the trigger the
+   * popup opened from.
+   */
   anchor?: OverlayAnchor | null | undefined
-  /** @default 'bottom' */
+  /**
+   * The side of the anchor the popup is placed on. `inline-start` and
+   * `inline-end` follow the text direction.
+   * @default 'bottom'
+   */
   side?: PlacementSide | undefined
   /**
-   * `list-start` aligns it `start`, moved by `listStartOffset`, on a
-   * horizontal side.
+   * How the popup is aligned on its side. `list-start` aligns it `start`,
+   * moved by `listStartOffset`, on a horizontal side.
    * @default 'center'
    */
   align?: PlacementAlign | 'list-start' | undefined
@@ -78,25 +85,63 @@ export interface OverlayPlacementProps {
    * @default 0
    */
   listStartOffset?: number | undefined
-  /** @default 0 */
+  /**
+   * The distance between the anchor and the popup, in pixels, or a
+   * function of the placement that returns it.
+   * @default 0
+   */
   sideOffset?: PlacementOffset | undefined
-  /** @default 0 */
+  /**
+   * How far the popup moves along its side from its alignment, in pixels,
+   * or a function of the placement that returns it.
+   * @default 0
+   */
   alignOffset?: PlacementOffset | undefined
-  /** @default 'clipping-ancestors' */
+  /**
+   * The area the popup is kept inside: its clipping ancestors, an element,
+   * elements, or a rectangle.
+   * @default 'clipping-ancestors'
+   */
   collisionBoundary?: PlacementBoundary | undefined
-  /** @default 5 */
+  /**
+   * The space kept between the popup and the edges of its boundary, in
+   * pixels, for every side or each.
+   * @default 5
+   */
   collisionPadding?: PlacementPadding | undefined
-  /** @default flip the side, flip the alignment, fall back to `end` */
+  /**
+   * What the popup does when it would overflow its boundary: flip to the
+   * other side, shift along it, or neither.
+   * @default flip the side, flip the alignment, fall back to `end`
+   */
   collisionAvoidance?: PlacementCollisionAvoidance | undefined
-  /** @default false */
+  /**
+   * Whether the popup stays in view as the anchor scrolls out of it.
+   * @default false
+   */
   sticky?: boolean | undefined
-  /** @default 5 */
+  /**
+   * The least distance between the arrow and the popup's corners, in
+   * pixels.
+   * @default 5
+   */
   arrowPadding?: number | undefined
-  /** @default 'absolute' */
+  /**
+   * The CSS `position` the popup is placed with.
+   * @default 'absolute'
+   */
   positionMethod?: 'absolute' | 'fixed' | undefined
-  /** @default false */
+  /**
+   * Whether the popup stops following its anchor as it moves (a scroll, a
+   * resize, a layout change).
+   * @default false
+   */
   disableAnchorTracking?: boolean | undefined
-  /** @default 'ltr' */
+  /**
+   * The text direction the logical sides follow. Left out, the
+   * `DirectionProvider`'s.
+   * @default 'ltr'
+   */
   direction?: 'ltr' | 'rtl' | undefined
 }
 

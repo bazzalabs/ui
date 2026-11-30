@@ -3,7 +3,7 @@ import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Field } from '@base-ui/react/field'
 import { act, render } from '@testing-library/react'
 import * as React from 'react'
-import { afterAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { resetBrowserPointer } from '../../../test/browser.js'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
@@ -12,26 +12,19 @@ import {
   markedElements,
   scrollLocked,
 } from '../../internal/popup-menu/layer/test-helpers.js'
-import { LAYER_POPOVER } from '../../internal/popup-menu/shell/layer-kinds.js'
-import {
-  type AnyOverlayKind,
-  POPOVER,
-} from '../../internal/popup-menu/shell/overlay-shell.js'
 import { Select } from '../index.js'
-import { SelectRootOfKind } from './root.js'
 
 // ============================================================================
-// Today's Select, pinned before it moves onto our own popup layer (UI-776;
-// UI-787 switches it). Each script runs on today's Select (its root on Base
-// UI's popover, `POPOVER`, its Trigger and Positioner Base UI's): the
-// facts of today's it asserts (`premise`), then its result whole, one line
-// per step (the snapshot). Each runs on our own layer too
-// (`LAYER_POPOVER`), unasserted: what differs is logged (`DIFF`) as
-// UI-787's input.
+// Select on our own popup layer (UI-787), against the Select it was on Base
+// UI's popover, pinned whole before the switch (UI-776). Each script runs on
+// the Select: its changes from that one first (`flips`, each asserted, then
+// put back as it was), then the facts of the old one it asserts
+// (`premise`), then its result whole, one line per step (the snapshot).
 //
-// THE SNAPSHOT IS TODAY'S: today's Select on Base UI's popover, recorded
-// before the switch. Never update it with `-u`: a mismatch is a change of
-// behaviour to fix, or to assert apart and list in a changeset.
+// THE SNAPSHOT IS THE OLD SELECT'S: on Base UI's popover, recorded through
+// UI-776's seam before the switch, and it can't be recorded again. Never
+// update it with `-u`: a mismatch is a change of behaviour to fix, or a
+// flip to assert apart (`flips`) and list in the changeset.
 // `own-layer.snapshot.test.ts` fails if it's rewritten.
 // ============================================================================
 
@@ -176,7 +169,7 @@ function Rows(props: { scene: Scene }) {
   )
 }
 
-function SelectOn(props: { scene: Scene; kind: AnyOverlayKind }) {
+function SelectOn(props: { scene: Scene }) {
   const { scene } = props
   const triggerSkip = scene.triggerSkip
     ? (event: React.SyntheticEvent) => {
@@ -187,8 +180,7 @@ function SelectOn(props: { scene: Scene; kind: AnyOverlayKind }) {
       }
     : undefined
   return (
-    <SelectRootOfKind
-      kind={props.kind}
+    <Select.Root
       modal={scene.modal}
       closeOnOutsidePress={scene.closeOnOutsidePress}
       multiple={scene.multiple}
@@ -321,13 +313,13 @@ function SelectOn(props: { scene: Scene; kind: AnyOverlayKind }) {
           </Select.Popup>
         </Select.Positioner>
       </Select.Portal>
-    </SelectRootOfKind>
+    </Select.Root>
   )
 }
 
-function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
+function Version(props: { scene: Scene }) {
   const { scene } = props
-  let select = <SelectOn scene={scene} kind={props.kind} />
+  let select = <SelectOn scene={scene} />
   if (scene.field) {
     select = (
       <Field.Root
@@ -473,13 +465,6 @@ function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
     page
   )
 }
-
-const Today = (props: { scene: Scene }) => (
-  <Version scene={props.scene} kind={POPOVER} />
-)
-const OnOurLayer = (props: { scene: Scene }) => (
-  <Version scene={props.scene} kind={LAYER_POPOVER} />
-)
 
 // ---------------------------------------------------------------------------
 // Sampling
@@ -671,11 +656,29 @@ function sample() {
 type Sample = ReturnType<typeof sample>
 type Step = readonly [string, () => Promise<unknown> | unknown]
 
+/**
+ * A change from the old Select, listed in the changeset: a step's fields as
+ * the old one had them (`today`) and as they are now (`ours`), or its open
+ * changes (`step: 'changes'`).
+ */
+type Flip =
+  | {
+      readonly step: 'changes'
+      readonly today: readonly string[]
+      readonly ours: readonly string[]
+    }
+  | {
+      readonly step: string
+      readonly today: Partial<Sample>
+      readonly ours: Partial<Sample>
+    }
+
 interface Script {
   readonly name: string
   readonly scene?: Scene
   readonly steps: readonly Step[]
   readonly premise: (today: Result) => void
+  readonly flips?: readonly Flip[]
 }
 
 interface Result {
@@ -704,15 +707,12 @@ const settle = () =>
 const wait = (ms: number) =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
 
-async function run(
-  Page: React.ComponentType<{ scene: Scene }>,
-  script: Pick<Script, 'scene' | 'steps'>,
-): Promise<Result> {
+async function run(script: Pick<Script, 'scene' | 'steps'>): Promise<Result> {
   changes = []
   submitted = []
   renderSkips.on = false
   await resetBrowserPointer()
-  const view = render(<Page scene={script.scene ?? {}} />)
+  const view = render(<Version scene={script.scene ?? {}} />)
   await settle()
   const samples: [string, Sample][] = []
   for (const [name, step] of script.steps) {
@@ -732,21 +732,27 @@ const at = (result: Result, name: string): Sample => {
   return found[1]
 }
 
-/** What differs between two results, a line per step and field. */
-function differences(today: Result, ours: Result): string[] {
-  const lines: string[] = []
-  today.samples.forEach(([name, sample], index) => {
-    const other = ours.samples[index]?.[1] as Record<string, unknown>
-    for (const [key, value] of Object.entries(sample)) {
-      const a = JSON.stringify(value)
-      const b = JSON.stringify(other?.[key])
-      if (a !== b) lines.push(`${name} / ${key}: ${a} → ${b}`)
+/** Its flips asserted, then put back as the old Select had them. */
+function asToday(result: Result, flips: readonly Flip[]): Result {
+  let changes = result.changes
+  const samples = result.samples.map(
+    ([name, sample]) => [name, { ...sample }] as [string, Sample],
+  )
+  for (const flip of flips) {
+    if (Array.isArray(flip.ours)) {
+      expect(changes, 'changes').toEqual(flip.ours)
+      changes = flip.today as readonly string[]
+      continue
     }
-  })
-  const a = JSON.stringify(today.changes)
-  const b = JSON.stringify(ours.changes)
-  if (a !== b) lines.push(`changes: ${a} → ${b}`)
-  return lines
+    const found = samples.find(([name]) => name === flip.step)
+    if (!found) throw new Error(`no step ${flip.step}`)
+    const sample = found[1] as Record<string, unknown>
+    for (const [field, value] of Object.entries(flip.ours)) {
+      expect(sample[field], `${flip.step} / ${field}`).toEqual(value)
+      sample[field] = (flip.today as Record<string, unknown>)[field]
+    }
+  }
+  return { samples, changes }
 }
 
 // ---------------------------------------------------------------------------
@@ -1019,6 +1025,69 @@ const scripts: Script[] = [
     premise: (today) => {
       expect(at(today, 'touched down outside').popup).toBe('unmounted')
     },
+    // Our layer's touch outside closes it as it taps, as Base UI's popover
+    // takes one (its own test, below), not as it touches down
+    flips: [
+      {
+        step: 'touched down outside',
+        today: {
+          popup: 'unmounted',
+          focus: 'trigger',
+          highlighted: null,
+          rows: [],
+          trigger: {
+            role: 'combobox',
+            expanded: 'false',
+            haspopup: 'listbox',
+            controls: 'none',
+            popupOpen: false,
+            pressed: false,
+            disabled: false,
+            text: 'Fruit',
+            labelled: null,
+            field: '',
+            ariaInvalid: null,
+          },
+          alignment: null,
+          marked: [],
+          guards: 0,
+        },
+        ours: {
+          popup: { box: [107, 301, 160, 240] },
+          focus: 'list',
+          highlighted: 'item-apple',
+          rows: ['item-apple', 'item-banana', 'item-cherry', 'item-date'],
+          trigger: {
+            role: 'combobox',
+            expanded: 'true',
+            haspopup: 'listbox',
+            controls: 'none',
+            popupOpen: true,
+            pressed: true,
+            disabled: false,
+            text: 'Fruit',
+            labelled: null,
+            field: '',
+            ariaInvalid: null,
+          },
+          alignment: {
+            side: 'none',
+            align: 'start',
+            fixed: true,
+            box: [107, 301, 160, 240],
+            scrollTop: 0,
+            textFromValue: [0, -1],
+          },
+          marked: ['page'],
+          guards: 6,
+        },
+      },
+      {
+        step: 'changes',
+        today: ['root: true trigger-press', 'root: false outside-press'],
+        ours: ['root: true trigger-press'],
+      },
+    ],
   },
   {
     name: 'modal, Tab in the List closes it (focus-out), focus on to the page',
@@ -1346,6 +1415,10 @@ const scripts: Script[] = [
         top: open?.box[1],
         fading: true,
       })
+      // Its marks go as the close starts, its backdrop's too (it stays,
+      // cut out, while the popup exits)
+      expect(at(today, 'opened').marked).toEqual(['backdrop', 'page'])
+      expect(leaving).toMatchObject({ marked: [], backdrop: 'cutout' })
       expect(at(today, 'exited')).toMatchObject({
         popup: 'unmounted',
         leaving: null,
@@ -1683,6 +1756,16 @@ const scripts: Script[] = [
         focus: 'trigger',
       })
     },
+    // Our portal is at `body`, where Base UI's nested in the Dialog's
+    // portal element (the portal nesting, as DropdownMenu's): the Dialog's
+    // portal element is marked where its popup was
+    flips: [
+      {
+        step: 'opened',
+        today: { marked: ['dialog', 'guard', 'guard', 'page'] },
+        ours: { marked: ['div', 'guard', 'guard', 'page'] },
+      },
+    ],
   },
   {
     name: 'in a Base UI Dialog, Escape the Popup’s onKeyDown skips (preventBaseUIHandler()): both close, the Dialog alone reports escape-key',
@@ -1699,6 +1782,14 @@ const scripts: Script[] = [
         'dialog: false escape-key',
       ])
     },
+    // Our portal is at `body`, as above
+    flips: [
+      {
+        step: 'opened',
+        today: { marked: ['dialog', 'guard', 'guard', 'page'] },
+        ours: { marked: ['div', 'guard', 'guard', 'page'] },
+      },
+    ],
   },
   {
     name: 'in a DropdownMenu’s popup: a row picked closes the select, the menu stays open',
@@ -1712,6 +1803,22 @@ const scripts: Script[] = [
         trigger: { text: 'Banana' },
       })
     },
+    // Our portal nests in the menu's: its positioner is marked in place of
+    // its portal, and once the select closes, the open menu keeps the page
+    // marked (Base UI's popover took the menu's mark off it as it closed:
+    // the `MarkCounts` edge)
+    flips: [
+      {
+        step: 'opened',
+        today: { marked: ['div', 'page'] },
+        ours: { marked: ['backdrop', 'page'] },
+      },
+      {
+        step: 'item-banana clicked',
+        today: { marked: [] },
+        ours: { marked: ['page'] },
+      },
+    ],
   },
 
   // Search
@@ -1730,55 +1837,234 @@ const scripts: Script[] = [
   },
 ]
 
-/** Each script's differences on our layer, logged once they're all in. */
-const found: [string, string[]][] = []
-
-afterAll(() => {
-  for (const [name, lines] of found) {
-    for (const line of lines) console.info(`DIFF ${name} :: ${line}`)
-  }
-})
-
 describe('today’s Select, pinned before it moves onto our own layer', () => {
-  // The seam: which layer each runs on, its trigger too (their portals and
-  // focus guards say)
-  it('runs today on Base UI’s popover, trigger and positioner, and with LAYER_POPOVER on ours', async () => {
-    const layers: Record<string, unknown[]> = {}
-    for (const [name, Page] of [
-      ['today', Today],
-      ['ours', OnOurLayer],
-    ] as const) {
-      await resetBrowserPointer()
-      const view = render(<Page scene={{}} />)
-      await settle()
-      await opened[1]()
-      await settle()
-      layers[name] = [
-        document.querySelectorAll('[data-base-ui-portal]').length,
-        document.querySelectorAll('[data-layer-portal]').length,
-        byTestId('trigger')?.hasAttribute('data-base-ui-click-trigger'),
-        document.querySelectorAll('[data-base-ui-focus-guard]').length > 0,
-        document.querySelectorAll('[data-layer-focus-guard]').length > 0,
-      ]
-      view.unmount()
-      view.container.remove()
-      await settle()
-    }
-    expect(layers).toEqual({
-      today: [1, 0, true, true, false],
-      ours: [0, 1, true, false, true],
-    })
+  // On our own layer: its portal, its focus guards, its trigger
+  it('runs on our own layer: our portal and focus guards, none of Base UI’s popover’s', async () => {
+    await resetBrowserPointer()
+    const view = render(<Version scene={{}} />)
+    await settle()
+    await opened[1]()
+    await settle()
+    expect([
+      document.querySelectorAll('[data-base-ui-portal]').length,
+      document.querySelectorAll('[data-layer-portal]').length,
+      byTestId('trigger')?.hasAttribute('data-base-ui-click-trigger'),
+      document.querySelectorAll('[data-base-ui-focus-guard]').length > 0,
+      document.querySelectorAll('[data-layer-focus-guard]').length > 0,
+    ]).toEqual([0, 1, true, false, true])
+    view.unmount()
+    view.container.remove()
+    await settle()
   })
 
   for (const script of scripts) {
     it(script.name, async () => {
-      const today = await run(Today, script)
+      const result = await run(script)
+      const today = asToday(result, script.flips ?? [])
       script.premise(today)
       expect(transcript(today)).toMatchSnapshot()
-      // Our layer's, unasserted: UI-787's input
-      const ours = await run(OnOurLayer, script)
-      const lines = differences(today, ours)
-      if (lines.length > 0) found.push([script.name, lines])
     })
   }
+
+  // The change UI-787 makes: a touch outside closes it as it taps (Base
+  // UI's popover's), not as it touches down (the old root's)
+  it('a touch outside, not modal: it stays open as it touches down, and closes as it taps', async () => {
+    const touch = { ...MOUSE, pointerType: 'touch' }
+    const result = await run({
+      scene: { modal: false },
+      steps: [
+        opened,
+        [
+          'touched down outside',
+          () =>
+            (byTestId('outside') as Element).dispatchEvent(
+              new PointerEvent('pointerdown', touch),
+            ),
+        ],
+        [
+          'tapped',
+          () => {
+            // Its compatibility events, then its click
+            const outside = byTestId('outside') as Element
+            outside.dispatchEvent(new MouseEvent('mousedown', MOUSE))
+            outside.dispatchEvent(new PointerEvent('pointerup', touch))
+            outside.dispatchEvent(new MouseEvent('mouseup', MOUSE))
+            outside.dispatchEvent(new PointerEvent('click', touch))
+          },
+        ],
+      ],
+    })
+    expect(at(result, 'touched down outside').popup).toMatchObject(OPEN)
+    expect(at(result, 'tapped').popup).toBe('unmounted')
+    expect(result.changes).toEqual([
+      'root: true trigger-press',
+      'root: false outside-press',
+    ])
+  })
+
+  // UI-787: in \`pointerdown\` mode, a click outside no press made (a
+  // script's \`click()\`, a key's) closes it, as Base UI's popover's click
+  // did: today's Select closed with \`outside-press\` (checked on the tree
+  // before its switch)
+  it('a click outside no press made closes it, outside-press', async () => {
+    const result = await run({
+      scene: { modal: false },
+      steps: [
+        opened,
+        [
+          'clicked outside, no press',
+          () => (byTestId('outside') as HTMLElement).click(),
+        ],
+      ],
+    })
+    expect(at(result, 'opened').popup).toMatchObject(OPEN)
+    expect(at(result, 'clicked outside, no press').popup).toBe('unmounted')
+    expect(result.changes.at(-1)).toBe('root: false outside-press')
+    expect(
+      result.changes.filter((change) => change.startsWith('root: false')),
+    ).toHaveLength(1)
+  })
+
+  // And a key's click on a focused element outside, while it's open from a
+  // hover (focus stays on the page)
+  it('hover-opened, Enter on a focused button outside closes it, outside-press', async () => {
+    const result = await run({
+      scene: { modal: false, align: false, hover: { delay: 100 } },
+      steps: [
+        hover('trigger'),
+        pause('rested', 300),
+        focusOn('outside'),
+        keys('Enter', '{Enter}'),
+      ],
+    })
+    expect(at(result, 'outside focused')).toMatchObject({
+      popup: OPEN,
+      focus: 'outside',
+    })
+    expect(at(result, 'Enter').popup).toBe('unmounted')
+    expect(result.changes).toEqual([
+      'root: true trigger-hover',
+      'root: false outside-press',
+    ])
+  })
+
+  // The change UI-787 makes: with two unrelated selects open, Escape with
+  // focus on the page closes the one opened last alone (our layer stack's
+  // topmost, page-wide), not both (Base UI's popovers each took the key at
+  // the document: checked on the tree before the switch)
+  it('two unrelated selects open, focus on the page: Escape closes the one opened last', async () => {
+    changes = []
+    await resetBrowserPointer()
+    const select = (id: string, top: number) => (
+      <Select.Root modal={false} defaultOpen onOpenChange={record(id)}>
+        <Select.Trigger
+          data-testid={`${id}-trigger`}
+          style={{ position: 'fixed', top, left: 20, width: 100, height: 30 }}
+        >
+          <Select.Value placeholder={id} />
+        </Select.Trigger>
+        <Select.Portal>
+          <Select.Positioner alignItemWithTrigger={false}>
+            <Select.Popup data-testid={`${id}-popup`}>
+              <Select.Surface>
+                <Select.List>
+                  <Select.Item value="apple">Apple</Select.Item>
+                </Select.List>
+              </Select.Surface>
+            </Select.Popup>
+          </Select.Positioner>
+        </Select.Portal>
+      </Select.Root>
+    )
+    const view = render(
+      <div data-testid="app">
+        {select('first', 20)}
+        {select('second', 400)}
+        <button type="button" data-testid="page-button">
+          page
+        </button>
+      </div>,
+    )
+    await settle()
+    ;(byTestId('page-button') as HTMLElement).focus()
+    const open = () =>
+      ['first', 'second'].filter((id) =>
+        byTestId(`${id}-popup`)?.hasAttribute('data-open'),
+      )
+    expect(open()).toEqual(['first', 'second'])
+    await userEvent.keyboard('{Escape}')
+    await settle()
+    expect(open()).toEqual(['first'])
+    expect(changes).toEqual(['second: false escape-key'])
+    view.unmount()
+    view.container.remove()
+    await settle()
+  })
+
+  // UI-787: a <label> in the popup clicking a control outside closes it
+  // (Base UI's "intentional" click: a press released inside, then a click
+  // outside), and focus goes to the control, as today's Select on Base
+  // UI's popover did (checked on the tree before its switch)
+  it('a label in the popup clicking an input outside closes it, outside-press, focus on the input', async () => {
+    changes = []
+    await resetBrowserPointer()
+    const view = render(
+      <div>
+        <Select.Root onOpenChange={record('root')}>
+          <Select.Trigger
+            data-testid="label-trigger"
+            style={{
+              position: 'fixed',
+              top: 100,
+              left: 20,
+              width: 100,
+              height: 100,
+            }}
+          >
+            Select
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner alignItemWithTrigger={false}>
+              <Select.Popup data-testid="label-popup">
+                <label
+                  htmlFor="label-input"
+                  data-testid="label"
+                  style={{ display: 'block', padding: 8 }}
+                >
+                  name
+                </label>
+                <Select.Surface>
+                  <Select.List>
+                    <Select.Item value="apple">Apple</Select.Item>
+                  </Select.List>
+                </Select.Surface>
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
+        <input
+          id="label-input"
+          data-testid="label-input"
+          style={{ position: 'fixed', top: 700, left: 300 }}
+        />
+      </div>,
+    )
+    await settle()
+    await userEvent.click(byTestId('label-trigger') as Element)
+    await settle()
+    expect(byTestId('label-popup')).toHaveAttribute('data-open')
+    await userEvent.click(byTestId('label') as Element)
+    await settle()
+    expect(byTestId('label-popup')?.hasAttribute('data-open') ?? false).toBe(
+      false,
+    )
+    expect(document.activeElement).toBe(byTestId('label-input'))
+    expect(changes.at(-1)).toBe('root: false outside-press')
+    expect(
+      changes.filter((change) => change.startsWith('root: false')),
+    ).toHaveLength(1)
+    view.unmount()
+    view.container.remove()
+    await settle()
+  })
 })

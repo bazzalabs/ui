@@ -12,6 +12,6 @@ it('keeps the snapshot of today’s ContextMenu as it was recorded', () => {
     new URL('./__snapshots__/own-layer.browser.test.tsx.snap', import.meta.url),
   )
   expect(createHash('sha256').update(snapshot).digest('hex')).toBe(
-    '57287e3be493f71903c51f5023ece69c08190351bcdacde3c98d42144dc52852',
+    'bda1cd604d5dcbe538b6d9602b741391e6088a83db3d5333fd93312b158478ad',
   )
 })

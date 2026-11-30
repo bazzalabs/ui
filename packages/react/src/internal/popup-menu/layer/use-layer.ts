@@ -212,8 +212,12 @@ export interface LayerFocusGuardProps {
  */
 export interface LayerBackdropProps {
   role: 'presentation'
-  /** Base UI's marker: its own popups' outside presses count it. */
-  'data-base-ui-inert': ''
+  /**
+   * Base UI's marker, while open: its own popups' outside presses count
+   * it. It goes as the close starts, as Base UI's unmarking takes it off
+   * its own backdrop, which stays while the popup exits.
+   */
+  'data-base-ui-inert': '' | undefined
   /** While the popup exits: presses reach the page under it. */
   inert: boolean | undefined
   style: React.CSSProperties
@@ -709,7 +713,7 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
   const backdropProps: LayerBackdropProps | null = backdrop.blockOutsidePointer
     ? {
         role: 'presentation',
-        'data-base-ui-inert': '',
+        'data-base-ui-inert': params.open ? '' : undefined,
         inert: inertValue(!params.open),
         style: {
           position: 'fixed',
