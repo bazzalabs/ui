@@ -182,18 +182,59 @@ export function thenAlways<H extends Handler>(
   consumer: H | undefined,
   step: H,
 ): H {
+  // Once per event on an element: a step wrapped twice there (a part's
+  // `thenAlways` the consumer's half of another's around the same step, a
+  // `render` element's recorded handler) runs once. On another element the
+  // event reaches, it runs again
+  const once = ((event: unknown, ...args: unknown[]) => {
+    if (ranOn(event, step)) return undefined
+    return step(event, ...args)
+  }) as H
   const handler = ((event: unknown, ...args: unknown[]) => {
     if (isSyntheticEvent(event)) {
       makeScopedPreventable(event as React.SyntheticEvent & PreventableEvent)
     }
-    if (!consumer) return step(event, ...args)
+    if (!consumer) return once(event, ...args)
     return runThenKept(
       () => consumer(event, ...args),
-      () => step(event, ...args),
+      () => once(event, ...args),
     )
   }) as H
-  keptSteps.set(handler, step)
+  // A `render` element's handler that skips the part's runs it once too
+  keptSteps.set(handler, once)
   return handler
+}
+
+/** The steps each event has run, by the element each ran on. */
+const stepsRun = new WeakMap<object, WeakMap<object, WeakSet<object>>>()
+/** Where an event has no element (a handler called directly). */
+const NO_ELEMENT = {}
+
+/**
+ * Whether `step` has run for `event` on the element handling it, marking it
+ * run if not. The native event stands for its synthetic ones.
+ */
+function ranOn(event: unknown, step: object): boolean {
+  if (typeof event !== 'object' || event === null) return false
+  const native =
+    (event as { nativeEvent?: unknown }).nativeEvent ?? (event as object)
+  if (typeof native !== 'object' || native === null) return false
+  const element =
+    ((event as { currentTarget?: unknown }).currentTarget as object | null) ??
+    NO_ELEMENT
+  let byStep = stepsRun.get(native)
+  if (!byStep) {
+    byStep = new WeakMap()
+    stepsRun.set(native, byStep)
+  }
+  let elements = byStep.get(step)
+  if (!elements) {
+    elements = new WeakSet()
+    byStep.set(step, elements)
+  }
+  if (elements.has(element)) return true
+  elements.add(element)
+  return false
 }
 
 /**

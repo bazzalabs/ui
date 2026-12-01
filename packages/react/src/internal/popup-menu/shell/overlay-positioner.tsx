@@ -359,7 +359,7 @@ function usePlacementOptions(
  * Places `element` (a popup's positioner) by `createPlacement` while its
  * root is mounted (open, and as it exits), against `anchor` (left out, its
  * root's trigger), with `props`' options; returns where it's placed, its
- * position for the positioner to render (`positionStyles`' default). It
+ * position for the positioner to render (the snapshot's `position`). It
  * makes the placement once the element and an anchor are there, and drops
  * it as the element goes. An `anchor` is read as Base UI reads it, only
  * while mounted: as the popup mounts, or the anchor changes (a function's

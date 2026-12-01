@@ -49,12 +49,12 @@ let pending: Completion[] | null = null
 /**
  * Whether completing `batch` now reports every close in its document: it's
  * one menu tree's popups, and no other element is closing
- * (`[data-ending-style]`, Base UI's marker, ours or not) but them and the
- * tree's backdrops. A popup completing early unmounts what it holds, and a
- * popup held by one that closes reports its close only if it completes
- * first, which is known only within a tree (by depth). Anything else
- * closing with it (another tree, a Base UI popover), and the batch is Base
- * UI's, which completes inner popups first.
+ * (`[data-ending-style]`, ours or Base UI's) but them and the tree's
+ * backdrops. A popup completing early unmounts what it holds, and a popup
+ * held by one that closes reports its close only if it completes first,
+ * which is known only within a tree (by depth). Anything else closing with
+ * it (another tree, a Base UI popup), and the batch is left to each
+ * popup's root, which completes inner popups first, a frame later.
  */
 function completesEveryClose(batch: Completion[]): boolean {
   const [first] = batch
@@ -118,8 +118,9 @@ function enqueue(completion: Omit<Completion, 'order'>) {
 }
 
 /**
- * Whether Base UI completes a close at once itself, in its own effect: with
- * no `getAnimations()` (jsdom), or with its animations turned off.
+ * Whether the popup's root completes a close at once itself, in its own
+ * effect (ours as Base UI's): with no `getAnimations()` (jsdom), or with
+ * animations turned off (`BASE_UI_ANIMATIONS_DISABLED`).
  */
 function completesAtOnce(popup: Element): boolean {
   return (
@@ -131,7 +132,8 @@ function completesAtOnce(popup: Element): boolean {
 
 /**
  * Whether the popup plays an exit animation: one of its own animations (as
- * Base UI waits on: the element's, not its subtree's) is still running.
+ * its root waits on, Base UI's rule: the element's, not its subtree's) is
+ * still running.
  * `getAnimations()` brings styles up to date first, so the transition or
  * animation `[data-ending-style]` starts in the close's commit is listed.
  */
@@ -143,40 +145,44 @@ function playsExit(popup: Element): boolean {
 
 /**
  * Completes a popup's close before the browser paints when nothing animates
- * (design §6.2): it asks the popup's Base UI root to unmount it
+ * (design §6.2): it asks the popup's root to unmount it
  * (`popupActionsOf(store)`), which reports `onOpenChangeComplete(false)`.
- * Base UI would wait a frame first, painting the closed popup once. With an
- * exit animation, Base UI keeps the popup until it finishes, as before.
- * Returns a ref callback for the popup element, which it follows as it
- * changes (a `render` element swapped while the popup is mounted).
+ * Every popup uses it: our own root's (`OverlayRoot`, every popover member
+ * and submenu), and Base UI's dialog root's (CommandMenu). Both would wait
+ * a frame first, as Base UI does, painting the closed popup once; with an
+ * exit animation, the root keeps the popup until it finishes, as before.
+ * Revisit at UI-700, once CommandMenu leaves Base UI's dialog: our root's
+ * presence could then complete the close itself. Returns a ref callback for
+ * the popup element, which it follows as it changes (a `render` element
+ * swapped while the popup is mounted).
  *
- * - It acts when Base UI's close starts: as `[data-ending-style]` lands on
- *   the popup, which Base UI adds in a commit synced from its root's layout
+ * - It acts when the root's close starts: as `[data-ending-style]` lands on
+ *   the popup, which the root adds in a commit synced from its layout
  *   effect. A `MutationObserver` hears it in a microtask after React's
  *   commits, without rendering the popup part, and queues the completion.
  * - Every completion queued in that checkpoint runs in one microtask, before
  *   the browser paints, the deepest popup first (`depth`): a root closing
  *   with its submenus completes after them, so each reports its close. The
  *   batch runs only if it's every close in the document, of one menu tree,
- *   all ready; otherwise each is Base UI's, a frame later
+ *   all ready; otherwise each is its root's, a frame later
  *   (`completesEveryClose`).
  * - A keyboard or programmatic close (Escape, an item press, `open` set to
  *   false) completes then, if the popup's own animations list none running.
  * - A close a press made on `pointerdown` (an outside press, a backdrop, a
- *   consumer's `onPointerDown`) is left to Base UI, which completes it a
+ *   consumer's `onPointerDown`) is left to the root, which completes it a
  *   frame later: the press's `mousedown`, in the same task, still moves
  *   focus, and the focus manager returns focus as the popup unmounts, which
  *   has to come after that. A next task (`setTimeout(0)`, a
  *   `MessageChannel`) comes after the frame that input starts in Chromium,
  *   so completing there would cost that frame too, for nothing.
- * - Where Base UI completes a close at once itself (no `getAnimations()`, or
- *   its animations turned off), the close is Base UI's: its unmount reports
+ * - Where the root completes a close at once itself (no `getAnimations()`,
+ *   or animations turned off), the close is the root's: its unmount reports
  *   the close each time it's called.
  *
- * The unmount runs in `flushSync`, as Base UI's own completion does. `tier`
- * is the surface tier of the popup's level (the root's or a submenu's): its
- * store and its menu depth. A popup with no tier has no Base UI root of ours
- * to ask.
+ * The unmount runs in `flushSync`, as the root's own completion does.
+ * `tier` is the surface tier of the popup's level (the root's or a
+ * submenu's): its store and its menu depth. A popup with no tier has no
+ * root of ours to ask.
  */
 export function useCloseInOneFrame(
   tier: ListboxSurfaceTier | null,
@@ -207,7 +213,7 @@ export function useCloseInOneFrame(
       if (!element || !store) return
       const popup = element
       const complete = () => {
-        // Base UI's close is pending only while the attribute is on.
+        // The root's close is pending only while the attribute is on.
         if (!popup.isConnected || !popup.hasAttribute('data-ending-style')) {
           return
         }
