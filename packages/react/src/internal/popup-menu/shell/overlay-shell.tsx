@@ -9,12 +9,12 @@ import { useMenuTree } from '../contexts/menu-tree-context.js'
 import { markOwnLayer } from './own-layer.js'
 
 /**
- * The parts a kind on our own layer renders, which the shared menu parts
+ * The parts a kind's popup layer renders, which the shared menu parts
  * (`PopupMenuPortal`, `PopupMenuPositioner`, `PopupMenuPopup`,
  * `PopupMenuBackdrop`, `PopupMenuArrow`, `PopupMenuSubmenuTrigger`) render
- * in place of Base UI's popover's (UI-774). Typed as Base UI's, whose
- * props the shared parts pass, until the last member switches (decision
- * 3): ours take those props.
+ * as their own (UI-774): Base UI's popover's, or ours. Typed as Base UI's,
+ * whose props the shared parts pass, until the last member switches
+ * (decision 3): ours take those props.
  */
 export interface OverlayParts {
   readonly Portal: typeof Popover.Portal
@@ -42,16 +42,13 @@ export interface OverlayKind<RootProps = OverlayRootProps> {
   /** Its modality, when the kind fixes it. */
   readonly modal?: false
   /**
-   * The parts its popup layer renders, ours; left out, the shared parts
-   * render Base UI's popover's, which each imports (so a member on Base
-   * UI's kinds ships only those it renders).
+   * The parts its popup layer renders: Base UI's popover's, read when a
+   * part renders (those its members render), or ours. The shared parts
+   * import none themselves, so a member ships only its kind's. A kind
+   * whose popup is the member's own (the dialog's) has none.
    */
-  readonly parts?: OverlayParts
-  /**
-   * The kind its submenus open as. Left out: its own on our own layer,
-   * else Base UI's popover (`POPOVER`), an anchored menu's and a dialog's
-   * submenus too.
-   */
+  readonly parts?: Partial<OverlayParts>
+  /** The kind its submenus open as; left out, its own. */
   readonly submenu?: AnyOverlayKind
   /**
    * Whether it runs on our own layer (`OverlayRoot`): the root's layer then
@@ -91,21 +88,87 @@ export interface OverlayTreeElements {
   claimed(event: Event): boolean
 }
 
-/** A menu opened from a trigger: Base UI's popover. */
+// Base UI's kinds, each with the parts of Base UI's popover the members
+// that pick it render, read when a part renders: a member ships those
+// alone (the shared parts import none)
+
+/** A menu opened from a trigger: Base UI's popover, with every part. */
 export const POPOVER: OverlayKind = {
   name: 'popover',
   get Root() {
     return Popover.Root as React.ComponentType<OverlayRootProps>
   },
+  parts: {
+    get Portal() {
+      return Popover.Portal
+    },
+    get Positioner() {
+      return Popover.Positioner
+    },
+    get Popup() {
+      return Popover.Popup
+    },
+    get Backdrop() {
+      return Popover.Backdrop
+    },
+    get Arrow() {
+      return Popover.Arrow
+    },
+    get Trigger() {
+      return Popover.Trigger
+    },
+  },
 }
 
-/** A menu at a point the member gives (a caret): a popover, never modal. */
+/**
+ * A field's list (Select, Combobox): Base UI's popover, with no shared
+ * positioner (the member's own) and no submenus.
+ */
+export const LIST_POPOVER: OverlayKind = {
+  name: 'popover',
+  get Root() {
+    return Popover.Root as React.ComponentType<OverlayRootProps>
+  },
+  parts: {
+    get Portal() {
+      return Popover.Portal
+    },
+    get Popup() {
+      return Popover.Popup
+    },
+    get Backdrop() {
+      return Popover.Backdrop
+    },
+    get Arrow() {
+      return Popover.Arrow
+    },
+  },
+}
+
+/**
+ * A menu at a point the member gives (a caret): Base UI's popover, never
+ * modal, with no backdrop and no submenus (SuggestionMenu).
+ */
 export const ANCHORED: OverlayKind = {
   name: 'anchored',
   get Root() {
     return Popover.Root as React.ComponentType<OverlayRootProps>
   },
   modal: false,
+  parts: {
+    get Portal() {
+      return Popover.Portal
+    },
+    get Positioner() {
+      return Popover.Positioner
+    },
+    get Popup() {
+      return Popover.Popup
+    },
+    get Arrow() {
+      return Popover.Arrow
+    },
+  },
 }
 
 /** The kind of the popup layer its parts render in (`OverlayShell`). */
@@ -113,20 +176,32 @@ export const OverlayKindContext = React.createContext<AnyOverlayKind | null>(
   null,
 )
 
-/** The kind of the popup layer a part renders in, if it's in a shell. */
+/**
+ * The kind of the popup layer a part renders in: its shell's, or
+ * `POPOVER` under the published `PopupMenuProviders` (a consumer's own
+ * root, around Base UI's `Popover.Root`).
+ */
 export function useMaybeOverlayKind(): AnyOverlayKind | null {
   return React.useContext(OverlayKindContext)
 }
 
-/**
- * The parts of the popup layer a shared menu part renders in, when its
- * kind has its own (ours); `null` for Base UI's kinds, outside a shell
- * too (a consumer's `PopupMenuProviders` around Base UI's `Popover.Root`,
- * on the published internal entry): a shared part renders Base UI's own
- * part then, as it imports it.
- */
-export function useOverlayParts(): OverlayParts | null {
-  return React.useContext(OverlayKindContext)?.parts ?? null
+export function useOverlayKind(): AnyOverlayKind {
+  const kind = React.useContext(OverlayKindContext)
+  if (!kind) {
+    throw new Error('PopupMenu parts must be used within a menu root')
+  }
+  return kind
+}
+
+/** The part `name` of the popup layer a shared menu part renders in. */
+export function useOverlayPart<Name extends keyof OverlayParts>(
+  name: Name,
+): OverlayParts[Name] {
+  const kind = React.useContext(OverlayKindContext)
+  if (!kind) throw new Error('PopupMenu parts must be used within a menu root')
+  const part = kind.parts?.[name]
+  if (!part) throw new Error(`${name} is not supported by this menu root`)
+  return part
 }
 
 /**
@@ -165,7 +240,7 @@ export interface OverlayShellOwnProps<RootProps> {
 
 /**
  * The popup layer of a menu level (a root or a submenu), over the root of
- * its kind, which it provides to the parts inside (`useOverlayParts`). It
+ * its kind, which it provides to the parts inside (`useOverlayPart`). It
  * passes the level's popup actions (`popupActionsOf`), through which the
  * popup completes a close with nothing to animate in the frame it closes
  * (`useCloseInOneFrame`), and owns the work a completed close does, once

@@ -116,8 +116,10 @@ export interface OverlayRootOwnProps<Payload = unknown> {
   closeOnOutsidePress?: OutsidePressMode | undefined
   /**
    * What its menu tree holds beside its own elements (its popups, a nested
-   * tree's too), what it exempts (a host input), and content its popups
-   * claim: a press there isn't outside (the shell's, at a menu's root).
+   * tree's too), what it exempts (a host input), and the presses its parts
+   * claim: a press there isn't outside (the shell's, at a menu's root). A
+   * claimed press's focus move still leaves it, as Base UI's dismissal has
+   * it (`pressClaimed`).
    */
   treeElements?: OverlayTreeElements | undefined
   /**
@@ -795,6 +797,8 @@ function useOverlayLayerWiring(
   // The menu tree's, read when the layer asks
   const tree = useValueAsRef(treeElements)
   const popupElement = store.useState('popupElement')
+  // Shown by its presence: open or exiting, not closed and kept mounted
+  const presenceMounted = store.useState('mounted')
   // Read for `measure()`: a positioner mounted late renders the root again
   store.useState('positionerElement')
   const openMethod = store.useState('openMethod')
@@ -818,6 +822,7 @@ function useOverlayLayerWiring(
     outsidePress: closeOnOutsidePress,
     open: open && popupElement !== null,
     mounted: popupElement !== null,
+    shown: presenceMounted && popupElement !== null,
     openType: openMethod,
     initialFocus,
     finalFocus,

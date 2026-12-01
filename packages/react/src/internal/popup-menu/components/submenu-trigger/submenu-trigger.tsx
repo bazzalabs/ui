@@ -1,6 +1,5 @@
 'use client'
 
-import { Popover } from '@base-ui/react/popover'
 import { useRender } from '@base-ui/react/use-render'
 import type { SubmenuSettings, SubmenuTriggerFields } from '@bazza-ui/menu-core'
 import * as React from 'react'
@@ -27,7 +26,7 @@ import {
   useMenuSurfaceTier,
 } from '../../contexts/surface-tier-context.js'
 import { usePopupMenuItem } from '../../hooks/use-popup-menu-item.js'
-import { useOverlayParts } from '../../shell/overlay-shell.js'
+import { useOverlayPart } from '../../shell/overlay-shell.js'
 import { isMouseLikePointerType } from '../../utils/is-mouse-like-pointer.js'
 import { PopupMenuSubmenuSafeTriangleArea } from './submenu-safe-triangle-area.js'
 import { PopupMenuSubmenuTriggerDataAttributes } from './submenu-trigger-indicator.js'
@@ -290,7 +289,7 @@ export const PopupMenuSubmenuTrigger = React.forwardRef<
   const handlePointerLeave = thenAlways(composedPointerLeave, releaseHoverTrail)
 
   // Its submenu's popup layer's trigger: it renders inside the submenu's
-  const Trigger = useOverlayParts()?.Trigger ?? Popover.Trigger
+  const Trigger = useOverlayPart('Trigger')
 
   const state: PopupMenuSubmenuTrigger.State = React.useMemo(
     () => ({

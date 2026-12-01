@@ -1,12 +1,12 @@
 'use client'
 
-import { Popover, type PopoverArrowProps } from '@base-ui/react/popover'
+import type { Popover, PopoverArrowProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import {
   getSlotAttribute,
   useMaybeComponentName,
 } from '../../contexts/component-name-context.js'
-import { useOverlayParts } from '../../shell/overlay-shell.js'
+import { useOverlayPart } from '../../shell/overlay-shell.js'
 
 export interface PopupMenuArrowProps extends PopoverArrowProps {}
 
@@ -23,7 +23,7 @@ export const PopupMenuArrow = React.forwardRef<
   // Get component name for slot attribute
   const componentName = useMaybeComponentName()
   const slotAttr = getSlotAttribute(componentName, 'arrow')
-  const Arrow = useOverlayParts()?.Arrow ?? Popover.Arrow
+  const Arrow = useOverlayPart('Arrow')
 
   return (
     <Arrow

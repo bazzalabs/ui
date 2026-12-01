@@ -134,6 +134,12 @@ export interface LayerOptions<N extends ContainingNode<N>, E>
    */
   readonly claimed?: (event: E) => boolean
   /**
+   * Whether something outside the layer claimed `event`'s press for it (a
+   * menu tree's part): the press isn't an outside press, but the focus it
+   * takes still leaves the layer, as Base UI's dismissal reads it.
+   */
+  readonly pressClaimed?: (event: E) => boolean
+  /**
    * The layer it opens from. Left out, the layer nests in the innermost
    * open layer holding its trigger (`getTrigger`), if any.
    */
@@ -440,7 +446,9 @@ class Layer<N extends ContainingNode<N>, E>
         this.#options.getPopup()?.contains(target) ?? false,
       contains: (target) => this.contains(target),
       isExempt: (target) => this.#isExempt(target),
-      claimed: (event) => this.#options.claimed?.(event) ?? false,
+      claimed: (event) =>
+        (this.#options.claimed?.(event) ?? false) ||
+        (this.#options.pressClaimed?.(event) ?? false),
       page: () => this.#page,
       dismiss: (event) => {
         this.#dismiss({ reason: REASONS.outsidePress, event })
@@ -926,10 +934,16 @@ class Layer<N extends ContainingNode<N>, E>
       event: input.event,
     })
     // As Base UI's popups do with a key they close on: what's further up
-    // (a dialog the menu is in) keeps it
+    // (a dialog the menu is in) keeps it; one whose Base UI handler a
+    // handler before skipped goes on up, and stops at the document, as
+    // Base UI's dismissal stops it there
     if (result !== 'canceled' && result !== 'refused') {
-      environment.preventDefault(input.event)
-      environment.stopPropagation(input.event)
+      if (input.propagates) {
+        environment.stopAtDocument(input.event)
+      } else {
+        environment.preventDefault(input.event)
+        environment.stopPropagation(input.event)
+      }
     }
     return true
   }
@@ -994,8 +1008,13 @@ class Layer<N extends ContainingNode<N>, E>
       if (this.#isExempt(relatedTarget)) return
       const press = this.#press.thisTask
       // Content the layer portals out, which its press claimed (an ancestor
-      // may have stopped the press before its decision)
-      if (press && (press.claimed || this.#options.claimed?.(press.event))) {
+      // may have stopped the press before its decision); a press claimed
+      // from outside the layer (`pressClaimed`) leaves it
+      if (
+        press &&
+        ((press.claimed && !this.#options.pressClaimed?.(press.event)) ||
+          this.#options.claimed?.(press.event))
+      ) {
         return
       }
       if (press && !press.reported) {

@@ -11,9 +11,9 @@ import type {
 } from '../../internal/popup-menu/index.js'
 import {
   askRootOpen,
+  LIST_POPOVER,
   MenuRootLayer,
   mirrorToBaseUI,
-  POPOVER,
   type PopupMenuOpenChangeReason,
   useMenuRoot,
   useMenuRootActions,
@@ -708,7 +708,7 @@ export function ComboboxRoot<
     >
       <MenuRootLayer
         root={root}
-        kind={POPOVER}
+        kind={LIST_POPOVER}
         overlay={{
           ...rest,
           onOpenChangeComplete: onOpenChangeCompleteProp,

@@ -50,6 +50,8 @@ export interface FakeEvent {
   readonly type: string
   defaultPrevented: boolean
   propagationStopped?: boolean
+  /** Stopped as it reaches the document (`stopAtDocument`). */
+  stoppedAtDocument?: boolean
   pointerType?: string
   /** A press no pointer made. */
   virtual?: boolean
@@ -118,6 +120,9 @@ export function createFakePage() {
     },
     stopPropagation(event) {
       event.propagationStopped = true
+    },
+    stopAtDocument(event) {
+      event.stoppedAtDocument = true
     },
     isScrollbarPress: (input) =>
       'event' in input && scrollbarPresses.has(input.event),
@@ -373,12 +378,19 @@ export function createFakePage() {
       dispatch({ type: 'pointerup', target })
       return dispatch({ type: 'click', target, virtual: false }, options)
     },
-    escape: (options: { composing?: boolean; handled?: boolean } = {}) =>
+    escape: (
+      options: {
+        composing?: boolean
+        handled?: boolean
+        propagates?: boolean
+      } = {},
+    ) =>
       dispatch({
         type: 'keydown',
         key: 'Escape',
         composing: options.composing ?? false,
         handled: options.handled ?? false,
+        propagates: options.propagates ?? false,
       }),
     focusout: (
       target: FakeNode | null,

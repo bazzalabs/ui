@@ -29,17 +29,11 @@ function packageName(specifier: string): string {
 
 /**
  * Packages declared for code that isn't wired into a member yet: no `dist`
- * code may import one (its declarations may, for the types). `createPlacement`
- * (menu-core's `placement/`) is the only code that imports `@floating-ui/dom`,
- * and nothing uses it until UI-699 moves the Positioners onto it; UI-699
- * removes this entry.
+ * code may import one (its declarations may, for the types). None now:
+ * `@floating-ui/dom` (`createPlacement`, menu-core's placement) ships with
+ * ContextMenu since it moved onto our own layer (UI-784).
  */
-const UNWIRED = new Map<string, string>([
-  [
-    '@floating-ui/dom',
-    "`createPlacement` (menu-core's placement) isn't wired into a member yet",
-  ],
-])
+const UNWIRED = new Map<string, string>()
 
 const SPECIFIER =
   /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"'.][^"']*)["']/g
@@ -98,5 +92,5 @@ if (shippedEarly.size > 0) {
 }
 
 console.log(
-  `${files} dist files import only declared packages: ${[...declared].sort().join(', ')}; none imports unwired ${[...UNWIRED.keys()].join(', ')}`,
+  `${files} dist files import only declared packages: ${[...declared].sort().join(', ')}${UNWIRED.size > 0 ? `; none imports unwired ${[...UNWIRED.keys()].join(', ')}` : ''}`,
 )

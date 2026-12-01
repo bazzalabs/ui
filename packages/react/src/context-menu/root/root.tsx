@@ -11,9 +11,8 @@ import type {
   VirtualAnchor,
 } from '../../internal/popup-menu/index.js'
 import {
+  LAYER_COVERING_POPOVER,
   MenuRootLayer,
-  type OverlayKind,
-  POPOVER,
   useMenuRoot,
   useMenuRootActions,
 } from '../../internal/popup-menu/members.js'
@@ -90,6 +89,9 @@ export interface ContextMenuRootProps {
    * When to close the menu on outside interactions.
    * - `'pointerdown'`: Close immediately when pointer is pressed outside (default)
    * - `'click'`: Close when a full click (pointerdown + pointerup) occurs outside
+   *
+   * A touch outside closes it as it taps, or moves away, in either mode, so
+   * starting to scroll the page outside it doesn't close it.
    * @default 'pointerdown'
    */
   closeOnOutsidePress?: 'click' | 'pointerdown'
@@ -214,20 +216,7 @@ function createVirtualAnchor(
  * Doesn't render its own HTML element.
  */
 export function ContextMenuRoot(props: ContextMenuRoot.Props) {
-  return <ContextMenuRootOfKind {...props} kind={POPOVER} />
-}
-
-/**
- * The context menu's root on the popup layer of `kind`: Base UI's popover
- * (`POPOVER`, today's), or our own, for the comparisons of the two
- * (`own-layer.browser.test.tsx`). Not a part. A seam until UI-784, which
- * removes it: `ContextMenuRoot` then sets its kind (ours) directly.
- */
-export function ContextMenuRootOfKind<RootProps>(
-  props: ContextMenuRoot.Props & { kind: OverlayKind<RootProps> },
-) {
   const {
-    kind,
     open: openProp,
     onOpenChange,
     defaultOpen = false,
@@ -296,17 +285,14 @@ export function ContextMenuRootOfKind<RootProps>(
     [setAnchorPosition, openMenu, menuDisabled, open],
   )
 
+  // On our own popup layer, its backdrop covering the page while it's
+  // modal; its submenus on our own layer too
   return (
     <ContextMenuInternalContext.Provider value={internalContextValue}>
-      <MenuRootLayer<RootProps>
+      <MenuRootLayer
         root={root}
-        kind={kind}
-        overlay={
-          {
-            onOpenChangeComplete: onOpenChangeCompleteProp,
-            modal,
-          } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
-        }
+        kind={LAYER_COVERING_POPOVER}
+        overlay={{ onOpenChangeComplete: onOpenChangeCompleteProp, modal }}
         explicitTabBehavior
         virtualAnchor={virtualAnchor}
         menuType="context"

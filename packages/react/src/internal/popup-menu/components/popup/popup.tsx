@@ -1,6 +1,6 @@
 'use client'
 
-import { Popover, type PopoverPopupProps } from '@base-ui/react/popover'
+import type { Popover, PopoverPopupProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import type { ComponentRenderFn } from '../../../../utils/types.js'
 import {
@@ -21,7 +21,7 @@ import {
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
 import { useMaybeMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMaybeMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
-import { useOverlayParts } from '../../shell/overlay-shell.js'
+import { useOverlayPart } from '../../shell/overlay-shell.js'
 import { runDeferredSteps } from '../../utils/defer-to-popup.js'
 import { PopupMenuPopupDataAttributes } from './popup.data-attrs.js'
 import {
@@ -303,7 +303,7 @@ export const PopupMenuPopup = React.forwardRef<
   // here skips it (`composeHandlers`).
   const handleKeyDown = thenAlways(rest.onKeyDown, runDeferredSteps)
   const handleMouseDown = composeHandlers(rest.onMouseDown, runDeferredSteps)
-  const Popup = useOverlayParts()?.Popup ?? Popover.Popup
+  const Popup = useOverlayPart('Popup')
 
   return (
     <PopupBodyProviders surfaceId={surfaceId} subpages={subpages}>

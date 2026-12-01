@@ -61,6 +61,7 @@ export type { PopupMenuArrowProps } from './components/arrow/arrow.js'
 export { PopupMenuArrow } from './components/arrow/arrow.js'
 export type { PopupMenuBackdropProps } from './components/backdrop/backdrop.js'
 export { PopupMenuBackdrop } from './components/backdrop/backdrop.js'
+export { PopupMenuProviders } from './components/popover-providers.js'
 export { PopupMenuPopupDataAttributes } from './components/popup/popup.data-attrs.js'
 export type {
   PopupMenuPopupProps,
@@ -75,7 +76,6 @@ export type {
   PopupMenuPositionerProps,
 } from './components/positioner/positioner.js'
 export { PopupMenuPositioner } from './components/positioner/positioner.js'
-export { PopupMenuProviders } from './components/providers.js'
 
 // ============================================================================
 // Item Hooks

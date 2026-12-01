@@ -1,8 +1,8 @@
 'use client'
 
-import { Popover, type PopoverPortalProps } from '@base-ui/react/popover'
+import type { Popover, PopoverPortalProps } from '@base-ui/react/popover'
 import * as React from 'react'
-import { useOverlayParts } from '../../shell/overlay-shell.js'
+import { useOverlayPart } from '../../shell/overlay-shell.js'
 
 export interface PopupMenuPortalProps extends PopoverPortalProps {}
 
@@ -15,7 +15,7 @@ export const PopupMenuPortal = React.forwardRef<
   HTMLDivElement,
   PopupMenuPortal.Props
 >(function PopupMenuPortal(props, forwardedRef) {
-  const Portal = useOverlayParts()?.Portal ?? Popover.Portal
+  const Portal = useOverlayPart('Portal')
   return <Portal ref={forwardedRef} {...props} />
 })
 

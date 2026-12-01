@@ -17,7 +17,9 @@ export function getTabbables(container: HTMLElement): HTMLElement[] {
     (el) =>
       el.tabIndex >= 0 &&
       !el.hasAttribute('disabled') &&
-      !(el instanceof HTMLInputElement && el.type === 'hidden') &&
+      // By its tag, not `instanceof`: an iframe's input has its window's
+      // class
+      !(el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'hidden') &&
       el.closest('[hidden], [inert], [aria-hidden="true"]') === null,
   )
 }
