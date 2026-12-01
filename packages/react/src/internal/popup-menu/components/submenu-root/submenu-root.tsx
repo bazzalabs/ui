@@ -192,6 +192,9 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
   // leaves the store as it is.
   const notifyOpenChange = useStableCallback(
     (nextOpen: boolean, eventDetails: PopupMenuOpenChangeEventDetails) => {
+      // Its trigger's element, whatever changed it (a key, a hover, a
+      // close), as Base UI's Menu reports its submenu trigger
+      eventDetails.trigger ??= submenu.triggerRef.current ?? undefined
       onOpenChange?.(nextOpen, eventDetails)
     },
   )

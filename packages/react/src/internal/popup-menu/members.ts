@@ -45,6 +45,14 @@ export {
   useMenuRootActions,
 } from './shell/menu-root.js'
 export {
+  createOverlayHandle,
+  OverlayHandle,
+} from './shell/overlay-handle.js'
+export {
+  type OverlayRootChildren,
+  useOverlayOpenedByTrigger,
+} from './shell/overlay-root.js'
+export {
   ANCHORED,
   LIST_POPOVER,
   type OverlayKind,

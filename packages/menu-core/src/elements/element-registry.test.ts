@@ -94,6 +94,26 @@ describe('ElementRegistry.owns', () => {
   })
 })
 
+describe('ElementRegistry.adopt', () => {
+  it('owns what an adopter says it holds, read on each check, until removed', () => {
+    const { body, unrelated, unrelatedChild } = tree()
+    const registry = new ElementRegistry<FakeNode>()
+    // A trigger rendered outside the tree, tied to it by a handle
+    let detached: FakeNode | null = unrelated
+    const remove = registry.adopt(
+      (target) => detached?.contains(target) ?? false,
+    )
+
+    expect(registry.owns(unrelatedChild)).toBe(true)
+    expect(registry.owns(body)).toBe(false)
+    detached = null
+    expect(registry.owns(unrelatedChild)).toBe(false)
+    detached = unrelated
+    remove()
+    expect(registry.owns(unrelatedChild)).toBe(false)
+  })
+})
+
 describe('ElementRegistry.inBackdrop', () => {
   it('tells a backdrop the tree registered from its other elements', () => {
     const nodes = tree()

@@ -338,7 +338,11 @@ describe("what Base UI's details hear", () => {
 
     askFromBaseUI(store, false, d)
 
-    expect(ask).toHaveBeenCalledWith(false, 'outside-press', d.event, undefined)
+    // With the trigger it came from, and whether it moves the open popup
+    expect(ask).toHaveBeenCalledWith(false, 'outside-press', d.event, {
+      trigger: undefined,
+      move: false,
+    })
     expect(d.cancel).toHaveBeenCalledTimes(1)
   })
 })

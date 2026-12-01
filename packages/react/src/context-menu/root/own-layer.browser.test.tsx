@@ -101,14 +101,21 @@ function DataRows() {
   return <>{list.nodes.map(list.renderNode)}</>
 }
 
+/** The async loader's answers, given by `settle()`. */
+const pendingAnswers: Array<() => void> = []
+
 /** The data-first Surface's props, its loader made once. */
 function useData(data: Scene['data']) {
   const [loader] = React.useState(() =>
     createVanillaQueryLoader({
+      // Its answer waits for the harness: `settle()` gives it as it
+      // starts, so it commits as `settle()`'s `act` ends, however long the
+      // step before took (a step outside `act` taking longer than the
+      // network would commit it before, and measure its rows a frame early)
       fetcher: (query: string) =>
-        new Promise<ItemDef[]>((resolve) =>
-          setTimeout(() => resolve([item(`found-${query}`)]), 50),
-        ),
+        new Promise<ItemDef[]>((resolve) => {
+          pendingAnswers.push(() => resolve([item(`found-${query}`)]))
+        }),
       debounce: 0,
     }),
   )
@@ -434,6 +441,8 @@ const transcript = (result: Result) =>
 
 const settle = () =>
   act(async () => {
+    // The loader's answers asked for so far (`pendingAnswers`)
+    for (const answer of pendingAnswers.splice(0)) answer()
     for (let index = 0; index < 4; index++) {
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => resolve()),
@@ -447,6 +456,8 @@ async function run(
   script: Pick<Script, 'scene' | 'steps'>,
 ): Promise<Result> {
   changes = []
+  // A script before's, never given
+  pendingAnswers.length = 0
   await resetBrowserPointer()
   const view = render(<Version scene={script.scene ?? {}} />)
   await settle()

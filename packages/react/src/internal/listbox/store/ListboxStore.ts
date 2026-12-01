@@ -1006,6 +1006,7 @@ export function changeOpen(
   reason: PopupMenuOpenChangeReason = REASONS.none,
   event?: Event,
   cause?: CloseCause,
+  trigger?: Element,
 ): CellRequestResult {
   const prevCell = cells.open
   const request: OpenRequest = {
@@ -1017,7 +1018,7 @@ export function changeOpen(
   }
   if (isNoopRequest(prevCell, request)) return 'noop'
 
-  const eventDetails = createChangeEventDetails(reason, event)
+  const eventDetails = createChangeEventDetails(reason, event, trigger)
   // Marked while the consumer decides: the same change asked again from
   // inside its callback is a repeat
   const marked = markRequested(prevCell, request)

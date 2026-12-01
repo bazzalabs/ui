@@ -72,5 +72,9 @@ export {
 } from '../internal/popup-menu/index.js'
 export { useLoader } from '../internal/popup-menu/members.js'
 // Dropdown-menu specific components
+export {
+  createDropdownMenuHandle as createHandle,
+  type DropdownMenuHandle as Handle,
+} from './handle/handle.js'
 export { DropdownMenuRoot as Root } from './root/root.js'
 export { DropdownMenuTrigger as Trigger } from './trigger/trigger.js'

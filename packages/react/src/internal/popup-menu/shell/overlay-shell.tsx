@@ -6,6 +6,7 @@ import * as React from 'react'
 import type { ListboxStore } from '../../listbox/index.js'
 import { popupActionsOf } from '../../listbox/store/ListboxStore.js'
 import { useMenuTree } from '../contexts/menu-tree-context.js'
+import type { OverlayRootChildren } from './overlay-root.js'
 import { markOwnLayer } from './own-layer.js'
 
 /**
@@ -86,6 +87,11 @@ export interface OverlayTreeElements {
   contains(target: Node): boolean
   isExempt(target: Node): boolean
   claimed(event: Event): boolean
+  /**
+   * Makes the elements `owns` says it holds the tree's own (its triggers,
+   * detached ones too) until the returned function undoes it.
+   */
+  adopt(owns: (target: Node | null) => boolean): () => void
 }
 
 // Base UI's kinds, each with the parts of Base UI's popover the members
@@ -235,7 +241,11 @@ export interface OverlayShellOwnProps<RootProps> {
   /** Whether this is the root level, whose layer reads the menu tree. */
   rootLevel?: boolean | undefined
   modal?: boolean | 'trap-focus' | undefined
-  children?: React.ReactNode
+  /**
+   * Its content, or a function of the payload of the trigger it's open
+   * from, for a kind whose root takes one (Base UI's popover, ours).
+   */
+  children?: OverlayRootChildren<unknown>
 }
 
 /**
@@ -301,6 +311,7 @@ export function OverlayShell<RootProps = OverlayRootProps>(
       contains: (target) => elements.popupFor(target) !== null,
       isExempt: (target) => elements.isExempt(target),
       claimed: (event) => elements.claimed(event),
+      adopt: (owns) => elements.adopt(owns),
     }),
     [elements],
   )

@@ -151,17 +151,12 @@ const subpageBackVariants = cva([
   'disabled:pointer-events-none disabled:opacity-50',
 ])
 
-function Root({
+function Root<Payload = unknown>({
   onOpenChange,
   ...props
-}: React.ComponentProps<typeof Primitive.Root>) {
+}: Primitive.Root.Props<Payload>) {
   const handleOpenChange = useCallback(
-    (
-      open: boolean,
-      eventDetails: Parameters<
-        NonNullable<React.ComponentProps<typeof Primitive.Root>['onOpenChange']>
-      >[1],
-    ) => {
+    (open: boolean, eventDetails: Primitive.Root.OpenChangeEventDetails) => {
       // Prevent closing when clicking on feedback toolbar elements
       if (
         !open &&
@@ -183,7 +178,7 @@ function Root({
     [onOpenChange],
   )
 
-  return <Primitive.Root onOpenChange={handleOpenChange} {...props} />
+  return <Primitive.Root<Payload> onOpenChange={handleOpenChange} {...props} />
 }
 
 const Trigger = Primitive.Trigger
@@ -1393,6 +1388,7 @@ const ScrollDownArrow = Primitive.ScrollDownArrow
 // ============================================================================
 
 export const DropdownMenu = {
+  createHandle: Primitive.createHandle,
   Root,
   Trigger,
   Portal,

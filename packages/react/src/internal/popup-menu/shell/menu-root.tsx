@@ -17,6 +17,7 @@ import {
   askFromBaseUI,
   type BaseUIOpenChangeDetails,
 } from '../store/MenuTreeStore.js'
+import type { OverlayRootChildren } from './overlay-root.js'
 import {
   type OverlayKind,
   type OverlayRootProps,
@@ -168,7 +169,11 @@ export interface MenuRootLayerProps<RootProps = OverlayRootProps>
   onBaseUIOpenChange?: OverlayShellProps<RootProps>['onOpenChange'] | undefined
   /** Rendered inside the providers, beside the popup layer. */
   beside?: React.ReactNode
-  children: React.ReactNode
+  /**
+   * The popup layer's content, or a function of the payload of the trigger
+   * it's open from (`OverlayShell`'s `children`).
+   */
+  children: OverlayRootChildren<unknown>
 }
 
 /**
