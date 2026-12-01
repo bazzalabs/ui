@@ -1,6 +1,5 @@
 'use client'
 
-import type { PopoverRootProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
 import {
@@ -12,14 +11,14 @@ import {
   useForwardedKeyDown,
 } from '../../internal/popup-menu/index.js'
 import {
-  ANCHORED,
   getRequestReason,
+  LAYER_ANCHORED,
   MenuRootLayer,
-  type OverlayKind,
   type PopupMenuOpenChangeReason,
   useMenuRoot,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
+  useOverlayAnchor,
 } from '../../internal/popup-menu/members.js'
 import { REASONS } from '../../utils/events/index.js'
 import type {
@@ -48,18 +47,7 @@ export interface SuggestionMenuRootRenderState<Payload = unknown> {
   query: string
 }
 
-export interface SuggestionMenuRootProps<Payload = unknown>
-  extends Omit<
-    PopoverRootProps,
-    | 'open'
-    | 'onOpenChange'
-    | 'defaultOpen'
-    | 'actionsRef'
-    | 'modal'
-    | 'handle'
-    | 'triggerId'
-    | 'children'
-  > {
+export interface SuggestionMenuRootProps<Payload = unknown> {
   /** Connects the menu to its host input. Create it with `SuggestionMenu.createHandle()`. */
   handle: SuggestionMenuHandle<Payload>
   /**
@@ -72,6 +60,10 @@ export interface SuggestionMenuRootProps<Payload = unknown>
    * @default false
    */
   defaultOpen?: boolean
+  /**
+   * Called once the menu has opened or closed, its animations finished.
+   */
+  onOpenChangeComplete?: ((open: boolean) => void) | undefined
   /** Called when the menu asks to open or close, with the reason. */
   onOpenChange?: (
     open: boolean,
@@ -156,6 +148,21 @@ function KeyboardBridge(props: {
   return null
 }
 
+/**
+ * Makes the attached host its popup layer's anchor: it keeps focus while
+ * the popup is open and counts as the layer's. The popup is placed against
+ * the caret (the virtual anchor), not the host.
+ */
+function HostAnchor(props: { host: Element | null }) {
+  const { ref } = useOverlayAnchor()
+  const { host } = props
+  React.useLayoutEffect(() => {
+    ref(host)
+    return () => ref(null)
+  }, [ref, host])
+  return null
+}
+
 const warned = new Set<string>()
 function warnOnce(key: string, message: string) {
   if (process.env.NODE_ENV === 'production' || warned.has(key)) return
@@ -171,22 +178,7 @@ function warnOnce(key: string, message: string) {
 export function SuggestionMenuRoot<Payload = unknown>(
   props: SuggestionMenuRootProps<Payload>,
 ) {
-  return <SuggestionMenuRootOfKind {...props} kind={ANCHORED} />
-}
-
-/**
- * The suggestion menu's root on the popup layer of `kind`: Base UI's
- * popover (`ANCHORED`, today's), or our own (`LAYER_ANCHORED`), for the
- * comparisons of the two (`own-layer.browser.test.tsx`). Not a part. A seam
- * until UI-795, which removes it: `SuggestionMenuRoot` then sets its kind
- * (ours) directly.
- */
-export function SuggestionMenuRootOfKind<
-  Payload = unknown,
-  RootProps = unknown,
->(props: SuggestionMenuRootProps<Payload> & { kind: OverlayKind<RootProps> }) {
   const {
-    kind,
     handle,
     open: openProp,
     defaultOpen = false,
@@ -202,7 +194,6 @@ export function SuggestionMenuRootOfKind<
     getAriaResultsText = defaultGetAriaResultsText,
     noResults = 'empty',
     children,
-    ...rest
   } = props
 
   const handleState = React.useSyncExternalStore(
@@ -477,15 +468,16 @@ export function SuggestionMenuRootOfKind<
 
   return (
     <SuggestionMenuRootContext.Provider value={rootContext}>
-      <MenuRootLayer<RootProps>
+      <MenuRootLayer
         root={root}
-        kind={kind}
-        overlay={
-          {
-            ...rest,
-            onOpenChangeComplete: onOpenChangeCompleteProp,
-          } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
-        }
+        kind={LAYER_ANCHORED}
+        overlay={{
+          onOpenChangeComplete: onOpenChangeCompleteProp,
+          // Focus stays in its host: no focus guards around its popup, and
+          // focus leaving is the host's to decide (`watchHost`)
+          focusGuards: false,
+          focusOut: false,
+        }}
         virtualAnchor={virtualAnchor}
         menuType="context"
         externalFocus
@@ -498,6 +490,7 @@ export function SuggestionMenuRootOfKind<
           </>
         }
       >
+        <HostAnchor host={host} />
         {typeof children === 'function'
           ? children({ payload, query })
           : children}

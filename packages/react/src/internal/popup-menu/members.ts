@@ -37,6 +37,7 @@ export { useTriggerPressClose } from './hooks/use-trigger-press-close.js'
 export { isNode } from './layer/dom-environment.js'
 export { DIALOG } from './shell/dialog.js'
 export {
+  LAYER_ANCHORED,
   LAYER_COVERING_POPOVER,
   LAYER_POPOVER,
 } from './shell/layer-kinds.js'
@@ -61,10 +62,8 @@ export {
   useOverlayOpenedByTrigger,
 } from './shell/overlay-root.js'
 export {
-  ANCHORED,
   type OverlayKind,
   OverlayShell,
-  POPOVER,
 } from './shell/overlay-shell.js'
 export { OverlayTrigger } from './shell/overlay-trigger.js'
 export {

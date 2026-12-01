@@ -388,6 +388,24 @@ describe('useLayer: Escape', () => {
     expect(isOpen('layer-popup')).toBe(true)
   })
 
+  // One the layer leaves alone anyway (prevented before it reaches the page,
+  // as a SuggestionMenu host's keymap does, or an IME's) isn't missed. First:
+  // Base UI's `warn` says a message once, so after the test below warned
+  // this one couldn't tell
+  it('doesn’t warn of an Escape a handler already prevented', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<Harness unfed />)
+    const item = byId('layer-item')
+    item.addEventListener('keydown', (event) => event.preventDefault())
+    item.focus()
+    await userEvent.keyboard('{Escape}')
+
+    expect(warning).not.toHaveBeenCalledWith(
+      expect.stringContaining('reached the page before its layer'),
+    )
+    warning.mockRestore()
+  })
+
   it('warns in development of an Escape from the popup its onKeyDown didn’t feed', async () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
     render(<Harness unfed />)

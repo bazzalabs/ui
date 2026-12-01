@@ -9,10 +9,12 @@ import type { OverlayKind, OverlayParts } from './overlay-shell.js'
 import { OverlayTrigger } from './overlay-trigger.js'
 
 // ============================================================================
-// The overlay kinds on our own root and layer (UI-774): the kinds members
-// move to, one by one (ContextMenu first, UI-784), from Base UI's `POPOVER`
-// and `ANCHORED`. The shared menu parts render their parts (`OverlayParts`),
-// which take the props those parts pass Base UI's (decision 3).
+// The overlay kinds on our own root and layer (UI-774): every popover
+// member's (ContextMenu since UI-784, DropdownMenu, Select, Combobox, and
+// SuggestionMenu since UI-795). Base UI's popover (`POPOVER`) remains only
+// under the published `PopupMenuProviders`. The shared menu parts render
+// their parts (`OverlayParts`), which take the props those parts pass Base
+// UI's (decision 3).
 // ============================================================================
 
 /** Our parts, as the shared menu parts render them (Base UI's props). */

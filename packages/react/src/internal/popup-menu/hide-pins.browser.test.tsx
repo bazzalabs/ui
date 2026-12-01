@@ -200,11 +200,11 @@ describe('Select: aria-hidden outside it', () => {
   }
 })
 
-// SuggestionMenu (UI-778, pinned before UI-795 moves it onto our own
-// layer): never modal; Base UI's popover hides nothing of the page, only
-// its focus guards, while its host keeps focus
+// SuggestionMenu (UI-778; on our own layer since UI-795): never modal, it
+// hides nothing of the page, and its host keeps focus, so its popup has no
+// focus guards (Base UI's popover had 4, hidden)
 describe('SuggestionMenu: aria-hidden outside it', () => {
-  it('opened from its host: none but its guards', async () => {
+  it('opened from its host: nothing hidden, no focus guards', async () => {
     const menu = SuggestionMenu.createHandle<SuggestionMenu.TextTriggerMatch>()
     const person: ItemDef = {
       kind: 'item',
@@ -250,8 +250,7 @@ describe('SuggestionMenu: aria-hidden outside it', () => {
     await userEvent.keyboard('@')
     await sleep()
     expect(screen.getByTestId('popup')).toBeInTheDocument()
-    // The popup's and the portal's
-    expect(hiddenElements()).toEqual(Array(4).fill('guard'))
+    expect(hiddenElements()).toEqual([])
     view.unmount()
     expect(hiddenElements()).toEqual([])
   })
