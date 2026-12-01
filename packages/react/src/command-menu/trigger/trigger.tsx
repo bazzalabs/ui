@@ -1,16 +1,16 @@
 'use client'
 
-import type { Dialog } from '@base-ui/react/dialog'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
-  useDialogPart,
+  OverlayDialogTrigger,
   useMaybeMenuSurfaceSettings,
   useMenuElement,
 } from '../../internal/popup-menu/members.js'
 
-export interface CommandMenuTriggerProps extends Dialog.Trigger.Props {}
-export type CommandMenuTriggerState = Dialog.Trigger.State
+export interface CommandMenuTriggerProps
+  extends Omit<OverlayDialogTrigger.Props, 'handle' | 'payload'> {}
+export type CommandMenuTriggerState = OverlayDialogTrigger.State
 
 /**
  * A button that opens the command menu.
@@ -24,12 +24,15 @@ export const CommandMenuTrigger = React.forwardRef<
   const menuDisabled = useMaybeMenuSurfaceSettings()?.disabled
   const isDisabled = disabled || menuDisabled || false
   const triggerRef = useMergedRefs(forwardedRef, useMenuElement('trigger'))
-  const DialogTrigger = useDialogPart('Trigger')
 
   return (
-    <DialogTrigger
+    <OverlayDialogTrigger
       ref={triggerRef}
       {...rest}
+      // Never a detached trigger (UI-700 decision 4): a Base UI dialog
+      // `handle` or `payload` given anyway, untyped, goes nowhere
+      handle={undefined}
+      payload={undefined}
       disabled={isDisabled}
       data-command-menu-trigger=""
     />

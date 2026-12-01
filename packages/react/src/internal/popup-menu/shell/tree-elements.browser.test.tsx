@@ -14,12 +14,7 @@ import { PopupMenuSurface } from '../components/surface/surface.js'
 import { usePressClaim } from '../hooks/use-menu-element.js'
 import { LAYER_POPOVER } from './layer-kinds.js'
 import { MenuRootLayer, useMenuRoot } from './menu-root.js'
-import type {
-  AnyOverlayKind,
-  OverlayKind,
-  OverlayParts,
-  OverlayRootProps,
-} from './overlay-shell.js'
+import type { AnyOverlayKind, OverlayParts } from './overlay-shell.js'
 
 // What a menu tree tells its root's popup layer of a press outside its
 // popups (UI-784, from UI-774's `treeElements`): an element it exempts (a
@@ -29,9 +24,9 @@ import type {
 // the engine), then our own layer (`LAYER_POPOVER`) must match it.
 
 /** Base UI's popover as a popup layer kind: the reference. */
-const BASE_UI_POPOVER: OverlayKind = {
+const BASE_UI_POPOVER: AnyOverlayKind = {
   name: 'popover',
-  Root: Popover.Root as unknown as React.ComponentType<OverlayRootProps>,
+  Root: Popover.Root as unknown as React.ComponentType<Record<string, unknown>>,
   parts: {
     Portal: Popover.Portal as unknown as OverlayParts['Portal'],
     Positioner: Popover.Positioner as unknown as OverlayParts['Positioner'],

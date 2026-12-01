@@ -12,15 +12,11 @@ tiers:
 
 Groups all parts of the command menu. Manages open state and the optional `hotkey` toggle, and provides context to children. Doesn't render its own HTML element.
 
-<BaseUIReference component="dialog" part="root" wrapper />
-
 <TypeTableAuto type="CommandMenuRootProps" pkg="@bazza-ui/react" />
 
 ## Trigger
 
 A button that opens the command menu. Renders a `<button>` element.
-
-<BaseUIReference component="dialog" part="trigger" wrapper />
 
 <TypeTableAuto type="CommandMenuTriggerProps" pkg="@bazza-ui/react" />
 <StateTableAuto type="CommandMenuTriggerState" pkg="@bazza-ui/react" />
@@ -29,15 +25,11 @@ A button that opens the command menu. Renders a `<button>` element.
 
 Moves the command menu popup to a different part of the DOM, by default `document.body`.
 
-<BaseUIReference component="dialog" part="portal" wrapper />
-
 <TypeTableAuto type="CommandMenuPortalProps" pkg="@bazza-ui/react" />
 
 ## Backdrop
 
 An overlay beneath the popup. Pressing down on it closes the menu at once, as outside presses do for the other menus. Call `event.preventBaseUIHandler()` in your own `onPointerDown` to opt out. Renders a `<div>` element.
-
-<BaseUIReference component="dialog" part="backdrop" wrapper />
 
 <TypeTableAuto type="CommandMenuBackdropProps" pkg="@bazza-ui/react" />
 <StateTableAuto type="CommandMenuBackdropState" pkg="@bazza-ui/react" />
@@ -45,8 +37,6 @@ An overlay beneath the popup. Pressing down on it closes the menu at once, as ou
 ## Popup
 
 The dialog that holds the palette. Its state adds the subpage navigation: whether a subpage is open, and which. Renders a `<div>` element with `role="dialog"`.
-
-<BaseUIReference component="dialog" part="popup" wrapper />
 
 <TypeTableAuto type="CommandMenuPopupProps" pkg="@bazza-ui/react" />
 <StateTableAuto type="CommandMenuPopupState" pkg="@bazza-ui/react" />

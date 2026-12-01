@@ -129,6 +129,12 @@ export interface LayerOptions<N extends ContainingNode<N>, E>
   /** Elements outside the layer that don't dismiss it. */
   readonly isExempt?: (target: N | null) => boolean
   /**
+   * Elements outside the layer a press on is decided by its click whatever
+   * its outside press (a dialog's backdrop part, as Base UI's dialog
+   * decides one): the element's own handler takes its `pointerdown`.
+   */
+  readonly decidedByClick?: (target: N) => boolean
+  /**
    * Whether a part of the layer claimed `event`, as the UI framework
    * dispatched it through the part (content the layer portals out).
    */
@@ -465,6 +471,8 @@ class Layer<N extends ContainingNode<N>, E>
         this.#options.getPopup()?.contains(target) ?? false,
       contains: (target) => this.contains(target),
       isExempt: (target) => this.#isExempt(target),
+      decidedByClick: (target) =>
+        target !== null && (this.#options.decidedByClick?.(target) ?? false),
       claimed: (event) =>
         (this.#options.claimed?.(event) ?? false) ||
         (this.#options.pressClaimed?.(event) ?? false),

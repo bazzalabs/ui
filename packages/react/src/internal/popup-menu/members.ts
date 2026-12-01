@@ -35,7 +35,6 @@ export type { PopupMenuOpenChangeReason } from './events.js'
 export { useMenuElement } from './hooks/use-menu-element.js'
 export { useTriggerPressClose } from './hooks/use-trigger-press-close.js'
 export { isNode } from './layer/dom-environment.js'
-export { DIALOG, useDialogPart } from './shell/dialog.js'
 export {
   LAYER_ANCHORED,
   LAYER_COVERING_POPOVER,
@@ -47,6 +46,14 @@ export {
   useMenuRoot,
   useMenuRootActions,
 } from './shell/menu-root.js'
+export {
+  LAYER_DIALOG,
+  OverlayDialogBackdrop,
+  OverlayDialogPopup,
+  type OverlayDialogPopupState,
+  OverlayDialogPortal,
+  OverlayDialogTrigger,
+} from './shell/overlay-dialog.js'
 export {
   createOverlayHandle,
   OverlayHandle,

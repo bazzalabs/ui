@@ -18,7 +18,10 @@ import {
   getMaxScrollOffset,
   SCROLL_EDGE_TOLERANCE_PX,
 } from '../../utils/scroll-edges.js'
-import type { ComponentProps } from '../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../utils/types.js'
 import { useSelectContext } from '../contexts/select-context.js'
 import {
   type Align,
@@ -48,7 +51,9 @@ export interface SelectPositionerState
 }
 
 export interface SelectPositionerProps
-  extends ComponentProps<'div', SelectPositioner.State>,
+  extends WithPreventableBaseHandlers<
+      ComponentProps<'div', SelectPositioner.State>
+    >,
     Omit<OverlayPlacementProps, 'align' | 'listStartOffset'> {
   /**
    * How to align the popup against the trigger on its side, while it isn't

@@ -123,6 +123,12 @@ export interface OverlayRootOwnProps<Payload = unknown> {
    */
   dismissesOutside?: ((event: Event) => boolean) | undefined
   /**
+   * Elements outside it a press on is decided by its click whatever
+   * `closeOnOutsidePress` (a dialog's backdrop part, as Base UI's dialog
+   * decides one): the element's own handler takes its `pointerdown`.
+   */
+  decidedByClick?: ((target: Node) => boolean) | undefined
+  /**
    * When a press outside closes it. Left out, as Base UI's popover takes a
    * mouse's press: on its `click` (`pointerdown` with `modal:
    * 'trap-focus'`, so the page's `aria-hidden` goes at once).
@@ -673,6 +679,7 @@ export function OverlayRoot<Payload = unknown>(
     focusOut = true,
     getCutout,
     dismissesOutside,
+    decidedByClick,
     treeElements,
     children,
     clock = realClock,
@@ -736,6 +743,7 @@ export function OverlayRoot<Payload = unknown>(
     focusOut,
     getCutout,
     dismissesOutside,
+    decidedByClick,
     treeElements,
   )
 
@@ -821,10 +829,12 @@ function useOverlayLayerWiring(
   focusOut: boolean,
   getCutout: (() => Element | null) | undefined,
   dismissesOutside: ((event: Event) => boolean) | undefined,
+  decidedByClick: ((target: Node) => boolean) | undefined,
   treeElements: OverlayTreeElements | undefined,
 ) {
   const cutout = useValueAsRef(getCutout)
   const outside = useValueAsRef(dismissesOutside)
+  const byClick = useValueAsRef(decidedByClick)
   // The menu tree's, read when the layer asks
   const tree = useValueAsRef(treeElements)
   // Its triggers are the tree's own, those outside the tree too (a handle's
@@ -894,6 +904,7 @@ function useOverlayLayerWiring(
     // The tree's popups: focus leaving one leaves as from the popup
     containsPopups: (target) => tree.current?.contains(target) ?? false,
     isExempt: (target) => tree.current?.isExempt(target) ?? false,
+    decidedByClick: (target) => byClick.current?.(target) ?? false,
     claimed: (event) => tree.current?.claimed(event) ?? false,
     getPopup: () => store.state.popupElement,
     getPositioner: () => store.state.positionerElement,

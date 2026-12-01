@@ -1,7 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { act, render } from '@testing-library/react'
 import * as React from 'react'
-import { afterAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { resetBrowserPointer } from '../../../test/browser.js'
 import type { ItemDef } from '../../internal/popup-menu/data-first/types.js'
@@ -11,35 +11,28 @@ import {
   scrollLocked,
   tap,
 } from '../../internal/popup-menu/layer/test-helpers.js'
-import { DIALOG } from '../../internal/popup-menu/shell/dialog.js'
-import { LAYER_DIALOG } from '../../internal/popup-menu/shell/overlay-dialog.js'
-import type { AnyOverlayKind } from '../../internal/popup-menu/shell/overlay-shell.js'
 import { createVanillaQueryLoader } from '../../loaders/vanilla.js'
 import { CommandMenu, useDataList } from '../index.js'
-import { CommandMenuRootOfKind } from './root.js'
 
 // ============================================================================
-// Today's CommandMenu, pinned before it moves onto our own popup layer
-// (UI-800; UI-801 switches it). Each script runs on today's CommandMenu
-// (its root and parts on Base UI's dialog, `DIALOG`): the facts of today's
-// it asserts (`premise`), then its result whole, one line per step (the
-// snapshot). Each runs on our own layer too (`LAYER_DIALOG`, with no other
-// change: the naive switch), unasserted: what differs is logged (`DIFF`)
-// as UI-801's input. A render that throws is caught and logged, not
-// failed.
+// CommandMenu on our own dialog layer (UI-801, `LAYER_DIALOG`), against
+// the CommandMenu it was on Base UI's dialog, pinned whole before the
+// switch (UI-800). Each script runs on the CommandMenu: its changes from
+// that one first (`flips`, each asserted, then put back as it was), then
+// the facts of the old one it asserts (`premise`), then its result whole,
+// one line per step (the snapshot). A render that throws is caught
+// (`thrown`).
 //
-// THE SNAPSHOT IS TODAY'S: today's CommandMenu on Base UI's dialog,
-// recorded before the switch. Never update it with `-u`: a mismatch is a
-// change of behaviour to fix, or to assert apart and list in a changeset.
-// `own-layer.snapshot.test.ts` fails if it's rewritten.
+// THE SNAPSHOT IS THE OLD COMMANDMENU'S: on Base UI's dialog, recorded
+// through UI-800's seam before the switch, and it can't be recorded again.
+// Never update it with `-u`: a mismatch is a change of behaviour to fix, or
+// a flip to assert apart (`flips`) and list in the changeset.
+// `own-layer.snapshot.test.ts` fails if it's rewritten. Its `describe` and
+// script names are the snapshot's keys: keep them.
 // ============================================================================
 
 interface Scene {
-  /**
-   * The Root's `modal`; left out, its default (`true`). `'trap-focus'`
-   * isn't in its type: it reaches Base UI's dialog root, which takes it,
-   * only through a cast (the survey's list pins it all the same).
-   */
+  /** The Root's `modal`; left out, its default (`true`). */
   modal?: boolean | 'trap-focus'
   /** A `CommandMenu.Backdrop` in the portal. */
   backdrop?: boolean
@@ -192,7 +185,6 @@ function RootPage(props: { scene: Scene; prefix: string }) {
 
 function MenuOn(props: {
   scene: Scene
-  kind: AnyOverlayKind
   prefix?: string
   /** Where its popup sits. */
   top?: number
@@ -205,11 +197,8 @@ function MenuOn(props: {
   const [open, setOpen] = React.useState(false)
   const name = prefix ? prefix.slice(0, -1) : 'root'
   return (
-    <CommandMenuRootOfKind
-      kind={props.kind}
-      {...(main && scene.modal !== undefined
-        ? { modal: scene.modal as boolean }
-        : {})}
+    <CommandMenu.Root
+      {...(main && scene.modal !== undefined ? { modal: scene.modal } : {})}
       {...(prefix === 'second-' ? { modal: false } : {})}
       {...(main && scene.hotkey ? { hotkey: 'mod+k' } : {})}
       {...(main && scene.disabled ? { disabled: true } : {})}
@@ -310,21 +299,15 @@ function MenuOn(props: {
             </label>
           )}
           {main && scene.nested && (
-            <MenuOn
-              scene={scene}
-              kind={props.kind}
-              prefix="inner-"
-              top={450}
-              triggerTop={370}
-            />
+            <MenuOn scene={scene} prefix="inner-" top={450} triggerTop={370} />
           )}
         </CommandMenu.Popup>
       </CommandMenu.Portal>
-    </CommandMenuRootOfKind>
+    </CommandMenu.Root>
   )
 }
 
-function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
+function Page(props: { scene: Scene }) {
   const { scene } = props
   React.useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -333,7 +316,7 @@ function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [])
-  let menu = <MenuOn scene={scene} kind={props.kind} />
+  let menu = <MenuOn scene={scene} />
   if (scene.inDialog) {
     menu = (
       <Dialog.Root defaultOpen onOpenChange={record('dialog')}>
@@ -374,7 +357,6 @@ function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
         {scene.second && (
           <MenuOn
             scene={{ defaultOpen: scene.defaultOpen }}
-            kind={props.kind}
             prefix="second-"
             top={600}
             triggerTop={560}
@@ -423,13 +405,6 @@ function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
     </Boundary>
   )
 }
-
-const Today = (props: { scene: Scene }) => (
-  <Version scene={props.scene} kind={DIALOG} />
-)
-const OnOurLayer = (props: { scene: Scene }) => (
-  <Version scene={props.scene} kind={LAYER_DIALOG} />
-)
 
 // ---------------------------------------------------------------------------
 // Sampling
@@ -585,6 +560,7 @@ interface Script {
   readonly scene?: Scene
   readonly steps: readonly Step[]
   readonly premise: (today: Result) => void
+  readonly flips?: readonly Flip[]
 }
 
 interface Result {
@@ -619,10 +595,7 @@ const settle = async () => {
 const wait = (ms: number) =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
 
-async function run(
-  Page: React.ComponentType<{ scene: Scene }>,
-  script: Pick<Script, 'scene' | 'steps'>,
-): Promise<Result> {
+async function run(script: Pick<Script, 'scene' | 'steps'>): Promise<Result> {
   changes = []
   reached = []
   thrown = null
@@ -656,21 +629,39 @@ const at = (result: Result, name: string): Sample => {
   return found[1]
 }
 
-/** What differs between two results, a line per step and field. */
-function differences(today: Result, ours: Result): string[] {
-  const lines: string[] = []
-  today.samples.forEach(([name, sample], index) => {
-    const other = ours.samples[index]?.[1] as Record<string, unknown>
-    for (const [key, value] of Object.entries(sample)) {
-      const a = JSON.stringify(value)
-      const b = JSON.stringify(other?.[key])
-      if (a !== b) lines.push(`${name} / ${key}: ${a} → ${b}`)
+type Flip =
+  | {
+      /** Its changes, as the old CommandMenu had them and as they are. */
+      readonly today: readonly string[]
+      readonly ours: readonly string[]
     }
-  })
-  const a = JSON.stringify(today.changes)
-  const b = JSON.stringify(ours.changes)
-  if (a !== b) lines.push(`changes: ${a} → ${b}`)
-  return lines
+  | {
+      readonly step: string
+      readonly today: Partial<Sample>
+      readonly ours: Partial<Sample>
+    }
+
+/** Its flips asserted, then put back as the old CommandMenu had them. */
+function asToday(result: Result, flips: readonly Flip[]): Result {
+  let changes = result.changes
+  const samples = result.samples.map(
+    ([name, sample]) => [name, { ...sample }] as [string, Sample],
+  )
+  for (const flip of flips) {
+    if (!('step' in flip)) {
+      expect(changes, 'changes').toEqual(flip.ours)
+      changes = flip.today
+      continue
+    }
+    const found = samples.find(([name]) => name === flip.step)
+    if (!found) throw new Error(`no step ${flip.step}`)
+    const sample = found[1] as Record<string, unknown>
+    for (const [field, value] of Object.entries(flip.ours)) {
+      expect(sample[field], `${flip.step} / ${field}`).toEqual(value)
+      sample[field] = (flip.today as Record<string, unknown>)[field]
+    }
+  }
+  return { samples, changes }
 }
 
 // ---------------------------------------------------------------------------
@@ -951,6 +942,72 @@ const scripts: Script[] = [
         },
       ],
     ],
+    // A touch closes it as it taps or moves away, not as it touches down
+    // (our layer's touch rule, every member's since its switch: a tap is
+    // pinned closing it)
+    flips: [
+      {
+        step: 'touched down outside',
+        today: {
+          popup: 'unmounted',
+          focus: 'trigger',
+          highlighted: null,
+          rows: [],
+          search: null,
+          attributes: null,
+          trigger: {
+            expanded: 'false',
+            haspopup: 'dialog',
+            popupOpen: false,
+            disabled: false,
+            controls: null,
+          },
+          covering: 'spot',
+          scrollLocked: false,
+          marked: [],
+          hidden: [],
+          guards: 0,
+        },
+        ours: {
+          popup: 'open',
+          focus: 'input',
+          highlighted: 'Apple',
+          rows: ['Apple', 'Banana', 'Cherry'],
+          search: '',
+          attributes: {
+            role: 'dialog',
+            modal: null,
+            labelled: false,
+            nested: false,
+            nestedOpen: false,
+            nestedDialogs: '0',
+            subpage: false,
+            ending: false,
+            tabIndex: '-1',
+          },
+          trigger: {
+            expanded: 'true',
+            haspopup: 'dialog',
+            popupOpen: true,
+            disabled: false,
+            controls: 'popup',
+          },
+          covering: 'cover',
+          scrollLocked: true,
+          marked: ['backdrop', 'guard', 'guard', 'page'],
+          hidden: ['backdrop', 'page'],
+          guards: 2,
+        },
+      },
+      {
+        today: [
+          'root: true trigger-press',
+          'touched the presentation',
+          'root: false outside-press',
+        ],
+        ours: ['root: true trigger-press', 'touched the presentation'],
+      },
+    ],
     premise: (today) => {
       expect(at(today, 'touched down outside').popup).toBe('unmounted')
       expect(today.changes).toEqual([
@@ -1020,6 +1077,61 @@ const scripts: Script[] = [
           ),
       ],
     ],
+    // A touch closes it as it taps or moves away, not as it touches down
+    // (a tap is pinned closing it)
+    flips: [
+      {
+        step: 'touched down outside',
+        today: {
+          popup: 'unmounted',
+          focus: 'trigger',
+          highlighted: null,
+          rows: [],
+          search: null,
+          attributes: null,
+          trigger: {
+            expanded: 'false',
+            haspopup: 'dialog',
+            popupOpen: false,
+            disabled: false,
+            controls: null,
+          },
+          marked: [],
+          guards: 0,
+        },
+        ours: {
+          popup: 'open',
+          focus: 'input',
+          highlighted: 'Apple',
+          rows: ['Apple', 'Banana', 'Cherry'],
+          search: '',
+          attributes: {
+            role: 'dialog',
+            modal: null,
+            labelled: false,
+            nested: false,
+            nestedOpen: false,
+            nestedDialogs: '0',
+            subpage: false,
+            ending: false,
+            tabIndex: '-1',
+          },
+          trigger: {
+            expanded: 'true',
+            haspopup: 'dialog',
+            popupOpen: true,
+            disabled: false,
+            controls: 'popup',
+          },
+          marked: ['guard', 'guard', 'page'],
+          guards: 4,
+        },
+      },
+      {
+        today: ['root: true trigger-press', 'root: false outside-press'],
+        ours: ['root: true trigger-press'],
+      },
+    ],
     premise: (today) => {
       expect(at(today, 'touched down outside')).toMatchObject({
         popup: 'unmounted',
@@ -1037,6 +1149,22 @@ const scripts: Script[] = [
         'clicked outside, no press',
         () => (byTestId('outside') as HTMLElement).click(),
       ],
+    ],
+    // The same changes, in another order: our layer decides the click once
+    // its dispatch is over, after the button's own handler
+    flips: [
+      {
+        today: [
+          'root: true trigger-press',
+          'root: false outside-press',
+          'outside: click',
+        ],
+        ours: [
+          'root: true trigger-press',
+          'outside: click',
+          'root: false outside-press',
+        ],
+      },
     ],
     premise: (today) => {
       expect(at(today, 'clicked outside, no press').popup).toBe('unmounted')
@@ -1476,6 +1604,63 @@ const scripts: Script[] = [
       keys('Escape', '{Escape}'),
       keys('Escape again', '{Escape}'),
     ],
+    // A Base UI Dialog around it doesn't count it, nor is it nested in it
+    // (UI-700 decision 2a); the Dialog's popup hidden through its portal
+    flips: [
+      {
+        step: 'opened',
+        today: {
+          attributes: {
+            role: 'dialog',
+            modal: null,
+            labelled: false,
+            nested: true,
+            nestedOpen: false,
+            nestedDialogs: '0',
+            subpage: false,
+            ending: false,
+            tabIndex: '-1',
+          },
+          dialog: { open: true, nestedOpen: true, nestedDialogs: '1' },
+          marked: [
+            'backdrop',
+            'backdrop',
+            'dialog',
+            'guard',
+            'guard',
+            'guard',
+            'guard',
+            'page',
+          ],
+          hidden: ['backdrop', 'backdrop', 'dialog', 'page'],
+        },
+        ours: {
+          attributes: {
+            role: 'dialog',
+            modal: null,
+            labelled: false,
+            nested: false,
+            nestedOpen: false,
+            nestedDialogs: '0',
+            subpage: false,
+            ending: false,
+            tabIndex: '-1',
+          },
+          dialog: { open: true, nestedOpen: false, nestedDialogs: '0' },
+          marked: [
+            'backdrop',
+            'backdrop',
+            'div',
+            'guard',
+            'guard',
+            'guard',
+            'guard',
+            'page',
+          ],
+          hidden: ['backdrop', 'backdrop', 'div', 'page'],
+        },
+      },
+    ],
     premise: (today) => {
       expect(at(today, 'opened')).toMatchObject({
         popup: OPEN,
@@ -1500,6 +1685,63 @@ const scripts: Script[] = [
     name: 'inside a Base UI Dialog: a press on the page closes it, the dialog staying',
     scene: { inDialog: true },
     steps: [opened, pressAt('spot', 'pressed outside')],
+    // A Base UI Dialog around it doesn't count it, nor is it nested in it
+    // (UI-700 decision 2a); the Dialog's popup hidden through its portal
+    flips: [
+      {
+        step: 'opened',
+        today: {
+          attributes: {
+            role: 'dialog',
+            modal: null,
+            labelled: false,
+            nested: true,
+            nestedOpen: false,
+            nestedDialogs: '0',
+            subpage: false,
+            ending: false,
+            tabIndex: '-1',
+          },
+          dialog: { open: true, nestedOpen: true, nestedDialogs: '1' },
+          marked: [
+            'backdrop',
+            'backdrop',
+            'dialog',
+            'guard',
+            'guard',
+            'guard',
+            'guard',
+            'page',
+          ],
+          hidden: ['backdrop', 'backdrop', 'dialog', 'page'],
+        },
+        ours: {
+          attributes: {
+            role: 'dialog',
+            modal: null,
+            labelled: false,
+            nested: false,
+            nestedOpen: false,
+            nestedDialogs: '0',
+            subpage: false,
+            ending: false,
+            tabIndex: '-1',
+          },
+          dialog: { open: true, nestedOpen: false, nestedDialogs: '0' },
+          marked: [
+            'backdrop',
+            'backdrop',
+            'div',
+            'guard',
+            'guard',
+            'guard',
+            'guard',
+            'page',
+          ],
+          hidden: ['backdrop', 'backdrop', 'div', 'page'],
+        },
+      },
+    ],
     premise: (today) => {
       expect(at(today, 'pressed outside')).toMatchObject({
         popup: 'unmounted',
@@ -1518,6 +1760,58 @@ const scripts: Script[] = [
     name: 'two menus open (defaultOpen, not modal), focus on the page: Escape closes both',
     scene: { defaultOpen: true, second: true, modal: false },
     steps: [focusOn('before'), keys('Escape', '{Escape}')],
+    // Escape closes the topmost popup alone, page-wide: the one opened last
+    flips: [
+      {
+        step: 'Escape',
+        today: {
+          popup: 'unmounted',
+          highlighted: null,
+          rows: [],
+          search: null,
+          attributes: null,
+          trigger: {
+            expanded: 'false',
+            haspopup: 'dialog',
+            popupOpen: false,
+            disabled: false,
+            controls: null,
+          },
+          marked: [],
+          guards: 0,
+        },
+        ours: {
+          popup: 'open',
+          highlighted: 'Apple',
+          rows: ['Apple', 'Banana', 'Cherry'],
+          search: '',
+          attributes: {
+            role: 'dialog',
+            modal: null,
+            labelled: false,
+            nested: false,
+            nestedOpen: false,
+            nestedDialogs: '0',
+            subpage: false,
+            ending: false,
+            tabIndex: '-1',
+          },
+          trigger: {
+            expanded: 'true',
+            haspopup: 'dialog',
+            popupOpen: true,
+            disabled: false,
+            controls: 'popup',
+          },
+          marked: ['guard', 'guard', 'page'],
+          guards: 4,
+        },
+      },
+      {
+        today: ['root: false escape-key', 'second: false escape-key'],
+        ours: ['second: false escape-key'],
+      },
+    ],
     premise: (today) => {
       expect(at(today, 'before focused')).toMatchObject({
         popup: OPEN,
@@ -1554,53 +1848,89 @@ const scripts: Script[] = [
   },
 ]
 
-/** Each script's differences on our layer, logged once they're all in. */
-const found: [string, string[]][] = []
-
-afterAll(() => {
-  for (const [name, lines] of found) {
-    for (const line of lines) console.info(`DIFF ${name} :: ${line}`)
+describe('today’s CommandMenu, pinned before it moves onto our own layer', () => {
+  for (const script of scripts) {
+    it(script.name, async () => {
+      const result = await run(script)
+      const today = asToday(result, script.flips ?? [])
+      script.premise(today)
+      expect(transcript(today)).toMatchSnapshot()
+    })
   }
 })
 
-describe('today’s CommandMenu, pinned before it moves onto our own layer', () => {
-  // The seam: which layer each runs on (their portals say)
-  it('runs today on Base UI’s dialog, and with LAYER_DIALOG on ours', async () => {
-    const layers: Record<string, unknown[]> = {}
-    for (const [name, Page] of [
-      ['today', Today],
-      ['ours', OnOurLayer],
-    ] as const) {
-      changes = []
-      await resetBrowserPointer()
-      const view = render(<Page scene={{}} />)
-      await settle()
-      await opened[1]()
-      await settle()
-      layers[name] = [
-        document.querySelectorAll('[data-base-ui-portal]').length,
-        document.querySelectorAll('[data-layer-portal]').length,
-        byTestId('popup')?.closest('[data-base-ui-portal]') !== null,
-      ]
-      view.unmount()
-      view.container.remove()
-      await settle()
-    }
-    expect(layers).toEqual({
-      today: [1, 0, true],
-      ours: [0, 1, false],
+// Ours only, approved apart from the old CommandMenu (UI-801): a non-modal
+// command menu's backdrop part inside a modal Base UI Dialog, pressed,
+// closes the menu alone. The old one's, measured on HEAD's tree before the
+// switch (ad591b48, this scene): its part sat in the Dialog's portal, under
+// the Dialog's own backdrop, so the press landed on that backdrop ("pressed
+// on the cover"), and the menu and the Dialog both closed
+// (`root: false outside-press`, `dialog: false outside-press`), focus on
+// `body`
+describe('CommandMenu on our own layer, apart from the old one', () => {
+  // The old one, measured on HEAD's tree before the switch (ad591b48, this
+  // scene): a dialog nested in the Base UI Dialog, its backdrop part not
+  // rendered (Base UI's nested dialogs render none unless `forceRender`),
+  // the press landing on its own cover ("pressed on the cover"), closing the
+  // menu alone. Ours isn't nested there (UI-700 decision 2a): its part
+  // renders, as a top-level menu's
+  it('modal, inside a modal Base UI Dialog: its backdrop part renders; a press on it closes the menu alone', async () => {
+    let part = ''
+    const result = await run({
+      scene: { inDialog: true, backdrop: true },
+      steps: [
+        opened,
+        [
+          'part read',
+          () => {
+            const backdrop = byTestId('backdrop')
+            part = backdrop
+              ? `${backdrop.getClientRects().length > 0 ? 'shown' : 'hidden'}, nested: ${backdrop.hasAttribute('data-nested')}`
+              : 'not rendered'
+          },
+        ],
+        pressAt('spot', 'pressed outside'),
+      ],
     })
+
+    expect(part).toBe('shown, nested: false')
+    expect(at(result, 'opened')).toMatchObject({
+      popup: OPEN,
+      covering: 'backdrop',
+      dialog: { open: true },
+    })
+    expect(at(result, 'pressed outside')).toMatchObject({
+      popup: 'unmounted',
+      focus: 'trigger',
+      dialog: { open: true },
+    })
+    expect(result.changes).toEqual([
+      'root: true trigger-press',
+      'pressed on the backdrop',
+      'root: false outside-press',
+    ])
   })
 
-  for (const script of scripts) {
-    it(script.name, async () => {
-      const today = await run(Today, script)
-      script.premise(today)
-      expect(transcript(today)).toMatchSnapshot()
-      // Our layer's, unasserted: UI-801's input
-      const ours = await run(OnOurLayer, script)
-      const lines = differences(today, ours)
-      if (lines.length > 0) found.push([script.name, lines])
+  it('not modal, inside a modal Base UI Dialog: a press on its backdrop part closes the menu alone', async () => {
+    const result = await run({
+      scene: { inDialog: true, modal: false, backdrop: true },
+      steps: [opened, pressAt('spot', 'pressed on the backdrop part')],
     })
-  }
+
+    expect(at(result, 'opened')).toMatchObject({
+      popup: OPEN,
+      covering: 'backdrop',
+      dialog: { open: true },
+    })
+    expect(at(result, 'pressed on the backdrop part')).toMatchObject({
+      popup: 'unmounted',
+      focus: 'trigger',
+      dialog: { open: true },
+    })
+    expect(result.changes).toEqual([
+      'root: true trigger-press',
+      'pressed on the backdrop',
+      'root: false outside-press',
+    ])
+  })
 })

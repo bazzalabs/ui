@@ -10,7 +10,10 @@ import {
   useMenuElement,
 } from '../../internal/popup-menu/members.js'
 import { composeStyle } from '../../utils/resolve-state-props.js'
-import type { ComponentProps } from '../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../utils/types.js'
 import { useComboboxContext } from '../contexts/combobox-context.js'
 import {
   type Align,
@@ -34,7 +37,9 @@ export interface ComboboxPositionerState
 }
 
 export interface ComboboxPositionerProps
-  extends ComponentProps<'div', ComboboxPositioner.State>,
+  extends WithPreventableBaseHandlers<
+      ComponentProps<'div', ComboboxPositioner.State>
+    >,
     Omit<OverlayPlacementProps, 'align' | 'listStartOffset'> {
   /**
    * How to align the popup against the input on its side (`center` with

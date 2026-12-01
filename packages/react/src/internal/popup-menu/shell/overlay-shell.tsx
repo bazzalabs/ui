@@ -1,6 +1,5 @@
 'use client'
 
-import type { Dialog, DialogRootProps } from '@base-ui/react/dialog'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import type { OutsidePressMode } from '@bazza-ui/menu-core'
 import * as React from 'react'
@@ -11,7 +10,10 @@ import type { OverlayBackdrop } from './overlay-backdrop.js'
 import type { OverlayPopup } from './overlay-popup.js'
 import type { OverlayPortal } from './overlay-portal.js'
 import type { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
-import type { OverlayRootChildren } from './overlay-root.js'
+import type {
+  OverlayRootChildren,
+  OverlayRootOwnProps,
+} from './overlay-root.js'
 import type { OverlayTrigger } from './overlay-trigger.js'
 import { markOwnLayer } from './own-layer.js'
 
@@ -32,29 +34,15 @@ export interface OverlayParts {
 }
 
 /**
- * The parts a dialog kind's popup layer renders, typed as Base UI's
- * dialog's, which CommandMenu's parts take the props of.
- */
-export interface OverlayDialogParts {
-  readonly Trigger: typeof Dialog.Trigger
-  readonly Portal: typeof Dialog.Portal
-  readonly Backdrop: typeof Dialog.Backdrop
-  readonly Popup: typeof Dialog.Popup
-}
-
-/**
  * How a popup layer opens over the page (design §6.1): a `popover` (a menu
  * from a trigger), an `anchored` popover (at a point the member gives, never
  * modal), or a `dialog`. Its root, and our own parts, are read when they
  * render, so a member ships only the root it picks, and our parts only on
  * our own layer.
  */
-export interface OverlayKind<RootProps = OverlayRootProps> {
+export interface OverlayKind<RootProps = OverlayRootOwnProps> {
   readonly name: 'popover' | 'anchored' | 'dialog'
-  /**
-   * The root the kind renders: ours (`OverlayRootOwnProps`), or Base UI's
-   * dialog's (`OverlayRootProps`), typed with its own props.
-   */
+  /** The root the kind renders: ours, typed with its own props. */
   readonly Root: React.ComponentType<RootProps>
   /** Its modality, when the kind fixes it. */
   readonly modal?: false
@@ -64,13 +52,6 @@ export interface OverlayKind<RootProps = OverlayRootProps> {
    * A kind whose popup is the member's own (the dialog's) has none.
    */
   readonly parts?: Partial<OverlayParts>
-  /**
-   * A dialog kind's parts, which CommandMenu's parts render as their own
-   * (`useDialogPart`): Base UI's dialog's (`DIALOG`), or ours
-   * (`LAYER_DIALOG`). A seam for the comparisons of the two (UI-800); UI-801
-   * removes it.
-   */
-  readonly dialogParts?: OverlayDialogParts
   /** The kind its submenus open as; left out, its own. */
   readonly submenu?: AnyOverlayKind
   /**
@@ -86,15 +67,6 @@ export interface OverlayKind<RootProps = OverlayRootProps> {
  * it renders in (its parts, its submenus' kind).
  */
 export type AnyOverlayKind = OverlayKind<any>
-
-/** Base UI's dialog root's props (`DIALOG`): what the shell hands it. */
-export type OverlayRootProps = Omit<
-  DialogRootProps,
-  'onOpenChange' | 'actionsRef'
-> & {
-  onOpenChange: (open: boolean, details: never) => void
-  actionsRef: unknown
-}
 
 /** The props the shell sets on its kind's root itself. */
 type ShellSetProps =
@@ -151,18 +123,17 @@ export function useOverlayPart<Name extends keyof OverlayParts>(
 }
 
 /**
- * The shell's props: its kind's root's, but those it sets itself, and its
- * own. Our root's own (`OverlayRootOwnProps`) for our kinds, Base UI's
- * dialog root's (`OverlayRootProps`) for `DIALOG`.
+ * The shell's props: its kind's root's (our root's own,
+ * `OverlayRootOwnProps`), but those it sets itself, and its own.
  */
-export type OverlayShellProps<RootProps = OverlayRootProps> = Omit<
+export type OverlayShellProps<RootProps = OverlayRootOwnProps> = Omit<
   RootProps,
   ShellSetProps | 'modal' | 'kind' | 'closeOnOutsidePress'
 > &
   OverlayShellOwnProps<RootProps>
 
 export interface OverlayShellOwnProps<RootProps> {
-  /** How the popup layer opens: a kind on our own layer, or `DIALOG`. */
+  /** How the popup layer opens: a kind on our own layer. */
   kind: OverlayKind<RootProps>
   /** The surface store of the level the layer is the popup of. */
   store: ListboxStore
@@ -204,7 +175,7 @@ export interface OverlayShellOwnProps<RootProps> {
  * member's outside press and the tree's elements (`treeElements`), and the
  * member root's own listener leaves it the press (`isOnOwnLayer`).
  */
-export function OverlayShell<RootProps = OverlayRootProps>(
+export function OverlayShell<RootProps = OverlayRootOwnProps>(
   props: OverlayShellProps<RootProps>,
 ) {
   const {

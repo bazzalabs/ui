@@ -17,10 +17,12 @@ import {
   askFromBaseUI,
   type BaseUIOpenChangeDetails,
 } from '../store/MenuTreeStore.js'
-import type { OverlayRootChildren } from './overlay-root.js'
+import type {
+  OverlayRootChildren,
+  OverlayRootOwnProps,
+} from './overlay-root.js'
 import {
   type OverlayKind,
-  type OverlayRootProps,
   OverlayShell,
   type OverlayShellProps,
 } from './overlay-shell.js'
@@ -144,14 +146,13 @@ type MenuRootProvidersProps = Omit<
   | 'children'
 >
 
-export interface MenuRootLayerProps<RootProps = OverlayRootProps>
+export interface MenuRootLayerProps<RootProps = OverlayRootOwnProps>
   extends MenuRootProvidersProps {
   /** The root's setup (`useMenuRoot`). */
   root: MenuRootSetup
   /**
    * How the popup layer opens: a kind on our own layer (`LAYER_POPOVER`,
-   * `LAYER_COVERING_POPOVER`, `LAYER_ANCHORED`), or Base UI's dialog
-   * (`DIALOG`).
+   * `LAYER_COVERING_POPOVER`, `LAYER_ANCHORED`, `LAYER_DIALOG`).
    */
   kind: OverlayKind<RootProps>
   /**
@@ -182,7 +183,7 @@ export interface MenuRootLayerProps<RootProps = OverlayRootProps>
  * settings) around its popup layer (`OverlayShell`, open with the root's
  * store, telling Base UI's changes to its gate).
  */
-export function MenuRootLayer<RootProps = OverlayRootProps>(
+export function MenuRootLayer<RootProps = OverlayRootOwnProps>(
   props: MenuRootLayerProps<RootProps>,
 ) {
   const {

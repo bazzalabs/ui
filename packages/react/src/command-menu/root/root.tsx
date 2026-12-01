@@ -6,9 +6,8 @@ import type {
   PopupMenuIdScope,
 } from '../../internal/popup-menu/index.js'
 import {
-  DIALOG,
+  LAYER_DIALOG,
   MenuRootLayer,
-  type OverlayKind,
   useMenuRoot,
 } from '../../internal/popup-menu/members.js'
 import { REASONS } from '../../utils/events/index.js'
@@ -42,9 +41,10 @@ export interface CommandMenuRootProps {
   hotkey?: string
   /**
    * Whether the menu is modal: page scroll is locked and outside elements can't be interacted with while it's open.
+   * `'trap-focus'` keeps focus in the menu without locking the page's scroll or covering it.
    * @default true
    */
-  modal?: boolean
+  modal?: boolean | 'trap-focus'
   /**
    * Whether the menu ignores the user opening or closing it: the trigger is disabled and the `hotkey` does nothing.
    * @default false
@@ -98,21 +98,7 @@ export interface CommandMenuRootProps {
  * Doesn't render its own HTML element.
  */
 export function CommandMenuRoot(props: CommandMenuRoot.Props) {
-  return <CommandMenuRootOfKind {...props} kind={DIALOG} />
-}
-
-/**
- * The command menu's root on the popup layer of `kind`: Base UI's dialog
- * (`DIALOG`, today's), or our own (`LAYER_DIALOG`), for the comparisons of
- * the two (`own-layer.browser.test.tsx`). Its parts render the kind's
- * (`useDialogPart`). Not a part. A seam until UI-801, which removes it:
- * `CommandMenuRoot` then sets its kind (ours) directly.
- */
-export function CommandMenuRootOfKind<RootProps = unknown>(
-  props: CommandMenuRoot.Props & { kind: OverlayKind<RootProps> },
-) {
   const {
-    kind,
     children,
     open: openProp,
     defaultOpen = false,
@@ -151,14 +137,10 @@ export function CommandMenuRootOfKind<RootProps = unknown>(
   )
 
   return (
-    <MenuRootLayer<RootProps>
+    <MenuRootLayer
       root={root}
-      kind={kind}
-      overlay={
-        { onOpenChangeComplete, modal } as React.ComponentProps<
-          typeof MenuRootLayer<RootProps>
-        >['overlay']
-      }
+      kind={LAYER_DIALOG}
+      overlay={{ onOpenChangeComplete, modal }}
       explicitTabBehavior
       tabWithoutZones="inert"
       menuType="dropdown"

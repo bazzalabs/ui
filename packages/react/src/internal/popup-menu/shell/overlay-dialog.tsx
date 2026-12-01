@@ -24,7 +24,7 @@ import {
   useOverlayLayer,
   useOverlayRoot,
 } from './overlay-root.js'
-import type { OverlayDialogParts, OverlayKind } from './overlay-shell.js'
+import type { OverlayKind } from './overlay-shell.js'
 import type { OverlayTriggerState } from './overlay-trigger.js'
 import {
   OverlayTriggerPart,
@@ -159,6 +159,14 @@ export function OverlayDialogRoot<Payload = unknown>(
     },
     [nestedOpen, modalNow],
   )
+  // A press on its backdrop part is decided by its click, as Base UI's
+  // dialog decides it, whatever the member's outside press: its
+  // `pointerdown` is the part's (CommandMenu's closes the menu on it,
+  // unless the consumer's handler skips it)
+  const decidedByClick = React.useCallback(
+    (target: Node) => elements.current.part?.contains(target) ?? false,
+    [],
+  )
   const outsidePress =
     closeOnOutsidePress ??
     (modal === 'trap-focus' && !backdropPart ? 'sloppy' : 'click')
@@ -173,6 +181,7 @@ export function OverlayDialogRoot<Payload = unknown>(
       modal={modal}
       closeOnOutsidePress={outsidePress}
       dismissesOutside={dismissesOutside}
+      decidedByClick={decidedByClick}
     >
       {(context) => (
         <DialogNesting
@@ -425,21 +434,12 @@ export namespace OverlayDialogTrigger {
 }
 
 /**
- * A dialog on our own root and layer (CommandMenu's, from UI-801). Its
- * parts are the member's own, over this module's: it lends the shared
- * menu parts none, and CommandMenu's parts this module's (`dialogParts`,
- * the UI-800 seam, typed as Base UI's, whose props they take: what differs
- * is UI-801's).
+ * A dialog on our own root and layer: CommandMenu's (UI-801). Its parts
+ * are the member's own, over this module's: it lends the shared menu parts
+ * none.
  */
 export const LAYER_DIALOG: OverlayKind<OverlayRootOwnProps> = {
   name: 'dialog',
   Root: OverlayDialogRoot,
   ownLayer: true,
-  dialogParts: {
-    Trigger: OverlayDialogTrigger as unknown as OverlayDialogParts['Trigger'],
-    Portal: OverlayDialogPortal as unknown as OverlayDialogParts['Portal'],
-    Backdrop:
-      OverlayDialogBackdrop as unknown as OverlayDialogParts['Backdrop'],
-    Popup: OverlayDialogPopup as unknown as OverlayDialogParts['Popup'],
-  },
 }

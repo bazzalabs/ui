@@ -1,11 +1,10 @@
 'use client'
 
-import type { Dialog } from '@base-ui/react/dialog'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
   isLevelDisabled,
-  useDialogPart,
+  OverlayDialogBackdrop,
   useMaybeMenuSurfaceSettings,
   useMaybeMenuSurfaceTier,
   useMenuElement,
@@ -17,8 +16,8 @@ import {
   useComposedHandler,
 } from '../../utils/use-part.js'
 
-export interface CommandMenuBackdropProps extends Dialog.Backdrop.Props {}
-export type CommandMenuBackdropState = Dialog.Backdrop.State
+export interface CommandMenuBackdropProps extends OverlayDialogBackdrop.Props {}
+export type CommandMenuBackdropState = OverlayDialogBackdrop.State
 
 /**
  * An overlay displayed beneath the command menu popup.
@@ -42,7 +41,7 @@ export const CommandMenuBackdrop = React.forwardRef<
   // After the consumer's handler (`useComposedHandler`): its
   // `preventBaseUIHandler()` keeps the menu open.
   const handleOwnPointerDown = React.useCallback<
-    NonNullable<Dialog.Backdrop.Props['onPointerDown']>
+    NonNullable<OverlayDialogBackdrop.Props['onPointerDown']>
   >(
     (event) => {
       if (preventedBeforePart(event)) {
@@ -62,9 +61,8 @@ export const CommandMenuBackdrop = React.forwardRef<
     handleOwnPointerDown,
   )
 
-  const DialogBackdrop = useDialogPart('Backdrop')
   return (
-    <DialogBackdrop
+    <OverlayDialogBackdrop
       ref={backdropRef}
       {...rest}
       render={recordRenderArrival(render, { onPointerDown: handlePointerDown })}
