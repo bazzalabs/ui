@@ -1,5 +1,5 @@
-import { makeEventPreventable, mergeProps } from '@base-ui/react/merge-props'
 import type * as React from 'react'
+import { makeEventPreventable, mergeProps } from './base-ui-render.js'
 
 type ElementType = React.ElementType
 type ElementProps<T extends ElementType> = React.ComponentPropsWithRef<T>

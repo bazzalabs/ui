@@ -1,7 +1,7 @@
 'use client'
 
-import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
+import { useRender } from '../../utils/base-ui-render.js'
 import { resolveLabelFromItems } from '../../utils/items.js'
 import {
   resolveClassName,

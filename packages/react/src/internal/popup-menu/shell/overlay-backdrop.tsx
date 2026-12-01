@@ -1,8 +1,8 @@
 'use client'
 
-import { useRender } from '@base-ui/react/use-render'
 import { REASONS, type TransitionStatus } from '@bazza-ui/menu-core'
 import * as React from 'react'
+import { useRender } from '../../../utils/base-ui-render.js'
 import {
   resolveClassName,
   resolveStyle,

@@ -1,8 +1,8 @@
 'use client'
 
-import { useRender } from '@base-ui/react/use-render'
 import { useStore } from '@base-ui/utils/store'
 import * as React from 'react'
+import { useRender } from '../../../../utils/base-ui-render.js'
 import {
   resolveClassName,
   resolveStyle,

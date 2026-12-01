@@ -1,6 +1,5 @@
 'use client'
 
-import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import { useFocusOwner } from '../../internal/popup-menu/index.js'
 import {
@@ -17,6 +16,7 @@ import {
   useFieldBinding,
   useFieldControlId,
 } from '../../utils/base-ui-field.js'
+import { useRender } from '../../utils/base-ui-render.js'
 import { resolveLabelFromItems } from '../../utils/items.js'
 import {
   resolveClassName,

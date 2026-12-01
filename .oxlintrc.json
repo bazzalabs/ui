@@ -119,6 +119,10 @@
           {
             "patterns": [
               {
+                "group": ["@base-ui/react", "@base-ui/react/**"],
+                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`) and `src/utils/base-ui-field.ts` (the Field). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
+              },
+              {
                 "group": ["@base-ui/react/internals/**"],
                 "message": "Base UI's `internals` are private and can change in any release. Use a public `@base-ui/react/<component>` or `@base-ui/utils/<helper>` export, or copy what you need into `src/utils`. See \"Lint\" in packages/react/AGENTS.md."
               },
@@ -157,6 +161,10 @@
           {
             "patterns": [
               {
+                "group": ["@base-ui/react", "@base-ui/react/**"],
+                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`) and `src/utils/base-ui-field.ts` (the Field). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
+              },
+              {
                 "group": ["@base-ui/react/internals/**"],
                 "message": "Base UI's `internals` are private and can change in any release. Use a public `@base-ui/react/<component>` or `@base-ui/utils/<helper>` export, or copy what you need into `src/utils`. See \"Lint\" in packages/react/AGENTS.md."
               },
@@ -191,6 +199,10 @@
           "error",
           {
             "patterns": [
+              {
+                "group": ["@base-ui/react", "@base-ui/react/**"],
+                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`) and `src/utils/base-ui-field.ts` (the Field). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
+              },
               {
                 "group": ["@base-ui/react/internals/**"],
                 "message": "Base UI's `internals` are private and can change in any release. Use a public `@base-ui/react/<component>` or `@base-ui/utils/<helper>` export, or copy what you need into `src/utils`. See \"Lint\" in packages/react/AGENTS.md."
@@ -233,6 +245,10 @@
           "error",
           {
             "patterns": [
+              {
+                "group": ["@base-ui/react", "@base-ui/react/**"],
+                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`) and `src/utils/base-ui-field.ts` (the Field). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
+              },
               {
                 "group": ["@base-ui/react/internals/**"],
                 "message": "Base UI's `internals` are private and can change in any release. Use a public `@base-ui/react/<component>` or `@base-ui/utils/<helper>` export, or copy what you need into `src/utils`. See \"Lint\" in packages/react/AGENTS.md."
@@ -313,6 +329,70 @@
                   "!**/video-player/index.js"
                 ],
                 "message": "Import another family only through its `index.js`, or move what both need into `src/utils`. See \"Layers\" in packages/react/AGENTS.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // The Base UI adapters (UI-701): the menu family's only imports of
+      // `@base-ui/react`. Still the bottom layer, and still off Base UI's
+      // internals but for the Field adapter's reasoned exceptions.
+      "files": ["packages/react/src/utils/base-ui-*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@base-ui/react/internals/**"],
+                "message": "Base UI's `internals` are private and can change in any release. Use a public `@base-ui/react/<component>` or `@base-ui/utils/<helper>` export, or copy what you need into `src/utils`. See \"Lint\" in packages/react/AGENTS.md."
+              },
+              {
+                "group": ["@base-ui-components/**"],
+                "message": "`@base-ui-components/*` is the old package name. Import from `@base-ui/react` or `@base-ui/utils`. See \"Lint\" in packages/react/AGENTS.md."
+              },
+              {
+                "group": [
+                  "**/internal/**",
+                  "**/dropdown-menu/**",
+                  "**/context-menu/**",
+                  "**/command-menu/**",
+                  "**/suggestion-menu/**",
+                  "**/select/**",
+                  "**/combobox/**",
+                  "**/loaders/**",
+                  "**/kbd/**",
+                  "**/video-player/**"
+                ],
+                "message": "`src/utils` is the bottom layer: it imports nothing else in `src`. Move what both sides need into `src/utils`. See \"Layers\" in packages/react/AGENTS.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // Type tests and test fixtures may import any layer, as tests do (they
+      // compare our types with Base UI's).
+      "files": [
+        "packages/react/src/**/*.test-d.ts",
+        "packages/react/src/**/__tests__/**",
+        "packages/react/src/**/test-helpers.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@base-ui/react/internals/**"],
+                "message": "Base UI's `internals` are private and can change in any release. Use a public `@base-ui/react/<component>` or `@base-ui/utils/<helper>` export, or copy what you need into `src/utils`. See \"Lint\" in packages/react/AGENTS.md."
+              },
+              {
+                "group": ["@base-ui-components/**"],
+                "message": "`@base-ui-components/*` is the old package name. Import from `@base-ui/react` or `@base-ui/utils`. See \"Lint\" in packages/react/AGENTS.md."
               }
             ]
           }
