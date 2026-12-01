@@ -4,6 +4,7 @@ import { createFakeClock } from '../platform/clock.js'
 import type { AnchorSource } from './anchor-source.js'
 import {
   createPlacement,
+  type PlacementController,
   type PlacementEnvironment,
   type PlacementOptions,
 } from './create-placement.js'
@@ -42,6 +43,39 @@ function rectOf(box: Box) {
     left: box.x,
     right: box.x + box.width,
     bottom: box.y + box.height,
+  }
+}
+
+/**
+ * The popup's style as its binding renders it: its position from the
+ * placement's snapshot (`position`, as Base UI's `floatingStyles`: unplaced,
+ * `fixed` at the corner and unseen, until a pass places it), its available
+ * size seeded at the viewport's, under what the placement writes on the
+ * element (its variables, its transform origin).
+ */
+function rendered(popup: FakeElement, placement: PlacementController) {
+  return (name: string): string | undefined => {
+    const { position } = placement.getSnapshot()
+    switch (name) {
+      case 'position':
+        return position?.strategy ?? 'fixed'
+      case 'left':
+      case 'top':
+        return '0px'
+      case 'transform':
+        return position
+          ? `translate(${position.x}px, ${position.y}px)`
+          : undefined
+      case 'will-change':
+        return position?.willChange ? 'transform' : undefined
+      case 'opacity':
+        return position ? undefined : '0'
+    }
+    const written = popup.style.values.get(name)
+    if (written !== undefined) return written
+    if (name === '--available-width') return '100vw'
+    if (name === '--available-height') return '100vh'
+    return undefined
   }
 }
 
@@ -168,13 +202,14 @@ function setup(
   const placement = createPlacement(
     popup as unknown as HTMLElement,
     { type: 'element', element: anchorElement as unknown as Element },
-    // Writing its position, so these read it on the element
-    { positionStyles: 'write', ...options },
+    options,
     clock,
     fake.environment,
   )
-  const style = (name: string) => popup.style.values.get(name)
-  return { ...fake, popup, anchorElement, clock, placement, style }
+  // What the positioner shows, and what the placement wrote on it
+  const style = rendered(popup, placement)
+  const written = (name: string) => popup.style.values.get(name)
+  return { ...fake, popup, anchorElement, clock, placement, style, written }
 }
 
 async function placed(
@@ -581,17 +616,20 @@ describe('createPlacement: styles', () => {
     expect(fixed.style('will-change')).toBe('transform')
   })
 
-  it('reads before it writes the position', async () => {
+  it('reads before it reports the position', async () => {
     const { placement, log } = setup(MIDDLE)
+    placement.subscribe(() => {
+      if (placement.getSnapshot().position) log.push('report position')
+    })
     placement.setOpen(true)
     log.length = 0
     await settle()
 
-    const firstPositionWrite = log.indexOf('write position')
-    expect(firstPositionWrite).toBeGreaterThan(0)
-    expect(
-      log.slice(firstPositionWrite).some((op) => op.startsWith('read')),
-    ).toBe(false)
+    const firstReport = log.indexOf('report position')
+    expect(firstReport).toBeGreaterThan(0)
+    expect(log.slice(firstReport).some((op) => op.startsWith('read'))).toBe(
+      false,
+    )
   })
 })
 
@@ -774,7 +812,7 @@ describe('createPlacement: dispose()', () => {
         }),
         track: 'frame',
       },
-      { align: 'start', positionStyles: 'write' },
+      { align: 'start' },
       clock,
       fake.environment,
     )
@@ -788,7 +826,8 @@ describe('createPlacement: dispose()', () => {
     await settle()
 
     expect(fake.autoUpdates[0]?.stopped).toBe(true)
-    expect(popup.style.values.get('transform')).toBeUndefined()
+    // The pass dropped: no position reported
+    expect(placement.getSnapshot().position).toBeNull()
     expect(told).toBe(0)
 
     left = 420
@@ -844,11 +883,11 @@ function placedAt(anchor: AnchorSource, options: PlacementOptions = {}) {
   const placement = createPlacement(
     popup as unknown as HTMLElement,
     anchor,
-    { positionStyles: 'write', ...options },
+    options,
     clock,
     fake.environment,
   )
-  const style = (name: string) => popup.style.values.get(name)
+  const style = rendered(popup, placement)
   return { ...fake, popup, clock, placement, style }
 }
 
@@ -958,12 +997,8 @@ describe('createPlacement: anchor sources', () => {
     ]).toEqual(['fixed', '0px', '0px', undefined, '0', placedWidth])
   })
 
-  it('reports its position instead of writing it by default (`positionStyles: report`)', async () => {
-    const { style, placement } = setup(
-      MIDDLE,
-      { positionStyles: undefined },
-      { dpr: 2 },
-    )
+  it('reports its position for its binding to render, writing none of it on the element', async () => {
+    const { written: style, placement } = setup(MIDDLE, {}, { dpr: 2 })
     const owned = [
       'position',
       'left',

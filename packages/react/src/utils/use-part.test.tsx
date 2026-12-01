@@ -325,6 +325,42 @@ describe('thenAlways', () => {
     expect(step).toHaveBeenCalledOnce()
   })
 
+  // A part's `thenAlways` the consumer's half of another's around the same
+  // step (a member part over an engine part, a `render` element recorded
+  // again): the step is the element's once per event
+  it('runs a step wrapped twice on one element once for an event, and again for the next', () => {
+    const step = vi.fn()
+    render(
+      <button
+        type="button"
+        data-testid="twice"
+        onClick={thenAlways(thenAlways(undefined, step), step)}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('twice'))
+    expect(step).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByTestId('twice'))
+    expect(step).toHaveBeenCalledTimes(2)
+  })
+
+  // The same step on two elements the event reaches (a popup in a popup)
+  // runs on each
+  it('runs the same step again on another element the event reaches', () => {
+    const step = vi.fn()
+    render(
+      // biome-ignore lint/a11y/noStaticElementInteractions: an element the click bubbles to, the case
+      <div onClick={thenAlways(undefined, step)}>
+        <button
+          type="button"
+          data-testid="inner"
+          onClick={thenAlways(undefined, step)}
+        />
+      </div>,
+    )
+    fireEvent.click(screen.getByTestId('inner'))
+    expect(step).toHaveBeenCalledTimes(2)
+  })
+
   it('runs the step when the consumer skips ours, as `composeHandlers`’ consumer half', () => {
     const calls: string[] = []
     render(

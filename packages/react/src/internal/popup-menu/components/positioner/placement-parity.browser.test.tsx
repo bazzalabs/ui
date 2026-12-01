@@ -5,6 +5,7 @@ import {
   createPlacement,
   type PlacementController,
   type PlacementOptions,
+  type PlacementSnapshot,
   realClock,
 } from '@bazza-ui/menu-core'
 import { act, render } from '@testing-library/react'
@@ -89,6 +90,30 @@ interface Outcome {
   align: string | null
   anchorHidden: boolean
   arrow: { left: string; top: string; uncentered: boolean } | null
+}
+
+/**
+ * The position our positioner renders from a placement's snapshot (Base
+ * UI's `floatingStyles`): unplaced, `fixed` at the corner and unseen, until
+ * a pass places it; the available size seeded at the viewport's.
+ */
+function renderPosition(
+  element: HTMLElement,
+  position: PlacementSnapshot['position'],
+) {
+  const { style } = element
+  style.position = position?.strategy ?? 'fixed'
+  style.left = '0px'
+  style.top = '0px'
+  style.transform = position
+    ? `translate(${position.x}px, ${position.y}px)`
+    : ''
+  style.willChange = position?.willChange ? 'transform' : ''
+  style.opacity = position ? '' : '0'
+  if (!style.getPropertyValue('--available-width')) {
+    style.setProperty('--available-width', '100vw')
+    style.setProperty('--available-height', '100vh')
+  }
 }
 
 const POPUP = { width: 200, height: 100 }
@@ -423,14 +448,19 @@ async function placeWithOurs(testCase: Case): Promise<Outcome[]> {
           ...options,
           direction: scene.rtl ? 'rtl' : 'ltr',
           getArrow: () => arrowRef.current,
-          // It reads the position on the element (`write` goes at UI-779)
-          positionStyles: 'write',
         },
         realClock,
       )
       placementRef.current = placement
+      // Its position rendered on the element, as our positioner renders the
+      // snapshot's (`OverlayPositioner`), so it's read there
+      const render = () =>
+        renderPosition(positioner, placement.getSnapshot().position)
+      render()
+      const stop = placement.subscribe(render)
       placement.setOpen(true)
       return () => {
+        stop()
         placement.dispose()
         container.remove()
       }
