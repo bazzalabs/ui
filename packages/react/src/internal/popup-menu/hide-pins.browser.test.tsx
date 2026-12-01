@@ -5,6 +5,8 @@ import { CommandMenu } from '../../command-menu/index.js'
 import { ContextMenu } from '../../context-menu/index.js'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
 import { Select } from '../../select/index.js'
+import { SuggestionMenu } from '../../suggestion-menu/index.js'
+import type { ItemDef } from './index.js'
 import { hiddenElements } from './layer/test-helpers.js'
 
 // What carries `aria-hidden="true"` while today's CommandMenu is open (Base
@@ -196,4 +198,61 @@ describe('Select: aria-hidden outside it', () => {
       expect(hiddenElements()).toEqual([])
     })
   }
+})
+
+// SuggestionMenu (UI-778, pinned before UI-795 moves it onto our own
+// layer): never modal; Base UI's popover hides nothing of the page, only
+// its focus guards, while its host keeps focus
+describe('SuggestionMenu: aria-hidden outside it', () => {
+  it('opened from its host: none but its guards', async () => {
+    const menu = SuggestionMenu.createHandle<SuggestionMenu.TextTriggerMatch>()
+    const person: ItemDef = {
+      kind: 'item',
+      value: 'Alice',
+      render: ({ props }) => (
+        <SuggestionMenu.Item {...props}>Alice</SuggestionMenu.Item>
+      ),
+    }
+    function Rows() {
+      const { nodes, renderNode } = SuggestionMenu.useDataList()
+      return <>{nodes.map(renderNode)}</>
+    }
+    function Page() {
+      const ref = SuggestionMenu.useTextTrigger(menu, {
+        triggers: [{ char: '@' }],
+      })
+      return (
+        <div data-testid="app">
+          <button type="button" data-testid="before">
+            before
+          </button>
+          <textarea data-testid="host" aria-label="Message" ref={ref} />
+          <SuggestionMenu.Root handle={menu}>
+            <SuggestionMenu.Portal>
+              <SuggestionMenu.Positioner>
+                <SuggestionMenu.Popup data-testid="popup">
+                  <SuggestionMenu.Surface content={[person]}>
+                    <SuggestionMenu.List>
+                      <Rows />
+                    </SuggestionMenu.List>
+                  </SuggestionMenu.Surface>
+                </SuggestionMenu.Popup>
+              </SuggestionMenu.Positioner>
+            </SuggestionMenu.Portal>
+          </SuggestionMenu.Root>
+          <div aria-live="polite" data-testid="live" />
+          <div data-testid="after">after</div>
+        </div>
+      )
+    }
+    const view = render(<Page />)
+    await userEvent.click(screen.getByTestId('host'))
+    await userEvent.keyboard('@')
+    await sleep()
+    expect(screen.getByTestId('popup')).toBeInTheDocument()
+    // The popup's and the portal's
+    expect(hiddenElements()).toEqual(Array(4).fill('guard'))
+    view.unmount()
+    expect(hiddenElements()).toEqual([])
+  })
 })
