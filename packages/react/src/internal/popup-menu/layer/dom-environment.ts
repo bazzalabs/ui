@@ -70,6 +70,10 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
           event,
           pointerType: pointer.pointerType,
           button: pointer.button,
+          clickTrigger:
+            target?.nodeType === Node.ELEMENT_NODE &&
+            (target as Element).closest('[data-base-ui-click-trigger]') !==
+              null,
         }
       }
       case 'pointerup':
@@ -425,8 +429,9 @@ function isVirtualClick(event: MouseEvent & { pointerType?: string }) {
 const REMEMBERED_LIMIT = 20
 
 /**
- * Marks the focus guards around a popup's content. They're `aria-hidden`,
- * which keeps them out of `getTabbables`: never a focus target.
+ * Marks the focus guards around a popup's content. `getTabbables` leaves
+ * them out by it (they're `aria-hidden`, which it counts, as Base UI's
+ * focus manager does): never a focus target.
  */
 export const LAYER_FOCUS_GUARD = 'data-layer-focus-guard'
 

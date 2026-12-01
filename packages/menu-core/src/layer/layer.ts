@@ -1007,6 +1007,12 @@ class Layer<N extends ContainingNode<N>, E>
     // dismiss it
     if (this.#modalOpen.openType === 'hover') return
     if (!this.contains(input.target)) return
+    // A dialog's focus manager hears its own elements alone, as Base UI's
+    // (a dialog is in no floating tree): focus leaving a layer nested in it
+    // is that layer's to dismiss on, and a press outside both is its own
+    if (this.#settings.kind === 'dialog' && !this.containsOwn(input.target)) {
+      return
+    }
     const { event: move } = input
     if (typeof move === 'object' && move !== null) {
       if (this.#focusMoves.has(move)) return
@@ -1049,6 +1055,9 @@ class Layer<N extends ContainingNode<N>, E>
       }
       if (this.#isExempt(relatedTarget)) return
       const press = this.#press.thisTask
+      // A dialog leaves the focus move of a press on a click trigger to that
+      // press's click, as Base UI's focus manager does: an outside press
+      if (this.#settings.kind === 'dialog' && press?.onClickTrigger) return
       // Content the layer portals out, which its press claimed (an ancestor
       // may have stopped the press before its decision); a press claimed
       // from outside the layer (`pressClaimed`) leaves it

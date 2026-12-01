@@ -1063,6 +1063,49 @@ describe('focus-out', () => {
     expect(outer.dismissals).toEqual([{ reason: 'focus-out', event }])
   })
 
+  it('a dialog hears focus leave its own elements alone: a nested layer’s focus-out is that layer’s', () => {
+    const page = createFakePage()
+    const outer = setup(page, { kind: 'dialog', outsidePress: false })
+    const inner = setup(page, {
+      trigger: page.node(outer.item),
+      outsidePress: false,
+    })
+    outer.layer.open()
+    inner.layer.open()
+    page.pointerdown(page.body)
+
+    const fromInner = page.focusout(inner.item, page.node())
+    expect(outer.dismissals).toEqual([])
+    expect(inner.dismissals).toEqual([
+      { reason: 'focus-out', event: fromInner },
+    ])
+
+    const fromOwn = page.focusout(outer.item, page.node())
+    expect(outer.dismissals).toEqual([{ reason: 'focus-out', event: fromOwn }])
+  })
+
+  it('a dialog leaves the focus move of a press on a click trigger to its click: an outside press', () => {
+    for (const kind of ['dialog', 'popover'] as const) {
+      const { page, layer, item, dismissals } = setup(undefined, {
+        kind,
+        outsidePress: 'click',
+      })
+      // On the page before it opens
+      const trigger = page.node(page.body, 'click trigger')
+      layer.open()
+
+      page.pointerdown(trigger, { clickTrigger: true })
+      page.focusout(item, trigger)
+      page.dispatch({ type: 'pointerup', target: trigger })
+      page.dispatch({ type: 'click', target: trigger, virtual: false })
+
+      // A popover's focus-out stands (its press reported with it)
+      expect(reasons(dismissals)).toEqual(
+        kind === 'dialog' ? ['outside-press'] : ['focus-out'],
+      )
+    }
+  })
+
   it('doesn’t dismiss as focus moves to an element holding the popup', () => {
     const { page, layer, trigger, dismissals } = setup()
     layer.open()

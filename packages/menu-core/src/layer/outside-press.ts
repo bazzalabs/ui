@@ -36,6 +36,8 @@ export interface OutsidePressGesture<E> {
   reported: boolean
   /** A part of the layer claimed it (content it portals out). */
   claimed: boolean
+  /** It's on a trigger that opens its popup on a click (`clickTrigger`). */
+  readonly onClickTrigger: boolean
 }
 
 /** What the press tracker needs of its layer. */
@@ -220,6 +222,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
       event,
       reported: false,
       claimed: false,
+      onClickTrigger: input.clickTrigger === true,
     }
     this.#gesture = gesture
     this.#thisTask = gesture
@@ -388,7 +391,15 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
    */
   #reportGesture(event: E, virtual = false): void {
     const gesture = virtual ? null : this.#gesture
-    this.#report(gesture ?? { event, reported: false, claimed: false }, event)
+    this.#report(
+      gesture ?? {
+        event,
+        reported: false,
+        claimed: false,
+        onClickTrigger: false,
+      },
+      event,
+    )
   }
 
   #report(gesture: OutsidePressGesture<E>, event = gesture.event): void {

@@ -1,7 +1,11 @@
 'use client'
 
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
-import { HOVER_OPEN_DELAY, REASONS } from '@bazza-ui/menu-core'
+import {
+  HOVER_OPEN_DELAY,
+  HoverOpenController,
+  REASONS,
+} from '@bazza-ui/menu-core'
 import * as React from 'react'
 import { isHTMLElement, isNode } from '../layer/dom-environment.js'
 import type { OverlayRootStore } from './overlay-root.js'
@@ -30,6 +34,55 @@ export interface TriggerHoverProps {
   onPointerEnter: (event: React.PointerEvent) => void
   onPointerDown: (event: React.PointerEvent) => void
   onMouseMove: (event: React.MouseEvent) => void
+}
+
+/**
+ * Its root's hover open, made the first time a trigger asks: its timers on
+ * the root's clock, the popup's side and rects from its positioner (Base
+ * UI's floating element), its open changes asked of the root
+ * (`trigger-hover`).
+ */
+function ensureHover(store: OverlayRootStore): HoverOpenController<Element> {
+  store.hover ??= new HoverOpenController<Element>({
+    clock: store.context.clock,
+    onOpenChange: (open, event, trigger) => {
+      store.requestOpenChange(
+        open,
+        REASONS.triggerHover,
+        event as Event,
+        trigger,
+      )
+    },
+    isOpen: () => store.state.open,
+    isClosing: () => store.state.transitionStatus === 'ending',
+    activeTrigger: () => store.state.triggerElement,
+    side: () => store.context.placedSide,
+    rects: () => {
+      const trigger = store.state.triggerElement
+      const floating = store.floating()
+      if (!trigger || !floating) return null
+      return {
+        trigger: trigger.getBoundingClientRect(),
+        popup: floating.getBoundingClientRect(),
+      }
+    },
+    hasOpenChild: () => store.context.layer?.hasNestedOpen() ?? false,
+    listen: (onMove) => {
+      const doc = (store.state.triggerElement ?? store.floating())
+        ?.ownerDocument
+      if (!doc) return () => {}
+      const listener = (event: MouseEvent) => {
+        onMove({
+          type: 'move',
+          point: { x: event.clientX, y: event.clientY },
+          over: store.pointerOver(event.target),
+        })
+      }
+      doc.addEventListener('mousemove', listener)
+      return () => doc.removeEventListener('mousemove', listener)
+    },
+  })
+  return store.hover
 }
 
 /** Base UI's `isInteractiveElement`. */
@@ -68,7 +121,7 @@ export function useTriggerHover(
   // whether the popup's side is on while it's open from it
   useIsoLayoutEffect(() => {
     if (!openOnHover || !element) return undefined
-    const hover = store.ensureHover()
+    const hover = ensureHover(store)
     hover.setTrigger(element, {
       delay,
       closeDelay,

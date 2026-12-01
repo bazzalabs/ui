@@ -12,6 +12,7 @@ import {
 } from './layer-kinds.js'
 import { MenuRootLayer, useMenuRoot } from './menu-root.js'
 import { OverlayBackdrop } from './overlay-backdrop.js'
+import { LAYER_DIALOG, OverlayDialogRoot } from './overlay-dialog.js'
 import { OverlayPopup } from './overlay-popup.js'
 import { OverlayPortal } from './overlay-portal.js'
 import { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
@@ -48,6 +49,12 @@ describe('the overlay kinds', () => {
     }
     // A dialog's popup is the member's own
     expect(DIALOG.parts).toBeUndefined()
+    // Ours too, on our own root and layer (UI-700)
+    expect(LAYER_DIALOG).toEqual({
+      name: 'dialog',
+      Root: OverlayDialogRoot,
+      ownLayer: true,
+    })
   })
 
   it('open their submenus as popovers on the same layer', () => {
@@ -55,6 +62,7 @@ describe('the overlay kinds', () => {
     const submenuOf = (kind: AnyOverlayKind) => kind.submenu ?? kind
     // A kind with none opens its submenus as itself
     expect(submenuOf(DIALOG)).toBe(DIALOG)
+    expect(submenuOf(LAYER_DIALOG)).toBe(LAYER_DIALOG)
     expect(submenuOf(LAYER_POPOVER)).toBe(LAYER_POPOVER)
     expect(submenuOf(LAYER_COVERING_POPOVER)).toBe(LAYER_POPOVER)
     expect(submenuOf(LAYER_ANCHORED)).toBe(LAYER_POPOVER)
