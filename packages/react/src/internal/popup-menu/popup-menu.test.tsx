@@ -5465,6 +5465,67 @@ describe('PopupMenu', () => {
       expect(order).toEqual(['Two', 'Three', 'Four'])
     })
 
+    it('keeps DOM order after keyed items move without remounting', async () => {
+      // React moves keyed rows without running their effects again, so
+      // nothing registers: navigation still follows the document (UI-741,
+      // its order kept between keys and checked on each one).
+      const user = userEvent.setup()
+      function MovedFixture({ order }: { order: readonly string[] }) {
+        return (
+          <DropdownMenu.Root defaultOpen>
+            <DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Positioner>
+                <DropdownMenu.Popup>
+                  <DropdownMenu.Surface>
+                    <DropdownMenu.Input data-testid="moved-input" />
+                    <DropdownMenu.List>
+                      {order.map((label) => (
+                        <DropdownMenu.Item
+                          key={label}
+                          id={label.toLowerCase()}
+                          onSelect={() => {}}
+                        >
+                          {label}
+                        </DropdownMenu.Item>
+                      ))}
+                    </DropdownMenu.List>
+                  </DropdownMenu.Surface>
+                </DropdownMenu.Popup>
+              </DropdownMenu.Positioner>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        )
+      }
+      const highlighted = () =>
+        document.querySelector('[data-highlighted]')?.textContent
+      const { rerender } = render(
+        <MovedFixture order={['One', 'Two', 'Three', 'Four']} />,
+      )
+      await waitFor(() =>
+        expect(screen.getByTestId('moved-input')).toHaveFocus(),
+      )
+      await waitFor(() => expect(highlighted()).toBe('One'))
+      // Navigate once in the first order, so it's the one kept
+      await user.keyboard('{ArrowDown}')
+      expect(highlighted()).toBe('Two')
+      const two = screen.getByRole('option', { name: 'Two' })
+
+      rerender(<MovedFixture order={['Four', 'Three', 'Two', 'One']} />)
+      // Moved, not remounted: the same element
+      expect(screen.getByRole('option', { name: 'Two' })).toBe(two)
+      expect(
+        screen.getAllByRole('option').map((option) => option.textContent),
+      ).toEqual(['Four', 'Three', 'Two', 'One'])
+
+      const order: (string | null | undefined)[] = []
+      for (const key of ['{ArrowDown}', '{ArrowUp}', '{ArrowUp}']) {
+        await user.keyboard(key)
+        order.push(highlighted())
+      }
+      expect(order).toEqual(['One', 'Two', 'Three'])
+    })
+
     it('auto-highlights the DOM-first match after the first item remounts', async () => {
       // validateHighlight picks the auto-highlight target on refilter. It must
       // agree with the DOM-ordered navigation, not registration order.

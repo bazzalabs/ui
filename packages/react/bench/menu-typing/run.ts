@@ -1,6 +1,7 @@
 /**
  * Measures how long a menu takes to respond to each keystroke in its search
- * input, from `keydown` to the next paint, in a production build in Chromium.
+ * input (the arrow keys that move its highlight, then typing), from
+ * `keydown` to the next paint, in a production build in Chromium.
  *
  *   bun run bench:browser -- --rows=1000,3000 --modes=jsx,data --throttle=1,4 --loops=10
  */
@@ -31,10 +32,23 @@ interface Phase {
   value: string
 }
 
-// "label" matches every row, so the time is all re-rendering. Every digit of
-// "123" hides rows and every Backspace after it shows rows again, so rows
-// also unmount and mount.
+// The arrow keys move the highlight through every row, so the time is
+// navigation's (UI-741: its order kept between keys). "label" matches every
+// row, so the time is all re-rendering. Every digit of "123" hides rows and
+// every Backspace after it shows rows again, so rows also unmount and mount.
 const PHASES: Phase[] = [
+  {
+    name: 'arrow down, all rows',
+    keys: Array(20).fill('ArrowDown'),
+    rows: 'all',
+    value: '',
+  },
+  {
+    name: 'arrow up, all rows',
+    keys: Array(20).fill('ArrowUp'),
+    rows: 'all',
+    value: '',
+  },
   {
     name: 'type, all rows match',
     keys: [...'label'],

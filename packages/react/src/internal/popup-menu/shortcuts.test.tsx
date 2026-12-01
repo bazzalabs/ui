@@ -397,4 +397,59 @@ describe('Keyboard Shortcuts', () => {
       expect(input).toHaveValue('a1')
     })
   })
+
+  describe('two rows with one shortcut', () => {
+    function SharedShortcut({
+      rows,
+      onSelect,
+    }: {
+      rows: readonly string[]
+      onSelect: (item: string) => void
+    }) {
+      return (
+        <DropdownMenu.Root defaultOpen>
+          <DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Positioner>
+              <DropdownMenu.Popup>
+                <DropdownMenu.Surface>
+                  <DropdownMenu.List data-testid="list">
+                    {rows.map((row) => (
+                      <DropdownMenu.Item
+                        key={row}
+                        value={row}
+                        shortcut="k"
+                        closeOnClick={false}
+                        onSelect={() => onSelect(row)}
+                      >
+                        {row}
+                      </DropdownMenu.Item>
+                    ))}
+                  </DropdownMenu.List>
+                </DropdownMenu.Surface>
+              </DropdownMenu.Popup>
+            </DropdownMenu.Positioner>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      )
+    }
+
+    it('selects the one that registered last, and the other once it goes', async () => {
+      // Removing one used to leave the key selecting neither (UI-741)
+      const onSelect = vi.fn()
+      const user = userEvent.setup()
+      const { rerender } = render(
+        <SharedShortcut rows={['first', 'second']} onSelect={onSelect} />,
+      )
+      await waitFor(() => expect(screen.getByTestId('list')).toHaveFocus())
+
+      await user.keyboard('k')
+      expect(onSelect).toHaveBeenLastCalledWith('second')
+
+      rerender(<SharedShortcut rows={['first']} onSelect={onSelect} />)
+      await user.keyboard('k')
+      expect(onSelect).toHaveBeenLastCalledWith('first')
+      expect(onSelect).toHaveBeenCalledTimes(2)
+    })
+  })
 })

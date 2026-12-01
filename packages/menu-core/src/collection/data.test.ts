@@ -13,7 +13,7 @@ import type {
 import { createMenuTreeResolver } from '../tree/resolver.js'
 import { buildDataSnapshot, dataSnapshotInput } from './data.js'
 import { buildSnapshot } from './snapshot.js'
-import { named } from './test-helpers.js'
+import { named, positionsOf } from './test-helpers.js'
 import { Pos } from './types.js'
 
 const item = (
@@ -154,7 +154,7 @@ describe('the Data adapter', () => {
     })
 
     it('positions rows as the JSX parts would', () => {
-      expect(named(snapshot.positions)).toEqual({
+      expect(named(positionsOf(snapshot))).toEqual({
         home: ['First'],
         edit: ['FirstContainer'],
         copy: ['FirstInContainer'],
@@ -230,7 +230,7 @@ describe('the Data adapter', () => {
         containerId: undefined,
       })
       expect(snapshot.navOrder).toEqual(['more/archive', 'large'])
-      expect(named(snapshot.positions)).toEqual({
+      expect(named(positionsOf(snapshot))).toEqual({
         'more/archive': ['First'],
         size: ['Last', 'FirstContainer', 'LastContainer'],
         large: ['FirstInContainer', 'LastInContainer'],
@@ -265,7 +265,7 @@ describe('the Data adapter', () => {
       expect(snapshot.navOrder).toEqual(['more/archive', 'large'])
       expect(snapshot.scores.get('home')).toBe(0)
       expect(snapshot.scores.get('small')).toBe(0)
-      expect([...snapshot.positions.keys()]).toEqual([
+      expect([...positionsOf(snapshot).keys()]).toEqual([
         'more/archive',
         'size',
         'large',
@@ -317,7 +317,7 @@ describe('the Data adapter', () => {
         disabled: true,
       })
       expect(snapshot.navOrder).toEqual(['large'])
-      expect(snapshot.positions.get('more/archive')).toBe(Pos.First)
+      expect(positionsOf(snapshot).get('more/archive')).toBe(Pos.First)
     })
   })
 
@@ -331,7 +331,7 @@ describe('the Data adapter', () => {
     const shown = getBrowseNodesPreserve(resolve([item('a')]), null)
     const input = dataSnapshotInput({ displayNodes: shown, browseNodes: shown })
     input.rows.push({ id: 'loading', kind: 'loading' })
-    expect(named(buildSnapshot(input).positions)).toEqual({
+    expect(named(positionsOf(buildSnapshot(input)))).toEqual({
       a: ['First'],
       loading: ['Last'],
     })

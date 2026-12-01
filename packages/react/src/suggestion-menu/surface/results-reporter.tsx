@@ -4,6 +4,8 @@ import * as React from 'react'
 import type { ListboxStore } from '../../internal/listbox/index.js'
 import { useMaybeAsyncMenuCoordinator } from '../../internal/popup-menu/index.js'
 import {
+  getRegistration,
+  isDataRow,
   useLoadersSettled,
   useMaybeSurfaceData,
   useMenuSurfaceTier,
@@ -38,11 +40,12 @@ function rowLabel(
     element?.getAttribute('aria-label') ?? element?.textContent?.trim()
   // A registered row's value, or a virtualized list's item's (its value is
   // its id); never a data-first row's Resolved ID.
-  const fallback =
-    store.context.items.get(id)?.value ??
-    (dataFirst
-      ? undefined
-      : store.context.virtualItems.find((item) => item.value === id)?.value)
+  const fallback = isDataRow(store, id)
+    ? undefined
+    : (getRegistration(store, id)?.value ??
+      (dataFirst
+        ? undefined
+        : store.context.virtualItems.find((item) => item.value === id)?.value))
   return text || fallback || null
 }
 

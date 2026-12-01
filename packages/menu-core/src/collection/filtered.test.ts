@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { commandScore } from '../text/command-score.js'
 import { filteredSnapshotInput } from './filtered.js'
-import { buildSnapshotWithoutPositions } from './snapshot.js'
+import { buildSnapshot } from './snapshot.js'
 import { item } from './test-helpers.js'
 import type { ItemRowMeta } from './types.js'
 
@@ -14,7 +14,7 @@ const items: ItemRowMeta[] = [
 ]
 
 function build(search: string, filter: typeof commandScore | false) {
-  return buildSnapshotWithoutPositions(
+  return buildSnapshot(
     filteredSnapshotInput({
       items,
       containers: ['fruit', 'veg', 'empty'],

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildSnapshot,
-  buildSnapshotWithoutPositions,
-  emptyCollection,
-} from './snapshot.js'
-import { container, item } from './test-helpers.js'
+import { buildSnapshot, emptyCollection } from './snapshot.js'
+import { container, item, positionsOf } from './test-helpers.js'
 import { Pos, type RowMeta, type SnapshotInput } from './types.js'
 
 /** A menu with a loose row, a radio group and a trailing separator. */
@@ -40,22 +36,6 @@ describe('buildSnapshot', () => {
     expect(snapshot.rows.get('small')).toEqual(rows()[2])
   })
 
-  it('leaves positions empty when asked not to work them out', () => {
-    const snapshot = buildSnapshot({ rows: rows() }, undefined, {
-      positions: false,
-    })
-    expect(snapshot.positions.size).toBe(0)
-    expect(snapshot.navOrder).toEqual(['home', 'small'])
-  })
-
-  it('builds without positions as buildSnapshot does with them left out', () => {
-    const snapshot = buildSnapshotWithoutPositions({ rows: rows() })
-    expect(snapshot.positions.size).toBe(0)
-    expect(snapshot.orderedIds).toEqual(
-      buildSnapshot({ rows: rows() }).orderedIds,
-    )
-  })
-
   it('scores every item row 1 with no search, as ListboxStore does', () => {
     // ListboxStore.ts:431-433 and 1879-1882: every item scores 1.
     const snapshot = buildSnapshot({ rows: rows() })
@@ -79,11 +59,11 @@ describe('buildSnapshot', () => {
     expect(snapshot.orderedIds).toContain('home')
     expect(snapshot.visible.has('home')).toBe(false)
     expect(snapshot.navOrder).toEqual(['small'])
-    expect(snapshot.positions.has('home')).toBe(false)
+    expect(positionsOf(snapshot).has('home')).toBe(false)
     expect(snapshot.scores.get('home')).toBe(0)
     expect(snapshot.scores.get('small')).toBe(0.8)
     // Positions are recomputed without it: the Container is now first.
-    expect(snapshot.positions.get('size')).toBe(
+    expect(positionsOf(snapshot).get('size')).toBe(
       Pos.First | Pos.FirstContainer | Pos.LastContainer,
     )
   })
@@ -116,7 +96,7 @@ describe('buildSnapshot', () => {
     expect(snapshot.visibleContainers.size).toBe(0)
     expect(snapshot.navOrder).toEqual(['home'])
     expect(snapshot.scores.get('deep')).toBe(0)
-    expect(snapshot.positions).toEqual(
+    expect(positionsOf(snapshot)).toEqual(
       new Map([['home', Pos.First | Pos.Last]]),
     )
   })
@@ -129,7 +109,7 @@ describe('buildSnapshot', () => {
       hidden: new Set(['small', 'large']),
     })
     expect(snapshot.visibleContainers.has('size')).toBe(true)
-    expect(snapshot.positions.get('size')).toBe(
+    expect(positionsOf(snapshot).get('size')).toBe(
       Pos.FirstContainer | Pos.LastContainer,
     )
   })
@@ -139,7 +119,7 @@ describe('buildSnapshot', () => {
       rows: [item('a', { containerId: 'unregistered' })],
     })
     expect(snapshot.navOrder).toEqual(['a'])
-    expect(snapshot.positions.get('a')).toBe(
+    expect(positionsOf(snapshot).get('a')).toBe(
       Pos.FirstInContainer | Pos.LastInContainer,
     )
   })

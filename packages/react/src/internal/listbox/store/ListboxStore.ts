@@ -4,7 +4,7 @@ import { createSelector, ReactStore } from '@base-ui/utils/store'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { useRefWithInit } from '@base-ui/utils/useRefWithInit'
 import {
-  buildSnapshotWithoutPositions,
+  buildSnapshot,
   type CellRequest,
   type CellRequestResult,
   type CollectionSnapshot,
@@ -596,6 +596,54 @@ function compareByDomOrder(a: DomOrderEntry, b: DomOrderEntry): number {
     : 1
 }
 
+/**
+ * `ids` in document order by their elements (`elementOf`), with
+ * registration order (their order in `ids`) for any whose element isn't in
+ * the document.
+ */
+function sortByDocument(
+  ids: readonly string[],
+  elementOf: (id: string) => HTMLElement | null,
+): string[] {
+  return ids
+    .map((id, index) => ({ id, element: elementOf(id), index }))
+    .sort(compareByDomOrder)
+    .map((entry) => entry.id)
+}
+
+/** The first of `ids` in document order, as `sortByDocument` would put it. */
+function firstInDocument(
+  ids: readonly string[],
+  elementOf: (id: string) => HTMLElement | null,
+): string | null {
+  // Without sorting them all: a search asks on every key.
+  let first: DomOrderEntry | null = null
+  for (let index = 0; index < ids.length; index++) {
+    const id = ids[index]!
+    const entry = { id, element: elementOf(id), index }
+    if (first === null || compareByDomOrder(entry, first) < 0) first = entry
+  }
+  return first?.id ?? null
+}
+
+/**
+ * Whether `ids` are in document order already, each element in the document
+ * (one `compareDocumentPosition` per neighbouring pair).
+ */
+function inDocumentOrder(
+  ids: readonly string[],
+  elementOf: (id: string) => HTMLElement | null,
+): boolean {
+  let previous: HTMLElement | null = null
+  for (const id of ids) {
+    const element = elementOf(id)
+    if (!element?.isConnected) return false
+    if (previous && !precedes(previous, element)) return false
+    previous = element
+  }
+  return true
+}
+
 const defaultSearchNormalizer: SearchNormalizer = (search) => {
   return normalizeValue(search)
 }
@@ -630,6 +678,29 @@ type AdapterKind = 'dom' | 'virtual' | 'data'
 
 /** A registered item's row in the Collection, made once per registration. */
 const registrationRows = new WeakMap<ItemRegistration, ItemRowMeta>()
+/**
+ * The registration a Collection row was made from, for an item that
+ * registered (`registerItem`): reading it back gives the registration
+ * itself. A row only the Collection has (a data-first row, a virtualized
+ * list's item that hasn't mounted) has none.
+ */
+const rowSources = new WeakMap<RowMeta, ItemRegistration>()
+
+/** A registered item's Collection row, which reads back as its registration. */
+function registeredRow(
+  id: string,
+  registration: ItemRegistration,
+  disabled?: boolean,
+): ItemRowMeta {
+  const made = registrationRow(id, registration)
+  // A virtualized list's items array decides which rows navigation skips
+  const row =
+    disabled === undefined || made.disabled === disabled
+      ? made
+      : { ...made, disabled }
+  rowSources.set(row, registration)
+  return row
+}
 
 function registrationRow(
   id: string,
@@ -654,14 +725,20 @@ function registrationRow(
   return row
 }
 
-// Derived once per snapshot, so lookups stay O(1) between snapshot changes.
-const registrationsCache = new WeakMap<
-  CollectionSnapshot,
-  Map<string, ItemRegistration>
->()
-const shortcutsCache = new WeakMap<CollectionSnapshot, Map<string, string>>()
+// Derived once per row, so lookups stay O(1) between changes.
+const rowRegistrations = new WeakMap<ItemRowMeta, ItemRegistration>()
 
+/** A Collection row as a registration, made once per row. */
 function itemRowRegistration(row: ItemRowMeta): ItemRegistration {
+  let registration = rowRegistrations.get(row)
+  if (!registration) {
+    registration = rowAsRegistration(row)
+    rowRegistrations.set(row, registration)
+  }
+  return registration
+}
+
+function rowAsRegistration(row: ItemRowMeta): ItemRegistration {
   return {
     // A data-first row registered under its Resolved ID as its value too.
     value: row.id,
@@ -674,39 +751,6 @@ function itemRowRegistration(row: ItemRowMeta): ItemRegistration {
     closeOnClick: row.closeOnClick,
     activatable: row.activatable,
   }
-}
-
-function collectionRegistrations(
-  snapshot: CollectionSnapshot,
-): Map<string, ItemRegistration> {
-  let registrations = registrationsCache.get(snapshot)
-  if (!registrations) {
-    registrations = new Map()
-    for (const row of snapshot.rows.values()) {
-      if (isItemRow(row)) registrations.set(row.id, itemRowRegistration(row))
-    }
-    registrationsCache.set(snapshot, registrations)
-  }
-  return registrations
-}
-
-function collectionShortcuts(
-  snapshot: CollectionSnapshot,
-): Map<string, string> {
-  let shortcuts = shortcutsCache.get(snapshot)
-  if (!shortcuts) {
-    shortcuts = new Map()
-    for (const id of snapshot.orderedIds) {
-      const row = snapshot.rows.get(id)
-      if (row && isItemRow(row) && row.shortcut) {
-        const key = row.shortcut.toLowerCase()
-        // Registration order: the last row with a shortcut owns it.
-        shortcuts.set(key, id)
-      }
-    }
-    shortcutsCache.set(snapshot, shortcuts)
-  }
-  return shortcuts
 }
 
 const visibleItemCountCache = new WeakMap<CollectionSnapshot, number>()
@@ -786,6 +830,7 @@ interface DataRowsAccess {
   refreshDataRows(store: ListboxStore): void
   getRegistration(store: ListboxStore, id: string): ItemRegistration | undefined
   getShortcutItemId(store: ListboxStore, key: string): string | undefined
+  isDataRow(store: ListboxStore, id: string): boolean
 }
 
 let dataRowsAccess: DataRowsAccess
@@ -848,6 +893,14 @@ export function getShortcutItemId(
   key: string,
 ): string | undefined {
   return dataRowsAccess.getShortcutItemId(store, key)
+}
+
+/**
+ * Whether `id` is a row a data-first list published (its registration is
+ * the Collection's, its `value` its Resolved ID), not one that registered.
+ */
+export function isDataRow(store: ListboxStore, id: string): boolean {
+  return dataRowsAccess.isDataRow(store, id)
 }
 
 // ============================================================================
@@ -1228,6 +1281,7 @@ export class ListboxStore extends ReactStore<
       },
       getRegistration: (store, id) => store.#getRegistration(id),
       getShortcutItemId: (store, key) => store.#getShortcutItemId(key),
+      isDataRow: (store, id) => store.#dataRows?.rows.has(id) ?? false,
     }
     openOwnerAccess = {
       get: (store) => store.#openOwner,
@@ -1363,7 +1417,7 @@ export class ListboxStore extends ReactStore<
         this.resetPointerPosition()
         // A search moves the highlight to its first result instead.
         this.#pendingAutoHighlight = null
-        this.#publishCollection(prevSearch)
+        this.#publishResults(prevSearch)
 
         if (this.context.resetScrollOnSearch && !this.state.virtualized) {
           this.scrollListToTop()
@@ -1693,7 +1747,7 @@ export class ListboxStore extends ReactStore<
     this.set('virtualItemsCount', items.length)
 
     // The Collection takes every virtual item, mounted or not
-    if (items.length > 0) this.#publishCollection()
+    if (items.length > 0) this.#publishResults()
 
     // Skip if items reference didn't change (same array)
     if (items === prevItems) {
@@ -1976,12 +2030,14 @@ export class ListboxStore extends ReactStore<
           if (registration.shortcut) {
             this.context.shortcuts.delete(registration.shortcut.toLowerCase())
           }
+          this.#registrations++
           this.queueRescore()
         }
       }
     }
 
     this.context.items.set(id, registration)
+    this.#registrations++
 
     // Add to group if specified
     if (registration.groupId) {
@@ -2019,6 +2075,7 @@ export class ListboxStore extends ReactStore<
         this.context.shortcuts.delete(key)
       }
 
+      this.#registrations++
       this.queueRescore()
     }
   }
@@ -2036,6 +2093,7 @@ export class ListboxStore extends ReactStore<
     parentId?: string,
   ): () => void {
     this.context.groups.set(id, new Set())
+    this.#registrations++
     if (ref) {
       this.context.refs.groupRefs.set(id, ref)
     }
@@ -2046,6 +2104,7 @@ export class ListboxStore extends ReactStore<
 
     return () => {
       this.context.groups.delete(id)
+      this.#registrations++
       this.context.refs.groupRefs.delete(id)
       if (parentId && this.context.groupParents.get(id) === parentId) {
         this.context.groupParents.delete(id)
@@ -2104,7 +2163,7 @@ export class ListboxStore extends ReactStore<
         this.pendingRegisteredItems = new Set()
         // A search change may already have recomputed with these items.
         if (this.pendingRescore) {
-          this.#publishCollection()
+          this.#publishResults()
         }
         this.maybeAutoHighlightOnRegister(registered)
       }
@@ -2152,13 +2211,20 @@ export class ListboxStore extends ReactStore<
   //   props (`bindDataRow`) instead of registering. Rows that still register
   //   next to them (a JSX `Item`, or a `Separator`, `Group`, `Empty` or
   //   `Loading` part) go in among them by document position, for navigation
-  //   and positions alike.
-  // Navigation reads its `navOrder`. `filteredItems`, `visibleGroups` and
-  // `filteredCount` in state are derived from it when the store publishes
-  // (a search, a flush, new virtual items); a data-first list's `filteredCount`
-  // when it publishes. Positions come from `orderedRows`: the rows that
-  // registered their element, in document order, with a data list's bound
-  // rows among them.
+  //   and positions alike; the items among them are the Collection's rows
+  //   too (`#withRegisteredExtras`).
+  // Every read of a row goes through the Collection: its registration
+  // (`#getRegistration`, the registration itself for an item that
+  // registered, with a bound row's part overrides on a data-first row), its
+  // shortcut and whether navigation reaches it. It's rebuilt when what it's
+  // built from changes, registrations included (`#registrations`).
+  // Navigation reads its `navOrder`; the DOM adapter's in document order,
+  // cached and checked on every read (`#navIds`). `filteredItems`,
+  // `visibleGroups` and `filteredCount` in state are derived from it by one
+  // writer, `#publishResults` (a search, a flush, new virtual items, a
+  // data-first list's rows). Positions don't come from the Collection: they
+  // come from `orderedRows`, the rows that registered their element, in
+  // document order, with a data list's bound rows among them.
   // ==========================================================================
 
   #collection: CollectionSnapshot = emptyCollection
@@ -2172,12 +2238,18 @@ export class ListboxStore extends ReactStore<
   #ordered = false
   /** What `#collection` was built from: rebuilt when any of it changes. */
   #collectionInputs: readonly unknown[] = []
+  /** Counts item and group registrations: the Collection is built from them. */
+  #registrations = 0
+  /**
+   * The DOM adapter's navigation order in document order, with the
+   * `navOrder` it was sorted from. Checked on every read: React moves keyed
+   * rows without registering them again.
+   */
+  #navCache: { source: readonly string[]; ids: readonly string[] } | null = null
 
   /** The rows a data-first list published (the Data adapter), or `null`. */
   #dataRows: CollectionSnapshot | null = null
   #boundRows = new Map<string, BoundRow>()
-  /** The shortcuts bound rows' parts were given, by key. */
-  #boundShortcuts = new Map<string, string>()
   #pendingBoundIds = new Set<string>()
   #dataRowsDirty = false
   /** Rows registered with `registerRow`, in document order. */
@@ -2204,6 +2276,7 @@ export class ListboxStore extends ReactStore<
       filter === false,
       normalizedSearch,
       virtualized,
+      this.#registrations,
     ]
   }
 
@@ -2230,19 +2303,22 @@ export class ListboxStore extends ReactStore<
 
     if (adapter === 'data') {
       const data = this.#dataRows!
+      const extras = this.#registeredOutside(data)
       const navOrder = mergeByPosition(
         this.#dataNavIds(data),
-        this.#registeredItemsOutsideData(data, true),
+        this.#registeredItemsOutsideData(extras, true),
         (id) => connected(this.#itemElement(id)),
         precedes,
       )
+      const rows = this.#withRegisteredExtras(data, extras)
       // The same rows in the same order are the same Collection.
       this.#collection =
         sameAdapter &&
+        rows === data &&
         previous.rows === data.rows &&
         sameIds(previous.navOrder, navOrder)
           ? previous
-          : withNavOrder(data, navOrder)
+          : withNavOrder(rows, navOrder)
       return
     }
 
@@ -2255,16 +2331,20 @@ export class ListboxStore extends ReactStore<
       for (const item of virtualItems) {
         virtualIds.add(item.value)
         const registration = items.get(item.value)
-        const row = registrationRow(item.value, registration ?? item)
         // The items array decides which rows navigation skips, mounted or
         // not.
         const disabled = item.disabled ?? false
-        rows.push(row.disabled === disabled ? row : { ...row, disabled })
+        if (registration) {
+          rows.push(registeredRow(item.value, registration, disabled))
+        } else {
+          const row = registrationRow(item.value, item)
+          rows.push(row.disabled === disabled ? row : { ...row, disabled })
+        }
       }
       // Registered rows outside the items array score and count, but
       // navigation doesn't visit them.
       for (const [id, registration] of items) {
-        if (!virtualIds.has(id)) rows.push(registrationRow(id, registration))
+        if (!virtualIds.has(id)) rows.push(registeredRow(id, registration))
       }
       navigable = virtualIds
     } else if (this.#ordered) {
@@ -2275,22 +2355,22 @@ export class ListboxStore extends ReactStore<
         const registration = items.get(id)
         if (!registration || ordered.has(id)) continue
         ordered.add(id)
-        rows.push(registrationRow(id, registration))
+        rows.push(registeredRow(id, registration))
       }
       for (const [id, registration] of items) {
-        if (!ordered.has(id)) rows.push(registrationRow(id, registration))
+        if (!ordered.has(id)) rows.push(registeredRow(id, registration))
       }
       navigable = ordered
     } else {
       // Registration order: navigation sorts it by document position.
       for (const [id, registration] of items) {
-        rows.push(registrationRow(id, registration))
+        rows.push(registeredRow(id, registration))
       }
     }
 
     // Against the last build, never the last override: an unchanged build
     // returns it, and its every visible enabled row.
-    const base = buildSnapshotWithoutPositions(
+    const base = buildSnapshot(
       filteredSnapshotInput({
         items: rows,
         containers: groups.keys(),
@@ -2310,20 +2390,37 @@ export class ListboxStore extends ReactStore<
   }
 
   /**
-   * Rebuilds the Collection and publishes what state derives from it:
-   * `filteredItems`, `visibleGroups` and `filteredCount`, and, when the
-   * store filters, the highlight it keeps. Runs for a new search, a flush of
-   * new registrations and new virtual items.
+   * Rebuilds the Collection and publishes what state derives from it, the
+   * one writer of it: `filteredItems`, `visibleGroups` and `filteredCount`
+   * and, when the store filters, the highlight it keeps; for a data-first
+   * list, which filters its rows itself, `filteredCount` and positions
+   * (`orderedRows`, its bound rows among the rows that registered). Runs for
+   * a new search, a flush of new registrations, new virtual items and a
+   * data-first list's rows.
    */
-  #publishCollection(prevSearch?: string) {
-    if (this.#dataRows) {
-      this.#publishDataResults()
-      return
-    }
+  #publishResults(prevSearch?: string) {
     // Scores every registered item, so a queued rescore is covered.
     this.pendingRescore = false
     this.#rebuild()
     const collection = this.#collection
+
+    if (this.#adapter === 'data') {
+      const orderedRows = this.#mergeDataRows(this.#dataRows!)
+      // The rows shown, the items registered next to them included.
+      const filteredCount = countVisibleItemRows(collection)
+      const { state } = this
+      const orderedRowsChanged = !orderedRowsEqual(
+        orderedRows,
+        state.orderedRows,
+      )
+      if (orderedRowsChanged || filteredCount !== state.filteredCount) {
+        this.update({
+          orderedRows: orderedRowsChanged ? orderedRows : state.orderedRows,
+          filteredCount,
+        })
+      }
+      return
+    }
 
     const { filter, virtualItems } = this.context
     // The Collection's scores, every item row's. While browsing, a
@@ -2403,7 +2500,6 @@ export class ListboxStore extends ReactStore<
 
   #bindDataRow(id: string, row: BoundRow): () => void {
     this.#boundRows.set(id, row)
-    if (row.shortcut) this.#boundShortcuts.set(row.shortcut.toLowerCase(), id)
     this.#pendingBoundIds.add(id)
     this.#dataRowsDirty = true
     this.#scheduleBindFlush()
@@ -2411,10 +2507,6 @@ export class ListboxStore extends ReactStore<
     return () => {
       if (this.#boundRows.get(id) !== row) return
       this.#boundRows.delete(id)
-      const key = row.shortcut?.toLowerCase()
-      if (key && this.#boundShortcuts.get(key) === id) {
-        this.#boundShortcuts.delete(key)
-      }
       this.#pendingBoundIds.delete(id)
       this.#dataRowsDirty = true
       this.#scheduleBindFlush()
@@ -2441,27 +2533,22 @@ export class ListboxStore extends ReactStore<
   }
 
   /**
-   * An item's registration: a data-first row's from the Collection, with what
-   * its part overrides while it's bound; a virtualized list's item from the
-   * Collection until it mounts; otherwise what the item registered. Read
-   * registrations through this, never `context.items`.
+   * An item's registration, from its Collection row: an item that
+   * registered reads back as its registration; a data-first row as its row,
+   * with what its part overrides while it's bound; a virtualized list's item
+   * that hasn't mounted as its row. Read registrations through this, never
+   * `context.items`.
    */
   #getRegistration(id: string): ItemRegistration | undefined {
-    const data = this.#dataRows
-    const fromData = data ? collectionRegistrations(data).get(id) : undefined
-    if (!fromData) {
-      const registration = this.context.items.get(id)
-      if (registration) return registration
-      // A virtualized list's item that hasn't mounted: its Collection row.
-      const row = this.#current().rows.get(id)
-      return this.#adapter === 'virtual' && row && isItemRow(row)
-        ? itemRowRegistration(row)
-        : undefined
-    }
+    const row = this.#current().rows.get(id)
+    if (!row || !isItemRow(row)) return undefined
+    const registered = rowSources.get(row)
+    if (registered) return registered
+    const fromRow = itemRowRegistration(row)
     const bound = this.#boundRows.get(id)
-    if (!bound) return fromData
+    if (!bound) return fromRow
     return {
-      ...fromData,
+      ...fromRow,
       groupId: bound.groupId,
       disabled: bound.disabled,
       closeOnClick: bound.closeOnClick,
@@ -2472,35 +2559,42 @@ export class ListboxStore extends ReactStore<
   }
 
   /**
-   * The item a shortcut key selects, if any. Read shortcuts through this,
-   * never `context.shortcuts`.
+   * The item a shortcut key selects, if any: the last row in the
+   * Collection's order with it, a bound data-first row's shortcut its part's
+   * and every other row's its own. A data-first row that isn't mounted
+   * (outside a virtualized window) has no select handler to run, so it never
+   * takes the key from one that is. Read shortcuts through this, never
+   * `context.shortcuts`.
    */
   #getShortcutItemId(key: string): string | undefined {
     const normalized = key.toLowerCase()
+    const { rows, orderedIds } = this.#current()
     const data = this.#dataRows
-    if (!data) return this.context.shortcuts.get(normalized)
-    // A bound row's shortcut is the one its part was given; an unbound row's
-    // (outside a virtualized window) is its def's.
-    const bound = this.#boundShortcuts.get(normalized)
-    if (bound !== undefined) return bound
-    const fromData = collectionShortcuts(data).get(normalized)
-    if (fromData !== undefined && !this.#boundRows.has(fromData)) {
-      return fromData
+    for (let index = orderedIds.length - 1; index >= 0; index--) {
+      const id = orderedIds[index]!
+      const row = rows.get(id)
+      if (!row || !isItemRow(row)) continue
+      const bound = this.#boundRows.get(id)
+      if (!bound && data?.rows.has(id)) continue
+      const shortcut = bound ? bound.shortcut : row.shortcut
+      if (shortcut?.toLowerCase() === normalized) return id
     }
-    return this.context.shortcuts.get(normalized)
+    return undefined
   }
 
   /**
-   * Whether navigation can reach an item, disabled or not: registered, a
-   * virtualized list's item, or a data-first row that's bound (any
-   * data-first row while virtualized, as virtual items count without being
-   * mounted).
+   * Whether navigation can reach an item, disabled or not: a Collection row
+   * of an item that registered or a virtualized list's item; a data-first
+   * row while it's bound (any data-first row while virtualized, as virtual
+   * items count without being mounted).
    */
   #isItemReachable(id: string): boolean {
-    if (this.#dataRows?.rows.has(id)) {
+    const row = this.#current().rows.get(id)
+    if (!row || !isItemRow(row)) return false
+    if (this.#adapter === 'data' && !rowSources.has(row)) {
       return this.state.virtualized || this.#boundRows.has(id)
     }
-    return this.#getRegistration(id) !== undefined
+    return true
   }
 
   /** Whether navigation can land on an item: reachable and enabled. */
@@ -2524,17 +2618,29 @@ export class ListboxStore extends ReactStore<
   }
 
   /**
-   * The items that registered next to the data rows, in document order.
-   * Only rows in the document count.
+   * The items that registered next to a data-first list's rows (a JSX
+   * `Item` among them), in registration order.
+   */
+  #registeredOutside(
+    data: CollectionSnapshot,
+  ): readonly (readonly [string, ItemRegistration])[] {
+    const extras: (readonly [string, ItemRegistration])[] = []
+    for (const entry of this.context.items) {
+      if (!data.rows.has(entry[0])) extras.push(entry)
+    }
+    return extras
+  }
+
+  /**
+   * The items that registered next to the data rows (`#registeredOutside`),
+   * in document order. Only rows in the document count.
    */
   #registeredItemsOutsideData(
-    data: CollectionSnapshot,
+    extras: readonly (readonly [string, ItemRegistration])[],
     enabledOnly: boolean,
   ): string[] {
     const ids: string[] = []
-    if (this.context.items.size === 0) return ids
-    for (const [id, registration] of this.context.items) {
-      if (data.rows.has(id)) continue
+    for (const [id, registration] of extras) {
       if (enabledOnly && registration.disabled) continue
       if (!this.context.refs.itemRefs.get(id)?.current?.isConnected) continue
       ids.push(id)
@@ -2547,6 +2653,33 @@ export class ListboxStore extends ReactStore<
       })
     }
     return ids
+  }
+
+  /**
+   * The data rows with the items that registered next to them (a JSX `Item`
+   * among a data-first list's rows), before the list's own rows: theirs read
+   * back as their registrations, and show while they're in the document.
+   * `data` itself when none did.
+   */
+  #withRegisteredExtras(
+    data: CollectionSnapshot,
+    extras: readonly (readonly [string, ItemRegistration])[],
+  ): CollectionSnapshot {
+    if (extras.length === 0) return data
+    const rows = new Map<string, RowMeta>()
+    const orderedIds: string[] = []
+    const visible = new Set<string>()
+    for (const [id, registration] of extras) {
+      rows.set(id, registeredRow(id, registration))
+      orderedIds.push(id)
+      if (this.context.refs.itemRefs.get(id)?.current?.isConnected) {
+        visible.add(id)
+      }
+    }
+    for (const [id, row] of data.rows) rows.set(id, row)
+    orderedIds.push(...data.orderedIds)
+    for (const id of data.visible) visible.add(id)
+    return { ...data, rows, orderedIds, visible }
   }
 
   #itemElement(id: string): HTMLElement | null | undefined {
@@ -2564,7 +2697,7 @@ export class ListboxStore extends ReactStore<
   #flushDataRows(rowsChanged: boolean) {
     if (rowsChanged || this.#dataRowsDirty || this.pendingRescore) {
       this.#dataRowsDirty = false
-      this.#publishDataResults()
+      this.#publishResults()
     }
 
     const registered = this.#pendingBoundIds
@@ -2573,30 +2706,6 @@ export class ListboxStore extends ReactStore<
       for (const id of this.pendingRegisteredItems) registered.add(id)
       this.pendingRegisteredItems = new Set()
       this.maybeAutoHighlightOnRegister(registered)
-    }
-  }
-
-  /**
-   * Rebuilds the Collection from the data rows and publishes what state
-   * derives from them, in one update: positions (`orderedRows`) and the
-   * count of the rows shown with the items registered next to them. The
-   * list filters its rows, so they change when it publishes.
-   */
-  #publishDataResults() {
-    this.pendingRescore = false
-    this.#rebuild()
-    const data = this.#dataRows!
-    const merged = this.#mergeDataRows(data)
-    const filteredCount =
-      countVisibleItemRows(data) +
-      this.#registeredItemsOutsideData(data, false).length
-    const { state } = this
-    const orderedRowsChanged = !orderedRowsEqual(merged, state.orderedRows)
-    if (orderedRowsChanged || filteredCount !== state.filteredCount) {
-      this.update({
-        orderedRows: orderedRowsChanged ? merged : state.orderedRows,
-        filteredCount,
-      })
     }
   }
 
@@ -2951,32 +3060,38 @@ export class ListboxStore extends ReactStore<
   }
 
   /**
-   * The rows navigation visits, in order: the Collection's `navOrder`, which
-   * the DOM adapter keeps in registration order and sorts by document
-   * position here. Registration order drifts when a subset remounts (Fast
-   * Refresh effects, Suspense retries, key changes), which made keyboard
-   * navigation jump; it's the fallback for rows not in the document.
+   * The rows navigation visits, in order: the Collection's `navOrder`; the
+   * DOM adapter's, which it keeps in registration order, in document order.
+   * Registration order drifts from it when a subset remounts (Fast Refresh
+   * effects, Suspense retries, key changes), and React moves keyed rows
+   * without registering them again, which made keyboard navigation jump; it's
+   * the fallback for rows not in the document. The sorted order is kept for
+   * its `navOrder` and checked on every read (one `compareDocumentPosition`
+   * per neighbouring pair), so it's sorted again only once it's out of
+   * order.
    */
   #navIds(): readonly string[] {
-    const entries = this.#documentEntries()
-    return entries
-      ? entries.sort(compareByDomOrder).map((entry) => entry.id)
-      : this.#collection.navOrder
+    const { navOrder } = this.#current()
+    if (this.#adapter !== 'dom' || this.#ordered) return navOrder
+    const cached = this.#validNavCache(navOrder)
+    if (cached) return cached
+    const ids = sortByDocument(navOrder, this.#itemElementOf)
+    this.#navCache = { source: navOrder, ids }
+    return ids
   }
 
-  /**
-   * The DOM adapter's `navOrder` with each row's element, to order by
-   * document position, or `null` when the Collection's order stands.
-   */
-  #documentEntries(): DomOrderEntry[] | null {
-    const { navOrder } = this.#current()
-    if (this.#adapter !== 'dom' || this.#ordered) return null
-    return navOrder.map((id, index) => ({
-      id,
-      element: this.context.refs.itemRefs.get(id)?.current ?? null,
-      index,
-    }))
+  /** The sorted navigation order kept for `navOrder`, while it's still right. */
+  #validNavCache(navOrder: readonly string[]): readonly string[] | null {
+    const cached = this.#navCache
+    return cached?.source === navOrder &&
+      inDocumentOrder(cached.ids, this.#itemElementOf)
+      ? cached.ids
+      : null
   }
+
+  /** A registered item's element, by its id. */
+  #itemElementOf = (id: string): HTMLElement | null =>
+    this.context.refs.itemRefs.get(id)?.current ?? null
 
   /**
    * Warns, in development, about `orderedItems` entries that never
@@ -3096,15 +3211,12 @@ export class ListboxStore extends ReactStore<
     // A data-first list's own first row, before rows registered next to it.
     const data = this.#dataRows
     if (data) return this.#dataNavIds(data)[0] ?? null
-    const entries = this.#documentEntries()
-    if (!entries) return this.#collection.navOrder[0] ?? null
-    // The first in document order, without sorting them all: a search asks
-    // on every key.
-    let first: DomOrderEntry | null = null
-    for (const entry of entries) {
-      if (first === null || compareByDomOrder(entry, first) < 0) first = entry
-    }
-    return first?.id ?? null
+    const { navOrder } = this.#current()
+    if (this.#adapter !== 'dom' || this.#ordered) return navOrder[0] ?? null
+    // The kept order while it's right, else the first in document order.
+    const cached = this.#validNavCache(navOrder)
+    if (cached) return cached[0] ?? null
+    return firstInDocument(navOrder, this.#itemElementOf)
   }
 
   // ============================================================================

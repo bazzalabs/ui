@@ -400,6 +400,48 @@ describe('JSX rows in a data-first list', () => {
     expect(screen.getByTestId('row:create')).toHaveAttribute('data-last')
     expect(screen.getByTestId('row:Banana')).not.toHaveAttribute('data-last')
   })
+
+  it('keep what they registered: their shortcut selects them, and disabled ones are skipped', async () => {
+    // They're the Collection's rows too, read back as what they registered
+    // (UI-741)
+    const user = userEvent.setup()
+    const onCreate = vi.fn()
+    render(
+      <DataMenu
+        input={false}
+        content={[item('Apple'), item('Banana')]}
+        rows={
+          <DataRows>
+            <DropdownMenu.Item
+              value="archived"
+              disabled
+              data-testid="row:archived"
+            >
+              Archived
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              value="create"
+              shortcut="c"
+              onSelect={onCreate}
+              data-testid="row:create"
+            >
+              Create
+            </DropdownMenu.Item>
+          </DataRows>
+        }
+      />,
+    )
+    await ready(false)
+    await waitFor(() => expect(highlighted()).toBe('row:Apple'))
+
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    expect(highlighted()).toBe('row:create')
+    await user.keyboard('{ArrowUp}{ArrowUp}')
+    expect(highlighted()).toBe('row:Apple')
+
+    await user.keyboard('c')
+    expect(onCreate).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('a surface with data-first and JSX rows', () => {
@@ -720,6 +762,114 @@ describe('a data-first row part shortcut', () => {
 
     await user.keyboard('3')
     expect(onSelect).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('data-first rows sharing a shortcut', () => {
+  // The last row in the list's order with the key selects, a mounted row's
+  // shortcut its part's (UI-741)
+  function shared(
+    value: string,
+    onSelect: (value: string) => void,
+    partCloses = false,
+  ): NodeDef {
+    return {
+      kind: 'item',
+      value,
+      onSelect: () => onSelect(value),
+      render: ({ props }) => (
+        <DropdownMenu.Item
+          {...props}
+          shortcut="k"
+          closeOnClick={partCloses}
+          data-testid={`row:${value}`}
+        >
+          {value}
+        </DropdownMenu.Item>
+      ),
+    } as NodeDef
+  }
+
+  it('leaves the key working for the earlier row once the later one goes', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    const { rerender } = render(
+      <DataMenu
+        input={false}
+        content={[shared('Alpha', onSelect), shared('Bravo', onSelect)]}
+      />,
+    )
+    await ready(false)
+    await user.keyboard('k')
+    expect(onSelect).toHaveBeenLastCalledWith('Bravo')
+
+    rerender(<DataMenu input={false} content={[shared('Alpha', onSelect)]} />)
+    await waitFor(() => expect(screen.queryByTestId('row:Bravo')).toBeNull())
+    await user.keyboard('k')
+    expect(onSelect).toHaveBeenLastCalledWith('Alpha')
+    expect(onSelect).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves the key working for the later row once the earlier one goes', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    const { rerender } = render(
+      <DataMenu
+        input={false}
+        content={[shared('Alpha', onSelect), shared('Bravo', onSelect)]}
+      />,
+    )
+    await ready(false)
+
+    rerender(<DataMenu input={false} content={[shared('Bravo', onSelect)]} />)
+    await waitFor(() => expect(screen.queryByTestId('row:Alpha')).toBeNull())
+    await user.keyboard('k')
+    expect(onSelect).toHaveBeenLastCalledWith('Bravo')
+  })
+
+  it('selects the mounted row, not a later one outside a virtualized window', async () => {
+    // An unmounted row can't be selected, so it doesn't take the key
+    const user = userEvent.setup()
+    const onAlpha = vi.fn()
+    const onZulu = vi.fn()
+    render(
+      <DataMenu
+        input={false}
+        content={[
+          item('Alpha', { shortcut: 'z', onSelect: onAlpha }),
+          item('Zulu', { shortcut: 'z', onSelect: onZulu }),
+        ]}
+        rows={<VirtualRows window={1} />}
+      />,
+    )
+    await ready(false)
+    expect(screen.queryByTestId('row:Zulu')).toBeNull()
+
+    await user.keyboard('z')
+    expect(onAlpha).toHaveBeenCalledTimes(1)
+    expect(onZulu).not.toHaveBeenCalled()
+  })
+
+  it("keeps the later row's key when the earlier row binds again", async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    const { rerender } = render(
+      <DataMenu
+        input={false}
+        content={[shared('Alpha', onSelect), shared('Bravo', onSelect)]}
+      />,
+    )
+    await ready(false)
+
+    // A part prop of the earlier row changes: it binds again
+    rerender(
+      <DataMenu
+        input={false}
+        content={[shared('Alpha', onSelect, true), shared('Bravo', onSelect)]}
+      />,
+    )
+    await user.keyboard('k')
+    expect(onSelect).toHaveBeenLastCalledWith('Bravo')
   })
 })
 
