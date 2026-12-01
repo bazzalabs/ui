@@ -1,10 +1,11 @@
 'use client'
 
-import { Dialog } from '@base-ui/react/dialog'
+import type { Dialog } from '@base-ui/react/dialog'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
   isLevelDisabled,
+  useDialogPart,
   useMaybeMenuSurfaceSettings,
   useMaybeMenuSurfaceTier,
   useMenuElement,
@@ -61,8 +62,9 @@ export const CommandMenuBackdrop = React.forwardRef<
     handleOwnPointerDown,
   )
 
+  const DialogBackdrop = useDialogPart('Backdrop')
   return (
-    <Dialog.Backdrop
+    <DialogBackdrop
       ref={backdropRef}
       {...rest}
       render={recordRenderArrival(render, { onPointerDown: handlePointerDown })}

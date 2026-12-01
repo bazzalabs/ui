@@ -1,12 +1,13 @@
 'use client'
 
-import { Dialog } from '@base-ui/react/dialog'
+import type { Dialog } from '@base-ui/react/dialog'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
   PopupBodyContent,
   PopupBodyProviders,
   runDeferredSteps,
+  useDialogPart,
   useMenuSurfaceTier,
   usePopupBody,
   usePopupStateProps,
@@ -93,10 +94,11 @@ export const CommandMenuPopup = React.forwardRef<
   // (`deferToPopup`): it cancels the gesture whatever the consumer's handler
   // here does (`thenAlways`).
   const handleKeyDown = thenAlways(rest.onKeyDown, runDeferredSteps)
+  const DialogPopup = useDialogPart('Popup')
 
   return (
     <PopupBodyProviders surfaceId={surfaceId} subpages={subpages}>
-      <Dialog.Popup
+      <DialogPopup
         ref={popupRef}
         className={className}
         render={recordRenderArrival(render, {
@@ -111,7 +113,7 @@ export const CommandMenuPopup = React.forwardRef<
         onKeyDown={handleKeyDown}
       >
         <PopupBodyContent>{children}</PopupBodyContent>
-      </Dialog.Popup>
+      </DialogPopup>
     </PopupBodyProviders>
   )
 })

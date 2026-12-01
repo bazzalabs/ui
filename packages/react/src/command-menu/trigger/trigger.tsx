@@ -1,9 +1,10 @@
 'use client'
 
-import { Dialog } from '@base-ui/react/dialog'
+import type { Dialog } from '@base-ui/react/dialog'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
+  useDialogPart,
   useMaybeMenuSurfaceSettings,
   useMenuElement,
 } from '../../internal/popup-menu/members.js'
@@ -23,9 +24,10 @@ export const CommandMenuTrigger = React.forwardRef<
   const menuDisabled = useMaybeMenuSurfaceSettings()?.disabled
   const isDisabled = disabled || menuDisabled || false
   const triggerRef = useMergedRefs(forwardedRef, useMenuElement('trigger'))
+  const DialogTrigger = useDialogPart('Trigger')
 
   return (
-    <Dialog.Trigger
+    <DialogTrigger
       ref={triggerRef}
       {...rest}
       disabled={isDisabled}
