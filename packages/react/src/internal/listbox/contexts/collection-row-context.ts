@@ -18,7 +18,7 @@ export interface CollectionRowsContextValue {
 }
 
 export const CollectionRowsContext =
-  React.createContext<CollectionRowsContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<CollectionRowsContextValue | null>(null)
 
 export function useMaybeCollectionRows(): CollectionRowsContextValue | null {
   return React.useContext(CollectionRowsContext)

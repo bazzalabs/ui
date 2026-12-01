@@ -31,7 +31,7 @@ export interface CheckboxGroupContextValue {
 }
 
 const CheckboxGroupContext =
-  React.createContext<CheckboxGroupContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<CheckboxGroupContextValue | null>(null)
 
 /** Returns the enclosing checkbox group context, or `null` outside a group. */
 export function useMaybeCheckboxGroupContext(): CheckboxGroupContextValue | null {

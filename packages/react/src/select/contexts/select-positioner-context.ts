@@ -50,7 +50,7 @@ export interface SelectPositionerContextValue {
 }
 
 const SelectPositionerContext =
-  React.createContext<SelectPositionerContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<SelectPositionerContextValue | null>(null)
 
 /**
  * Hook to access the Select Positioner context.

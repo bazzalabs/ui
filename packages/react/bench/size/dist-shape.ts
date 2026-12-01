@@ -25,13 +25,21 @@
  *   `exports` names is there.
  * - No file imports `@bazza-ui/menu-core` (private, bundled into `dist`);
  *   `bench:dist-imports` checks the declared packages.
+ * - Every React factory call a chunk makes when it's loaded
+ *   (`forwardRef`, `createContext`, `memo`, `lazy`) is still marked
+ *   `@__PURE__` after the minifier (UI-733; `bazza/pure-annotation` marks
+ *   them in `src`): `dist` puts many modules in one chunk, and an app's
+ *   bundler drops a part it doesn't use only when the call that builds it
+ *   is marked pure. ES module and CommonJS alike.
  * - The declarations stay bundled per entry (a `.d.ts` beside each entry,
  *   and shared chunks at the root): one per module would put types an
  *   entry doesn't export by name where a consumer's own declarations can't
  *   name them (TS2883).
  */
 import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { Glob } from 'bun'
 import { hasClientDirective as usesClient } from '../../scripts/client-directive.mjs'
 
@@ -248,6 +256,89 @@ for (const file of [...menuFiles].sort()) {
 }
 if (throughAdapters === 0) fail('found no Base UI import through an adapter')
 
+// --- Pure annotations --------------------------------------------------------
+
+/** The ESTree nodes this check reads, as rolldown's parser gives them. */
+interface Node {
+  type: string
+  start: number
+  callee?: Node
+  property?: Node
+  name?: string
+  computed?: boolean
+  [key: string]: unknown
+}
+
+/** Rolldown's parser (`rolldown/parseAst`), from tsdown's own rolldown. */
+async function loadParseAst(): Promise<
+  (code: string, options: null, filename: string) => Node
+> {
+  const require = createRequire(import.meta.url)
+  const path = createRequire(require.resolve('tsdown')).resolve(
+    'rolldown/parseAst',
+  )
+  return (await import(pathToFileURL(path).href)).parseAst
+}
+
+const REACT_FACTORIES = new Set(['forwardRef', 'createContext', 'memo', 'lazy'])
+const PURE = /\/\*\s*[#@]__PURE__\s*\*\/\s*$/
+const FUNCTIONS = new Set([
+  'FunctionDeclaration',
+  'FunctionExpression',
+  'ArrowFunctionExpression',
+])
+
+/** The React factory `call` makes (`g.forwardRef(…)`), if any. */
+function reactFactory(call: Node): string | undefined {
+  let callee = call.callee
+  // CommonJS calls an import as `(0, react.forwardRef)(…)`
+  if (callee?.type === 'SequenceExpression') {
+    callee = (callee.expressions as Node[]).at(-1)
+  }
+  const name =
+    callee?.type === 'MemberExpression' && !callee.computed
+      ? callee.property?.name
+      : callee?.type === 'Identifier'
+        ? callee.name
+        : undefined
+  return name && REACT_FACTORIES.has(name) ? name : undefined
+}
+
+const parseAst = await loadParseAst()
+let pureFactories = 0
+for (const file of await files(DIST, '**/*.{js,cjs}')) {
+  const code = await read(join(DIST, file))
+  // What a chunk runs when it's loaded: everything outside a function body
+  const stack: unknown[] = [parseAst(code, null, file)]
+  while (stack.length > 0) {
+    const node = stack.pop() as Node | null
+    if (!node || typeof node !== 'object' || typeof node.type !== 'string') {
+      continue
+    }
+    if (FUNCTIONS.has(node.type)) continue
+    if (node.type === 'CallExpression') {
+      const factory = reactFactory(node)
+      if (factory) {
+        const before = code.slice(Math.max(0, node.start - 64), node.start)
+        if (PURE.test(before)) {
+          pureFactories++
+        } else {
+          const line = code.slice(0, node.start).split('\n').length
+          fail(
+            `dist/${file}:${line} calls ${factory} when it's loaded without @__PURE__, so an app keeps what it builds even unused`,
+          )
+        }
+      }
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'parent') continue
+      if (Array.isArray(value)) stack.push(...value)
+      else if (value && typeof value === 'object') stack.push(value)
+    }
+  }
+}
+if (pureFactories === 0) fail('found no React factory call marked pure in dist')
+
 // --- Declarations ------------------------------------------------------------
 
 for (const file of await files(DIST, '**/*.d.ts')) {
@@ -270,5 +361,5 @@ if (failures.length > 0) {
   process.exit(1)
 }
 console.log(
-  `dist has ${clientChunks} chunks of client modules, each with 'use client', none mixed (ES module and CommonJS), ${distFiles.length} files' imports inside dist, and the ${menuFiles.size} files the menu entries reach import Base UI's React package only through its ${adapters.size} adapters`,
+  `dist has ${clientChunks} chunks of client modules, each with 'use client', none mixed (ES module and CommonJS), ${distFiles.length} files' imports inside dist, the ${menuFiles.size} files the menu entries reach import Base UI's React package only through its ${adapters.size} adapters, and its ${pureFactories} React factory calls are marked pure`,
 )

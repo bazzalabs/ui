@@ -43,7 +43,7 @@ export interface VolumeSliderState {
 // VolumeSlider Component
 // ============================================================================
 
-export const VolumeSlider = React.forwardRef<
+export const VolumeSlider = /* @__PURE__ */ React.forwardRef<
   React.ComponentRef<typeof Slider.Root>,
   VolumeSliderProps
 >(function VolumeSlider(props, forwardedRef) {
@@ -206,7 +206,7 @@ export const VolumeSliderControl = Slider.Control
 export interface VolumeSliderTrackProps
   extends React.ComponentPropsWithRef<typeof Slider.Track> {}
 
-export const VolumeSliderTrack = React.forwardRef<
+export const VolumeSliderTrack = /* @__PURE__ */ React.forwardRef<
   React.ComponentRef<typeof Slider.Track>,
   VolumeSliderTrackProps
 >(function VolumeSliderTrack(props, forwardedRef) {
@@ -224,7 +224,7 @@ export const VolumeSliderTrack = React.forwardRef<
 export interface VolumeSliderRangeProps
   extends React.ComponentPropsWithRef<typeof Slider.Indicator> {}
 
-export const VolumeSliderRange = React.forwardRef<
+export const VolumeSliderRange = /* @__PURE__ */ React.forwardRef<
   React.ComponentRef<typeof Slider.Indicator>,
   VolumeSliderRangeProps
 >(function VolumeSliderRange(props, forwardedRef) {
@@ -236,7 +236,7 @@ export const VolumeSliderRange = React.forwardRef<
 export interface VolumeSliderThumbProps
   extends React.ComponentPropsWithRef<typeof Slider.Thumb> {}
 
-export const VolumeSliderThumb = React.forwardRef<
+export const VolumeSliderThumb = /* @__PURE__ */ React.forwardRef<
   React.ComponentRef<typeof Slider.Thumb>,
   VolumeSliderThumbProps
 >(function VolumeSliderThumb(props, forwardedRef) {

@@ -49,7 +49,7 @@ export interface ComboboxItemLabelProps
  * Also registers the text content for use in the input display.
  * Renders a `<span>` element.
  */
-export const ComboboxItemLabel = React.forwardRef<
+export const ComboboxItemLabel = /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   ComboboxItemLabel.Props
 >(function ComboboxItemLabel(props, forwardedRef) {

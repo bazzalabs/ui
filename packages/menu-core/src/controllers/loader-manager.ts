@@ -76,8 +76,8 @@ export const EMPTY_LOADER_SCOPE_SNAPSHOT: LoaderScopeSnapshot<
   never
 > = {
   root: null,
-  branches: new Map(),
-  results: new Map(),
+  branches: /* @__PURE__ */ new Map(),
+  results: /* @__PURE__ */ new Map(),
 }
 
 const IDLE: LoaderState<never> = { status: 'idle' }

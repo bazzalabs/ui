@@ -19,10 +19,11 @@ export interface OpenChainState {
 // ============================================================================
 
 const selectors = {
-  isOpen: createSelector((state: OpenChainState, surfaceId: string) =>
-    state.chain.includes(surfaceId),
+  isOpen: /* @__PURE__ */ createSelector(
+    (state: OpenChainState, surfaceId: string) =>
+      state.chain.includes(surfaceId),
   ),
-  isLast: createSelector(
+  isLast: /* @__PURE__ */ createSelector(
     (state: OpenChainState, surfaceId: string) =>
       state.chain.length > 0 &&
       state.chain[state.chain.length - 1] === surfaceId,
@@ -32,7 +33,7 @@ const selectors = {
    * - Root (depth 0): true if any submenu is open
    * - Submenu at depth N: true if a deeper submenu is open
    */
-  hasOpenSubmenu: createSelector(
+  hasOpenSubmenu: /* @__PURE__ */ createSelector(
     (state: OpenChainState, depth: number) => state.chain.length > depth,
   ),
 }

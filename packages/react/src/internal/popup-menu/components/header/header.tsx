@@ -21,7 +21,7 @@ export interface PopupMenuHeaderState extends Record<string, unknown> {}
 export interface PopupMenuHeaderProps
   extends ComponentProps<'div', PopupMenuHeader.State> {}
 
-export const PopupMenuHeader = React.forwardRef<
+export const PopupMenuHeader = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuHeader.Props
 >(function PopupMenuHeader(props, forwardedRef) {

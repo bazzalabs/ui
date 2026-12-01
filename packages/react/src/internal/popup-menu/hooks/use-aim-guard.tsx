@@ -11,7 +11,7 @@ const IDLE_REFS: AimGuardRefs = {
   guardedDepthRef: { current: null },
 }
 
-const refsByTier = new WeakMap<MenuTreeTier, AimGuardRefs>()
+const refsByTier = /* @__PURE__ */ new WeakMap<MenuTreeTier, AimGuardRefs>()
 
 /**
  * The tree's aim guard as the listbox's rows read it (`AimGuardRefs`): refs

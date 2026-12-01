@@ -46,7 +46,7 @@ export interface PopupMenuLoadingProps
  * Only visible during first-load phases (unless `forceMount` is true).
  * Renders a `<div>` element.
  */
-export const PopupMenuLoading = React.forwardRef<
+export const PopupMenuLoading = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuLoading.Props
 >(function PopupMenuLoading(props, forwardedRef) {

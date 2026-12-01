@@ -40,7 +40,7 @@ export interface FullscreenButtonState {
 // FullscreenButton Component
 // ============================================================================
 
-export const FullscreenButton = React.forwardRef<
+export const FullscreenButton = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   FullscreenButtonProps
 >(function FullscreenButton(props, forwardedRef) {

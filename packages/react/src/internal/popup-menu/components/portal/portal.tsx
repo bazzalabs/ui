@@ -14,7 +14,7 @@ export interface PopupMenuPortalProps extends OverlayPortalProps {}
  * By default, the portal element is appended to `<body>`. Its menu's popup
  * layer's portal.
  */
-export const PopupMenuPortal = React.forwardRef<
+export const PopupMenuPortal = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuPortal.Props
 >(function PopupMenuPortal(props, forwardedRef) {

@@ -137,7 +137,7 @@ interface Press extends SelectionPress {
 const AUTO_SCROLL_ZONE_PX = 32
 const AUTO_SCROLL_MAX_STEP_PX = 16
 
-const pluralRules = new Intl.PluralRules('en')
+const pluralRules = /* @__PURE__ */ new Intl.PluralRules('en')
 
 /** Default English announcement, e.g. "3 items checked" / "1 item unchecked". */
 function defaultSelectionText(count: number, checked: boolean): string {
@@ -151,7 +151,7 @@ const INITIAL_SNAPSHOT: SelectionGestureSnapshot = {
   announcement: null,
 }
 
-const NO_PREVIEW: ReadonlySet<string> = new Set()
+const NO_PREVIEW: ReadonlySet<string> = /* @__PURE__ */ new Set()
 
 // ============================================================================
 // Controller

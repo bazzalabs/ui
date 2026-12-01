@@ -44,7 +44,7 @@ export interface PopupMenuSeparatorProps
  * Hidden during active search unless `alwaysRender` is true.
  * Renders a `<div>` element with role="separator".
  */
-export const PopupMenuSeparator = React.forwardRef<
+export const PopupMenuSeparator = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuSeparator.Props
 >(function PopupMenuSeparator(props, forwardedRef) {

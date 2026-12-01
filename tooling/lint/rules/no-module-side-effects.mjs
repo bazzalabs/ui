@@ -35,7 +35,9 @@ import {
  * and touches nothing else. An imported function is keyed by its module and
  * name (`react#forwardRef`, however it's imported); a global by its name,
  * and only while nothing in the module shadows it. Every entry is called at
- * the top level of `packages/react/src` or `packages/menu-core/src`.
+ * the top level of `packages/react/src` or `packages/menu-core/src`, and
+ * `bazza/pure-annotation` has each such call marked `@__PURE__`, so an app's
+ * bundler drops what it builds when the app doesn't use it.
  */
 const PURE_CALLS = new Set([
   // React's component and context factories.
@@ -227,6 +229,346 @@ function ownBindings(statements, isPureCall) {
   return { owned, variables }
 }
 
+/**
+ * Walks what a module runs when it's imported, as this rule checks it:
+ * `report` hears each thing that would run outside `PURE_CALLS`, and
+ * `onPureCall` each `PURE_CALLS` call that runs (`bazza/pure-annotation`
+ * checks those are marked pure). Returns the rule's visitor.
+ */
+export function visitModule(context, { report, onPureCall }) {
+  /** The module's value imports. */
+  let imports = new Map()
+  /**
+   * The scopes in effect, outermost (the module) first: each the value
+   * names it declares, the objects it owns and its `let`/`var` bindings.
+   * A dev-only block and a namespace body each add one.
+   */
+  let scopes = []
+  const text = (node) => context.sourceCode.getText(node)
+
+  /** The key `PURE_CALLS` lists a callee under, or undefined. */
+  function calleeKey(node) {
+    const callee = unwrap(node.callee)
+    const prefix = node.type === 'NewExpression' ? 'new ' : ''
+    const path = []
+    let root = callee
+    while (root?.type === 'MemberExpression' && !root.computed) {
+      path.unshift(root.property.name)
+      root = unwrap(root.object)
+    }
+    if (root?.type !== 'Identifier') return undefined
+    const scope = scopeDeclaring(root.name)
+    const imported = scope === scopes[0] && imports.get(root.name)
+    if (imported) {
+      // React's default export is its namespace.
+      const namespace =
+        imported.imported === '*' ||
+        (imported.imported === 'default' && imported.source === 'react')
+      const names = namespace ? path : [imported.imported, ...path]
+      if (names.length === 0) return undefined
+      return `${prefix}${imported.source}#${names.join('.')}`
+    }
+    // A module's own function may do anything.
+    if (scope) return undefined
+    return `${prefix}${[root.name, ...path].join('.')}`
+  }
+
+  /** The innermost scope that declares `name`, or undefined for a global. */
+  function scopeDeclaring(name) {
+    for (let index = scopes.length - 1; index >= 0; index--) {
+      if (scopes[index].declared.has(name)) return scopes[index]
+    }
+    return undefined
+  }
+
+  /** Runs `check` with the scope `statements` declare in effect. */
+  function inScope(statements, check) {
+    scopes.push({
+      declared: declaredNames(statements),
+      ...ownBindings(statements, isPureCall),
+    })
+    try {
+      check()
+    } finally {
+      scopes.pop()
+    }
+  }
+  const isPureCall = (node) => PURE_CALLS.has(calleeKey(node))
+
+  /**
+   * What evaluating `expression` at the top level runs: calls must be
+   * `PURE_CALLS`, and nothing may be assigned, updated, deleted, imported
+   * or awaited. Function bodies run later, so they're skipped.
+   */
+  function checkEvaluation(expression) {
+    if (!expression || isFunction(unwrap(expression))) return
+    walk(expression, (node) => {
+      switch (node.type) {
+        case 'CallExpression':
+        case 'NewExpression':
+          if (!isPureCall(node)) {
+            const prefix = node.type === 'NewExpression' ? 'new ' : ''
+            report(
+              node,
+              `Calls \`${prefix}${text(node.callee)}\` when the module is imported.`,
+            )
+            return false
+          }
+          onPureCall(node)
+          return
+        case 'TaggedTemplateExpression':
+          report(
+            node,
+            `Calls the template tag \`${text(node.tag)}\` when the module is imported.`,
+          )
+          return false
+        case 'ImportExpression':
+          report(node, 'Imports a module when the module is imported.')
+          return false
+        case 'AwaitExpression':
+          report(node, 'Waits at the top level when the module is imported.')
+          return false
+        case 'AssignmentExpression':
+        case 'UpdateExpression':
+          report(node, 'Writes a value when the module is imported.')
+          return false
+        case 'UnaryExpression':
+          if (node.operator === 'delete') {
+            report(node, 'Deletes a property when the module is imported.')
+            return false
+          }
+          return
+        case 'ClassExpression':
+          checkClass(node)
+          return false
+        default:
+          return
+      }
+    })
+  }
+
+  /** A pattern's destructuring defaults and computed keys run too. */
+  function checkPattern(pattern) {
+    const node = unwrap(pattern)
+    if (!node) return
+    switch (node.type) {
+      case 'ObjectPattern':
+        for (const property of node.properties) {
+          if (property.type === 'RestElement') {
+            checkPattern(property.argument)
+            continue
+          }
+          if (property.computed) checkEvaluation(property.key)
+          checkPattern(property.value)
+        }
+        return
+      case 'ArrayPattern':
+        for (const element of node.elements) checkPattern(element)
+        return
+      case 'RestElement':
+        checkPattern(node.argument)
+        return
+      case 'AssignmentPattern':
+        checkEvaluation(node.right)
+        checkPattern(node.left)
+        return
+    }
+  }
+
+  /**
+   * `own.key = value`: a direct property of an object the module owns
+   * (or, in a static block, one of its own `let` bindings), with a pure
+   * key and value.
+   */
+  function isOwnWrite(expression, inStaticBlock) {
+    const node = unwrap(expression)
+    if (node?.type === 'SequenceExpression') {
+      return node.expressions.every((part) => isOwnWrite(part, inStaticBlock))
+    }
+    if (node?.type !== 'AssignmentExpression' || node.operator !== '=') {
+      return false
+    }
+    const target = unwrap(node.left)
+    let own = false
+    if (target?.type === 'MemberExpression') {
+      const object = unwrap(target.object)
+      const setters =
+        object?.type === 'Identifier' &&
+        scopeDeclaring(object.name)?.owned.get(object.name)
+      if (setters) {
+        const key = target.computed
+          ? stringValue(target.property)
+          : target.property.name
+        // A setter, or one a computed key might name, runs code.
+        own =
+          !setters.has(key) &&
+          !(setters.size > 0 && (key === undefined || setters.has('*')))
+        if (own && target.computed) checkEvaluation(target.property)
+      }
+    } else if (target?.type === 'Identifier') {
+      own =
+        inStaticBlock &&
+        (scopeDeclaring(target.name)?.variables.has(target.name) ?? false)
+    }
+    if (!own) return false
+    checkEvaluation(node.right)
+    return true
+  }
+
+  /** A class's heritage, computed keys and static parts run when it's defined. */
+  function checkClass(node) {
+    if (node.declare) return
+    for (const decorator of node.decorators ?? []) {
+      report(decorator, 'A decorator runs when the module is imported.')
+    }
+    checkEvaluation(node.superClass)
+    for (const member of node.body.body) {
+      for (const decorator of member.decorators ?? []) {
+        report(decorator, 'A decorator runs when the module is imported.')
+      }
+      if (member.computed) checkEvaluation(member.key)
+      if (member.type === 'StaticBlock') {
+        for (const statement of member.body) {
+          if (
+            statement.type !== 'ExpressionStatement' ||
+            !isOwnWrite(statement.expression, true)
+          ) {
+            report(
+              statement,
+              'A static block does more than set the module’s own bindings.',
+            )
+          }
+        }
+      } else if (member.static && member.value && !isFunction(member.value)) {
+        checkEvaluation(member.value)
+      }
+    }
+  }
+
+  function checkDeclaration(declaration) {
+    switch (declaration.type) {
+      case 'VariableDeclaration':
+        if (declaration.declare) return
+        for (const declarator of declaration.declarations) {
+          checkPattern(declarator.id)
+          checkEvaluation(declarator.init)
+        }
+        return
+      case 'ClassDeclaration':
+        checkClass(declaration)
+        return
+      case 'TSEnumDeclaration':
+        if (declaration.declare) return
+        for (const member of declaration.body?.members ??
+          declaration.members ??
+          []) {
+          checkEvaluation(member.initializer)
+        }
+        return
+      case 'TSModuleDeclaration':
+        // A namespace with values runs its body; an ambient one has none.
+        if (declaration.declare || !declaration.body) return
+        if (declaration.body.type === 'TSModuleDeclaration') {
+          checkDeclaration(declaration.body)
+          return
+        }
+        inScope(declaration.body.body ?? [], () => {
+          for (const statement of declaration.body.body ?? []) {
+            checkStatement(statement, false)
+          }
+        })
+        return
+      default:
+        // Functions, types and interfaces declare.
+        return
+    }
+  }
+
+  function checkStatement(statement, inDevBlock) {
+    switch (statement.type) {
+      case 'ImportDeclaration':
+        if (
+          statement.specifiers.length === 0 &&
+          statement.importKind !== 'type'
+        ) {
+          report(
+            statement,
+            `\`import '${statement.source.value}'\` imports a module only for what it does on import.`,
+          )
+        }
+        return
+      case 'ExportAllDeclaration':
+        return
+      case 'ExportNamedDeclaration':
+        if (statement.declaration) checkDeclaration(statement.declaration)
+        return
+      case 'ExportDefaultDeclaration': {
+        const declaration = statement.declaration
+        if (
+          declaration.type === 'ClassDeclaration' ||
+          declaration.type === 'ClassExpression'
+        ) {
+          checkClass(declaration)
+          return
+        }
+        if (declaration.type === 'FunctionDeclaration') return
+        checkEvaluation(declaration)
+        return
+      }
+      case 'ExpressionStatement':
+        if (typeof statement.directive === 'string') return
+        if (isOwnWrite(statement.expression, false)) return
+        report(statement, 'Runs code when the module is imported.')
+        return
+      case 'IfStatement':
+        if (!inDevBlock && isDevCheck(statement.test) && !statement.alternate) {
+          const body =
+            statement.consequent.type === 'BlockStatement'
+              ? statement.consequent.body
+              : [statement.consequent]
+          inScope(body, () => {
+            for (const inner of body) checkStatement(inner, true)
+          })
+          return
+        }
+        report(statement, 'Runs code when the module is imported.')
+        return
+      case 'VariableDeclaration':
+      case 'ClassDeclaration':
+      case 'TSEnumDeclaration':
+      case 'TSModuleDeclaration':
+        checkDeclaration(statement)
+        return
+      case 'FunctionDeclaration':
+      case 'TSDeclareFunction':
+      case 'TSTypeAliasDeclaration':
+      case 'TSInterfaceDeclaration':
+      case 'TSImportEqualsDeclaration':
+      case 'TSNamespaceExportDeclaration':
+      case 'EmptyStatement':
+        return
+      default:
+        report(statement, 'Runs code when the module is imported.')
+    }
+  }
+
+  return {
+    Program(program) {
+      imports = importBindings(program)
+      // The module's scope: declared first, so a pure call's callee
+      // resolves against it while its owned objects are worked out.
+      const module = {
+        declared: declaredNames(program.body, imports),
+        owned: new Map(),
+        variables: new Set(),
+      }
+      scopes = [module]
+      Object.assign(module, ownBindings(program.body, isPureCall))
+      for (const statement of program.body) checkStatement(statement, false)
+    },
+  }
+}
+
 export const noModuleSideEffects = {
   meta: {
     type: 'problem',
@@ -235,341 +577,10 @@ export const noModuleSideEffects = {
     },
   },
   create(context) {
-    /** The module's value imports. */
-    let imports = new Map()
-    /**
-     * The scopes in effect, outermost (the module) first: each the value
-     * names it declares, the objects it owns and its `let`/`var` bindings.
-     * A dev-only block and a namespace body each add one.
-     */
-    let scopes = []
-    const report = (node, problem) =>
-      context.report({ node, message: message(problem) })
-    const text = (node) => context.sourceCode.getText(node)
-
-    /** The key `PURE_CALLS` lists a callee under, or undefined. */
-    function calleeKey(node) {
-      const callee = unwrap(node.callee)
-      const prefix = node.type === 'NewExpression' ? 'new ' : ''
-      const path = []
-      let root = callee
-      while (root?.type === 'MemberExpression' && !root.computed) {
-        path.unshift(root.property.name)
-        root = unwrap(root.object)
-      }
-      if (root?.type !== 'Identifier') return undefined
-      const scope = scopeDeclaring(root.name)
-      const imported = scope === scopes[0] && imports.get(root.name)
-      if (imported) {
-        // React's default export is its namespace.
-        const namespace =
-          imported.imported === '*' ||
-          (imported.imported === 'default' && imported.source === 'react')
-        const names = namespace ? path : [imported.imported, ...path]
-        if (names.length === 0) return undefined
-        return `${prefix}${imported.source}#${names.join('.')}`
-      }
-      // A module's own function may do anything.
-      if (scope) return undefined
-      return `${prefix}${[root.name, ...path].join('.')}`
-    }
-
-    /** The innermost scope that declares `name`, or undefined for a global. */
-    function scopeDeclaring(name) {
-      for (let index = scopes.length - 1; index >= 0; index--) {
-        if (scopes[index].declared.has(name)) return scopes[index]
-      }
-      return undefined
-    }
-
-    /** Runs `check` with the scope `statements` declare in effect. */
-    function inScope(statements, check) {
-      scopes.push({
-        declared: declaredNames(statements),
-        ...ownBindings(statements, isPureCall),
-      })
-      try {
-        check()
-      } finally {
-        scopes.pop()
-      }
-    }
-    const isPureCall = (node) => PURE_CALLS.has(calleeKey(node))
-
-    /**
-     * What evaluating `expression` at the top level runs: calls must be
-     * `PURE_CALLS`, and nothing may be assigned, updated, deleted, imported
-     * or awaited. Function bodies run later, so they're skipped.
-     */
-    function checkEvaluation(expression) {
-      if (!expression || isFunction(unwrap(expression))) return
-      walk(expression, (node) => {
-        switch (node.type) {
-          case 'CallExpression':
-          case 'NewExpression':
-            if (!isPureCall(node)) {
-              const prefix = node.type === 'NewExpression' ? 'new ' : ''
-              report(
-                node,
-                `Calls \`${prefix}${text(node.callee)}\` when the module is imported.`,
-              )
-              return false
-            }
-            return
-          case 'TaggedTemplateExpression':
-            report(
-              node,
-              `Calls the template tag \`${text(node.tag)}\` when the module is imported.`,
-            )
-            return false
-          case 'ImportExpression':
-            report(node, 'Imports a module when the module is imported.')
-            return false
-          case 'AwaitExpression':
-            report(node, 'Waits at the top level when the module is imported.')
-            return false
-          case 'AssignmentExpression':
-          case 'UpdateExpression':
-            report(node, 'Writes a value when the module is imported.')
-            return false
-          case 'UnaryExpression':
-            if (node.operator === 'delete') {
-              report(node, 'Deletes a property when the module is imported.')
-              return false
-            }
-            return
-          case 'ClassExpression':
-            checkClass(node)
-            return false
-          default:
-            return
-        }
-      })
-    }
-
-    /** A pattern's destructuring defaults and computed keys run too. */
-    function checkPattern(pattern) {
-      const node = unwrap(pattern)
-      if (!node) return
-      switch (node.type) {
-        case 'ObjectPattern':
-          for (const property of node.properties) {
-            if (property.type === 'RestElement') {
-              checkPattern(property.argument)
-              continue
-            }
-            if (property.computed) checkEvaluation(property.key)
-            checkPattern(property.value)
-          }
-          return
-        case 'ArrayPattern':
-          for (const element of node.elements) checkPattern(element)
-          return
-        case 'RestElement':
-          checkPattern(node.argument)
-          return
-        case 'AssignmentPattern':
-          checkEvaluation(node.right)
-          checkPattern(node.left)
-          return
-      }
-    }
-
-    /**
-     * `own.key = value`: a direct property of an object the module owns
-     * (or, in a static block, one of its own `let` bindings), with a pure
-     * key and value.
-     */
-    function isOwnWrite(expression, inStaticBlock) {
-      const node = unwrap(expression)
-      if (node?.type === 'SequenceExpression') {
-        return node.expressions.every((part) => isOwnWrite(part, inStaticBlock))
-      }
-      if (node?.type !== 'AssignmentExpression' || node.operator !== '=') {
-        return false
-      }
-      const target = unwrap(node.left)
-      let own = false
-      if (target?.type === 'MemberExpression') {
-        const object = unwrap(target.object)
-        const setters =
-          object?.type === 'Identifier' &&
-          scopeDeclaring(object.name)?.owned.get(object.name)
-        if (setters) {
-          const key = target.computed
-            ? stringValue(target.property)
-            : target.property.name
-          // A setter, or one a computed key might name, runs code.
-          own =
-            !setters.has(key) &&
-            !(setters.size > 0 && (key === undefined || setters.has('*')))
-          if (own && target.computed) checkEvaluation(target.property)
-        }
-      } else if (target?.type === 'Identifier') {
-        own =
-          inStaticBlock &&
-          (scopeDeclaring(target.name)?.variables.has(target.name) ?? false)
-      }
-      if (!own) return false
-      checkEvaluation(node.right)
-      return true
-    }
-
-    /** A class's heritage, computed keys and static parts run when it's defined. */
-    function checkClass(node) {
-      if (node.declare) return
-      for (const decorator of node.decorators ?? []) {
-        report(decorator, 'A decorator runs when the module is imported.')
-      }
-      checkEvaluation(node.superClass)
-      for (const member of node.body.body) {
-        for (const decorator of member.decorators ?? []) {
-          report(decorator, 'A decorator runs when the module is imported.')
-        }
-        if (member.computed) checkEvaluation(member.key)
-        if (member.type === 'StaticBlock') {
-          for (const statement of member.body) {
-            if (
-              statement.type !== 'ExpressionStatement' ||
-              !isOwnWrite(statement.expression, true)
-            ) {
-              report(
-                statement,
-                'A static block does more than set the module’s own bindings.',
-              )
-            }
-          }
-        } else if (member.static && member.value && !isFunction(member.value)) {
-          checkEvaluation(member.value)
-        }
-      }
-    }
-
-    function checkDeclaration(declaration) {
-      switch (declaration.type) {
-        case 'VariableDeclaration':
-          if (declaration.declare) return
-          for (const declarator of declaration.declarations) {
-            checkPattern(declarator.id)
-            checkEvaluation(declarator.init)
-          }
-          return
-        case 'ClassDeclaration':
-          checkClass(declaration)
-          return
-        case 'TSEnumDeclaration':
-          if (declaration.declare) return
-          for (const member of declaration.body?.members ??
-            declaration.members ??
-            []) {
-            checkEvaluation(member.initializer)
-          }
-          return
-        case 'TSModuleDeclaration':
-          // A namespace with values runs its body; an ambient one has none.
-          if (declaration.declare || !declaration.body) return
-          if (declaration.body.type === 'TSModuleDeclaration') {
-            checkDeclaration(declaration.body)
-            return
-          }
-          inScope(declaration.body.body ?? [], () => {
-            for (const statement of declaration.body.body ?? []) {
-              checkStatement(statement, false)
-            }
-          })
-          return
-        default:
-          // Functions, types and interfaces declare.
-          return
-      }
-    }
-
-    function checkStatement(statement, inDevBlock) {
-      switch (statement.type) {
-        case 'ImportDeclaration':
-          if (
-            statement.specifiers.length === 0 &&
-            statement.importKind !== 'type'
-          ) {
-            report(
-              statement,
-              `\`import '${statement.source.value}'\` imports a module only for what it does on import.`,
-            )
-          }
-          return
-        case 'ExportAllDeclaration':
-          return
-        case 'ExportNamedDeclaration':
-          if (statement.declaration) checkDeclaration(statement.declaration)
-          return
-        case 'ExportDefaultDeclaration': {
-          const declaration = statement.declaration
-          if (
-            declaration.type === 'ClassDeclaration' ||
-            declaration.type === 'ClassExpression'
-          ) {
-            checkClass(declaration)
-            return
-          }
-          if (declaration.type === 'FunctionDeclaration') return
-          checkEvaluation(declaration)
-          return
-        }
-        case 'ExpressionStatement':
-          if (typeof statement.directive === 'string') return
-          if (isOwnWrite(statement.expression, false)) return
-          report(statement, 'Runs code when the module is imported.')
-          return
-        case 'IfStatement':
-          if (
-            !inDevBlock &&
-            isDevCheck(statement.test) &&
-            !statement.alternate
-          ) {
-            const body =
-              statement.consequent.type === 'BlockStatement'
-                ? statement.consequent.body
-                : [statement.consequent]
-            inScope(body, () => {
-              for (const inner of body) checkStatement(inner, true)
-            })
-            return
-          }
-          report(statement, 'Runs code when the module is imported.')
-          return
-        case 'VariableDeclaration':
-        case 'ClassDeclaration':
-        case 'TSEnumDeclaration':
-        case 'TSModuleDeclaration':
-          checkDeclaration(statement)
-          return
-        case 'FunctionDeclaration':
-        case 'TSDeclareFunction':
-        case 'TSTypeAliasDeclaration':
-        case 'TSInterfaceDeclaration':
-        case 'TSImportEqualsDeclaration':
-        case 'TSNamespaceExportDeclaration':
-        case 'EmptyStatement':
-          return
-        default:
-          report(statement, 'Runs code when the module is imported.')
-      }
-    }
-
-    return {
-      Program(program) {
-        imports = importBindings(program)
-        // The module's scope: declared first, so a pure call's callee
-        // resolves against it while its owned objects are worked out.
-        const module = {
-          declared: declaredNames(program.body, imports),
-          owned: new Map(),
-          variables: new Set(),
-        }
-        scopes = [module]
-        Object.assign(module, ownBindings(program.body, isPureCall))
-        for (const statement of program.body) checkStatement(statement, false)
-      },
-    }
+    return visitModule(context, {
+      report: (node, problem) =>
+        context.report({ node, message: message(problem) }),
+      onPureCall() {},
+    })
   },
 }

@@ -17,7 +17,7 @@ export interface SuggestionMenuListProps extends PopupMenuList.Props {
  * so the list never takes focus.
  * Renders a `<div>` element with `role="listbox"`.
  */
-export const SuggestionMenuList = React.forwardRef<
+export const SuggestionMenuList = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SuggestionMenuListProps
 >(function SuggestionMenuList(props, forwardedRef) {

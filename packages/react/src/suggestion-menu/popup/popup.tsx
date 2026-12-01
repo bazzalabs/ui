@@ -10,7 +10,7 @@ export interface SuggestionMenuPopupProps extends PopupMenuPopup.Props {}
  * it, and the listbox inside is what the host input points at.
  * Renders a `<div>` element.
  */
-export const SuggestionMenuPopup = React.forwardRef<
+export const SuggestionMenuPopup = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SuggestionMenuPopupProps
 >(function SuggestionMenuPopup(props, forwardedRef) {

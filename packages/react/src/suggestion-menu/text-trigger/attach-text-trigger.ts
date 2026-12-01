@@ -23,7 +23,7 @@ export interface AttachTextTriggerOptions {
 }
 
 /** `beforeinput` types that replace the current selection. */
-const REPLACING_INPUT_TYPES = new Set([
+const REPLACING_INPUT_TYPES = /* @__PURE__ */ new Set([
   'insertText',
   'insertFromPaste',
   'insertLineBreak',
@@ -31,7 +31,7 @@ const REPLACING_INPUT_TYPES = new Set([
 ])
 
 /** Closes that end the trigger: it stays closed until it's typed again. */
-const ENDING_REASONS = new Set(['escape-key', 'item-press'])
+const ENDING_REASONS = /* @__PURE__ */ new Set(['escape-key', 'item-press'])
 
 /** A run of the old value that was replaced: `[start, end)`. */
 interface Edit {

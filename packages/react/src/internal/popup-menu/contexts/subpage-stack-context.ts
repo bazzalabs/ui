@@ -32,7 +32,7 @@ export interface SubpageStackContextValue {
 }
 
 const SubpageStackContext =
-  React.createContext<SubpageStackContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<SubpageStackContextValue | null>(null)
 
 export function useSubpageStack(): SubpageStackContextValue {
   const context = React.useContext(SubpageStackContext)

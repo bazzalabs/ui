@@ -34,45 +34,46 @@ export interface CaptionsMenuState {
 // CaptionsMenu Component
 // ============================================================================
 
-export const CaptionsMenu = React.forwardRef<HTMLDivElement, CaptionsMenuProps>(
-  function CaptionsMenu(props, forwardedRef) {
-    const { render, children, ...divProps } = props
-    const context = useVideoPlayerContext('CaptionsMenu')
+export const CaptionsMenu = /* @__PURE__ */ React.forwardRef<
+  HTMLDivElement,
+  CaptionsMenuProps
+>(function CaptionsMenu(props, forwardedRef) {
+  const { render, children, ...divProps } = props
+  const context = useVideoPlayerContext('CaptionsMenu')
 
-    const state: CaptionsMenuState = {
-      registeredTracks: context.registeredTracks,
-      activeTextTrack: context.activeTextTrack,
-    }
+  const state: CaptionsMenuState = {
+    registeredTracks: context.registeredTracks,
+    activeTextTrack: context.activeTextTrack,
+  }
 
-    const renderProps: CaptionsMenuRenderProps = {
-      ref: forwardedRef,
-      role: 'menu',
-      'aria-label': 'Captions',
-      [CaptionsMenuDataAttributes.active]:
-        context.activeTextTrack !== null || undefined,
-    }
+  const renderProps: CaptionsMenuRenderProps = {
+    ref: forwardedRef,
+    role: 'menu',
+    'aria-label': 'Captions',
+    [CaptionsMenuDataAttributes.active]:
+      context.activeTextTrack !== null || undefined,
+  }
 
-    if (render) {
-      return render(renderProps, state)
-    }
+  if (render) {
+    return render(renderProps, state)
+  }
 
-    // Default render: list of track options with "Off" option
-    return (
-      <div {...renderProps} {...divProps}>
-        {children ?? (
-          <>
-            <CaptionsMenuItem track={null}>Off</CaptionsMenuItem>
-            {context.registeredTracks.map((trackInfo) => (
-              <CaptionsMenuItem key={trackInfo.id} track={trackInfo.textTrack}>
-                {trackInfo.label}
-              </CaptionsMenuItem>
-            ))}
-          </>
-        )}
-      </div>
-    )
-  },
-)
+  // Default render: list of track options with "Off" option
+  return (
+    <div {...renderProps} {...divProps}>
+      {children ?? (
+        <>
+          <CaptionsMenuItem track={null}>Off</CaptionsMenuItem>
+          {context.registeredTracks.map((trackInfo) => (
+            <CaptionsMenuItem key={trackInfo.id} track={trackInfo.textTrack}>
+              {trackInfo.label}
+            </CaptionsMenuItem>
+          ))}
+        </>
+      )}
+    </div>
+  )
+})
 
 // ============================================================================
 // CaptionsMenuItem
@@ -83,7 +84,7 @@ export interface CaptionsMenuItemProps
   track: TextTrack | null
 }
 
-export const CaptionsMenuItem = React.forwardRef<
+export const CaptionsMenuItem = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   CaptionsMenuItemProps
 >(function CaptionsMenuItem(props, forwardedRef) {

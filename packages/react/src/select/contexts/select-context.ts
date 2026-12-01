@@ -108,9 +108,8 @@ export interface SelectContextValue<Value = unknown> {
   ) => () => void
 }
 
-const SelectContext = React.createContext<SelectContextValue<unknown> | null>(
-  null,
-)
+const SelectContext =
+  /* @__PURE__ */ React.createContext<SelectContextValue<unknown> | null>(null)
 
 /**
  * Hook to access the Select context.

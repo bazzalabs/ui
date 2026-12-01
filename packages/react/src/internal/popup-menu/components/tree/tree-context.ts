@@ -7,7 +7,7 @@ export interface PopupMenuTreeContextValue {
 }
 
 export const TreeContext =
-  React.createContext<PopupMenuTreeContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<PopupMenuTreeContextValue | null>(null)
 
 export function useMaybeTreeContext(): PopupMenuTreeContextValue | null {
   return React.useContext(TreeContext)

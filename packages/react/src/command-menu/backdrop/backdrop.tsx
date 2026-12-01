@@ -27,7 +27,7 @@ export type CommandMenuBackdropState = OverlayDialogBackdrop.State
  * for the Dialog's click-time dismissal. Consumers can opt out by calling
  * `event.preventBaseUIHandler()` in their own `onPointerDown`.
  */
-export const CommandMenuBackdrop = React.forwardRef<
+export const CommandMenuBackdrop = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   CommandMenuBackdrop.Props
 >(function CommandMenuBackdrop(props, forwardedRef) {

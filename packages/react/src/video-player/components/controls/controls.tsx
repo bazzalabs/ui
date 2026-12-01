@@ -56,95 +56,95 @@ export interface ControlsState {
 // Controls Component
 // ============================================================================
 
-export const Controls = React.forwardRef<HTMLDivElement, ControlsProps>(
-  function Controls(props, forwardedRef) {
-    const {
-      idleTimeout: idleTimeoutProp,
-      keepMounted = false,
-      render,
-      children,
-      ...divProps
-    } = props
+export const Controls = /* @__PURE__ */ React.forwardRef<
+  HTMLDivElement,
+  ControlsProps
+>(function Controls(props, forwardedRef) {
+  const {
+    idleTimeout: idleTimeoutProp,
+    keepMounted = false,
+    render,
+    children,
+    ...divProps
+  } = props
 
-    const context = useVideoPlayerContext('Controls')
+  const context = useVideoPlayerContext('Controls')
 
-    // Use component's idleTimeout if set, otherwise use context's
-    const effectiveIdleTimeout = idleTimeoutProp ?? context.idleTimeout
+  // Use component's idleTimeout if set, otherwise use context's
+  const effectiveIdleTimeout = idleTimeoutProp ?? context.idleTimeout
 
-    // Calculate visibility:
-    // - Open when idleTimeout is 0 (disabled)
-    // - Open when not idle
-    const open = effectiveIdleTimeout === 0 || !context.idle
+  // Calculate visibility:
+  // - Open when idleTimeout is 0 (disabled)
+  // - Open when not idle
+  const open = effectiveIdleTimeout === 0 || !context.idle
 
-    // Handle transition status for animations
-    const { mounted, transitionStatus, elementRef } = useTransitionStatus({
-      open,
-      keepMounted,
-    })
+  // Handle transition status for animations
+  const { mounted, transitionStatus, elementRef } = useTransitionStatus({
+    open,
+    keepMounted,
+  })
 
-    // Compose refs
-    const composedRef = React.useCallback(
-      (node: HTMLDivElement | null) => {
-        ;(elementRef as React.MutableRefObject<HTMLElement | null>).current =
-          node
-        if (typeof forwardedRef === 'function') {
-          forwardedRef(node)
-        } else if (forwardedRef) {
-          forwardedRef.current = node
-        }
-      },
-      [forwardedRef, elementRef],
-    )
+  // Compose refs
+  const composedRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      ;(elementRef as React.MutableRefObject<HTMLElement | null>).current = node
+      if (typeof forwardedRef === 'function') {
+        forwardedRef(node)
+      } else if (forwardedRef) {
+        forwardedRef.current = node
+      }
+    },
+    [forwardedRef, elementRef],
+  )
 
-    const { onClick, ...restDivProps } = divProps
+  const { onClick, ...restDivProps } = divProps
 
-    // Stop click propagation to prevent Overlay from toggling play/pause
-    const handleClick = React.useCallback(
-      (event: React.MouseEvent<HTMLDivElement>) => {
-        event.stopPropagation()
-        onClick?.(event)
-      },
-      [onClick],
-    )
+  // Stop click propagation to prevent Overlay from toggling play/pause
+  const handleClick = React.useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      event.stopPropagation()
+      onClick?.(event)
+    },
+    [onClick],
+  )
 
-    const state: ControlsState = {
-      open,
-      idle: context.idle,
-      playing: context.playing,
-      paused: context.paused,
-      ended: context.ended,
-    }
+  const state: ControlsState = {
+    open,
+    idle: context.idle,
+    playing: context.playing,
+    paused: context.paused,
+    ended: context.ended,
+  }
 
-    const renderProps: ControlsRenderProps = {
-      ref: composedRef,
-      onClick: handleClick,
-      [ControlsDataAttributes.open]: open || undefined,
-      [ControlsDataAttributes.closed]: !open || undefined,
-      [ControlsDataAttributes.idle]: context.idle || undefined,
-      [ControlsDataAttributes.playing]: context.playing || undefined,
-      [ControlsDataAttributes.paused]: context.paused || undefined,
-      [ControlsDataAttributes.ended]: context.ended || undefined,
-      [ControlsDataAttributes.startingStyle]:
-        transitionStatus === 'starting' || undefined,
-      [ControlsDataAttributes.endingStyle]:
-        transitionStatus === 'ending' || undefined,
-    }
+  const renderProps: ControlsRenderProps = {
+    ref: composedRef,
+    onClick: handleClick,
+    [ControlsDataAttributes.open]: open || undefined,
+    [ControlsDataAttributes.closed]: !open || undefined,
+    [ControlsDataAttributes.idle]: context.idle || undefined,
+    [ControlsDataAttributes.playing]: context.playing || undefined,
+    [ControlsDataAttributes.paused]: context.paused || undefined,
+    [ControlsDataAttributes.ended]: context.ended || undefined,
+    [ControlsDataAttributes.startingStyle]:
+      transitionStatus === 'starting' || undefined,
+    [ControlsDataAttributes.endingStyle]:
+      transitionStatus === 'ending' || undefined,
+  }
 
-    if (!mounted) {
-      return null
-    }
+  if (!mounted) {
+    return null
+  }
 
-    if (render) {
-      return render(renderProps, state)
-    }
+  if (render) {
+    return render(renderProps, state)
+  }
 
-    return (
-      <div {...renderProps} {...restDivProps}>
-        {children}
-      </div>
-    )
-  },
-)
+  return (
+    <div {...renderProps} {...restDivProps}>
+      {children}
+    </div>
+  )
+})
 
 // ============================================================================
 // Namespace

@@ -15,7 +15,7 @@ export type CommandMenuTriggerState = OverlayDialogTrigger.State
 /**
  * A button that opens the command menu.
  */
-export const CommandMenuTrigger = React.forwardRef<
+export const CommandMenuTrigger = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   CommandMenuTrigger.Props
 >(function CommandMenuTrigger(props, forwardedRef) {

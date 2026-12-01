@@ -67,92 +67,92 @@ export interface OverlayState {
 // Overlay Component
 // ============================================================================
 
-export const Overlay = React.forwardRef<HTMLDivElement, OverlayProps>(
-  function Overlay(props, forwardedRef) {
-    const {
-      idleTimeout: idleTimeoutProp,
-      keepMounted = false,
-      render,
-      children,
-      ...divProps
-    } = props
-    const context = useVideoPlayerContext('Overlay')
+export const Overlay = /* @__PURE__ */ React.forwardRef<
+  HTMLDivElement,
+  OverlayProps
+>(function Overlay(props, forwardedRef) {
+  const {
+    idleTimeout: idleTimeoutProp,
+    keepMounted = false,
+    render,
+    children,
+    ...divProps
+  } = props
+  const context = useVideoPlayerContext('Overlay')
 
-    // Use component's idleTimeout if set, otherwise use context's
-    const effectiveIdleTimeout = idleTimeoutProp ?? context.idleTimeout
+  // Use component's idleTimeout if set, otherwise use context's
+  const effectiveIdleTimeout = idleTimeoutProp ?? context.idleTimeout
 
-    // Determine visibility: open when not idle, or when idleTimeout is 0 (disabled)
-    const open = effectiveIdleTimeout === 0 || !context.idle
+  // Determine visibility: open when not idle, or when idleTimeout is 0 (disabled)
+  const open = effectiveIdleTimeout === 0 || !context.idle
 
-    // Handle transition status for animations
-    const { mounted, transitionStatus, elementRef } = useTransitionStatus({
-      open,
-      keepMounted,
-    })
+  // Handle transition status for animations
+  const { mounted, transitionStatus, elementRef } = useTransitionStatus({
+    open,
+    keepMounted,
+  })
 
-    // Compose refs
-    const composedRef = React.useCallback(
-      (node: HTMLDivElement | null) => {
-        ;(elementRef as React.MutableRefObject<HTMLElement | null>).current =
-          node
-        if (typeof forwardedRef === 'function') {
-          forwardedRef(node)
-        } else if (forwardedRef) {
-          forwardedRef.current = node
-        }
+  // Compose refs
+  const composedRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      ;(elementRef as React.MutableRefObject<HTMLElement | null>).current = node
+      if (typeof forwardedRef === 'function') {
+        forwardedRef(node)
+      } else if (forwardedRef) {
+        forwardedRef.current = node
+      }
+    },
+    [forwardedRef, elementRef],
+  )
+
+  const state: OverlayState = {
+    playing: context.playing,
+    paused: context.paused,
+    ended: context.ended,
+    waiting: context.waiting,
+    seeking: context.seeking,
+    fullscreen: context.fullscreen,
+    pictureInPicture: context.pictureInPicture,
+    open,
+  }
+
+  const renderProps = mergeElementProps(
+    {
+      ref: composedRef,
+      onClick() {
+        context.toggle()
       },
-      [forwardedRef, elementRef],
-    )
+      [OverlayDataAttributes.playing]: context.playing || undefined,
+      [OverlayDataAttributes.paused]: context.paused || undefined,
+      [OverlayDataAttributes.ended]: context.ended || undefined,
+      [OverlayDataAttributes.waiting]: context.waiting || undefined,
+      [OverlayDataAttributes.seeking]: context.seeking || undefined,
+      [OverlayDataAttributes.fullscreen]: context.fullscreen || undefined,
+      [OverlayDataAttributes.pip]: context.pictureInPicture || undefined,
+      [OverlayDataAttributes.open]: open || undefined,
+      [OverlayDataAttributes.closed]: !open || undefined,
+      [OverlayDataAttributes.startingStyle]:
+        transitionStatus === 'starting' || undefined,
+      [OverlayDataAttributes.endingStyle]:
+        transitionStatus === 'ending' || undefined,
+    },
+    divProps,
+  )
 
-    const state: OverlayState = {
-      playing: context.playing,
-      paused: context.paused,
-      ended: context.ended,
-      waiting: context.waiting,
-      seeking: context.seeking,
-      fullscreen: context.fullscreen,
-      pictureInPicture: context.pictureInPicture,
-      open,
-    }
+  if (!mounted) {
+    return null
+  }
 
-    const renderProps = mergeElementProps(
-      {
-        ref: composedRef,
-        onClick() {
-          context.toggle()
-        },
-        [OverlayDataAttributes.playing]: context.playing || undefined,
-        [OverlayDataAttributes.paused]: context.paused || undefined,
-        [OverlayDataAttributes.ended]: context.ended || undefined,
-        [OverlayDataAttributes.waiting]: context.waiting || undefined,
-        [OverlayDataAttributes.seeking]: context.seeking || undefined,
-        [OverlayDataAttributes.fullscreen]: context.fullscreen || undefined,
-        [OverlayDataAttributes.pip]: context.pictureInPicture || undefined,
-        [OverlayDataAttributes.open]: open || undefined,
-        [OverlayDataAttributes.closed]: !open || undefined,
-        [OverlayDataAttributes.startingStyle]:
-          transitionStatus === 'starting' || undefined,
-        [OverlayDataAttributes.endingStyle]:
-          transitionStatus === 'ending' || undefined,
-      },
-      divProps,
-    )
+  if (render) {
+    return render(renderProps, state)
+  }
 
-    if (!mounted) {
-      return null
-    }
-
-    if (render) {
-      return render(renderProps, state)
-    }
-
-    return (
-      <div {...renderProps} {...divProps}>
-        {children}
-      </div>
-    )
-  },
-)
+  return (
+    <div {...renderProps} {...divProps}>
+      {children}
+    </div>
+  )
+})
 
 // ============================================================================
 // Namespace

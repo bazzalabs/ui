@@ -55,127 +55,128 @@ export interface TimeDisplayState {
 // TimeDisplay Component
 // ============================================================================
 
-export const TimeDisplay = React.forwardRef<HTMLSpanElement, TimeDisplayProps>(
-  function TimeDisplay(props, forwardedRef) {
-    const {
-      format = 'current / duration',
-      fixedWidth = true,
-      align = 'left',
-      render,
-      ...spanProps
-    } = props
-    const context = useVideoPlayerContext('TimeDisplay')
+export const TimeDisplay = /* @__PURE__ */ React.forwardRef<
+  HTMLSpanElement,
+  TimeDisplayProps
+>(function TimeDisplay(props, forwardedRef) {
+  const {
+    format = 'current / duration',
+    fixedWidth = true,
+    align = 'left',
+    render,
+    ...spanProps
+  } = props
+  const context = useVideoPlayerContext('TimeDisplay')
 
-    // Preserve last hover time for exit animations
-    const lastHoverTimeRef = React.useRef<number>(0)
-    if (context.hoverTime !== null) {
-      lastHoverTimeRef.current = context.hoverTime
+  // Preserve last hover time for exit animations
+  const lastHoverTimeRef = React.useRef<number>(0)
+  if (context.hoverTime !== null) {
+    lastHoverTimeRef.current = context.hoverTime
+  }
+
+  const remaining = context.duration - context.currentTime
+  const formattedCurrent = formatTime(context.currentTime)
+  const formattedDuration = formatTime(context.duration)
+  const formattedRemaining = formatTime(remaining)
+  const formattedHover =
+    context.hoverTime !== null
+      ? formatTime(context.hoverTime)
+      : formatTime(lastHoverTimeRef.current)
+
+  const state: TimeDisplayState = {
+    currentTime: context.currentTime,
+    duration: context.duration,
+    remaining,
+    hoverTime: context.hoverTime,
+    hovering: context.hoverTime !== null,
+    formattedCurrent,
+    formattedDuration,
+    formattedRemaining,
+    formattedHover,
+  }
+
+  const getDisplayText = (): string => {
+    switch (format) {
+      case 'current':
+        return formattedCurrent
+      case 'duration':
+        return formattedDuration
+      case 'remaining':
+        return `-${formattedRemaining}`
+      case 'current / duration':
+        return `${formattedCurrent} / ${formattedDuration}`
+      case 'current / remaining':
+        return `${formattedCurrent} / -${formattedRemaining}`
+      case 'hover':
+        return formattedHover
+      default:
+        return `${formattedCurrent} / ${formattedDuration}`
     }
+  }
 
-    const remaining = context.duration - context.currentTime
-    const formattedCurrent = formatTime(context.currentTime)
-    const formattedDuration = formatTime(context.duration)
-    const formattedRemaining = formatTime(remaining)
-    const formattedHover =
-      context.hoverTime !== null
-        ? formatTime(context.hoverTime)
-        : formatTime(lastHoverTimeRef.current)
-
-    const state: TimeDisplayState = {
-      currentTime: context.currentTime,
-      duration: context.duration,
-      remaining,
-      hoverTime: context.hoverTime,
-      hovering: context.hoverTime !== null,
-      formattedCurrent,
-      formattedDuration,
-      formattedRemaining,
-      formattedHover,
+  // Generate template string for fixed width based on duration format
+  const getTemplateText = (): string => {
+    const timeTemplate = getTimeTemplate(context.duration)
+    switch (format) {
+      case 'current':
+      case 'duration':
+      case 'hover':
+        return timeTemplate
+      case 'remaining':
+        return `-${timeTemplate}`
+      case 'current / duration':
+        return `${timeTemplate} / ${timeTemplate}`
+      case 'current / remaining':
+        return `${timeTemplate} / -${timeTemplate}`
+      default:
+        return `${timeTemplate} / ${timeTemplate}`
     }
+  }
 
-    const getDisplayText = (): string => {
-      switch (format) {
-        case 'current':
-          return formattedCurrent
-        case 'duration':
-          return formattedDuration
-        case 'remaining':
-          return `-${formattedRemaining}`
-        case 'current / duration':
-          return `${formattedCurrent} / ${formattedDuration}`
-        case 'current / remaining':
-          return `${formattedCurrent} / -${formattedRemaining}`
-        case 'hover':
-          return formattedHover
-        default:
-          return `${formattedCurrent} / ${formattedDuration}`
-      }
-    }
+  const renderProps: TimeDisplayRenderProps = {
+    ref: forwardedRef,
+    style: {
+      position: fixedWidth ? 'relative' : undefined,
+      userSelect: 'none',
+      fontVariantNumeric: 'tabular-nums',
+      ...spanProps.style,
+    },
+    [TimeDisplayDataAttributes.hovering]: state.hovering || undefined,
+  }
 
-    // Generate template string for fixed width based on duration format
-    const getTemplateText = (): string => {
-      const timeTemplate = getTimeTemplate(context.duration)
-      switch (format) {
-        case 'current':
-        case 'duration':
-        case 'hover':
-          return timeTemplate
-        case 'remaining':
-          return `-${timeTemplate}`
-        case 'current / duration':
-          return `${timeTemplate} / ${timeTemplate}`
-        case 'current / remaining':
-          return `${timeTemplate} / -${timeTemplate}`
-        default:
-          return `${timeTemplate} / ${timeTemplate}`
-      }
-    }
+  if (render) {
+    return render(renderProps, state)
+  }
 
-    const renderProps: TimeDisplayRenderProps = {
-      ref: forwardedRef,
-      style: {
+  return (
+    <span
+      ref={forwardedRef}
+      {...{
+        [TimeDisplayDataAttributes.hovering]: state.hovering || undefined,
+      }}
+      {...spanProps}
+      style={{
         position: fixedWidth ? 'relative' : undefined,
         userSelect: 'none',
         fontVariantNumeric: 'tabular-nums',
         ...spanProps.style,
-      },
-      [TimeDisplayDataAttributes.hovering]: state.hovering || undefined,
-    }
-
-    if (render) {
-      return render(renderProps, state)
-    }
-
-    return (
-      <span
-        ref={forwardedRef}
-        {...{
-          [TimeDisplayDataAttributes.hovering]: state.hovering || undefined,
-        }}
-        {...spanProps}
-        style={{
-          position: fixedWidth ? 'relative' : undefined,
-          userSelect: 'none',
-          fontVariantNumeric: 'tabular-nums',
-          ...spanProps.style,
-        }}
-      >
-        {fixedWidth ? (
-          <>
-            {/* Invisible template to reserve max width */}
-            <span aria-hidden style={{ visibility: 'hidden' }}>
-              {getTemplateText()}
-            </span>
-            {/* Actual content positioned over template */}
-            <span style={getAlignmentStyle(align)}>{getDisplayText()}</span>
-          </>
-        ) : (
-          getDisplayText()
-        )}
-      </span>
-    )
-  },
-)
+      }}
+    >
+      {fixedWidth ? (
+        <>
+          {/* Invisible template to reserve max width */}
+          <span aria-hidden style={{ visibility: 'hidden' }}>
+            {getTemplateText()}
+          </span>
+          {/* Actual content positioned over template */}
+          <span style={getAlignmentStyle(align)}>{getDisplayText()}</span>
+        </>
+      ) : (
+        getDisplayText()
+      )}
+    </span>
+  )
+})
 
 // ============================================================================
 // Namespace

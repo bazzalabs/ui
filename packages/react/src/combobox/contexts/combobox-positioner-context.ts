@@ -51,7 +51,9 @@ export interface ComboboxPositionerContextValue {
 // ============================================================================
 
 const ComboboxPositionerContext =
-  React.createContext<ComboboxPositionerContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<ComboboxPositionerContextValue | null>(
+    null,
+  )
 
 /**
  * Hook to access the Combobox Positioner context.

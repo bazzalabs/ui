@@ -10,7 +10,7 @@ import type {
 } from '../../internal/popup-menu/index.js'
 import {
   askRootOpen,
-  LAYER_POPOVER,
+  LAYER_HOVERLESS_POPOVER,
   MenuRootLayer,
   mirrorToBaseUI,
   type PopupMenuOpenChangeReason,
@@ -706,7 +706,7 @@ export function ComboboxRoot<
     >
       <MenuRootLayer
         root={root}
-        kind={LAYER_POPOVER}
+        kind={LAYER_HOVERLESS_POPOVER}
         overlay={{
           onOpenChangeComplete: onOpenChangeCompleteProp,
           modal,

@@ -29,7 +29,7 @@ export interface SuggestionMenuPositionerProps
  * but never flips between above and below while it's open.
  * Renders a `<div>` element.
  */
-export const SuggestionMenuPositioner = React.forwardRef<
+export const SuggestionMenuPositioner = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SuggestionMenuPositionerProps
 >(function SuggestionMenuPositioner(props, forwardedRef) {

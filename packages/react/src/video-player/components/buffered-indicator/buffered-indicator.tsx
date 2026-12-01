@@ -30,7 +30,7 @@ export interface BufferedIndicatorState {
 // BufferedIndicator Component
 // ============================================================================
 
-export const BufferedIndicator = React.forwardRef<
+export const BufferedIndicator = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   BufferedIndicatorProps
 >(function BufferedIndicator(props, forwardedRef) {

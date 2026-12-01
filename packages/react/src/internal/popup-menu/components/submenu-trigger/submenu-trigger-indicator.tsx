@@ -46,47 +46,51 @@ export interface PopupMenuSubmenuTriggerIndicatorProps
  * Must be used within PopupMenu.SubmenuTrigger.
  * Renders a `<span>` element.
  */
-export const PopupMenuSubmenuTriggerIndicator = React.forwardRef<
-  HTMLSpanElement,
-  PopupMenuSubmenuTriggerIndicator.Props
->(function PopupMenuSubmenuTriggerIndicator(props, forwardedRef) {
-  const { render, className, style, children, ...rest } = props
+export const PopupMenuSubmenuTriggerIndicator =
+  /* @__PURE__ */ React.forwardRef<
+    HTMLSpanElement,
+    PopupMenuSubmenuTriggerIndicator.Props
+  >(function PopupMenuSubmenuTriggerIndicator(props, forwardedRef) {
+    const { render, className, style, children, ...rest } = props
 
-  // Get submenu context for open state
-  const { open, childSurfaceId } = useSubmenuContext()
+    // Get submenu context for open state
+    const { open, childSurfaceId } = useSubmenuContext()
 
-  // Get focus owner store to check if this submenu owns focus
-  const focusOwnerStore = useFocusOwner()
-  const isPopupFocused = focusOwnerStore.useState('isOwner', childSurfaceId)
+    // Get focus owner store to check if this submenu owns focus
+    const focusOwnerStore = useFocusOwner()
+    const isPopupFocused = focusOwnerStore.useState('isOwner', childSurfaceId)
 
-  const state: PopupMenuSubmenuTriggerIndicator.State = React.useMemo(
-    () => ({
-      popupOpen: open,
-      popupFocused: isPopupFocused,
-    }),
-    [open, isPopupFocused],
-  )
+    const state: PopupMenuSubmenuTriggerIndicator.State = React.useMemo(
+      () => ({
+        popupOpen: open,
+        popupFocused: isPopupFocused,
+      }),
+      [open, isPopupFocused],
+    )
 
-  // Get component name for slot attribute
-  const componentName = useMaybeComponentName()
-  const slotAttr = getSlotAttribute(componentName, 'submenu-trigger-indicator')
+    // Get component name for slot attribute
+    const componentName = useMaybeComponentName()
+    const slotAttr = getSlotAttribute(
+      componentName,
+      'submenu-trigger-indicator',
+    )
 
-  return useRender({
-    render,
-    ref: forwardedRef,
-    state,
-    stateAttributesMapping,
-    props: {
-      ...rest,
-      ...(slotAttr ? { [slotAttr]: '' } : {}),
-      'aria-hidden': true,
-      className: resolveClassName(className, state),
-      style: resolveStyle(style, state),
-      children,
-    },
-    defaultTagName: 'span',
+    return useRender({
+      render,
+      ref: forwardedRef,
+      state,
+      stateAttributesMapping,
+      props: {
+        ...rest,
+        ...(slotAttr ? { [slotAttr]: '' } : {}),
+        'aria-hidden': true,
+        className: resolveClassName(className, state),
+        style: resolveStyle(style, state),
+        children,
+      },
+      defaultTagName: 'span',
+    })
   })
-})
 
 export namespace PopupMenuSubmenuTriggerIndicator {
   export type State = PopupMenuSubmenuTriggerIndicatorState

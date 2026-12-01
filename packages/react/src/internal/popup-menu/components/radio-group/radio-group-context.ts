@@ -23,9 +23,8 @@ export interface RadioGroupContextValue {
   disabled: boolean
 }
 
-const RadioGroupContext = React.createContext<RadioGroupContextValue | null>(
-  null,
-)
+const RadioGroupContext =
+  /* @__PURE__ */ React.createContext<RadioGroupContextValue | null>(null)
 
 export function useRadioGroupContext(): RadioGroupContextValue {
   const context = React.useContext(RadioGroupContext)

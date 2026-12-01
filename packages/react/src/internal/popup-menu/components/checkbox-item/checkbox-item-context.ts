@@ -20,7 +20,7 @@ export interface CheckboxItemContextValue extends ItemContextValue {
 }
 
 const CheckboxItemContext =
-  React.createContext<CheckboxItemContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<CheckboxItemContextValue | null>(null)
 
 export function useCheckboxItemContext(): CheckboxItemContextValue {
   const context = React.useContext(CheckboxItemContext)

@@ -21,9 +21,8 @@ export interface RowWidthContextValue {
  * Context for row width measurement.
  * Items use this to self-register for measurement.
  */
-export const RowWidthContext = React.createContext<RowWidthContextValue | null>(
-  null,
-)
+export const RowWidthContext =
+  /* @__PURE__ */ React.createContext<RowWidthContextValue | null>(null)
 
 if (process.env.NODE_ENV !== 'production') {
   RowWidthContext.displayName = 'RowWidthContext'

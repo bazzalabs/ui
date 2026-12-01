@@ -78,7 +78,7 @@ const stateAttributesMapping = {
  * Groups checkbox items together and owns their checked state as one array of values.
  * Renders a `<div>` element with role="presentation".
  */
-export const PopupMenuCheckboxGroup = React.forwardRef(
+export const PopupMenuCheckboxGroup = /* @__PURE__ */ React.forwardRef(
   function PopupMenuCheckboxGroup(
     props: PopupMenuCheckboxGroupProps,
     forwardedRef: React.ForwardedRef<HTMLDivElement>,

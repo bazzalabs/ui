@@ -120,7 +120,7 @@ function isHorizontalSide(side: Side): boolean {
  *
  * Renders a `<div>` element.
  */
-export const PopupMenuPositioner = React.forwardRef<
+export const PopupMenuPositioner = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuPositioner.Props
 >(function PopupMenuPositioner(props, ref) {

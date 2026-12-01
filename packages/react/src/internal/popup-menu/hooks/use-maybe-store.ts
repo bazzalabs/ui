@@ -3,7 +3,7 @@
 import { type ReadonlyStore, Store, useStore } from '@base-ui/utils/store'
 
 // Read in place of a missing store; it never changes.
-const NO_STORE: ReadonlyStore<object> = new Store({})
+const NO_STORE: ReadonlyStore<object> = /* @__PURE__ */ new Store({})
 const returnFallback = (_state: object, fallback: unknown) => fallback
 
 /**

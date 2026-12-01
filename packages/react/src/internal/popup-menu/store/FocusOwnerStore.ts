@@ -16,8 +16,10 @@ export interface FocusOwnerState {
 // ============================================================================
 
 const selectors = {
-  ownerId: createSelector((state: FocusOwnerState) => state.ownerId),
-  isOwner: createSelector(
+  ownerId: /* @__PURE__ */ createSelector(
+    (state: FocusOwnerState) => state.ownerId,
+  ),
+  isOwner: /* @__PURE__ */ createSelector(
     (state: FocusOwnerState, surfaceId: string) => state.ownerId === surfaceId,
   ),
 }

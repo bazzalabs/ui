@@ -13,10 +13,10 @@ interface Held {
   fallback?: ReturnType<typeof setTimeout>
 }
 
-const deferred = new WeakMap<Event, Held>()
-const ended = new WeakSet<Event>()
+const deferred = /* @__PURE__ */ new WeakMap<Event, Held>()
+const ended = /* @__PURE__ */ new WeakSet<Event>()
 // The events whose kept steps wait for their fallback (`runHeldKeptSteps`)
-const withKeptSteps = new Set<Event>()
+const withKeptSteps = /* @__PURE__ */ new Set<Event>()
 
 /** The steps held for `event`, taken: they run once. */
 function take(event: Event): Held | undefined {

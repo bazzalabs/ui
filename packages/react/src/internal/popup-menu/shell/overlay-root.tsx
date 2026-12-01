@@ -540,7 +540,8 @@ export class OverlayRootStore extends ReactStore<
   }
 }
 
-const OverlayRootContext = React.createContext<OverlayRootStore | null>(null)
+const OverlayRootContext =
+  /* @__PURE__ */ React.createContext<OverlayRootStore | null>(null)
 
 if (process.env.NODE_ENV !== 'production') {
   OverlayRootContext.displayName = 'OverlayRootContext'
@@ -590,7 +591,8 @@ export interface OverlayLayerParts {
   readonly backdropProps: LayerBackdropProps | null
 }
 
-const OverlayLayerContext = React.createContext<OverlayLayerParts | null>(null)
+const OverlayLayerContext =
+  /* @__PURE__ */ React.createContext<OverlayLayerParts | null>(null)
 
 if (process.env.NODE_ENV !== 'production') {
   OverlayLayerContext.displayName = 'OverlayLayerContext'

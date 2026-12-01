@@ -163,7 +163,7 @@ function HostAnchor(props: { host: Element | null }) {
   return null
 }
 
-const warned = new Set<string>()
+const warned = /* @__PURE__ */ new Set<string>()
 function warnOnce(key: string, message: string) {
   if (process.env.NODE_ENV === 'production' || warned.has(key)) return
   warned.add(key)

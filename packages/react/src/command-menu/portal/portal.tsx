@@ -11,7 +11,7 @@ export type CommandMenuPortalState = OverlayDialogPortal.State
  */
 // Its own component, typed with its own props: an alias of the engine's
 // would name a type a consumer's declarations can't reach
-export const CommandMenuPortal = React.forwardRef<
+export const CommandMenuPortal = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   CommandMenuPortal.Props
 >(function CommandMenuPortal(props, forwardedRef) {

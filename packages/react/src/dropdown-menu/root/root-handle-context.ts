@@ -8,9 +8,10 @@ import type { DropdownMenuHandle } from '../handle/handle.js'
  * none, or outside any root). Unpublished: a trigger with another handle is
  * a detached one, of another root.
  */
-export const DropdownMenuRootHandleContext = React.createContext<
-  DropdownMenuHandle<unknown> | undefined
->(undefined)
+export const DropdownMenuRootHandleContext =
+  /* @__PURE__ */ React.createContext<DropdownMenuHandle<unknown> | undefined>(
+    undefined,
+  )
 
 if (process.env.NODE_ENV !== 'production') {
   DropdownMenuRootHandleContext.displayName = 'DropdownMenuRootHandleContext'

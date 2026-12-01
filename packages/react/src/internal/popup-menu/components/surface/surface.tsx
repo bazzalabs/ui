@@ -180,7 +180,7 @@ function SurfaceConfigSync({
  * Place inside PopupMenu.Popup to enable search functionality.
  * Renders a `<div>` element.
  */
-export const PopupMenuSurface = React.forwardRef<
+export const PopupMenuSurface = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuSurface.Props
 >(function PopupMenuSurface(props, forwardedRef) {

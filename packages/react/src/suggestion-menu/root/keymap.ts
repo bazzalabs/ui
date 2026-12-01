@@ -3,7 +3,13 @@ import type * as React from 'react'
 type HostKeyboardEvent = KeyboardEvent | React.KeyboardEvent
 
 /** Keys the menu may use while open; everything else stays with the host. */
-const MENU_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'])
+const MENU_KEYS = /* @__PURE__ */ new Set([
+  'ArrowDown',
+  'ArrowUp',
+  'Home',
+  'End',
+  'Enter',
+])
 
 export interface SuggestionMenuKeymapOptions {
   /** Whether the menu is open. */

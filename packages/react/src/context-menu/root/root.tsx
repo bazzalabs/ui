@@ -176,7 +176,9 @@ interface ContextMenuInternalContextValue {
 }
 
 const ContextMenuInternalContext =
-  React.createContext<ContextMenuInternalContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<ContextMenuInternalContextValue | null>(
+    null,
+  )
 
 export function useContextMenuInternal(): ContextMenuInternalContextValue {
   const context = React.useContext(ContextMenuInternalContext)

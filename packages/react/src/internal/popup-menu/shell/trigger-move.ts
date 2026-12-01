@@ -7,7 +7,7 @@
 // doesn't change, still tells its consumer (`isTriggerMove`).
 // ============================================================================
 
-const moves = new WeakSet<object>()
+const moves = /* @__PURE__ */ new WeakSet<object>()
 
 /** Marks `details` as a move of the open popup to another trigger. */
 export function markTriggerMove(details: object): void {

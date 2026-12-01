@@ -25,7 +25,8 @@ import { useOverlayLayer, useOverlayRoot } from './overlay-root.js'
 // ============================================================================
 
 /** The portal container a popup part renders in: a nested portal goes there. */
-const PortalNodeContext = React.createContext<HTMLElement | null>(null)
+const PortalNodeContext =
+  /* @__PURE__ */ React.createContext<HTMLElement | null>(null)
 
 if (process.env.NODE_ENV !== 'production') {
   PortalNodeContext.displayName = 'PortalNodeContext'
@@ -75,7 +76,7 @@ export interface OverlayPortalProps
  * where it does, with a span owning its element (`aria-owns`) between them:
  * Shift+Tab from the page after them enters the popup at its end.
  */
-export const OverlayPortal = React.forwardRef<
+export const OverlayPortal = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   OverlayPortal.Props
 >(function OverlayPortal(props, forwardedRef) {
@@ -86,7 +87,7 @@ export const OverlayPortal = React.forwardRef<
   return <OverlayPortalNode {...portalProps} ref={forwardedRef} />
 })
 
-const OverlayPortalNode = React.forwardRef<
+const OverlayPortalNode = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   Omit<OverlayPortal.Props, 'keepMounted'>
 >(function OverlayPortalNode(props, forwardedRef) {

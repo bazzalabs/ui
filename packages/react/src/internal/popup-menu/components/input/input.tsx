@@ -69,7 +69,7 @@ export interface PopupMenuInputProps
  * Handles keyboard navigation (Arrow keys, Ctrl+N/P, Enter).
  * Renders an `<input>` element.
  */
-export const PopupMenuInput = React.forwardRef<
+export const PopupMenuInput = /* @__PURE__ */ React.forwardRef<
   HTMLInputElement,
   PopupMenuInput.Props
 >(function PopupMenuInput(props, forwardedRef) {

@@ -41,7 +41,7 @@ export interface PopupMenuEmptyProps
  * Only visible when there's an active search with zero results.
  * Renders a `<div>` element.
  */
-export const PopupMenuEmpty = React.forwardRef<
+export const PopupMenuEmpty = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuEmpty.Props
 >(function PopupMenuEmpty(props, forwardedRef) {

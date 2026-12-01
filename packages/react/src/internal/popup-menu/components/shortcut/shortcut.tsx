@@ -69,7 +69,7 @@ const stateAttributesMapping = {
  * </PopupMenu.Item>
  * ```
  */
-export const PopupMenuShortcut = React.forwardRef<
+export const PopupMenuShortcut = /* @__PURE__ */ React.forwardRef<
   HTMLElement,
   PopupMenuShortcut.Props
 >(function PopupMenuShortcut(props, forwardedRef) {

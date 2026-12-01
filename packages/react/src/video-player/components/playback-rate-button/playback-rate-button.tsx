@@ -43,7 +43,7 @@ export interface PlaybackRateButtonState {
 // PlaybackRateButton Component
 // ============================================================================
 
-export const PlaybackRateButton = React.forwardRef<
+export const PlaybackRateButton = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   PlaybackRateButtonProps
 >(function PlaybackRateButton(props, forwardedRef) {

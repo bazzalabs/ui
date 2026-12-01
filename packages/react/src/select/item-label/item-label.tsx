@@ -50,7 +50,7 @@ export interface SelectItemLabelProps
  *
  * Renders a `<span>` element.
  */
-export const SelectItemLabel = React.forwardRef<
+export const SelectItemLabel = /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   SelectItemLabel.Props
 >(function SelectItemLabel(props, forwardedRef) {

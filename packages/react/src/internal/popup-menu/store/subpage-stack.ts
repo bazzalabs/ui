@@ -23,7 +23,7 @@ export interface PopupSubpages {
 
 export const EMPTY_SUBPAGES: PopupSubpages = {
   stack: [],
-  pages: new Map(),
+  pages: /* @__PURE__ */ new Map(),
   navigations: 0,
 }
 

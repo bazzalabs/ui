@@ -1,23 +1,28 @@
 'use client'
 
 import { OverlayBackdrop } from './overlay-backdrop.js'
-import { OverlayPopup } from './overlay-popup.js'
+import {
+  OverlayHoverlessPopup,
+  OverlayHoverlessTrigger,
+} from './overlay-hoverless.js'
 import { OverlayPortal } from './overlay-portal.js'
 import { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
 import { OverlayRoot, type OverlayRootOwnProps } from './overlay-root.js'
 import type { OverlayKind, OverlayParts } from './overlay-shell.js'
-import { OverlayTrigger } from './overlay-trigger.js'
 
 // ============================================================================
 // The overlay kinds on our own root and layer (UI-774): every popover
 // member's (ContextMenu since UI-784, DropdownMenu, Select, Combobox, and
 // SuggestionMenu since UI-795; Base UI's popover, `POPOVER`, is gone since
 // UI-798). The shared menu parts render their parts (`OverlayParts`), and
-// take their props (decision 3).
+// take their props (decision 3). These open on no hover (UI-733): no
+// trigger of their members opens on hover, so they ship none of the hover
+// open; `LAYER_POPOVER` (`layer-kinds-hover.tsx`) is the one whose trigger
+// may (DropdownMenu's and Select's `openOnHover`).
 // ============================================================================
 
-/** Our parts, as the shared menu parts render them. */
-const OWN_PARTS: OverlayParts = {
+/** Our parts, without the hover open, as the shared menu parts render them. */
+const HOVERLESS_PARTS: OverlayParts = {
   get Portal() {
     return OverlayPortal
   },
@@ -25,7 +30,7 @@ const OWN_PARTS: OverlayParts = {
     return OverlayPositioner
   },
   get Popup() {
-    return OverlayPopup
+    return OverlayHoverlessPopup
   },
   get Backdrop() {
     return OverlayBackdrop
@@ -34,15 +39,18 @@ const OWN_PARTS: OverlayParts = {
     return OverlayArrow
   },
   get Trigger() {
-    return OverlayTrigger
+    return OverlayHoverlessTrigger
   },
 }
 
-/** A menu opened from a trigger, on our own root and layer. */
-export const LAYER_POPOVER: OverlayKind<OverlayRootOwnProps> = {
+/**
+ * A menu opened from a trigger that opens on no hover, on our own root and
+ * layer: Combobox's, and the submenus of the kinds below.
+ */
+export const LAYER_HOVERLESS_POPOVER: OverlayKind<OverlayRootOwnProps> = {
   name: 'popover',
   Root: OverlayRoot,
-  parts: OWN_PARTS,
+  parts: HOVERLESS_PARTS,
   ownLayer: true,
 }
 
@@ -58,8 +66,8 @@ function CoveringOverlayRoot(props: OverlayRootOwnProps) {
 export const LAYER_COVERING_POPOVER: OverlayKind<OverlayRootOwnProps> = {
   name: 'popover',
   Root: CoveringOverlayRoot,
-  parts: OWN_PARTS,
-  submenu: LAYER_POPOVER,
+  parts: HOVERLESS_PARTS,
+  submenu: LAYER_HOVERLESS_POPOVER,
   ownLayer: true,
 }
 
@@ -73,7 +81,7 @@ export const LAYER_ANCHORED: OverlayKind<OverlayRootOwnProps> = {
   name: 'anchored',
   Root: AnchoredOverlayRoot,
   modal: false,
-  parts: OWN_PARTS,
-  submenu: LAYER_POPOVER,
+  parts: HOVERLESS_PARTS,
+  submenu: LAYER_HOVERLESS_POPOVER,
   ownLayer: true,
 }

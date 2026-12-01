@@ -91,7 +91,7 @@ export interface PopupMenuPopupProps
  *
  * Renders a `<div>` element.
  */
-export const PopupMenuPopup = React.forwardRef<
+export const PopupMenuPopup = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuPopup.Props
 >(function PopupMenuPopup(props, forwardedRef) {

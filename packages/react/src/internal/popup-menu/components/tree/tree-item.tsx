@@ -19,7 +19,7 @@ export interface PopupMenuTreeItemProps
   depth?: number
 }
 
-export const PopupMenuTreeItem = React.forwardRef<
+export const PopupMenuTreeItem = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuTreeItem.Props
 >(function PopupMenuTreeItem(props, forwardedRef) {

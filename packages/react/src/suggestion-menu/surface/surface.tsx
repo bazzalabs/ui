@@ -23,7 +23,7 @@ export interface SuggestionMenuSurfaceProps
   asyncContentMode?: PopupMenuSurfaceProps['asyncContentMode']
 }
 
-const BRANCH_KINDS = new Set(['submenu', 'subpage'])
+const BRANCH_KINDS = /* @__PURE__ */ new Set(['submenu', 'subpage'])
 
 let warnedBranches = false
 function warnBranches() {
@@ -75,7 +75,7 @@ export function withoutBranches<T extends ContentEntry>(
  * returned, so loaders shouldn't return them.
  * Renders a `<div>` element.
  */
-export const SuggestionMenuSurface = React.forwardRef<
+export const SuggestionMenuSurface = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SuggestionMenuSurfaceProps
 >(function SuggestionMenuSurface(props, forwardedRef) {

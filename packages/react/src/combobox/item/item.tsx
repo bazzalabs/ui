@@ -243,9 +243,9 @@ function ComboboxItemImpl<Value = unknown>(
   )
 }
 
-export const ComboboxItem = React.forwardRef(ComboboxItemImpl) as <
-  Value = unknown,
->(
+export const ComboboxItem = /* @__PURE__ */ React.forwardRef(
+  ComboboxItemImpl,
+) as <Value = unknown>(
   props: ComboboxItemProps<Value> & React.RefAttributes<HTMLDivElement>,
 ) => React.ReactElement | null
 

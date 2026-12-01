@@ -163,7 +163,9 @@ export interface ComboboxContextValue<Value = unknown> {
 }
 
 const ComboboxContext =
-  React.createContext<ComboboxContextValue<unknown> | null>(null)
+  /* @__PURE__ */ React.createContext<ComboboxContextValue<unknown> | null>(
+    null,
+  )
 
 /**
  * Hook to access the Combobox context.

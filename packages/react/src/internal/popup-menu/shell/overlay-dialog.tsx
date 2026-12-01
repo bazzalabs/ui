@@ -52,7 +52,8 @@ interface DialogParent {
   onNestedDialogOpen: (child: object, count: number) => void
 }
 
-const DialogParentContext = React.createContext<DialogParent | null>(null)
+const DialogParentContext =
+  /* @__PURE__ */ React.createContext<DialogParent | null>(null)
 
 /** What a dialog's parts read of its nesting. */
 interface OverlayDialogContextValue {
@@ -67,7 +68,7 @@ interface OverlayDialogContextValue {
 }
 
 const OverlayDialogContext =
-  React.createContext<OverlayDialogContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<OverlayDialogContextValue | null>(null)
 
 if (process.env.NODE_ENV !== 'production') {
   DialogParentContext.displayName = 'DialogParentContext'
@@ -262,7 +263,7 @@ export interface OverlayDialogPortalProps extends OverlayPortalProps {}
  * is in force (`modal: true`, its popup exiting too), as Base UI's
  * internal backdrop: uncut, over the whole page.
  */
-export const OverlayDialogPortal = React.forwardRef<
+export const OverlayDialogPortal = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   OverlayDialogPortal.Props
 >(function OverlayDialogPortal(props, forwardedRef) {
@@ -313,7 +314,7 @@ const dialogStateAttributes: PopupStateAttributes = {
 }
 
 /** The keys a dialog's popup keeps from the page, as Base UI's. */
-const COMPOSITE_KEYS = new Set([
+const COMPOSITE_KEYS = /* @__PURE__ */ new Set([
   'ArrowUp',
   'ArrowDown',
   'ArrowLeft',
@@ -336,7 +337,7 @@ function stopCompositeKeys(event: React.KeyboardEvent) {
  * (`stopPropagation()`, after the consumer's handler, which
  * `preventBaseUIHandler()` skips), as Base UI's.
  */
-export const OverlayDialogPopup = React.forwardRef<
+export const OverlayDialogPopup = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   OverlayDialogPopup.Props
 >(function OverlayDialogPopup(props, forwardedRef) {
@@ -384,7 +385,7 @@ export interface OverlayDialogBackdropProps extends OverlayBackdropProps {
  * `forceRender`. While it's there, a press outside closes the dialog on its
  * `click`.
  */
-export const OverlayDialogBackdrop = React.forwardRef<
+export const OverlayDialogBackdrop = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   OverlayDialogBackdrop.Props
 >(function OverlayDialogBackdrop(props, forwardedRef) {
@@ -413,7 +414,7 @@ function useNoHover() {
  * (`OverlayTriggerPart`) with no hover open, no focus guards beside it and
  * no `data-pressed`.
  */
-export const OverlayDialogTrigger = React.forwardRef<
+export const OverlayDialogTrigger = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   OverlayDialogTrigger.Props
 >(function OverlayDialogTrigger(props, forwardedRef) {

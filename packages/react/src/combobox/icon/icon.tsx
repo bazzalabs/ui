@@ -29,7 +29,7 @@ export interface ComboboxIconProps
  * taking focus from the input.
  * Renders a `<span>` element.
  */
-export const ComboboxIcon = React.forwardRef<
+export const ComboboxIcon = /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   ComboboxIcon.Props
 >(function ComboboxIcon(props, forwardedRef) {

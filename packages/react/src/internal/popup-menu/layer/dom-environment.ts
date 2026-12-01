@@ -38,7 +38,10 @@ export interface DomLayerEnvironment extends LayerEnvironment<Node, Event> {
   read(event: Event): LayerInput<Node, Event> | null
 }
 
-const environments = new WeakMap<Document, DomLayerEnvironment>()
+const environments = /* @__PURE__ */ new WeakMap<
+  Document,
+  DomLayerEnvironment
+>()
 
 /**
  * The layer stack's page, on the DOM (`LayerEnvironment`): one per

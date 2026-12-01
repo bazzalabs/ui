@@ -51,7 +51,7 @@ export interface CommandMenuPopupProps
  * A container for the command menu contents.
  * Wraps Dialog.Popup with popup-menu subpage and data providers.
  */
-export const CommandMenuPopup = React.forwardRef<
+export const CommandMenuPopup = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   CommandMenuPopup.Props
 >(function CommandMenuPopup(props, forwardedRef) {

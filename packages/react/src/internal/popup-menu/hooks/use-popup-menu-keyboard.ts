@@ -30,7 +30,12 @@ import {
   runHeldKeptSteps,
 } from '../utils/defer-to-popup.js'
 
-const SPAN_NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End'])
+const SPAN_NAVIGATION_KEYS = /* @__PURE__ */ new Set([
+  'ArrowDown',
+  'ArrowUp',
+  'Home',
+  'End',
+])
 
 /** Whether a Shift+Arrow would wrap around the list end (blocked while a span is active). */
 function wouldWrap(store: ListboxStore, key: string): boolean {

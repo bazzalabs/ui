@@ -33,9 +33,8 @@ interface SeekSliderContextValue {
   open: boolean
 }
 
-const SeekSliderContext = React.createContext<SeekSliderContextValue | null>(
-  null,
-)
+const SeekSliderContext =
+  /* @__PURE__ */ React.createContext<SeekSliderContextValue | null>(null)
 
 function useSeekSliderContext(componentName: string) {
   const context = React.useContext(SeekSliderContext)
@@ -85,7 +84,7 @@ export interface SeekSliderState {
 // SeekSlider Component
 // ============================================================================
 
-export const SeekSlider = React.forwardRef<
+export const SeekSlider = /* @__PURE__ */ React.forwardRef<
   React.ComponentRef<typeof Slider.Root>,
   SeekSliderProps
 >(function SeekSlider(props, forwardedRef) {
@@ -394,7 +393,7 @@ export interface SeekSliderTrackRenderProps {
 
 export type SeekSliderTrackState = Record<string, never>
 
-export const SeekSliderTrack = React.forwardRef<
+export const SeekSliderTrack = /* @__PURE__ */ React.forwardRef<
   React.ComponentRef<typeof Slider.Track>,
   SeekSliderTrackProps
 >(function SeekSliderTrack(props, forwardedRef) {
@@ -449,7 +448,7 @@ export interface SeekSliderProgressState {
   progress: number
 }
 
-export const SeekSliderProgress = React.forwardRef<
+export const SeekSliderProgress = /* @__PURE__ */ React.forwardRef<
   React.ComponentRef<typeof Slider.Indicator>,
   SeekSliderProgressProps
 >(function SeekSliderProgress(props, forwardedRef) {
@@ -515,7 +514,7 @@ export interface SeekSliderThumbRenderProps {
 
 export type SeekSliderThumbState = Record<string, never>
 
-export const SeekSliderThumb = React.forwardRef<
+export const SeekSliderThumb = /* @__PURE__ */ React.forwardRef<
   React.ComponentRef<typeof Slider.Thumb>,
   SeekSliderThumbProps
 >(function SeekSliderThumb(props, forwardedRef) {
@@ -571,7 +570,7 @@ export interface SeekSliderBufferedState {
   bufferedPercentage: number
 }
 
-export const SeekSliderBuffered = React.forwardRef<
+export const SeekSliderBuffered = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SeekSliderBufferedProps
 >(function SeekSliderBuffered(props, forwardedRef) {
@@ -647,7 +646,7 @@ export interface SeekSliderPreviewThumbState {
   hoverProgress: number
 }
 
-export const SeekSliderPreviewThumb = React.forwardRef<
+export const SeekSliderPreviewThumb = /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   SeekSliderPreviewThumbProps
 >(function SeekSliderPreviewThumb(props, forwardedRef) {
@@ -742,7 +741,7 @@ export interface SeekSliderHoverState {
   hoverTime: number | null
 }
 
-export const SeekSliderHover = React.forwardRef<
+export const SeekSliderHover = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SeekSliderHoverProps
 >(function SeekSliderHover(props, forwardedRef) {
@@ -831,93 +830,94 @@ export interface SeekSliderPreviewTooltipPositionerProps
   children?: React.ReactNode
 }
 
-export const SeekSliderPreviewTooltipPositioner = React.forwardRef<
-  HTMLDivElement,
-  SeekSliderPreviewTooltipPositionerProps
->(function SeekSliderPreviewTooltipPositioner(props, forwardedRef) {
-  const {
-    sideOffset = 8,
-    collisionPadding = 0,
-    collisionBoundary,
-    keepMounted = false,
-    children,
-    style: styleProp,
-    ...divProps
-  } = props
+export const SeekSliderPreviewTooltipPositioner =
+  /* @__PURE__ */ React.forwardRef<
+    HTMLDivElement,
+    SeekSliderPreviewTooltipPositionerProps
+  >(function SeekSliderPreviewTooltipPositioner(props, forwardedRef) {
+    const {
+      sideOffset = 8,
+      collisionPadding = 0,
+      collisionBoundary,
+      keepMounted = false,
+      children,
+      style: styleProp,
+      ...divProps
+    } = props
 
-  const seekSliderContext = useSeekSliderContext(
-    'SeekSliderPreviewTooltipPositioner',
-  )
-  const { previewThumbElement, open, hoverProgress } = seekSliderContext
-  const [floatingElement, setFloatingElement] =
-    React.useState<HTMLDivElement | null>(null)
+    const seekSliderContext = useSeekSliderContext(
+      'SeekSliderPreviewTooltipPositioner',
+    )
+    const { previewThumbElement, open, hoverProgress } = seekSliderContext
+    const [floatingElement, setFloatingElement] =
+      React.useState<HTMLDivElement | null>(null)
 
-  const { refs, floatingStyles, update } = useFloating({
-    placement: 'top',
-    middleware: [
-      offset(sideOffset),
-      shift({
-        boundary: collisionBoundary,
-        padding: collisionPadding,
-      }),
-    ],
-  })
+    const { refs, floatingStyles, update } = useFloating({
+      placement: 'top',
+      middleware: [
+        offset(sideOffset),
+        shift({
+          boundary: collisionBoundary,
+          padding: collisionPadding,
+        }),
+      ],
+    })
 
-  // Set reference element when it becomes available (following Base UI pattern)
-  React.useLayoutEffect(() => {
-    if (previewThumbElement) {
-      refs.setReference(previewThumbElement)
-    }
-  }, [previewThumbElement, refs])
-
-  // Set up autoUpdate when both elements are available
-  React.useEffect(() => {
-    if (open && previewThumbElement && floatingElement) {
-      return autoUpdate(previewThumbElement, floatingElement, update)
-    }
-  }, [open, previewThumbElement, floatingElement, update])
-
-  // Update position when hover progress changes (PreviewThumb moves via CSS)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: see above
-  React.useLayoutEffect(() => {
-    if (open && previewThumbElement && floatingElement) {
-      update()
-    }
-  }, [hoverProgress, open, previewThumbElement, floatingElement, update])
-
-  // Merge refs - track floating element with state for effect dependencies
-  const mergedRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      refs.setFloating(node)
-      setFloatingElement(node)
-      if (typeof forwardedRef === 'function') {
-        forwardedRef(node)
-      } else if (forwardedRef) {
-        forwardedRef.current = node
+    // Set reference element when it becomes available (following Base UI pattern)
+    React.useLayoutEffect(() => {
+      if (previewThumbElement) {
+        refs.setReference(previewThumbElement)
       }
-    },
-    [refs, forwardedRef],
-  )
+    }, [previewThumbElement, refs])
 
-  // Don't render until we have the reference element (and open, unless keepMounted)
-  const shouldRender = keepMounted
-    ? !!previewThumbElement
-    : open && !!previewThumbElement
-  if (!shouldRender) return null
+    // Set up autoUpdate when both elements are available
+    React.useEffect(() => {
+      if (open && previewThumbElement && floatingElement) {
+        return autoUpdate(previewThumbElement, floatingElement, update)
+      }
+    }, [open, previewThumbElement, floatingElement, update])
 
-  return (
-    <div
-      ref={mergedRef}
-      style={{ ...floatingStyles, ...styleProp }}
-      data-seek-slider-preview-tooltip-positioner
-      data-open={open || undefined}
-      data-closed={!open || undefined}
-      {...divProps}
-    >
-      {children}
-    </div>
-  )
-})
+    // Update position when hover progress changes (PreviewThumb moves via CSS)
+    // biome-ignore lint/correctness/useExhaustiveDependencies: see above
+    React.useLayoutEffect(() => {
+      if (open && previewThumbElement && floatingElement) {
+        update()
+      }
+    }, [hoverProgress, open, previewThumbElement, floatingElement, update])
+
+    // Merge refs - track floating element with state for effect dependencies
+    const mergedRef = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        refs.setFloating(node)
+        setFloatingElement(node)
+        if (typeof forwardedRef === 'function') {
+          forwardedRef(node)
+        } else if (forwardedRef) {
+          forwardedRef.current = node
+        }
+      },
+      [refs, forwardedRef],
+    )
+
+    // Don't render until we have the reference element (and open, unless keepMounted)
+    const shouldRender = keepMounted
+      ? !!previewThumbElement
+      : open && !!previewThumbElement
+    if (!shouldRender) return null
+
+    return (
+      <div
+        ref={mergedRef}
+        style={{ ...floatingStyles, ...styleProp }}
+        data-seek-slider-preview-tooltip-positioner
+        data-open={open || undefined}
+        data-closed={!open || undefined}
+        {...divProps}
+      >
+        {children}
+      </div>
+    )
+  })
 
 // Popup - simple content wrapper
 export interface SeekSliderPreviewTooltipPopupProps
@@ -925,7 +925,7 @@ export interface SeekSliderPreviewTooltipPopupProps
   children?: React.ReactNode
 }
 
-export const SeekSliderPreviewTooltipPopup = React.forwardRef<
+export const SeekSliderPreviewTooltipPopup = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SeekSliderPreviewTooltipPopupProps
 >(function SeekSliderPreviewTooltipPopup(props, forwardedRef) {

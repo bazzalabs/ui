@@ -34,41 +34,42 @@ export interface QualityMenuState {
 // QualityMenu Component
 // ============================================================================
 
-export const QualityMenu = React.forwardRef<HTMLDivElement, QualityMenuProps>(
-  function QualityMenu(props, forwardedRef) {
-    const { render, children, ...divProps } = props
-    const context = useVideoPlayerContext('QualityMenu')
+export const QualityMenu = /* @__PURE__ */ React.forwardRef<
+  HTMLDivElement,
+  QualityMenuProps
+>(function QualityMenu(props, forwardedRef) {
+  const { render, children, ...divProps } = props
+  const context = useVideoPlayerContext('QualityMenu')
 
-    const state: QualityMenuState = {
-      qualities: context.qualities,
-      activeQuality: context.activeQuality,
-    }
+  const state: QualityMenuState = {
+    qualities: context.qualities,
+    activeQuality: context.activeQuality,
+  }
 
-    const renderProps: QualityMenuRenderProps = {
-      ref: forwardedRef,
-      role: 'menu',
-      'aria-label': 'Video quality',
-      [QualityMenuDataAttributes.quality]:
-        context.activeQuality?.label ?? undefined,
-    }
+  const renderProps: QualityMenuRenderProps = {
+    ref: forwardedRef,
+    role: 'menu',
+    'aria-label': 'Video quality',
+    [QualityMenuDataAttributes.quality]:
+      context.activeQuality?.label ?? undefined,
+  }
 
-    if (render) {
-      return render(renderProps, state)
-    }
+  if (render) {
+    return render(renderProps, state)
+  }
 
-    // Default render: list of quality options
-    return (
-      <div {...renderProps} {...divProps}>
-        {children ??
-          context.qualities.map((quality) => (
-            <QualityMenuItem key={quality.label} quality={quality}>
-              {quality.label}
-            </QualityMenuItem>
-          ))}
-      </div>
-    )
-  },
-)
+  // Default render: list of quality options
+  return (
+    <div {...renderProps} {...divProps}>
+      {children ??
+        context.qualities.map((quality) => (
+          <QualityMenuItem key={quality.label} quality={quality}>
+            {quality.label}
+          </QualityMenuItem>
+        ))}
+    </div>
+  )
+})
 
 // ============================================================================
 // QualityMenuItem
@@ -79,7 +80,7 @@ export interface QualityMenuItemProps
   quality: VideoQuality
 }
 
-export const QualityMenuItem = React.forwardRef<
+export const QualityMenuItem = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   QualityMenuItemProps
 >(function QualityMenuItem(props, forwardedRef) {

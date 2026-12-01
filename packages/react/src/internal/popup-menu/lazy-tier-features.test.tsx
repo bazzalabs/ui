@@ -24,7 +24,7 @@ import {
   PopupMenuSurface,
   usePopupMenuRoot,
 } from './index.js'
-import { LAYER_POPOVER } from './shell/layer-kinds.js'
+import { LAYER_POPOVER } from './shell/layer-kinds-hover.js'
 import type { OverlayOpenChangeDetails } from './shell/overlay-root.js'
 import { OverlayShell } from './shell/overlay-shell.js'
 

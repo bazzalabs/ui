@@ -37,7 +37,7 @@ const stateAttributesMapping = {
  * Typically used inside the trigger to show a chevron or dropdown arrow.
  * Renders a `<span>` element.
  */
-export const PopupMenuIcon = React.forwardRef<
+export const PopupMenuIcon = /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   PopupMenuIcon.Props
 >(function PopupMenuIcon(props, forwardedRef) {

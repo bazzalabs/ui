@@ -60,7 +60,7 @@ const stateAttributesMapping = {
  * Only renders when the item is selected (unless forceMount or keepMounted is true).
  * Renders a `<span>` element.
  */
-export const SelectItemIndicator = React.forwardRef<
+export const SelectItemIndicator = /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   SelectItemIndicator.Props
 >(function SelectItemIndicator(props, forwardedRef) {

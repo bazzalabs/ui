@@ -11,12 +11,12 @@ import {
 /** The Collection of a surface with no rows yet: version 0. */
 export const emptyCollection: CollectionSnapshot = {
   version: 0,
-  rows: new Map(),
+  rows: /* @__PURE__ */ new Map(),
   orderedIds: [],
   navOrder: [],
-  visible: new Set(),
-  visibleContainers: new Set(),
-  scores: new Map(),
+  visible: /* @__PURE__ */ new Set(),
+  visibleContainers: /* @__PURE__ */ new Set(),
+  scores: /* @__PURE__ */ new Map(),
 }
 
 /**

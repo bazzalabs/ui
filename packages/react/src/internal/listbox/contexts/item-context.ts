@@ -17,7 +17,8 @@ export interface ItemContextValue {
   shortcut?: string
 }
 
-const ItemContext = React.createContext<ItemContextValue | null>(null)
+const ItemContext =
+  /* @__PURE__ */ React.createContext<ItemContextValue | null>(null)
 
 export function useItemContext(): ItemContextValue {
   const context = React.useContext(ItemContext)

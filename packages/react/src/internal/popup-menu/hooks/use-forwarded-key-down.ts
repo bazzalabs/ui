@@ -26,7 +26,12 @@ export type UseForwardedKeyDownParams = Omit<
   'skipFocusOwnerCheck' | 'enableTypeToSearch' | 'onKeyDown'
 >
 
-const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End'])
+const NAVIGATION_KEYS = /* @__PURE__ */ new Set([
+  'ArrowDown',
+  'ArrowUp',
+  'Home',
+  'End',
+])
 
 /**
  * Lets an element outside the menu (an editor, a text field) forward its key

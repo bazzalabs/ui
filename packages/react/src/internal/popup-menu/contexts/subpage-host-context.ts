@@ -8,7 +8,9 @@ import * as React from 'react'
  * outside one. Its pages render inside it: a `Subpage` outside any popup
  * throws. Unpublished; its value is fixed for the popup's life.
  */
-export const SubpageHostContext = React.createContext<string | null>(null)
+export const SubpageHostContext = /* @__PURE__ */ React.createContext<
+  string | null
+>(null)
 
 if (process.env.NODE_ENV !== 'production') {
   SubpageHostContext.displayName = 'SubpageHostContext'

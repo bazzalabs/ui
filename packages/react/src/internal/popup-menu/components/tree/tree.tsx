@@ -29,7 +29,7 @@ const stateAttributesMapping = {
   }),
 }
 
-export const PopupMenuTree = React.forwardRef<
+export const PopupMenuTree = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuTree.Props
 >(function PopupMenuTree(props, forwardedRef) {

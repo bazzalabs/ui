@@ -41,7 +41,7 @@ export interface ComboboxSurfaceProps
  * Place inside Combobox.Popup to enable search functionality.
  * Renders a `<div>` element.
  */
-export const ComboboxSurface = React.forwardRef<
+export const ComboboxSurface = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   ComboboxSurface.Props
 >(function ComboboxSurface(props, forwardedRef) {
