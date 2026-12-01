@@ -33,6 +33,7 @@ export { useLoader, useLoadersSettled } from './data-first/use-loader.js'
 export type { PopupMenuOpenChangeReason } from './events.js'
 export { useMenuElement } from './hooks/use-menu-element.js'
 export { useTriggerPressClose } from './hooks/use-trigger-press-close.js'
+export { isNode } from './layer/dom-environment.js'
 export { DIALOG } from './shell/dialog.js'
 export {
   LAYER_COVERING_POPOVER,
@@ -49,6 +50,11 @@ export {
   OverlayHandle,
 } from './shell/overlay-handle.js'
 export {
+  type OverlayPlacementProps,
+  OverlayPositioner,
+  type OverlayPositionerState,
+} from './shell/overlay-positioner.js'
+export {
   type OverlayRootChildren,
   useOverlayOpenedByTrigger,
 } from './shell/overlay-root.js'
@@ -58,7 +64,6 @@ export {
   type OverlayKind,
   OverlayShell,
   POPOVER,
-  useOverlayPart,
 } from './shell/overlay-shell.js'
 export { OverlayTrigger } from './shell/overlay-trigger.js'
 export {

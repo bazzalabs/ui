@@ -224,65 +224,63 @@ function SubmenuOpenOnHover({
  * Submenu with dynamic banner content above the list.
  * Used to test resize-driven list-start re-measurement behavior.
  */
+/**
+ * Shows the banner above the submenu's list. Not a click outside the menu,
+ * which would close it (an outside click no press made does, UI-787).
+ */
+const toggleBanner: { current: (() => void) | null } = { current: null }
+
 function SubmenuWithDynamicBanner() {
   const [showBanner, setShowBanner] = React.useState(false)
+  toggleBanner.current = () => setShowBanner((previous) => !previous)
 
   return (
-    <>
-      <button
-        type="button"
-        data-testid="toggle-banner"
-        onClick={() => setShowBanner((previous) => !previous)}
-      >
-        Toggle banner
-      </button>
-      <DropdownMenu.Root defaultOpen>
-        <DropdownMenu.Trigger data-testid="trigger">
-          Open Menu
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Positioner>
-            <DropdownMenu.Popup>
-              <DropdownMenu.Surface>
-                <DropdownMenu.List>
-                  <DropdownMenu.Item data-testid="item-1">
-                    Item 1
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Submenu defaultOpen>
-                    <DropdownMenu.SubmenuTrigger data-testid="submenu-trigger">
-                      Open Submenu
-                    </DropdownMenu.SubmenuTrigger>
-                    <DropdownMenu.Portal>
-                      <DropdownMenu.Positioner
-                        data-testid="submenu-positioner"
-                        align="list-start"
-                        side="right"
-                      >
-                        <DropdownMenu.Popup data-testid="submenu-popup">
-                          {showBanner ? (
-                            <div data-testid="submenu-banner">Extra banner</div>
-                          ) : null}
-                          <DropdownMenu.Surface data-testid="submenu-surface">
-                            <DropdownMenu.List data-testid="submenu-list">
-                              <DropdownMenu.Item data-testid="submenu-item-1">
-                                Sub Item 1
-                              </DropdownMenu.Item>
-                              <DropdownMenu.Item data-testid="submenu-item-2">
-                                Sub Item 2
-                              </DropdownMenu.Item>
-                            </DropdownMenu.List>
-                          </DropdownMenu.Surface>
-                        </DropdownMenu.Popup>
-                      </DropdownMenu.Positioner>
-                    </DropdownMenu.Portal>
-                  </DropdownMenu.Submenu>
-                </DropdownMenu.List>
-              </DropdownMenu.Surface>
-            </DropdownMenu.Popup>
-          </DropdownMenu.Positioner>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
-    </>
+    <DropdownMenu.Root defaultOpen>
+      <DropdownMenu.Trigger data-testid="trigger">
+        Open Menu
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Positioner>
+          <DropdownMenu.Popup>
+            <DropdownMenu.Surface>
+              <DropdownMenu.List>
+                <DropdownMenu.Item data-testid="item-1">
+                  Item 1
+                </DropdownMenu.Item>
+                <DropdownMenu.Submenu defaultOpen>
+                  <DropdownMenu.SubmenuTrigger data-testid="submenu-trigger">
+                    Open Submenu
+                  </DropdownMenu.SubmenuTrigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Positioner
+                      data-testid="submenu-positioner"
+                      align="list-start"
+                      side="right"
+                    >
+                      <DropdownMenu.Popup data-testid="submenu-popup">
+                        {showBanner ? (
+                          <div data-testid="submenu-banner">Extra banner</div>
+                        ) : null}
+                        <DropdownMenu.Surface data-testid="submenu-surface">
+                          <DropdownMenu.List data-testid="submenu-list">
+                            <DropdownMenu.Item data-testid="submenu-item-1">
+                              Sub Item 1
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item data-testid="submenu-item-2">
+                              Sub Item 2
+                            </DropdownMenu.Item>
+                          </DropdownMenu.List>
+                        </DropdownMenu.Surface>
+                      </DropdownMenu.Popup>
+                    </DropdownMenu.Positioner>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Submenu>
+              </DropdownMenu.List>
+            </DropdownMenu.Surface>
+          </DropdownMenu.Popup>
+        </DropdownMenu.Positioner>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   )
 }
 
@@ -499,7 +497,7 @@ describe('PopupMenuPositioner', () => {
 
         const beforeResizeCallCount = listRectSpy.mock.calls.length
 
-        fireEvent.click(screen.getByTestId('toggle-banner'))
+        act(() => toggleBanner.current?.())
         listTop = 60
 
         triggerResize(submenuPopup)

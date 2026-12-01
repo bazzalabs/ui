@@ -23,6 +23,7 @@ import type {
   PopupMenuHighlightChangeHandler,
   PopupMenuOpenChangeReason,
 } from '../events.js'
+import { isNode } from '../layer/dom-environment.js'
 import type { MenuTreeResolver } from '../menu-tree/resolver.js'
 import { createMenuTreeResolver } from '../menu-tree/resolver.js'
 import type { GetResolvedIdFn, PopupMenuIdScope } from '../menu-tree/types.js'
@@ -30,6 +31,7 @@ import { isOnOwnLayer } from '../shell/own-layer.js'
 import type { FocusOwnerStore } from '../store/FocusOwnerStore.js'
 import { MenuTreeStore, type RootAskOptions } from '../store/MenuTreeStore.js'
 import type { OpenChainStore } from '../store/OpenChainStore.js'
+import { focusDestination } from '../utils/focus-destination.js'
 
 // ============================================================================
 // Types
@@ -303,7 +305,7 @@ export function usePopupMenuRoot(
     [outerTree, isOpen, elements],
   )
   const isExemptNode = React.useCallback(
-    (node: unknown): boolean => node instanceof Node && elements.isExempt(node),
+    (node: unknown): boolean => isNode(node) && elements.isExempt(node),
     [elements],
   )
 
@@ -353,7 +355,7 @@ export function usePopupMenuRoot(
     const handlePointerDown = (event: PointerEvent) => {
       cancelPending()
       const target = event.target
-      if (!(target instanceof Node)) return
+      if (!isNode(target)) return
       // Presses on an exempt element (e.g. a host input) count as inside.
       if (elements.isExempt(target)) return
 
@@ -440,12 +442,10 @@ export function usePopupMenuRoot(
       trigger?: Element,
       move = false,
     ) => {
-      // For a focus-out only the element gaining focus (`relatedTarget`)
-      // counts: `target` is the element losing it.
+      // For a focus-out only the element gaining focus counts
+      // (`focusDestination`), never the one losing it
       const focusTarget =
-        reason === REASONS.focusOut
-          ? (event as FocusEvent | undefined)?.relatedTarget
-          : undefined
+        reason === REASONS.focusOut ? focusDestination(event) : undefined
       const decision = decideOpenChange<PopupMenuOpenChangeReason, Event>({
         open: newOpen,
         reason,
@@ -458,8 +458,7 @@ export function usePopupMenuRoot(
             ? isExemptNode(event?.target)
             : isExemptNode(focusTarget),
         focusInTree:
-          focusTarget instanceof Node &&
-          elements.popupFor(focusTarget) !== null,
+          isNode(focusTarget) && elements.popupFor(focusTarget) !== null,
         outsidePress: outsidePointerEventRef.current ?? undefined,
       })
       if (decision.type !== 'allow') return 'refused'

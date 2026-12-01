@@ -311,6 +311,112 @@ describe('an outside press (pointerdown)', () => {
     ])
   })
 
+  it('dismisses on a click no press made (a virtual one: a script’s, a key’s), as Base UI’s popover’s click; not inside it, on its trigger or on an exempt element', () => {
+    const page = createFakePage()
+    const exempt = page.node()
+    const { layer, trigger, item, outside, dismissals } = setup(page, {
+      isExempt: (target) => exempt.contains(target),
+    })
+    layer.open()
+
+    page.dispatch({ type: 'click', target: item, virtual: true })
+    page.dispatch({ type: 'click', target: trigger, virtual: true })
+    page.dispatch({ type: 'click', target: page.node(exempt), virtual: true })
+    expect(dismissals).toEqual([])
+
+    const click = page.dispatch({
+      type: 'click',
+      target: outside,
+      virtual: true,
+    })
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: click }])
+  })
+
+  it('asks once for a mouse’s press and its click, its dismissal canceled too', () => {
+    const { page, layer, outside, dismissals } = setup(undefined, {
+      result: 'canceled',
+    })
+    layer.open()
+
+    const press = page.dispatch({
+      type: 'pointerdown',
+      target: outside,
+      pointerType: 'mouse',
+      button: 0,
+    })
+    page.dispatch({ type: 'mousedown', target: outside })
+    page.dispatch({ type: 'pointerup', target: outside })
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: press }])
+  })
+
+  it('asks once for a touch’s tap: its click is no other', () => {
+    const { page, layer, outside, dismissals } = setup(undefined, {
+      result: 'canceled',
+    })
+    layer.open()
+
+    const mousedown = page.tap(outside)
+
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: mousedown }])
+  })
+
+  it('takes no click of a press inside it released outside', () => {
+    const { page, layer, item, outside, dismissals } = setup()
+    layer.open()
+
+    page.dispatch({
+      type: 'pointerdown',
+      target: item,
+      pointerType: 'mouse',
+      button: 0,
+    })
+    page.dispatch({ type: 'pointerup', target: outside })
+    page.dispatch({ type: 'click', target: outside, virtual: false })
+
+    expect(dismissals).toEqual([])
+  })
+
+  for (const mode of ['pointerdown', 'click'] as const) {
+    it(`${mode} mode: an outside click after a press inside released inside dismisses (a label in it clicking a control outside), once; not after a press released outside, nor a touch’s`, () => {
+      const { page, layer, item, outside, dismissals } = setup(undefined, {
+        outsidePress: mode,
+      })
+      layer.open()
+      const pressInside = (pointerType: string, releasedOn: typeof item) => {
+        page.dispatch({
+          type: 'pointerdown',
+          target: item,
+          pointerType,
+          button: 0,
+        })
+        page.dispatch({ type: 'pointerup', target: releasedOn })
+      }
+
+      // Dragged out: its click isn't an outside one
+      pressInside('mouse', outside)
+      page.dispatch({ type: 'click', target: outside, virtual: false })
+      // A touch's click never dismisses (Base UI's "sloppy" touch)
+      pressInside('touch', item)
+      page.dispatch({ type: 'click', target: item, virtual: false })
+      page.dispatch({ type: 'click', target: outside, virtual: false })
+      expect(dismissals).toEqual([])
+
+      // Released inside: the label's own click, then the one it forwards
+      pressInside('mouse', item)
+      page.dispatch({ type: 'click', target: item, virtual: false })
+      const forwarded = page.dispatch({
+        type: 'click',
+        target: outside,
+        virtual: false,
+      })
+      expect(dismissals).toEqual([
+        { reason: 'outside-press', event: forwarded },
+      ])
+    })
+  }
+
   it('takes no press with outsidePress false, or once it closed', () => {
     const { page, layer, dismissals } = setup(undefined, {
       outsidePress: false,

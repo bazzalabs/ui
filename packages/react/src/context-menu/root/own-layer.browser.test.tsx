@@ -29,6 +29,15 @@ import { ContextMenu } from '../index.js'
 // recorded before the switch. Never update it with `-u`: a mismatch is a
 // change of behaviour to fix, or to assert apart and list in a changeset.
 // `own-layer.snapshot.test.ts` fails if it's rewritten.
+//
+// UI-787 round 1 recorded all 30 again, once `settle()` committed the
+// loader's answers apart from its frames (the List's row width had raced
+// them): this harness on a `git archive` of a05e3f53, its root
+// `ContextMenuRootOfKind` on `POPOVER` (today's), its known marks not
+// asserted (still left out of the transcript), its tests after the scripts
+// left out, into an empty snapshot, then matched twice more. Only the async
+// script's row widths changed (`opened` and `searched`: `9px`, a frame
+// before its rows were measured, now `44px` and `52px`).
 // ============================================================================
 
 interface Scene {
@@ -439,10 +448,14 @@ const transcript = (result: Result) =>
     `changes: ${JSON.stringify(result.changes)}`,
   ].join('\n')
 
-const settle = () =>
-  act(async () => {
-    // The loader's answers asked for so far (`pendingAnswers`)
+const settle = async () => {
+  // The loader's answers asked for so far (`pendingAnswers`), committed on
+  // their own: the frames after them always see what they render (the
+  // List's row width, measured in a frame), never a frame before it
+  await act(async () => {
     for (const answer of pendingAnswers.splice(0)) answer()
+  })
+  await act(async () => {
     for (let index = 0; index < 4; index++) {
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => resolve()),
@@ -450,6 +463,7 @@ const settle = () =>
       await new Promise<void>((resolve) => setTimeout(resolve, 0))
     }
   })
+}
 
 async function run(
   Version: React.ComponentType<{ scene: Scene }>,
@@ -1173,5 +1187,135 @@ describe('the shared menu parts on our own layer against today’s ContextMenu',
     expect(at(ours, 'touched down outside').popup).toMatchObject(OPEN)
     expect(at(ours, 'tapped').popup).toBe('unmounted')
     expect(ours.changes.at(-1)).toBe('root: false outside-press')
+  })
+
+  // UI-787: the marks go as the close starts, its backdrop's too (it stays,
+  // cut out, while the popup exits), as Base UI's took them off: today's
+  // ContextMenu on Base UI's popover had none marked mid-exit (checked on the
+  // tree before its switch)
+  it('modal, closing with an exit transition: nothing marked while it exits', async () => {
+    const style = document.createElement('style')
+    style.textContent =
+      '[data-testid="popup"] { transition: opacity 400ms linear; } [data-testid="popup"][data-ending-style] { opacity: 0; }'
+    document.head.append(style)
+    const exiting: unknown[] = []
+    try {
+      const result = await run(Member, {
+        steps: [
+          opened,
+          keys('Escape', '{Escape}'),
+          [
+            'exiting',
+            () => {
+              exiting.push(
+                byTestId('popup')?.hasAttribute('data-ending-style'),
+                markedElements(),
+              )
+            },
+          ],
+          [
+            'exited',
+            () => act(() => new Promise<void>((done) => setTimeout(done, 600))),
+          ],
+        ],
+      })
+      expect(at(result, 'opened').marked).toContain('backdrop')
+      expect(exiting).toEqual([true, []])
+      expect(at(result, 'exited').popup).toBe('unmounted')
+    } finally {
+      style.remove()
+    }
+  })
+
+  // UI-787: in \`pointerdown\` mode, a click outside no press made (a
+  // script's \`click()\`, a key's) closes it, as Base UI's popover's click
+  // did: today's ContextMenu closed with \`outside-press\` (checked on the tree
+  // before its switch)
+  it('a click outside no press made closes it, outside-press', async () => {
+    const result = await run(Member, {
+      scene: { modal: false },
+      steps: [
+        opened,
+        [
+          'clicked outside, no press',
+          () => (byTestId('outside') as HTMLElement).click(),
+        ],
+      ],
+    })
+    expect(at(result, 'opened').popup).toMatchObject(OPEN)
+    expect(at(result, 'clicked outside, no press').popup).toBe('unmounted')
+    expect(result.changes.at(-1)).toBe('root: false outside-press')
+    expect(
+      result.changes.filter((change) => change.startsWith('root: false')),
+    ).toHaveLength(1)
+  })
+
+  // UI-787: a <label> in the popup clicking a control outside closes it
+  // (Base UI's "intentional" click: a press released inside, then a click
+  // outside), and focus goes to the control, as today's ContextMenu on Base
+  // UI's popover did (checked on the tree before its switch)
+  it('a label in the popup clicking an input outside closes it, outside-press, focus on the input', async () => {
+    changes = []
+    await resetBrowserPointer()
+    const view = render(
+      <div>
+        <ContextMenu.Root onOpenChange={record('root')}>
+          <ContextMenu.Trigger
+            data-testid="label-trigger"
+            style={{
+              position: 'fixed',
+              top: 100,
+              left: 20,
+              width: 100,
+              height: 100,
+            }}
+          >
+            ContextMenu
+          </ContextMenu.Trigger>
+          <ContextMenu.Portal>
+            <ContextMenu.Positioner>
+              <ContextMenu.Popup data-testid="label-popup">
+                <label
+                  htmlFor="label-input"
+                  data-testid="label"
+                  style={{ display: 'block', padding: 8 }}
+                >
+                  name
+                </label>
+                <ContextMenu.Surface>
+                  <ContextMenu.List>
+                    <ContextMenu.Item>row</ContextMenu.Item>
+                  </ContextMenu.List>
+                </ContextMenu.Surface>
+              </ContextMenu.Popup>
+            </ContextMenu.Positioner>
+          </ContextMenu.Portal>
+        </ContextMenu.Root>
+        <input
+          id="label-input"
+          data-testid="label-input"
+          style={{ position: 'fixed', top: 700, left: 300 }}
+        />
+      </div>,
+    )
+    await settle()
+    await userEvent.click(byTestId('label-trigger') as Element, {
+      button: 'right',
+    })
+    await settle()
+    expect(byTestId('label-popup')).toHaveAttribute('data-open')
+    await userEvent.click(byTestId('label') as Element)
+    await settle()
+    expect(byTestId('label-popup')?.hasAttribute('data-open') ?? false).toBe(
+      false,
+    )
+    expect(document.activeElement).toBe(byTestId('label-input'))
+    expect(changes.at(-1)).toBe('root: false outside-press')
+    expect(
+      changes.filter((change) => change.startsWith('root: false')),
+    ).toHaveLength(1)
+    view.unmount()
+    view.container.remove()
+    await settle()
   })
 })

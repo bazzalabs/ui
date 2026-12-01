@@ -12,6 +12,13 @@ import type {
  * - `pointerdown`: a mouse's or a pen's as it starts;
  * - `click`: a mouse's or a pen's once it clicks.
  *
+ * In either mode, as Base UI's popover dismisses on its "intentional"
+ * click, an outside click no outside press made dismisses too: a virtual
+ * one (a script's `click()`, the keyboard's, assistive technology's), or
+ * one that follows a press inside the popup released inside (a `<label>`
+ * in it clicking a control outside). A press from inside released outside
+ * (a drag out) makes no outside click.
+ *
  * A touch's, in either mode, once it taps (its compatibility `mousedown`) or
  * moves away: Base UI's "sloppy" press skips a touch's `pointerdown`, so a
  * scroll or a long press starting outside doesn't dismiss at once (Base
@@ -82,6 +89,8 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
   // Click mode
   #pointerType = ''
   #sawPress = false
+  /** The last primary press was on the popup (its click may land outside). */
+  #pressedPopup = false
   #startedInside = false
   #startPrevented = false
   #suppressClick = false
@@ -120,7 +129,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
         break
       case 'pointerup':
       case 'pointercancel':
-        this.#pressEnd(input, mode)
+        this.#pressEnd(input)
         break
       case 'mousedown':
         // A touch's compatibility event, in either mode
@@ -129,7 +138,13 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
         }
         break
       case 'click':
-        if (mode === 'click') this.#click(input)
+        // In `pointerdown` mode, only a click no outside press made: a
+        // virtual one, or one after a press on the popup. An outside
+        // press's click follows the press, which dismissed (or didn't:
+        // claimed, canceled)
+        if (mode === 'click' || input.virtual || this.#pressedPopup) {
+          this.#click(input)
+        }
         break
       case 'touchstart':
       case 'touchmove':
@@ -146,6 +161,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     this.#pointerDownOutside = false
     this.#gesture = null
     this.#sawPress = false
+    this.#pressedPopup = false
     this.#startedInside = false
     this.#startPrevented = false
     this.#endSuppression()
@@ -178,6 +194,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     // Only a primary press can click
     if (input.button === 0) this.#sawPress = true
     this.#pointerType = input.pointerType
+    this.#pressedPopup = input.button === 0 && host.containsPopup(target)
 
     // Only a press on the popup starts inside, as Base UI has it: one from
     // the trigger released outside clicks outside
@@ -230,7 +247,6 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
 
   #pressEnd(
     input: Extract<LayerInput<N, E>, { type: 'pointerup' | 'pointercancel' }>,
-    mode: OutsidePressMode,
   ): void {
     // A cancelled press makes no click
     if (input.type === 'pointercancel') this.#sawPress = false
@@ -238,7 +254,8 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     const prevented = this.#startPrevented
     this.#startedInside = false
     this.#startPrevented = false
-    if (mode !== 'click' || this.#pointerType === 'touch') return
+    // A touch's click never dismisses: no drag out to keep it from it
+    if (this.#pointerType === 'touch') return
     if (input.type === 'pointercancel') {
       if (prevented) this.#suppressFor(0)
       return

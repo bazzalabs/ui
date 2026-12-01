@@ -3,10 +3,10 @@
 import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import {
+  OverlayTrigger,
   useMenuElement,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
-  useOverlayPart,
   useTriggerPressClose,
 } from '../../internal/popup-menu/members.js'
 import {
@@ -107,7 +107,8 @@ const stateAttributesMapping = {
 
 /**
  * Inner component that renders using useRender.
- * This allows us to use hooks while being called from Popover.Trigger's render prop.
+ * This allows us to use hooks while being called from its popup layer's
+ * trigger's render prop.
  */
 const SelectTriggerInner = React.forwardRef<
   HTMLButtonElement,
@@ -250,6 +251,7 @@ export const SelectTrigger = React.forwardRef<
     closeDelay,
     onPointerDown,
     onClick,
+    id,
     ...rest
   } = props
   const selectContext = useSelectContext()
@@ -257,7 +259,7 @@ export const SelectTrigger = React.forwardRef<
   // Inside a Base UI `Field`, the trigger is its control: `Field.Label`
   // points at its id
   const fieldBinding = useFieldBinding()
-  const controlId = useFieldControlId(fieldBinding.inField, rest.id)
+  const controlId = useFieldControlId(fieldBinding.inField, id)
   const { store } = tier
   const settings = useMenuSurfaceSettings()
   const { closeAll, closeOnOutsidePress } = settings
@@ -290,22 +292,19 @@ export const SelectTrigger = React.forwardRef<
     onClick,
   })
 
-  // Its popup layer's trigger: Base UI's popover's, or ours
-  const Trigger = useOverlayPart('Trigger')
-
   return (
-    <Trigger
+    <OverlayTrigger
       ref={setRef}
       disabled={disabled}
       openOnHover={openOnHover}
       delay={delay}
       closeDelay={closeDelay}
+      // Its id, on its element too: inside a Field, the Field's control id
+      // (`Field.Label` points at it); its own, else generated
+      id={controlId ?? id}
       render={(triggerProps, triggerState) => (
         <SelectTriggerInner
           {...rest}
-          // Inside a Field, the Field's control id (Base UI's trigger id
-          // otherwise, which an `id` left undefined would hide)
-          {...(controlId === undefined ? null : { id: controlId })}
           fieldBinding={fieldBinding}
           onPointerDown={pressClose.onPointerDown}
           onClick={pressClose.onClick}
