@@ -10,9 +10,11 @@ export {
   createSWRLoaderComponent,
   createSWRQueryLoader,
   createSWRStaticLoader,
+} from './swr.js'
+export {
   type SWRResult,
   toAsyncLoaderResultFromSWR,
-} from './swr.js'
+} from './swr-result.js'
 // TanStack Query Adapter
 export {
   type CreateQueryLoaderProps,
@@ -20,9 +22,11 @@ export {
   createLoaderComponent,
   createQueryLoader,
   createStaticLoader,
+} from './tanstack-query.js'
+export {
   type TanStackQueryResult,
   toAsyncLoaderResult,
-} from './tanstack-query.js'
+} from './tanstack-query-result.js'
 // Vanilla Adapter (no external dependencies)
 export {
   type CreateVanillaQueryLoaderProps,

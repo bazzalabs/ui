@@ -1,3 +1,5 @@
+'use client'
+
 import { createSelector, ReactStore } from '@base-ui/utils/store'
 
 // ============================================================================

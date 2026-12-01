@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
+import { isApplePlatform } from './apple-platform.js'
 import type { KeyChord } from './parse-keybinding.js'
 import { parseKeybinding } from './parse-keybinding.js'
-import { isApplePlatform } from './platform.js'
 
 /**
  * Options for the useHotkey global keydown listener.

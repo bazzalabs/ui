@@ -13,7 +13,7 @@ import {
   usePart,
 } from '../../../utils/use-part.js'
 import { buttonHandlers } from './overlay-button.js'
-import { useOverlayHandleStore } from './overlay-handle.js'
+import { useOverlayHandleStore } from './overlay-handle-store.js'
 import type { TriggerHoverProps } from './overlay-hover.js'
 import { type OverlayRootStore, useMaybeOverlayRoot } from './overlay-root.js'
 import type {

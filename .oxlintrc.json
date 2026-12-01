@@ -61,10 +61,10 @@
       "rules": { "bazza/no-raw-controlled-state": "error" }
     },
     {
-      "files": [
-        "packages/react/src/**/*.tsx",
-        "packages/react/src/**/*-context.ts"
-      ],
+      // Modules a Server Component can't run: parts, contexts, hooks, and
+      // modules whose top level needs React's client build or a
+      // 'use client' module's exports (UI-751)
+      "files": ["packages/react/src/**/*.{ts,tsx}"],
       "rules": { "bazza/use-client": "error" }
     },
     {
@@ -349,6 +349,15 @@
         "bazza/use-client": "off"
       }
     },
+    {
+      // Type tests and test fixtures, which no app imports
+      "files": [
+        "packages/react/src/**/*.test-d.ts",
+        "packages/react/src/**/__tests__/**",
+        "packages/react/src/**/test-helpers.ts"
+      ],
+      "rules": { "bazza/use-client": "off" }
+    },
 
     // --- Module side effects -------------------------------------------------
     // Shipped source of both packages: menu-core ships inside @bazza-ui/react's
@@ -419,14 +428,6 @@
         "packages/react/src/video-player/components/volume-slider/volume-slider.tsx"
       ],
       "rules": { "bazza/part-namespace": "off" }
-    },
-    {
-      // Context modules without `'use client'`.
-      "files": [
-        "packages/react/src/combobox/input-wrapper/input-wrapper-context.ts",
-        "packages/react/src/internal/popup-menu/contexts/graft-point-context.ts"
-      ],
-      "rules": { "bazza/use-client": "off" }
     },
     {
       // Spread a `style` prop. The video player's are typed as objects today.

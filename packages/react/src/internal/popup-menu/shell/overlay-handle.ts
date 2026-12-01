@@ -1,11 +1,6 @@
-'use client'
-
-import { createChangeEventDetails, REASONS } from '@bazza-ui/menu-core'
-import * as React from 'react'
-import {
-  type OverlayOpenChangeDetails,
-  OverlayRootStore,
-} from './overlay-root.js'
+import { REASONS } from '@bazza-ui/menu-core'
+import { createInertOverlayRootStore } from './overlay-handle-store.js'
+import type { OverlayRootStore } from './overlay-root.js'
 
 // ============================================================================
 // A popover's handle (UI-783), as Base UI's `Popover.createHandle()` (its
@@ -13,34 +8,11 @@ import {
 // triggers rendered anywhere, outside the root's React tree too, and opens
 // and closes it imperatively. Members wrap `createOverlayHandle` as their
 // own `createHandle` as they switch (UI-774 on).
+//
+// No `'use client'`: a Server Component's module can make a handle
+// (`DropdownMenu.createHandle()`). What takes React's client build (its
+// stand-in store, the hook) is in `overlay-handle-store.ts` (UI-751).
 // ============================================================================
-
-const NOOP = () => {}
-
-/**
- * The store a handle gives its triggers while no root is attached, as Base
- * UI's null store: it reads as a closed popover, and nothing changes it.
- * Its triggers register in its map all the same, and move to a root's
- * store once one attaches.
- */
-class InertOverlayRootStore extends OverlayRootStore {
-  override setState(): void {}
-  override update(): void {}
-  override set(): void {}
-  override notifyAll(): void {}
-  // Asked of nothing (a detached trigger's press while no root is there):
-  // canceled, as nothing hears it
-  override requestOpenChange(
-    _open: boolean,
-    reason: string,
-    event?: Event,
-    trigger?: Element,
-  ): OverlayOpenChangeDetails {
-    const details = createChangeEventDetails(reason, event, trigger)
-    details.cancel()
-    return details
-  }
-}
 
 /**
  * Ties a popover root to triggers rendered anywhere (`handle` on both), and
@@ -50,7 +22,11 @@ class InertOverlayRootStore extends OverlayRootStore {
 export class OverlayHandle<Payload = unknown> {
   /** The payload its triggers give, for its type alone. */
   declare readonly payloadType?: Payload
-  readonly #fallback: OverlayRootStore = new InertOverlayRootStore(false, false)
+  /**
+   * Its stand-in while no root is attached, made when first read: making it
+   * takes React's client build, and a handle is made on the server too.
+   */
+  #fallbackStore: OverlayRootStore | null = null
   /** The roots attached to it, in the order they attached. */
   readonly #attached: OverlayRootStore[] = []
   #active: OverlayRootStore | null = null
@@ -62,6 +38,11 @@ export class OverlayHandle<Payload = unknown> {
    */
   get store(): OverlayRootStore {
     return this.#active ?? this.#fallback
+  }
+
+  get #fallback(): OverlayRootStore {
+    this.#fallbackStore ??= createInertOverlayRootStore()
+    return this.#fallbackStore
   }
 
   /** Its stand-in, for rendering on the server. @internal */
@@ -121,7 +102,7 @@ export class OverlayHandle<Payload = unknown> {
       for (let index = this.#attached.length - 1; index >= 0; index--) {
         trigger ??= this.#attached[index]?.context.triggers.get(triggerId)
       }
-      trigger ??= this.#fallback.context.triggers.get(triggerId)
+      trigger ??= this.#fallbackStore?.context.triggers.get(triggerId)
     }
     if (triggerId && !trigger) {
       throw new Error(
@@ -156,22 +137,4 @@ export function createOverlayHandle<
   Payload = unknown,
 >(): OverlayHandle<Payload> {
   return new OverlayHandle<Payload>()
-}
-
-/**
- * The store `handle` gives its triggers now, following it as roots attach
- * and detach; `undefined` without a handle.
- */
-export function useOverlayHandleStore(
-  handle: OverlayHandle<unknown> | undefined,
-): OverlayRootStore | undefined {
-  const subscribe = React.useCallback(
-    (listener: () => void) => handle?.subscribeStore(listener) ?? NOOP,
-    [handle],
-  )
-  return React.useSyncExternalStore(
-    subscribe,
-    () => handle?.store,
-    () => handle?.serverStore,
-  )
 }

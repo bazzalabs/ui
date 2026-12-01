@@ -1,3 +1,5 @@
+'use client'
+
 import * as React from 'react'
 import type { PopupMenuNode } from '../menu-tree/types.js'
 

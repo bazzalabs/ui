@@ -1,3 +1,5 @@
+'use client'
+
 import { createSelector, ReactStore } from '@base-ui/utils/store'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { useRefWithInit } from '@base-ui/utils/useRefWithInit'

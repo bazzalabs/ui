@@ -172,20 +172,139 @@ export const a = 1
     expect(findings).toEqual([])
   })
 
-  it('reports a module without it, including one that mentions it later', async () => {
+  it('reports a part or context module without it, including one that mentions it later', async () => {
     const findings = await lintWith('bazza/use-client', {
       'a.tsx': `import * as React from 'react'
 'use client'
 export const A = () => React.useId()
 `,
+      'b-context.ts': 'export const b = 1\n',
     })
-    expect(lines(findings)).toEqual([1])
+    expect(findings.map((f) => `${f.file}:${f.line}`)).toEqual([
+      'a.tsx:1',
+      'b-context.ts:1',
+    ])
+  })
+
+  it("reports a module whose top level needs React's client build", async () => {
+    const findings = await lintWith('bazza/use-client', {
+      'context.ts': `import * as React from 'react'
+export const Graft = React.createContext(null)
+`,
+      'named.ts': `import { createContext as make } from 'react'
+export const Graft = make(null)
+`,
+      'dom.ts': `import { flushSync } from 'react-dom'
+export const done = flushSync(() => {})
+`,
+      'class.ts': `import { Component } from 'react'
+export class Boundary extends Component {}
+`,
+      'lazy.ts': `import * as React from 'react'
+export const Lazy = React.lazy(() => import('./other.js'))
+`,
+    })
+    expect(findings.map((f) => f.file).sort()).toEqual([
+      'class.ts',
+      'context.ts',
+      'dom.ts',
+      'lazy.ts',
+      'named.ts',
+    ])
+    expect(findings.find((f) => f.file === 'context.ts')?.message).toContain(
+      "calls react's `createContext` at its top level",
+    )
+  })
+
+  it('reports a module that defines a hook, as a function or a method', async () => {
+    const findings = await lintWith('bazza/use-client', {
+      'hook.ts': 'export function usePosition() {}\n',
+      'arrow.ts': 'export const usePosition = () => 1\n',
+      'method.ts': `export class Store {
+  useState() {}
+}
+`,
+    })
+    expect(findings.map((f) => f.file).sort()).toEqual([
+      'arrow.ts',
+      'hook.ts',
+      'method.ts',
+    ])
+  })
+
+  it("reports a module whose top level extends or calls a 'use client' module's export", async () => {
+    const findings = await lintWith('bazza/use-client', {
+      'store.ts': `/* A store */
+'use client'
+export class ReactStore {}
+export function makeStore() { return new ReactStore() }
+`,
+      'barrel.ts': "export * from './store.js'\n",
+      'renamed.ts': "export { ReactStore as Base } from './store.js'\n",
+      'extends.ts': `import { ReactStore } from './store.js'
+export class ListStore extends ReactStore {}
+`,
+      'through-barrel.ts': `import { ReactStore } from './barrel.js'
+export class ListStore extends ReactStore {}
+`,
+      'renamed-use.ts': `import { Base } from './renamed.js'
+export class ListStore extends Base {}
+`,
+      'call.ts': `import * as stores from './store.js'
+export const store = stores.makeStore()
+`,
+      'node_modules/pkg/package.json': JSON.stringify({
+        name: 'pkg',
+        exports: {
+          './store': {
+            import: { types: './store.d.mts', default: './store.mjs' },
+            require: './store.js',
+          },
+        },
+      }),
+      'node_modules/pkg/store.mjs': "export * from './react-store.mjs'\n",
+      'node_modules/pkg/store.js': 'exports.ReactStore = class {}\n',
+      'node_modules/pkg/react-store.mjs': `/* eslint-disable */
+'use client';
+export class ReactStore {}
+`,
+      'package.ts': `import { ReactStore } from 'pkg/store'
+export class ListStore extends ReactStore {}
+`,
+    })
+    expect(findings.map((f) => f.file).sort()).toEqual([
+      'call.ts',
+      'extends.ts',
+      'package.ts',
+      'renamed-use.ts',
+      'through-barrel.ts',
+    ])
+  })
+
+  it('accepts a module that only defines, or calls them inside a function', async () => {
+    const findings = await lintWith('bazza/use-client', {
+      'store.ts': `'use client'
+export class ReactStore {}
+`,
+      'plain.ts': `import * as React from 'react'
+import { ReactStore } from './store.js'
+import type { Base } from './store.js'
+export enum PartDataAttributes { open = 'data-open' }
+export function makeContext() { return React.createContext(null) }
+export function makeStore() { return new ReactStore() }
+export const pure = [1, 2].map((n) => n * 2)
+export class Value {
+  value = new ReactStore()
+}
+`,
+    })
+    expect(findings).toEqual([])
   })
 
   it('can be disabled for a file with a comment above its first statement', async () => {
     const findings = await lintWith('bazza/use-client', {
       'a.ts': `// oxlint-disable-next-line bazza/use-client -- server-only helper
-export const a = 1
+export function useServerOnly() {}
 `,
     })
     expect(findings).toEqual([])
@@ -193,8 +312,8 @@ export const a = 1
 
   it('adds the directive with --fix', async () => {
     expect(
-      await fixWith('bazza/use-client', 'a.ts', "import { x } from './x'\n"),
-    ).toBe("'use client'\n\nimport { x } from './x'\n")
+      await fixWith('bazza/use-client', 'a.ts', 'export function useX() {}\n'),
+    ).toBe("'use client'\n\nexport function useX() {}\n")
   })
 })
 
