@@ -13,7 +13,9 @@ import * as React from 'react'
  * For root menus, Popup generates the ID and provides it via this context.
  * For submenus, the ID comes from SubmenuContext.childSurfaceId instead.
  */
-const PopupSurfaceIdContext = React.createContext<string | null>(null)
+const PopupSurfaceIdContext = /* @__PURE__ */ React.createContext<
+  string | null
+>(null)
 
 export function usePopupSurfaceId(): string | null {
   return React.useContext(PopupSurfaceIdContext)

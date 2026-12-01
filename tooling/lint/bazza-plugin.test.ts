@@ -1576,6 +1576,94 @@ globalThis.polyfilled = true
   })
 })
 
+describe('bazza/pure-annotation', () => {
+  const lint = (source: string) =>
+    lintWith('bazza/pure-annotation', { 'a.tsx': source })
+
+  it('reports each call a module makes on import without @__PURE__', async () => {
+    const findings = await lint(`import * as React from 'react'
+import { forwardRef } from 'react'
+import { createSelector, Store } from '@base-ui/utils/store'
+export const Part = React.forwardRef(function Part() {
+  return null
+})
+export const Other = forwardRef<HTMLDivElement, object>(function Other() {
+  return null
+})
+const Context = React.createContext<string | null>(null)
+const selectors = { open: createSelector((state: { open: boolean }) => state.open) }
+const idle = new Store({})
+const seen = new WeakMap<object, number>()
+const key = Symbol('key')
+`)
+    expect(findings.map((finding) => finding.message.split('`')[1])).toEqual([
+      'React.forwardRef(…)',
+      'forwardRef(…)',
+      'React.createContext(…)',
+      'createSelector(…)',
+      'new Store(…)',
+      'new WeakMap(…)',
+      'Symbol(…)',
+    ])
+  })
+
+  it('accepts marked calls, and calls that run later', async () => {
+    const findings = await lint(`import * as React from 'react'
+export const Part = /* @__PURE__ */ React.forwardRef(function Part() {
+  const local = React.createContext(null)
+  return React.useContext(local)
+})
+const Context = /*#__PURE__*/ React.createContext(null)
+const lazy = () => new Map()
+export function make() {
+  return React.createContext(null)
+}
+export class Registry {
+  method() {
+    return new Set()
+  }
+}
+`)
+    expect(findings).toEqual([])
+  })
+
+  it('leaves other calls to bazza/no-module-side-effects', async () => {
+    const findings = await lint(`import { registry } from './registry'
+console.log('loaded')
+export const value = registry.make()
+`)
+    expect(findings).toEqual([])
+  })
+
+  it('checks a dev-only block and a namespace body as the top level', async () => {
+    const findings = await lint(`import * as React from 'react'
+if (process.env.NODE_ENV !== 'production') {
+  const DebugContext = React.createContext(null)
+}
+export namespace Part {
+  export const Context = React.createContext(null)
+}
+`)
+    expect(lines(findings)).toEqual([3, 6])
+  })
+
+  it('adds the annotation with --fix', async () => {
+    expect(
+      await fixWith(
+        'bazza/pure-annotation',
+        'a.ts',
+        `import * as React from 'react'
+const Context = React.createContext(null)
+const seen = new WeakSet<object>()
+`,
+      ),
+    ).toBe(`import * as React from 'react'
+const Context = /* @__PURE__ */ React.createContext(null)
+const seen = /* @__PURE__ */ new WeakSet<object>()
+`)
+  })
+})
+
 describe('the plugin', () => {
   it('registers exactly the rules listed in bazzaRuleNames', () => {
     expect(Object.keys(plugin.rules).sort()).toEqual([...bazzaRuleNames].sort())
@@ -1635,6 +1723,28 @@ export const a = 1
       (finding) => finding.rule === 'bazza(no-module-side-effects)',
     )
     expect(sideEffects.map((finding) => finding.file).sort()).toEqual([
+      'packages/menu-core/src/b.ts',
+      'packages/react/src/a.ts',
+    ])
+  })
+
+  it('checks pure annotations in both shipped source trees, not in tests or tooling', async () => {
+    const unmarked = `export const seen = new WeakMap<object, number>()
+`
+    const findings = await lintWithRepoConfig({
+      'packages/react/src/a.ts': unmarked,
+      'packages/menu-core/src/b.ts': unmarked,
+      'packages/react/src/a.test.tsx': unmarked,
+      'packages/react/src/a.test-d.ts': unmarked,
+      'packages/react/src/x/__tests__/c.ts': unmarked,
+      'packages/menu-core/src/b.test.ts': unmarked,
+      'packages/menu-core/src/x/test-helpers.ts': unmarked,
+      'packages/react/bench/size/d.ts': unmarked,
+    })
+    const pure = findings.filter(
+      (finding) => finding.rule === 'bazza(pure-annotation)',
+    )
+    expect(pure.map((finding) => finding.file).sort()).toEqual([
       'packages/menu-core/src/b.ts',
       'packages/react/src/a.ts',
     ])
@@ -1964,10 +2074,12 @@ export const Part = React.forwardRef((props, ref) => <div ref={ref} />)
         .sort(),
     ).toEqual([
       'part/hook-context.ts bazza(context-hook-contract)',
+      'part/hook-context.ts bazza(pure-annotation)',
       'part/part-context.ts bazza(use-client)',
       'part/part.data-attrs.ts bazza(data-attrs-enum)',
       'part/part.tsx bazza(forward-ref-named)',
       'part/part.tsx bazza(part-namespace)',
+      'part/part.tsx bazza(pure-annotation)',
       'part/part.tsx bazza(use-client)',
     ])
   })

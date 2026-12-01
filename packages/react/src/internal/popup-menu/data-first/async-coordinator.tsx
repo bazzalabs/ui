@@ -151,9 +151,8 @@ export interface RootRevealState {
  * anything else beside the Surface have none. Its value changes only while
  * its readers are unmounted (a subpage hides the Surface).
  */
-export const LoaderScopeContext = React.createContext<LoaderScopeHandle | null>(
-  null,
-)
+export const LoaderScopeContext =
+  /* @__PURE__ */ React.createContext<LoaderScopeHandle | null>(null)
 
 const selectSearch = (state: { normalizedSearch: string }) =>
   state.normalizedSearch
@@ -262,11 +261,11 @@ function asFetching(
 // What a loader publishes, kept per result, so a loader whose result and
 // config are unchanged keeps its objects through any other change to it (what
 // it's given, its state's token).
-const fetchingResults = new WeakMap<
+const fetchingResults = /* @__PURE__ */ new WeakMap<
   AsyncLoaderResult<NodeDef[]>,
   AsyncLoaderResult<NodeDef[]>
 >()
-const publishedStates = new WeakMap<
+const publishedStates = /* @__PURE__ */ new WeakMap<
   AsyncLoaderResult<NodeDef[]>,
   AsyncMenuState
 >()

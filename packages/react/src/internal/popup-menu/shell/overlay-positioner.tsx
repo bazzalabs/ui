@@ -198,7 +198,9 @@ interface OverlayPositionerContextValue {
 }
 
 const OverlayPositionerContext =
-  React.createContext<OverlayPositionerContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<OverlayPositionerContextValue | null>(
+    null,
+  )
 
 if (process.env.NODE_ENV !== 'production') {
   OverlayPositionerContext.displayName = 'OverlayPositionerContext'
@@ -509,7 +511,7 @@ const positionerStateAttributes = {
  * (`createPlacement`). Its element is its root's (`positionerElement`),
  * for the layer's measures.
  */
-export const OverlayPositioner = React.forwardRef<
+export const OverlayPositioner = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   OverlayPositioner.Props
 >(function OverlayPositioner(props, forwardedRef) {
@@ -645,7 +647,7 @@ const arrowStateAttributes = {
  * `data-open` or `data-closed`, `data-side`, `data-align` and
  * `data-uncentered`. Rendered inside the positioner.
  */
-export const OverlayArrow = React.forwardRef<
+export const OverlayArrow = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   OverlayArrow.Props
 >(function OverlayArrow(props, forwardedRef) {

@@ -102,7 +102,7 @@ export class ListboxSurfaceTier {
  * included, where the published `PopupMenuContext` is.
  */
 export const SurfaceTierContext =
-  React.createContext<ListboxSurfaceTier | null>(null)
+  /* @__PURE__ */ React.createContext<ListboxSurfaceTier | null>(null)
 
 /**
  * The tier of the `Surface` a part is mounted in, provided by the Surface
@@ -112,7 +112,7 @@ export const SurfaceTierContext =
  * mounted in the surface above.
  */
 export const EnclosingSurfaceContext =
-  React.createContext<ListboxSurfaceTier | null>(null)
+  /* @__PURE__ */ React.createContext<ListboxSurfaceTier | null>(null)
 
 if (process.env.NODE_ENV !== 'production') {
   SurfaceTierContext.displayName = 'SurfaceTierContext'

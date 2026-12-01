@@ -44,7 +44,7 @@ export interface PopupMenuBackdropProps extends OverlayBackdropProps {
  *
  * Renders a `<div>` element with `pointer-events: none`.
  */
-export const PopupMenuBackdrop = React.forwardRef<
+export const PopupMenuBackdrop = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuBackdrop.Props
 >(function PopupMenuBackdrop(props, forwardedRef) {

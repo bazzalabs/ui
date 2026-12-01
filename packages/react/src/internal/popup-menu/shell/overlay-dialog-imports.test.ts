@@ -16,7 +16,7 @@ const DIALOG = fileURLToPath(new URL('./overlay-dialog.tsx', import.meta.url))
 const FORBIDDEN: Array<[string, RegExp]> = [
   [
     'our positioner, hover, popover popup or trigger, or popover kinds',
-    /\/shell\/(overlay-positioner|overlay-hover|overlay-popup|overlay-trigger|layer-kinds)\.tsx?$/,
+    /\/shell\/(overlay-positioner|overlay-hover|overlay-hoverless|overlay-popover-popup|overlay-popup|overlay-trigger|layer-kinds|layer-kinds-hover)\.tsx?$/,
   ],
   ['menu-core’s placement', /\/menu-core\/src\/placement\//],
   [

@@ -12,7 +12,7 @@ import { PopupMenuPortal } from '../components/portal/portal.js'
 import { PopupMenuPositioner } from '../components/positioner/positioner.js'
 import { PopupMenuSurface } from '../components/surface/surface.js'
 import { usePressClaim } from '../hooks/use-menu-element.js'
-import { LAYER_POPOVER } from './layer-kinds.js'
+import { LAYER_POPOVER } from './layer-kinds-hover.js'
 import { MenuRootLayer, useMenuRoot } from './menu-root.js'
 import type { AnyOverlayKind, OverlayParts } from './overlay-shell.js'
 

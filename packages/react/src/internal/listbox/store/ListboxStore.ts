@@ -323,7 +323,7 @@ interface ValidateHighlightOptions {
 // `orderedRows` is replaced wholesale on every registry change, so its identity
 // keys one derivation per order change. Positional selectors run per row on
 // every store notification and stay O(1).
-const positionBitsCache = new WeakMap<
+const positionBitsCache = /* @__PURE__ */ new WeakMap<
   readonly ListboxOrderedRow[],
   ReadonlyMap<string, number>
 >()
@@ -382,7 +382,7 @@ function orderedRowMeta({ id, kind, groupId }: ListboxOrderedRow): RowMeta {
  * visible while it does. Selectors read it, so rows re-render when it
  * changes.
  */
-const dataAdapterKey: unique symbol = Symbol('dataAdapter')
+const dataAdapterKey: unique symbol = /* @__PURE__ */ Symbol('dataAdapter')
 
 /** `ListboxState` with the Data adapter's flag. */
 type StateWithDataAdapter = ListboxState & { [dataAdapterKey]?: boolean }
@@ -399,102 +399,124 @@ interface ControlledCells {
 }
 
 const selectors = {
-  open: createSelector((state: ListboxState) => state.open),
-  openMethod: createSelector((state: ListboxState) => state.openMethod),
-  search: createSelector((state: ListboxState) => state.search),
-  registrationBatch: createSelector(
+  open: /* @__PURE__ */ createSelector((state: ListboxState) => state.open),
+  openMethod: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => state.openMethod,
+  ),
+  search: /* @__PURE__ */ createSelector((state: ListboxState) => state.search),
+  registrationBatch: /* @__PURE__ */ createSelector(
     (state: ListboxState) => state.registrationBatch,
   ),
-  normalizedSearch: createSelector(
+  normalizedSearch: /* @__PURE__ */ createSelector(
     (state: ListboxState) => state.normalizedSearch,
   ),
-  hasSearch: createSelector(
+  hasSearch: /* @__PURE__ */ createSelector(
     (state: ListboxState) => state.normalizedSearch.length > 0,
   ),
-  highlightedId: createSelector((state: ListboxState) => state.highlightedId),
-  highlightSource: createSelector(
+  highlightedId: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => state.highlightedId,
+  ),
+  highlightSource: /* @__PURE__ */ createSelector(
     (state: ListboxState) => state.highlightSource,
   ),
-  hasInput: createSelector((state: ListboxState) => state.hasInput),
-  inputActive: createSelector((state: ListboxState) => state.inputActive),
-  pendingSearch: createSelector((state: ListboxState) => state.pendingSearch),
-  filteredCount: createSelector((state: ListboxState) => state.filteredCount),
-  filteredItems: createSelector((state: ListboxState) => state.filteredItems),
-  visibleGroups: createSelector((state: ListboxState) => state.visibleGroups),
-  virtualized: createSelector((state: ListboxState) => state.virtualized),
+  hasInput: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => state.hasInput,
+  ),
+  inputActive: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => state.inputActive,
+  ),
+  pendingSearch: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => state.pendingSearch,
+  ),
+  filteredCount: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => state.filteredCount,
+  ),
+  filteredItems: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => state.filteredItems,
+  ),
+  visibleGroups: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => state.visibleGroups,
+  ),
+  virtualized: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => state.virtualized,
+  ),
 
-  isHighlighted: createSelector(
+  isHighlighted: /* @__PURE__ */ createSelector(
     (state: ListboxState, itemId: string) => state.highlightedId === itemId,
   ),
 
-  isGroupVisible: createSelector(
+  isGroupVisible: /* @__PURE__ */ createSelector(
     (state: ListboxState, groupId: string) =>
       hasDataAdapter(state) ||
       state.normalizedSearch.length === 0 ||
       state.visibleGroups.has(groupId),
   ),
 
-  isFirstRow: createSelector(
+  isFirstRow: /* @__PURE__ */ createSelector(
     (state: ListboxState, rowId: string) =>
       (positionBits(state, rowId) & Pos.First) !== 0,
   ),
 
-  isLastRow: createSelector(
+  isLastRow: /* @__PURE__ */ createSelector(
     (state: ListboxState, rowId: string) =>
       (positionBits(state, rowId) & Pos.Last) !== 0,
   ),
 
-  isFirstGroup: createSelector(
+  isFirstGroup: /* @__PURE__ */ createSelector(
     (state: ListboxState, rowId: string) =>
       (positionBits(state, rowId) & Pos.FirstContainer) !== 0,
   ),
 
-  isLastGroup: createSelector(
+  isLastGroup: /* @__PURE__ */ createSelector(
     (state: ListboxState, rowId: string) =>
       (positionBits(state, rowId) & Pos.LastContainer) !== 0,
   ),
 
-  isFirstInGroup: createSelector(
+  isFirstInGroup: /* @__PURE__ */ createSelector(
     (state: ListboxState, rowId: string) =>
       (positionBits(state, rowId) & Pos.FirstInContainer) !== 0,
   ),
 
-  isLastInGroup: createSelector(
+  isLastInGroup: /* @__PURE__ */ createSelector(
     (state: ListboxState, rowId: string) =>
       (positionBits(state, rowId) & Pos.LastInContainer) !== 0,
   ),
 
-  getItemScore: createSelector((state: ListboxState, itemId: string) => {
-    if (state.normalizedSearch.length === 0) {
-      return 1 // All items visible when no search
-    }
-    return state.filteredItems.get(itemId) ?? 0
-  }),
+  getItemScore: /* @__PURE__ */ createSelector(
+    (state: ListboxState, itemId: string) => {
+      if (state.normalizedSearch.length === 0) {
+        return 1 // All items visible when no search
+      }
+      return state.filteredItems.get(itemId) ?? 0
+    },
+  ),
 
   /**
    * Whether an item passes the filter: no active search, or a positive score.
    * Returns a boolean so rows only re-render when their visibility flips.
    */
-  isItemVisible: createSelector(
+  isItemVisible: /* @__PURE__ */ createSelector(
     (state: ListboxState, itemId: string) =>
       hasDataAdapter(state) ||
       state.normalizedSearch.length === 0 ||
       (state.filteredItems.get(itemId) ?? 0) > 0,
   ),
 
-  hasSearchWithNoResults: createSelector((state: ListboxState) => {
-    // Must have an active search
-    if (state.normalizedSearch.length === 0) return false
+  hasSearchWithNoResults: /* @__PURE__ */ createSelector(
+    (state: ListboxState) => {
+      // Must have an active search
+      if (state.normalizedSearch.length === 0) return false
 
-    // In virtualized mode with items prop, check virtualItemsCount
-    // (filteredCount won't be accurate since items aren't registered in DOM)
-    if (state.virtualized && state.virtualItemsCount >= 0) {
-      return state.virtualItemsCount === 0
-    }
+      // In virtualized mode with items prop, check virtualItemsCount
+      // (filteredCount won't be accurate since items aren't registered in DOM)
+      if (state.virtualized && state.virtualItemsCount >= 0) {
+        return state.virtualItemsCount === 0
+      }
 
-    // Non-virtualized mode: check filteredCount from registered items
-    return state.filteredCount === 0
-  }),
+      // Non-virtualized mode: check filteredCount from registered items
+      return state.filteredCount === 0
+    },
+  ),
 }
 
 // ============================================================================
@@ -535,14 +557,14 @@ export function hasResults(state: ListboxState): boolean {
 // it's in the store's state under a symbol key.
 // ============================================================================
 
-const pendingKey: unique symbol = Symbol('pendingRows')
+const pendingKey: unique symbol = /* @__PURE__ */ Symbol('pendingRows')
 
 /** `ListboxState` with the selection preview. */
 type StateWithPending = ListboxState & {
   [pendingKey]?: ReadonlySet<string>
 }
 
-const NO_PENDING: ReadonlySet<string> = new Set()
+const NO_PENDING: ReadonlySet<string> = /* @__PURE__ */ new Set()
 
 /**
  * Whether a range or drag selection would change a row's checked state (and
@@ -677,14 +699,17 @@ export interface BoundRow {
 type AdapterKind = 'dom' | 'virtual' | 'data'
 
 /** A registered item's row in the Collection, made once per registration. */
-const registrationRows = new WeakMap<ItemRegistration, ItemRowMeta>()
+const registrationRows = /* @__PURE__ */ new WeakMap<
+  ItemRegistration,
+  ItemRowMeta
+>()
 /**
  * The registration a Collection row was made from, for an item that
  * registered (`registerItem`): reading it back gives the registration
  * itself. A row only the Collection has (a data-first row, a virtualized
  * list's item that hasn't mounted) has none.
  */
-const rowSources = new WeakMap<RowMeta, ItemRegistration>()
+const rowSources = /* @__PURE__ */ new WeakMap<RowMeta, ItemRegistration>()
 
 /** A registered item's Collection row, which reads back as its registration. */
 function registeredRow(
@@ -726,7 +751,10 @@ function registrationRow(
 }
 
 // Derived once per row, so lookups stay O(1) between changes.
-const rowRegistrations = new WeakMap<ItemRowMeta, ItemRegistration>()
+const rowRegistrations = /* @__PURE__ */ new WeakMap<
+  ItemRowMeta,
+  ItemRegistration
+>()
 
 /** A Collection row as a registration, made once per row. */
 function itemRowRegistration(row: ItemRowMeta): ItemRegistration {
@@ -753,7 +781,10 @@ function rowAsRegistration(row: ItemRowMeta): ItemRegistration {
   }
 }
 
-const visibleItemCountCache = new WeakMap<CollectionSnapshot, number>()
+const visibleItemCountCache = /* @__PURE__ */ new WeakMap<
+  CollectionSnapshot,
+  number
+>()
 
 /** The number of visible item rows, disabled ones included. */
 function countVisibleItemRows(snapshot: CollectionSnapshot): number {

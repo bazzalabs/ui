@@ -12,7 +12,8 @@ export interface RadioItemContextValue extends ItemContextValue {
   checked: boolean
 }
 
-const RadioItemContext = React.createContext<RadioItemContextValue | null>(null)
+const RadioItemContext =
+  /* @__PURE__ */ React.createContext<RadioItemContextValue | null>(null)
 
 export function useRadioItemContext(): RadioItemContextValue {
   const context = React.useContext(RadioItemContext)

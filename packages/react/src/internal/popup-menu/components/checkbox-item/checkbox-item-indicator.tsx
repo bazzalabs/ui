@@ -60,7 +60,7 @@ const stateAttributesMapping = {
  * Must be used within a CheckboxItem component.
  * Renders a `<span>` element with aria-hidden="true".
  */
-export const PopupMenuCheckboxItemIndicator = React.forwardRef<
+export const PopupMenuCheckboxItemIndicator = /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   PopupMenuCheckboxItemIndicator.Props
 >(function PopupMenuCheckboxItemIndicator(props, forwardedRef) {

@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react'
 import { createPortal } from 'react-dom'
 import { expect, it } from 'vitest'
 import { REASONS } from '../../../utils/events/index.js'
-import { LAYER_POPOVER } from '../shell/layer-kinds.js'
+import { LAYER_POPOVER } from '../shell/layer-kinds-hover.js'
 import {
   MenuRootLayer,
   type MenuRootSetup,

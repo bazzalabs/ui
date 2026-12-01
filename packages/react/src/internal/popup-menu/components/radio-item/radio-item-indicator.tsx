@@ -54,7 +54,7 @@ const stateAttributesMapping = {
  * Must be used within a RadioItem component.
  * Renders a `<span>` element with aria-hidden="true".
  */
-export const PopupMenuRadioItemIndicator = React.forwardRef<
+export const PopupMenuRadioItemIndicator = /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   PopupMenuRadioItemIndicator.Props
 >(function PopupMenuRadioItemIndicator(props, forwardedRef) {

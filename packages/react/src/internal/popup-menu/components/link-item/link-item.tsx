@@ -52,7 +52,7 @@ const stateAttributesMapping = {
     value ? { [PopupMenuLinkItemDataAttributes.lastInGroup]: '' } : null,
 }
 
-export const PopupMenuLinkItem = React.forwardRef<
+export const PopupMenuLinkItem = /* @__PURE__ */ React.forwardRef<
   HTMLAnchorElement,
   PopupMenuLinkItem.Props
 >(function PopupMenuLinkItem(props, forwardedRef) {

@@ -42,56 +42,57 @@ export interface PosterState {
 // Poster Component
 // ============================================================================
 
-export const Poster = React.forwardRef<HTMLDivElement, PosterProps>(
-  function Poster(props, forwardedRef) {
-    const { keepMounted = false, render, children, ...divProps } = props
-    const context = useVideoPlayerContext('Poster')
+export const Poster = /* @__PURE__ */ React.forwardRef<
+  HTMLDivElement,
+  PosterProps
+>(function Poster(props, forwardedRef) {
+  const { keepMounted = false, render, children, ...divProps } = props
+  const context = useVideoPlayerContext('Poster')
 
-    // Show poster while video is loading (before canPlay)
-    const loading = !context.canPlay
-    const loaded = context.canPlay
+  // Show poster while video is loading (before canPlay)
+  const loading = !context.canPlay
+  const loaded = context.canPlay
 
-    // Use transition status for enter/exit animations
-    const { mounted, transitionStatus, elementRef } = useTransitionStatus({
-      open: loading,
-      keepMounted,
-    })
+  // Use transition status for enter/exit animations
+  const { mounted, transitionStatus, elementRef } = useTransitionStatus({
+    open: loading,
+    keepMounted,
+  })
 
-    // Compose refs
-    const composedRef = useComposedRef(forwardedRef, elementRef)
+  // Compose refs
+  const composedRef = useComposedRef(forwardedRef, elementRef)
 
-    const state: PosterState = {
-      loading,
-      loaded,
-      transitionStatus,
-    }
+  const state: PosterState = {
+    loading,
+    loaded,
+    transitionStatus,
+  }
 
-    const renderProps: PosterRenderProps = {
-      ref: composedRef,
-      'aria-hidden': true,
-      [PosterDataAttributes.loading]: loading || undefined,
-      [PosterDataAttributes.loaded]: loaded || undefined,
-      [PosterDataAttributes.startingStyle]:
-        transitionStatus === 'starting' || undefined,
-      [PosterDataAttributes.endingStyle]:
-        transitionStatus === 'ending' || undefined,
-    }
+  const renderProps: PosterRenderProps = {
+    ref: composedRef,
+    'aria-hidden': true,
+    [PosterDataAttributes.loading]: loading || undefined,
+    [PosterDataAttributes.loaded]: loaded || undefined,
+    [PosterDataAttributes.startingStyle]:
+      transitionStatus === 'starting' || undefined,
+    [PosterDataAttributes.endingStyle]:
+      transitionStatus === 'ending' || undefined,
+  }
 
-    if (!mounted) {
-      return null
-    }
+  if (!mounted) {
+    return null
+  }
 
-    if (render) {
-      return render(renderProps, state)
-    }
+  if (render) {
+    return render(renderProps, state)
+  }
 
-    return (
-      <div {...renderProps} {...divProps}>
-        {children}
-      </div>
-    )
-  },
-)
+  return (
+    <div {...renderProps} {...divProps}>
+      {children}
+    </div>
+  )
+})
 
 // ============================================================================
 // Namespace

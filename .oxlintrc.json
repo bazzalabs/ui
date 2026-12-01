@@ -447,7 +447,10 @@
         "packages/react/src/**/*.{ts,tsx}",
         "packages/menu-core/src/**/*.{ts,tsx}"
       ],
-      "rules": { "bazza/no-module-side-effects": "error" }
+      "rules": {
+        "bazza/no-module-side-effects": "error",
+        "bazza/pure-annotation": "error"
+      }
     },
     {
       "files": [
@@ -456,7 +459,10 @@
         "packages/*/src/**/__tests__/**",
         "packages/*/src/**/test-helpers.ts"
       ],
-      "rules": { "bazza/no-module-side-effects": "off" }
+      "rules": {
+        "bazza/no-module-side-effects": "off",
+        "bazza/pure-annotation": "off"
+      }
     },
 
     // --- Allowlists -----------------------------------------------------------

@@ -106,7 +106,7 @@ export interface ComboboxInputProps
  * An input that acts as both the trigger and search field for the combobox.
  * Renders an `<input>` element with combobox ARIA semantics.
  */
-export const ComboboxInput = React.forwardRef<
+export const ComboboxInput = /* @__PURE__ */ React.forwardRef<
   HTMLInputElement,
   ComboboxInput.Props
 >(function ComboboxInput(props, forwardedRef) {

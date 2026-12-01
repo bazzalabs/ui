@@ -17,7 +17,8 @@ export interface SubpageContextValue {
   goBack: () => boolean
 }
 
-const SubpageContext = React.createContext<SubpageContextValue | null>(null)
+const SubpageContext =
+  /* @__PURE__ */ React.createContext<SubpageContextValue | null>(null)
 
 export function useSubpageContext(): SubpageContextValue {
   const context = React.useContext(SubpageContext)

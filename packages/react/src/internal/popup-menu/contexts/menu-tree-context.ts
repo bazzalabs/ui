@@ -87,7 +87,8 @@ export class MenuTreeTier {
   }
 }
 
-const MenuTreeContext = React.createContext<MenuTreeTier | null>(null)
+const MenuTreeContext =
+  /* @__PURE__ */ React.createContext<MenuTreeTier | null>(null)
 
 export function useMenuTree(): MenuTreeStore {
   const context = React.useContext(MenuTreeContext)

@@ -101,29 +101,31 @@ export interface OverlayTriggerProps<Payload = unknown>
  * is its focus order, which Base UI's focus guards give whatever a handler
  * does.
  */
-export const OverlayTrigger = React.forwardRef(function OverlayTrigger(
-  props: OverlayTrigger.Props,
-  forwardedRef: React.ForwardedRef<HTMLButtonElement>,
-) {
-  const { openOnHover = false, delay, closeDelay, ...rest } = props
-  // Its hover open, with its own settings
-  function useHover(
-    store: OverlayRootStore,
-    element: HTMLElement | null,
-    disabled: boolean,
+export const OverlayTrigger = /* @__PURE__ */ React.forwardRef(
+  function OverlayTrigger(
+    props: OverlayTrigger.Props,
+    forwardedRef: React.ForwardedRef<HTMLButtonElement>,
   ) {
-    return useTriggerHover(store, element, {
-      openOnHover,
-      delay,
-      closeDelay,
-      disabled,
-    })
-  }
-  return OverlayTriggerPart(
-    { ...rest, useHover, outerGuards: true, pressedAttribute: true },
-    forwardedRef,
-  )
-}) as OverlayTriggerComponent
+    const { openOnHover = false, delay, closeDelay, ...rest } = props
+    // Its hover open, with its own settings
+    function useHover(
+      store: OverlayRootStore,
+      element: HTMLElement | null,
+      disabled: boolean,
+    ) {
+      return useTriggerHover(store, element, {
+        openOnHover,
+        delay,
+        closeDelay,
+        disabled,
+      })
+    }
+    return OverlayTriggerPart(
+      { ...rest, useHover, outerGuards: true, pressedAttribute: true },
+      forwardedRef,
+    )
+  },
+) as OverlayTriggerComponent
 
 /** The trigger, typed by the payload its handle carries. */
 type OverlayTriggerComponent = <Payload = unknown>(

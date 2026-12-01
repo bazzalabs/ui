@@ -75,53 +75,54 @@ export interface CaptionsState {
  *   )}
  * />
  */
-export const Captions = React.forwardRef<HTMLDivElement, CaptionsProps>(
-  function Captions(props, forwardedRef) {
-    const { render, children, ...divProps } = props
-    const context = useVideoPlayerContext('Captions')
+export const Captions = /* @__PURE__ */ React.forwardRef<
+  HTMLDivElement,
+  CaptionsProps
+>(function Captions(props, forwardedRef) {
+  const { render, children, ...divProps } = props
+  const context = useVideoPlayerContext('Captions')
 
-    // Build state from context
-    const cues = context.activeCues
-    const cueText = cues.map((cue) => cue.text).join('\n')
-    const active = cues.length > 0
+  // Build state from context
+  const cues = context.activeCues
+  const cueText = cues.map((cue) => cue.text).join('\n')
+  const active = cues.length > 0
 
-    const state: CaptionsState = {
-      active,
-      cueText,
-      cues,
-    }
+  const state: CaptionsState = {
+    active,
+    cueText,
+    cues,
+  }
 
-    const renderProps: CaptionsRenderProps = {
-      ref: forwardedRef,
-      'aria-live': 'polite',
-      'aria-atomic': true,
-      role: 'status',
-      style: { pointerEvents: 'none' },
-      [CaptionsDataAttributes.active]: active || undefined,
-    }
+  const renderProps: CaptionsRenderProps = {
+    ref: forwardedRef,
+    'aria-live': 'polite',
+    'aria-atomic': true,
+    role: 'status',
+    style: { pointerEvents: 'none' },
+    [CaptionsDataAttributes.active]: active || undefined,
+  }
 
-    // Custom render function
-    if (render) {
-      return render(renderProps, state)
-    }
+  // Custom render function
+  if (render) {
+    return render(renderProps, state)
+  }
 
-    // Custom children (user controls content)
-    if (children) {
-      return (
-        <div {...renderProps} {...divProps}>
-          {children}
-        </div>
-      )
-    }
-
-    // Default rendering: show cue text
+  // Custom children (user controls content)
+  if (children) {
     return (
       <div {...renderProps} {...divProps}>
-        {cueText}
+        {children}
       </div>
     )
-  },
-)
+  }
+
+  // Default rendering: show cue text
+  return (
+    <div {...renderProps} {...divProps}>
+      {cueText}
+    </div>
+  )
+})
 
 // ============================================================================
 // Namespace

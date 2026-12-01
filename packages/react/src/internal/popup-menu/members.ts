@@ -40,8 +40,9 @@ export { isNode } from './layer/dom-environment.js'
 export {
   LAYER_ANCHORED,
   LAYER_COVERING_POPOVER,
-  LAYER_POPOVER,
+  LAYER_HOVERLESS_POPOVER,
 } from './shell/layer-kinds.js'
+export { LAYER_POPOVER } from './shell/layer-kinds-hover.js'
 export {
   MenuRootLayer,
   type MenuRootSetup,

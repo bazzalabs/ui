@@ -46,7 +46,8 @@ export interface ListboxContextValue {
   virtualization?: VirtualizationConfig
 }
 
-const ListboxContext = React.createContext<ListboxContextValue | null>(null)
+const ListboxContext =
+  /* @__PURE__ */ React.createContext<ListboxContextValue | null>(null)
 
 export function useListboxContext(): ListboxContextValue {
   const context = React.useContext(ListboxContext)

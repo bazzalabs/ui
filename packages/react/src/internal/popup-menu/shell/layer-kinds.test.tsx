@@ -7,11 +7,16 @@ import { useMenuElement } from '../hooks/use-menu-element.js'
 import {
   LAYER_ANCHORED,
   LAYER_COVERING_POPOVER,
-  LAYER_POPOVER,
+  LAYER_HOVERLESS_POPOVER,
 } from './layer-kinds.js'
+import { LAYER_POPOVER } from './layer-kinds-hover.js'
 import { MenuRootLayer, useMenuRoot } from './menu-root.js'
 import { OverlayBackdrop } from './overlay-backdrop.js'
 import { LAYER_DIALOG, OverlayDialogRoot } from './overlay-dialog.js'
+import {
+  OverlayHoverlessPopup,
+  OverlayHoverlessTrigger,
+} from './overlay-hoverless.js'
 import { OverlayPopup } from './overlay-popup.js'
 import { OverlayPortal } from './overlay-portal.js'
 import { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
@@ -31,18 +36,21 @@ import { OverlayTrigger } from './overlay-trigger.js'
 
 describe('the overlay kinds', () => {
   it('render our parts, on our own layer', () => {
-    for (const kind of [
-      LAYER_POPOVER,
-      LAYER_COVERING_POPOVER,
-      LAYER_ANCHORED,
-    ]) {
+    // Only a popover whose trigger may open on hover (DropdownMenu's,
+    // Select's) renders the parts with the hover open (UI-733)
+    for (const [kind, Popup, Trigger] of [
+      [LAYER_POPOVER, OverlayPopup, OverlayTrigger],
+      [LAYER_HOVERLESS_POPOVER, OverlayHoverlessPopup, OverlayHoverlessTrigger],
+      [LAYER_COVERING_POPOVER, OverlayHoverlessPopup, OverlayHoverlessTrigger],
+      [LAYER_ANCHORED, OverlayHoverlessPopup, OverlayHoverlessTrigger],
+    ] as const) {
       expect(kind.parts).toMatchObject({
         Portal: OverlayPortal,
         Positioner: OverlayPositioner,
-        Popup: OverlayPopup,
+        Popup,
         Backdrop: OverlayBackdrop,
         Arrow: OverlayArrow,
-        Trigger: OverlayTrigger,
+        Trigger,
       })
       expect(kind.ownLayer).toBe(true)
     }
@@ -61,11 +69,14 @@ describe('the overlay kinds', () => {
     // A kind with none opens its submenus as itself
     expect(submenuOf(LAYER_DIALOG)).toBe(LAYER_DIALOG)
     expect(submenuOf(LAYER_POPOVER)).toBe(LAYER_POPOVER)
-    expect(submenuOf(LAYER_COVERING_POPOVER)).toBe(LAYER_POPOVER)
-    expect(submenuOf(LAYER_ANCHORED)).toBe(LAYER_POPOVER)
+    expect(submenuOf(LAYER_HOVERLESS_POPOVER)).toBe(LAYER_HOVERLESS_POPOVER)
+    // A submenu trigger never opens on hover of its own (its submenu's
+    // controller opens it), so theirs are popovers without it
+    expect(submenuOf(LAYER_COVERING_POPOVER)).toBe(LAYER_HOVERLESS_POPOVER)
+    expect(submenuOf(LAYER_ANCHORED)).toBe(LAYER_HOVERLESS_POPOVER)
   })
 
-  it('a submenu opens as its parent kind’s submenus do: a ContextMenu’s as LAYER_POPOVER', () => {
+  it('a submenu opens as its parent kind’s submenus do: a ContextMenu’s as LAYER_HOVERLESS_POPOVER', () => {
     const seen: unknown[] = []
     function Read() {
       seen.push(useMaybeOverlayKind())
@@ -89,7 +100,10 @@ describe('the overlay kinds', () => {
         </ContextMenu.Portal>
       </ContextMenu.Root>,
     )
-    expect(seen.slice(0, 2)).toEqual([LAYER_COVERING_POPOVER, LAYER_POPOVER])
+    expect(seen.slice(0, 2)).toEqual([
+      LAYER_COVERING_POPOVER,
+      LAYER_HOVERLESS_POPOVER,
+    ])
   })
 
   it('are read where a part renders: its shell’s; none under the published PopupMenuProviders (no popup layer) or elsewhere', () => {

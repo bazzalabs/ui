@@ -51,7 +51,10 @@ interface MarkCounts<N> {
 }
 
 /** Each page's counts (by its root), by attribute. */
-const pages = new WeakMap<object, Map<string, MarkCounts<unknown>>>()
+const pages = /* @__PURE__ */ new WeakMap<
+  object,
+  Map<string, MarkCounts<unknown>>
+>()
 
 function countsOf<N extends object>(root: N, name: string): MarkCounts<N> {
   let marks = pages.get(root)

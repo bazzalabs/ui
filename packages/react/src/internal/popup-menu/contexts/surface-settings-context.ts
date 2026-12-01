@@ -23,9 +23,8 @@ export type MenuSurfaceSettings = Omit<PopupMenuContextValue, 'store' | 'depth'>
  * committed refs (`isLevelDisabled`), and a handler reads the value its
  * committed render closed over.
  */
-const SurfaceSettingsContext = React.createContext<MenuSurfaceSettings | null>(
-  null,
-)
+const SurfaceSettingsContext =
+  /* @__PURE__ */ React.createContext<MenuSurfaceSettings | null>(null)
 
 if (process.env.NODE_ENV !== 'production') {
   SurfaceSettingsContext.displayName = 'SurfaceSettingsContext'

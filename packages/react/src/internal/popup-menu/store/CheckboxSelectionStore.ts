@@ -81,9 +81,13 @@ export interface CheckboxSelectionContext {
 // ============================================================================
 
 const selectors = {
-  anchorId: createSelector((state: CheckboxSelectionState) => state.anchorId),
-  gesture: createSelector((state: CheckboxSelectionState) => state.gesture),
-  announcement: createSelector(
+  anchorId: /* @__PURE__ */ createSelector(
+    (state: CheckboxSelectionState) => state.anchorId,
+  ),
+  gesture: /* @__PURE__ */ createSelector(
+    (state: CheckboxSelectionState) => state.gesture,
+  ),
+  announcement: /* @__PURE__ */ createSelector(
     (state: CheckboxSelectionState) => state.announcement,
   ),
 }

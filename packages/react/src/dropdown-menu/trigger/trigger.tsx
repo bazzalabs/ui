@@ -91,7 +91,7 @@ const stateAttributesMapping = {
 /**
  * Inner component that renders using useRender.
  */
-const DropdownMenuTriggerInner = React.forwardRef<
+const DropdownMenuTriggerInner = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   DropdownMenuTriggerProps & {
     triggerProps: React.ComponentPropsWithRef<'button'>
@@ -155,7 +155,7 @@ const DropdownMenuTriggerInner = React.forwardRef<
  * press on a trigger while the menu is open from another moves the menu to
  * it, as Base UI's popover does.
  */
-export const DropdownMenuTrigger = React.forwardRef(
+export const DropdownMenuTrigger = /* @__PURE__ */ React.forwardRef(
   function DropdownMenuTrigger(
     props: DropdownMenuTrigger.Props,
     forwardedRef: React.ForwardedRef<HTMLButtonElement>,
@@ -181,7 +181,7 @@ type DropdownMenuTriggerComponent = <Payload = unknown>(
  * on `pointerdown` (with `closeOnOutsidePress="pointerdown"`), and moves the
  * menu open from another trigger to it; it's one of the tree's elements.
  */
-const TreeTrigger = React.forwardRef<
+const TreeTrigger = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   DropdownMenuTrigger.Props
 >(function TreeTrigger(props, forwardedRef) {
@@ -275,7 +275,7 @@ const TreeTrigger = React.forwardRef<
  * another trigger opens it here), with the menu's trigger attributes. The
  * root's settings don't reach it: only its own `disabled` disables it.
  */
-const DetachedTrigger = React.forwardRef<
+const DetachedTrigger = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   DropdownMenuTrigger.Props
 >(function DetachedTrigger(props, forwardedRef) {

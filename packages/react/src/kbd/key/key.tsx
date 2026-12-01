@@ -15,28 +15,29 @@ export interface KbdKeyProps extends ComponentProps<'kbd', KbdKey.State> {
   label?: string
 }
 
-export const KbdKey = React.forwardRef<HTMLElement, KbdKey.Props>(
-  function KbdKey(props, forwardedRef) {
-    const { label, children, render, className, style, ...rest } = props
+export const KbdKey = /* @__PURE__ */ React.forwardRef<
+  HTMLElement,
+  KbdKey.Props
+>(function KbdKey(props, forwardedRef) {
+  const { label, children, render, className, style, ...rest } = props
 
-    const state: KbdKey.State = React.useMemo(() => ({}), [])
-    const renderedChildren = children ?? label
+  const state: KbdKey.State = React.useMemo(() => ({}), [])
+  const renderedChildren = children ?? label
 
-    return useRender({
-      render,
-      ref: forwardedRef,
-      state,
-      props: {
-        ...rest,
-        [KbdKeyDataAttributes.key]: '',
-        className: resolveClassName(className, state),
-        style: resolveStyle(style, state),
-        children: renderedChildren,
-      },
-      defaultTagName: 'kbd',
-    })
-  },
-)
+  return useRender({
+    render,
+    ref: forwardedRef,
+    state,
+    props: {
+      ...rest,
+      [KbdKeyDataAttributes.key]: '',
+      className: resolveClassName(className, state),
+      style: resolveStyle(style, state),
+      children: renderedChildren,
+    },
+    defaultTagName: 'kbd',
+  })
+})
 
 export namespace KbdKey {
   export type State = KbdKeyState

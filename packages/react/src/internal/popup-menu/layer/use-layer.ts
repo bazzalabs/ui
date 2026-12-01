@@ -47,7 +47,8 @@ export type DomLayer = LayerController<Node, Event>
  * The layer of the popup a part renders in: a layer opened inside it (a
  * submenu, a menu in its popup) nests in it.
  */
-export const LayerContext = React.createContext<DomLayer | null>(null)
+export const LayerContext =
+  /* @__PURE__ */ React.createContext<DomLayer | null>(null)
 
 /** The layer of the popup a part renders in, if any. */
 export function useMaybeLayer(): DomLayer | null {

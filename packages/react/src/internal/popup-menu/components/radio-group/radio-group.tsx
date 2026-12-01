@@ -78,7 +78,7 @@ const stateAttributesMapping = {
  * Only one item can be selected at a time within a radio group.
  * Renders a `<div>` element with role="presentation".
  */
-export const PopupMenuRadioGroup = React.forwardRef(
+export const PopupMenuRadioGroup = /* @__PURE__ */ React.forwardRef(
   function PopupMenuRadioGroup(
     props: PopupMenuRadioGroupProps,
     forwardedRef: React.ForwardedRef<HTMLDivElement>,

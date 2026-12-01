@@ -91,7 +91,7 @@ export class LayerStack<N> {
   }
 }
 
-const stacks = new WeakMap<object, LayerStack<unknown>>()
+const stacks = /* @__PURE__ */ new WeakMap<object, LayerStack<unknown>>()
 
 /** The stack of the page `scope` stands for (an environment's `scope`). */
 export function layerStackOf<N>(scope: object): LayerStack<N> {

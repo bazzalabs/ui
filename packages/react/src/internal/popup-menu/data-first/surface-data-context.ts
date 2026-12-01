@@ -12,7 +12,7 @@ import type { DataSurfaceContextValue } from './context.js'
  * with the Surface's props, in the render that changes them.
  */
 export const SurfaceDataContext =
-  React.createContext<DataSurfaceContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<DataSurfaceContextValue | null>(null)
 
 if (process.env.NODE_ENV !== 'production') {
   SurfaceDataContext.displayName = 'SurfaceDataContext'

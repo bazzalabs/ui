@@ -68,7 +68,7 @@ export interface PopupMenuSubpageTriggerProps
  * A menu item that pushes a new page in the same popup.
  * Renders a `<div>` element with role="menuitem".
  */
-export const PopupMenuSubpageTrigger = React.forwardRef<
+export const PopupMenuSubpageTrigger = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuSubpageTrigger.Props
 >(function PopupMenuSubpageTrigger(props, forwardedRef) {

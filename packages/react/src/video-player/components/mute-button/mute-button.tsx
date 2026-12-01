@@ -38,48 +38,49 @@ export interface MuteButtonState {
 // MuteButton Component
 // ============================================================================
 
-export const MuteButton = React.forwardRef<HTMLButtonElement, MuteButtonProps>(
-  function MuteButton(props, forwardedRef) {
-    const { render, ...buttonProps } = props
-    const context = useVideoPlayerContext('MuteButton')
+export const MuteButton = /* @__PURE__ */ React.forwardRef<
+  HTMLButtonElement,
+  MuteButtonProps
+>(function MuteButton(props, forwardedRef) {
+  const { render, ...buttonProps } = props
+  const context = useVideoPlayerContext('MuteButton')
 
-    const state: MuteButtonState = {
-      muted: context.muted,
-      volume: context.volume,
-    }
+  const state: MuteButtonState = {
+    muted: context.muted,
+    volume: context.volume,
+  }
 
-    const volume = context.volume
-    const muted = context.muted
-    const volumeOff = volume === 0 || muted
-    const volumeOn = volume > 0 && !muted
-    const volumeLow = !muted && volume > 0 && volume < 0.5
-    const volumeHigh = !muted && volume >= 0.5
+  const volume = context.volume
+  const muted = context.muted
+  const volumeOff = volume === 0 || muted
+  const volumeOn = volume > 0 && !muted
+  const volumeLow = !muted && volume > 0 && volume < 0.5
+  const volumeHigh = !muted && volume >= 0.5
 
-    const renderProps = mergeElementProps(
-      {
-        ref: forwardedRef,
-        type: 'button',
-        'aria-label': context.muted ? 'Unmute' : 'Mute',
-        'aria-pressed': context.muted,
-        [MuteButtonDataAttributes.muted]: muted || undefined,
-        [MuteButtonDataAttributes.volumeOff]: volumeOff || undefined,
-        [MuteButtonDataAttributes.volumeOn]: volumeOn || undefined,
-        [MuteButtonDataAttributes.volumeLow]: volumeLow || undefined,
-        [MuteButtonDataAttributes.volumeHigh]: volumeHigh || undefined,
-        onClick() {
-          context.toggleMute()
-        },
+  const renderProps = mergeElementProps(
+    {
+      ref: forwardedRef,
+      type: 'button',
+      'aria-label': context.muted ? 'Unmute' : 'Mute',
+      'aria-pressed': context.muted,
+      [MuteButtonDataAttributes.muted]: muted || undefined,
+      [MuteButtonDataAttributes.volumeOff]: volumeOff || undefined,
+      [MuteButtonDataAttributes.volumeOn]: volumeOn || undefined,
+      [MuteButtonDataAttributes.volumeLow]: volumeLow || undefined,
+      [MuteButtonDataAttributes.volumeHigh]: volumeHigh || undefined,
+      onClick() {
+        context.toggleMute()
       },
-      buttonProps,
-    )
+    },
+    buttonProps,
+  )
 
-    if (render) {
-      return render(renderProps, state)
-    }
+  if (render) {
+    return render(renderProps, state)
+  }
 
-    return <button {...renderProps} />
-  },
-)
+  return <button {...renderProps} />
+})
 
 // ============================================================================
 // Namespace

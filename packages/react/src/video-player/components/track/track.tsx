@@ -40,102 +40,103 @@ export interface TrackProps
  *   />
  * </VideoPlayer.Video>
  */
-export const Track = React.forwardRef<HTMLTrackElement, TrackProps>(
-  function Track(props, forwardedRef) {
-    const {
-      kind = 'captions',
-      src,
+export const Track = /* @__PURE__ */ React.forwardRef<
+  HTMLTrackElement,
+  TrackProps
+>(function Track(props, forwardedRef) {
+  const {
+    kind = 'captions',
+    src,
+    label,
+    srcLang,
+    default: isDefault,
+    ...trackProps
+  } = props
+
+  const { registerTrack, unregisterTrack, updateTrackRef, setTextTrack } =
+    useVideoPlayerContext('Track')
+  const trackRef = React.useRef<HTMLTrackElement>(null)
+
+  // Generate stable ID for this track registration
+  const trackId = React.useId()
+
+  // Compose refs
+  const composedRef = React.useCallback(
+    (node: HTMLTrackElement | null) => {
+      if (typeof forwardedRef === 'function') {
+        forwardedRef(node)
+      } else if (forwardedRef) {
+        forwardedRef.current = node
+      }
+      ;(trackRef as React.MutableRefObject<HTMLTrackElement | null>).current =
+        node
+    },
+    [forwardedRef],
+  )
+
+  // Register track with context on mount
+  React.useEffect(() => {
+    const trackInfo: TrackInfo = {
+      id: trackId,
+      kind,
       label,
       srcLang,
-      default: isDefault,
-      ...trackProps
-    } = props
+      src,
+      textTrack: null, // Will be updated once track loads
+    }
 
-    const { registerTrack, unregisterTrack, updateTrackRef, setTextTrack } =
-      useVideoPlayerContext('Track')
-    const trackRef = React.useRef<HTMLTrackElement>(null)
+    registerTrack(trackInfo)
 
-    // Generate stable ID for this track registration
-    const trackId = React.useId()
+    return () => {
+      unregisterTrack(trackId)
+    }
+  }, [trackId, kind, label, srcLang, src, registerTrack, unregisterTrack])
 
-    // Compose refs
-    const composedRef = React.useCallback(
-      (node: HTMLTrackElement | null) => {
-        if (typeof forwardedRef === 'function') {
-          forwardedRef(node)
-        } else if (forwardedRef) {
-          forwardedRef.current = node
-        }
-        ;(trackRef as React.MutableRefObject<HTMLTrackElement | null>).current =
-          node
-      },
-      [forwardedRef],
-    )
+  // Update textTrack reference once the track element is ready
+  React.useEffect(() => {
+    const trackElement = trackRef.current
+    if (!trackElement) return
 
-    // Register track with context on mount
-    React.useEffect(() => {
-      const trackInfo: TrackInfo = {
-        id: trackId,
-        kind,
-        label,
-        srcLang,
-        src,
-        textTrack: null, // Will be updated once track loads
-      }
-
-      registerTrack(trackInfo)
-
-      return () => {
-        unregisterTrack(trackId)
-      }
-    }, [trackId, kind, label, srcLang, src, registerTrack, unregisterTrack])
-
-    // Update textTrack reference once the track element is ready
-    React.useEffect(() => {
-      const trackElement = trackRef.current
-      if (!trackElement) return
-
-      // The track property gives us the TextTrack object
-      const handleUpdateRef = () => {
-        if (trackElement.track) {
-          // Disable the track by default to prevent native browser captions
-          // It will be enabled via setTextTrack when user activates it
-          trackElement.track.mode = 'disabled'
-
-          updateTrackRef(trackId, trackElement.track)
-
-          // If this is the default track, set it as active
-          if (isDefault) {
-            setTextTrack(trackElement.track)
-          }
-        }
-      }
-
-      // Check if already loaded
+    // The track property gives us the TextTrack object
+    const handleUpdateRef = () => {
       if (trackElement.track) {
-        handleUpdateRef()
-      }
+        // Disable the track by default to prevent native browser captions
+        // It will be enabled via setTextTrack when user activates it
+        trackElement.track.mode = 'disabled'
 
-      // Also listen for load event in case it's not ready yet
-      trackElement.addEventListener('load', handleUpdateRef)
-      return () => {
-        trackElement.removeEventListener('load', handleUpdateRef)
-      }
-    }, [trackId, isDefault, updateTrackRef, setTextTrack])
+        updateTrackRef(trackId, trackElement.track)
 
-    return (
-      <track
-        ref={composedRef}
-        kind={kind}
-        src={src}
-        label={label}
-        srcLang={srcLang}
-        default={isDefault}
-        {...trackProps}
-      />
-    )
-  },
-)
+        // If this is the default track, set it as active
+        if (isDefault) {
+          setTextTrack(trackElement.track)
+        }
+      }
+    }
+
+    // Check if already loaded
+    if (trackElement.track) {
+      handleUpdateRef()
+    }
+
+    // Also listen for load event in case it's not ready yet
+    trackElement.addEventListener('load', handleUpdateRef)
+    return () => {
+      trackElement.removeEventListener('load', handleUpdateRef)
+    }
+  }, [trackId, isDefault, updateTrackRef, setTextTrack])
+
+  return (
+    <track
+      ref={composedRef}
+      kind={kind}
+      src={src}
+      label={label}
+      srcLang={srcLang}
+      default={isDefault}
+      {...trackProps}
+    />
+  )
+})
 
 // ============================================================================
 // Namespace

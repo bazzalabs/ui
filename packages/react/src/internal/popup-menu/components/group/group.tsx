@@ -70,7 +70,7 @@ const stateAttributesMapping = {
  * mounted (with the `hidden` attribute) so a later search can bring it back.
  * Renders a `<div>` element with role="presentation".
  */
-export const PopupMenuGroup = React.forwardRef<
+export const PopupMenuGroup = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuGroup.Props
 >(function PopupMenuGroup(props, forwardedRef) {

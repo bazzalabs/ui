@@ -39,7 +39,7 @@ const stateAttributesMapping = {
  * Only renders when the parent item is selected (unless keepMounted is true).
  * Renders a `<span>` element.
  */
-export const ComboboxItemIndicator = React.forwardRef<
+export const ComboboxItemIndicator = /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   ComboboxItemIndicator.Props
 >(function ComboboxItemIndicator(props, forwardedRef) {

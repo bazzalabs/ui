@@ -37,7 +37,7 @@ export interface ComboboxClearProps
  * A button that clears the selected value(s) when clicked.
  * Renders a `<button>` element.
  */
-export const ComboboxClear = React.forwardRef<
+export const ComboboxClear = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   ComboboxClear.Props
 >(function ComboboxClear(props, forwardedRef) {

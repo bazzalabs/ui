@@ -243,7 +243,9 @@ function SelectItemImpl<Value = unknown>(
   )
 }
 
-export const SelectItem = React.forwardRef(SelectItemImpl) as <Value = unknown>(
+export const SelectItem = /* @__PURE__ */ React.forwardRef(SelectItemImpl) as <
+  Value = unknown,
+>(
   props: SelectItemProps<Value> & React.RefAttributes<HTMLDivElement>,
 ) => React.ReactElement | null
 

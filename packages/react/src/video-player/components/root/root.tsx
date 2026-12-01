@@ -863,7 +863,7 @@ function VideoPlayerProvider({
 // Root Component
 // ============================================================================
 
-export const VideoPlayerRoot = React.forwardRef<
+export const VideoPlayerRoot = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   VideoPlayerRootProps
 >(function VideoPlayerRoot(props, forwardedRef) {
@@ -971,7 +971,7 @@ interface VideoPlayerRootImplProps
   children: React.ReactNode
 }
 
-const VideoPlayerRootImpl = React.forwardRef<
+const VideoPlayerRootImpl = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   VideoPlayerRootImplProps
 >(function VideoPlayerRootImpl(

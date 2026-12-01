@@ -45,7 +45,7 @@ export interface DataSurfaceContextValue {
 }
 
 export const DataSurfaceContext =
-  React.createContext<DataSurfaceContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<DataSurfaceContextValue | null>(null)
 
 // ============================================================================
 // Popup-level Data Context (shared across sibling DataSurface/DataSubpages)
@@ -79,7 +79,7 @@ export interface DataPopupContextValue {
 }
 
 export const DataPopupContext =
-  React.createContext<DataPopupContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<DataPopupContextValue | null>(null)
 
 export function useDataSurfaceContext(): DataSurfaceContextValue {
   const context = React.useContext(DataSurfaceContext)
@@ -100,7 +100,7 @@ export function useMaybeDataSurfaceContext(): DataSurfaceContextValue | null {
 // ============================================================================
 
 export const DataListContext =
-  React.createContext<DataListChildrenState | null>(null)
+  /* @__PURE__ */ React.createContext<DataListChildrenState | null>(null)
 
 export function useDataList(): DataListChildrenState {
   const context = React.useContext(DataListContext)

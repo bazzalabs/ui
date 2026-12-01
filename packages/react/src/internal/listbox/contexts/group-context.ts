@@ -41,7 +41,8 @@ export interface GroupContextValue {
   registerLabel?: (text: string) => void
 }
 
-const GroupContext = React.createContext<GroupContextValue | null>(null)
+const GroupContext =
+  /* @__PURE__ */ React.createContext<GroupContextValue | null>(null)
 
 export function useGroupContext(): GroupContextValue | null {
   return React.useContext(GroupContext)

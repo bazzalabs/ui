@@ -15,6 +15,7 @@ export const bazzaRuleNames = new Set([
   'no-raw-controlled-state',
   'no-spread-style',
   'part-namespace',
+  'pure-annotation',
   'resolve-state-props',
   'use-client',
 ])
@@ -30,5 +31,6 @@ export const partShapeRuleNames = new Set([
   'forward-ref-named',
   'no-module-side-effects',
   'part-namespace',
+  'pure-annotation',
   'use-client',
 ])

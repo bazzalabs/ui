@@ -2,7 +2,8 @@
 // one isn't run by Vitest).
 import type * as React from 'react'
 import { expectTypeOf } from 'vitest'
-import { LAYER_ANCHORED, LAYER_POPOVER } from './layer-kinds.js'
+import { LAYER_ANCHORED } from './layer-kinds.js'
+import { LAYER_POPOVER } from './layer-kinds-hover.js'
 import type { OverlayRootOwnProps } from './overlay-root.js'
 import type { OverlayKind, OverlayShellProps } from './overlay-shell.js'
 

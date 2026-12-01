@@ -27,7 +27,7 @@ import {
   usePopupMenuRoot,
 } from './index.js'
 import { createMenuTreeResolver } from './menu-tree/resolver.js'
-import { LAYER_POPOVER } from './shell/layer-kinds.js'
+import { LAYER_POPOVER } from './shell/layer-kinds-hover.js'
 import { OverlayShell } from './shell/overlay-shell.js'
 import { askRootOpen, MenuTreeStore } from './store/MenuTreeStore.js'
 

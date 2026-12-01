@@ -20,7 +20,8 @@ export interface SurfaceContextValue {
   surfaceId: string
 }
 
-const SurfaceContext = React.createContext<SurfaceContextValue | null>(null)
+const SurfaceContext =
+  /* @__PURE__ */ React.createContext<SurfaceContextValue | null>(null)
 
 export function useSurfaceContext(): SurfaceContextValue {
   const context = React.useContext(SurfaceContext)

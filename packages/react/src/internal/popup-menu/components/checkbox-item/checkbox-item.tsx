@@ -96,7 +96,7 @@ const stateAttributesMapping = {
  * group owns it (`checked`, `defaultChecked` and `onCheckedChange` are ignored).
  * Renders a `<div>` element with role="menuitemcheckbox".
  */
-export const PopupMenuCheckboxItem = React.forwardRef<
+export const PopupMenuCheckboxItem = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuCheckboxItem.Props
 >(function PopupMenuCheckboxItem(props, forwardedRef) {

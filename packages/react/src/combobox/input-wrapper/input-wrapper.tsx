@@ -54,7 +54,7 @@ const stateAttributesMapping = {
  *
  * Renders a `<div>` element with `position: relative`.
  */
-export const ComboboxInputWrapper = React.forwardRef<
+export const ComboboxInputWrapper = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   ComboboxInputWrapper.Props
 >(function ComboboxInputWrapper(props, forwardedRef) {

@@ -94,7 +94,7 @@ export interface PopupMenuSubmenuTriggerProps
  * Renders a `<div>` element with role="menuitem" wrapped in its submenu's
  * popup layer's trigger.
  */
-export const PopupMenuSubmenuTrigger = React.forwardRef<
+export const PopupMenuSubmenuTrigger = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuSubmenuTrigger.Props
 >(function PopupMenuSubmenuTrigger(props, forwardedRef) {

@@ -84,7 +84,7 @@ export interface PopupMenuSubpageBackItemProps
  * A list row that navigates back one page in the current subpage stack.
  * Renders a `<div>` element with role="option".
  */
-export const PopupMenuSubpageBackItem = React.forwardRef<
+export const PopupMenuSubpageBackItem = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuSubpageBackItem.Props
 >(function PopupMenuSubpageBackItem(props, forwardedRef) {

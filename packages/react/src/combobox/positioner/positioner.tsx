@@ -164,7 +164,7 @@ function InputEmbeddedElement({
  *
  * Renders a `<div>` element.
  */
-export const ComboboxPositioner = React.forwardRef<
+export const ComboboxPositioner = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   ComboboxPositioner.Props
 >(function ComboboxPositioner(props, forwardedRef) {

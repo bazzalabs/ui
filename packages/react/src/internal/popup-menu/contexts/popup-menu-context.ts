@@ -128,7 +128,8 @@ export interface PopupMenuContextValue {
   getAriaSelectionText?: (count: number, checked: boolean) => string
 }
 
-const PopupMenuContext = React.createContext<PopupMenuContextValue | null>(null)
+const PopupMenuContext =
+  /* @__PURE__ */ React.createContext<PopupMenuContextValue | null>(null)
 
 /**
  * Hook to access the popup menu context.

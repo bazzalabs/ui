@@ -37,7 +37,7 @@ export interface CaptionsButtonState {
 // CaptionsButton Component
 // ============================================================================
 
-export const CaptionsButton = React.forwardRef<
+export const CaptionsButton = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   CaptionsButtonProps
 >(function CaptionsButton(props, forwardedRef) {

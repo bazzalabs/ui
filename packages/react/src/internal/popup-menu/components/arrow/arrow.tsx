@@ -19,7 +19,7 @@ export interface PopupMenuArrowProps extends OverlayArrowProps {}
  * Must be rendered inside `Popup`.
  * Renders a `<div>` element.
  */
-export const PopupMenuArrow = React.forwardRef<
+export const PopupMenuArrow = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuArrowProps
 >(function PopupMenuArrow(props, forwardedRef) {

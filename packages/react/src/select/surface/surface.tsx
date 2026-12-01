@@ -41,7 +41,7 @@ export interface SelectSurfaceProps
  * Place inside Select.Popup to enable search functionality.
  * Renders a `<div>` element.
  */
-export const SelectSurface = React.forwardRef<
+export const SelectSurface = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SelectSurface.Props
 >(function SelectSurface(props, forwardedRef) {

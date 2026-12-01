@@ -39,7 +39,7 @@ export interface PictureInPictureButtonState {
 // PictureInPictureButton Component
 // ============================================================================
 
-export const PictureInPictureButton = React.forwardRef<
+export const PictureInPictureButton = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   PictureInPictureButtonProps
 >(function PictureInPictureButton(props, forwardedRef) {

@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { DropdownMenu } from '../../../../dropdown-menu/index.js'
 import { markedElements, scrollLocked } from '../../layer/test-helpers.js'
-import { LAYER_POPOVER } from '../../shell/layer-kinds.js'
+import { LAYER_POPOVER } from '../../shell/layer-kinds-hover.js'
 import { MenuRootLayer, useMenuRoot } from '../../shell/menu-root.js'
 
 // A submenu's gate reads where focus goes from a focus guard's own focus

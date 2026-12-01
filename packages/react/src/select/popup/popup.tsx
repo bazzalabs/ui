@@ -58,69 +58,68 @@ export interface SelectPopupProps
  *
  * Renders a `<div>` element.
  */
-export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopup.Props>(
-  function SelectPopup(props, forwardedRef) {
-    const { className: classNameProp, render: renderProp, ...rest } = props
+export const SelectPopup = /* @__PURE__ */ React.forwardRef<
+  HTMLDivElement,
+  SelectPopup.Props
+>(function SelectPopup(props, forwardedRef) {
+  const { className: classNameProp, render: renderProp, ...rest } = props
 
-    // Get positioner context for alignItemWithTriggerActive
-    const positionerContext = useSelectPositionerContext()
-    const alignItemWithTriggerActive =
-      positionerContext?.alignItemWithTriggerActive ?? false
-    const align = positionerContext?.align
+  // Get positioner context for alignItemWithTriggerActive
+  const positionerContext = useSelectPositionerContext()
+  const alignItemWithTriggerActive =
+    positionerContext?.alignItemWithTriggerActive ?? false
+  const align = positionerContext?.align
 
-    // Extend the base popup state with Select-specific fields. While alignment
-    // is active the popup overlaps the trigger, so there is no physical side -
-    // surface `'none'` instead of the Popover's `'bottom'` fallback.
-    const extendState = React.useCallback(
-      (baseState: PopupMenuPopupState): SelectPopupState => ({
-        ...baseState,
-        side: alignItemWithTriggerActive ? 'none' : baseState.side,
-        alignItemWithTriggerActive,
-      }),
-      [alignItemWithTriggerActive],
-    )
+  // Extend the base popup state with Select-specific fields. While alignment
+  // is active the popup overlaps the trigger, so there is no physical side -
+  // surface `'none'` instead of the Popover's `'bottom'` fallback.
+  const extendState = React.useCallback(
+    (baseState: PopupMenuPopupState): SelectPopupState => ({
+      ...baseState,
+      side: alignItemWithTriggerActive ? 'none' : baseState.side,
+      alignItemWithTriggerActive,
+    }),
+    [alignItemWithTriggerActive],
+  )
 
-    // Wrap className to expose the extended Select state
-    const className = React.useMemo(() => {
-      if (typeof classNameProp === 'function') {
-        return (baseState: PopupMenuPopupState) =>
-          classNameProp(extendState(baseState))
-      }
-      return classNameProp
-    }, [classNameProp, extendState])
+  // Wrap className to expose the extended Select state
+  const className = React.useMemo(() => {
+    if (typeof classNameProp === 'function') {
+      return (baseState: PopupMenuPopupState) =>
+        classNameProp(extendState(baseState))
+    }
+    return classNameProp
+  }, [classNameProp, extendState])
 
-    // Wrap render to expose the extended Select state
-    const render = React.useMemo(() => {
-      if (typeof renderProp === 'function') {
-        return (
-          renderProps: React.HTMLAttributes<HTMLElement>,
-          baseState: PopupMenuPopupState,
-        ) => renderProp(renderProps, extendState(baseState))
-      }
-      return renderProp
-    }, [renderProp, extendState])
+  // Wrap render to expose the extended Select state
+  const render = React.useMemo(() => {
+    if (typeof renderProp === 'function') {
+      return (
+        renderProps: React.HTMLAttributes<HTMLElement>,
+        baseState: PopupMenuPopupState,
+      ) => renderProp(renderProps, extendState(baseState))
+    }
+    return renderProp
+  }, [renderProp, extendState])
 
-    return (
-      <PopupMenuPopup
-        ref={forwardedRef}
-        className={className}
-        render={render}
-        data-align-item-with-trigger={
-          alignItemWithTriggerActive ? '' : undefined
-        }
-        // When alignment is active, override the side/align data attributes the
-        // popup layer's popup derives from its state so the DOM matches the
-        // `'none'` side we report. The key is omitted entirely when inactive to
-        // avoid clobbering the popup's own `data-side`/`data-align` with
-        // `undefined` (Base UI's prop merge does not skip undefined values).
-        {...(alignItemWithTriggerActive
-          ? { 'data-side': 'none', 'data-align': align }
-          : {})}
-        {...rest}
-      />
-    )
-  },
-)
+  return (
+    <PopupMenuPopup
+      ref={forwardedRef}
+      className={className}
+      render={render}
+      data-align-item-with-trigger={alignItemWithTriggerActive ? '' : undefined}
+      // When alignment is active, override the side/align data attributes the
+      // popup layer's popup derives from its state so the DOM matches the
+      // `'none'` side we report. The key is omitted entirely when inactive to
+      // avoid clobbering the popup's own `data-side`/`data-align` with
+      // `undefined` (Base UI's prop merge does not skip undefined values).
+      {...(alignItemWithTriggerActive
+        ? { 'data-side': 'none', 'data-align': align }
+        : {})}
+      {...rest}
+    />
+  )
+})
 
 export namespace SelectPopup {
   export type Props = SelectPopupProps

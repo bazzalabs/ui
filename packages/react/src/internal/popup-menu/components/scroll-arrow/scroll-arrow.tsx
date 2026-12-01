@@ -70,7 +70,7 @@ const stateAttributesMapping = {
  * Scrolls the list continuously while pointer is over it.
  * Renders a `<div>` element.
  */
-export const PopupMenuScrollArrow = React.forwardRef<
+export const PopupMenuScrollArrow = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuScrollArrow.Props
 >(function PopupMenuScrollArrow(props, forwardedRef) {
@@ -250,7 +250,7 @@ export interface PopupMenuScrollUpArrowProps
  * Scrolls the list up continuously while pointer is over it.
  * Renders a `<div>` element.
  */
-export const PopupMenuScrollUpArrow = React.forwardRef<
+export const PopupMenuScrollUpArrow = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuScrollUpArrow.Props
 >(function PopupMenuScrollUpArrow(props, forwardedRef) {
@@ -270,7 +270,7 @@ export interface PopupMenuScrollDownArrowProps
  * Scrolls the list down continuously while pointer is over it.
  * Renders a `<div>` element.
  */
-export const PopupMenuScrollDownArrow = React.forwardRef<
+export const PopupMenuScrollDownArrow = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuScrollDownArrow.Props
 >(function PopupMenuScrollDownArrow(props, forwardedRef) {

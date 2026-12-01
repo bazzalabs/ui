@@ -21,7 +21,9 @@ export interface SuggestionMenuRootContextValue {
 }
 
 export const SuggestionMenuRootContext =
-  React.createContext<SuggestionMenuRootContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<SuggestionMenuRootContextValue | null>(
+    null,
+  )
 
 export function useSuggestionMenuRootContext(): SuggestionMenuRootContextValue {
   const context = React.useContext(SuggestionMenuRootContext)

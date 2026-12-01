@@ -26,7 +26,7 @@ interface FlagState {
   preventedOn: EventTarget | null | undefined
 }
 
-const flagStates = new WeakMap<object, FlagState>()
+const flagStates = /* @__PURE__ */ new WeakMap<object, FlagState>()
 
 /**
  * Scopes Base UI's `event.baseUIHandlerPrevented` to the element whose
@@ -82,7 +82,7 @@ const preventedHere = (event: React.SyntheticEvent, state: FlagState) =>
  * handler), so a part's composed over another's there (a member's over an
  * engine part's) reads what the event brought, not what the consumer did.
  */
-const preventedOnArrival = new WeakMap<
+const preventedOnArrival = /* @__PURE__ */ new WeakMap<
   object,
   { target: EventTarget | null; prevented: boolean }
 >()
@@ -163,7 +163,7 @@ function makeScopedPreventable(
  * whose consumer's half is one), for a `render` element's handler that
  * skips the part's handler to run it anyway (`recordRenderArrival`).
  */
-const keptSteps = new WeakMap<object, Handler>()
+const keptSteps = /* @__PURE__ */ new WeakMap<object, Handler>()
 
 /**
  * The consumer's handler, then `step`, whatever the consumer's handler did
@@ -205,7 +205,10 @@ export function thenAlways<H extends Handler>(
 }
 
 /** The steps each event has run, by the element each ran on. */
-const stepsRun = new WeakMap<object, WeakMap<object, WeakSet<object>>>()
+const stepsRun = /* @__PURE__ */ new WeakMap<
+  object,
+  WeakMap<object, WeakSet<object>>
+>()
 /** Where an event has no element (a handler called directly). */
 const NO_ELEMENT = {}
 

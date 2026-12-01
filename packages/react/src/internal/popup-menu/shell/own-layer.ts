@@ -4,7 +4,7 @@ import type { ListboxStore } from '../../listbox/index.js'
 // the member root's own outside-press listener leaves their presses to the
 // layer. Its own module, so the root's hook reads it without the shell.
 
-const onOwnLayer = new WeakSet<ListboxStore>()
+const onOwnLayer = /* @__PURE__ */ new WeakSet<ListboxStore>()
 
 /** Marks `store`'s level as on our own layer, until the returned unmark. */
 export function markOwnLayer(store: ListboxStore): () => void {

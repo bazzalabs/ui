@@ -115,7 +115,7 @@ const stateAttributesMapping = {
  * This allows us to use hooks while being called from its popup layer's
  * trigger's render prop.
  */
-const SelectTriggerInner = React.forwardRef<
+const SelectTriggerInner = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   SelectTriggerProps & {
     triggerProps: React.ComponentPropsWithRef<'button'>
@@ -245,7 +245,7 @@ const SelectTriggerInner = React.forwardRef<
  * Supports `openOnHover` to open the select when hovering the trigger,
  * with configurable `delay` and `closeDelay`.
  */
-export const SelectTrigger = React.forwardRef<
+export const SelectTrigger = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   SelectTrigger.Props
 >(function SelectTrigger(props, forwardedRef) {

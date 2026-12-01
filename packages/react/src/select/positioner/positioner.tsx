@@ -103,7 +103,7 @@ interface AlignmentPlacement {
  *
  * Renders a `<div>` element.
  */
-export const SelectPositioner = React.forwardRef<
+export const SelectPositioner = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SelectPositioner.Props
 >(function SelectPositioner(props, forwardedRef) {

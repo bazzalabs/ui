@@ -103,7 +103,7 @@ export interface PopupMenuListProps
  * Supports render props for accessing search state.
  * Renders a `<div>` element with role="listbox".
  */
-export const PopupMenuListPrimitive = React.forwardRef<
+export const PopupMenuListPrimitive = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuList.Props
 >(function PopupMenuListPrimitive(props, forwardedRef) {
@@ -365,7 +365,7 @@ export const PopupMenuListPrimitive = React.forwardRef<
   })
 })
 
-export const PopupMenuList = React.forwardRef<
+export const PopupMenuList = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuList.Props
 >(function PopupMenuList(props, forwardedRef) {

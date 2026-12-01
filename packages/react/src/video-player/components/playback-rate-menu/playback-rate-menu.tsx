@@ -45,7 +45,7 @@ export interface PlaybackRateMenuState {
 // PlaybackRateMenu Component
 // ============================================================================
 
-export const PlaybackRateMenu = React.forwardRef<
+export const PlaybackRateMenu = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PlaybackRateMenuProps
 >(function PlaybackRateMenu(props, forwardedRef) {
@@ -91,7 +91,7 @@ export interface PlaybackRateMenuItemProps
   rate: number
 }
 
-export const PlaybackRateMenuItem = React.forwardRef<
+export const PlaybackRateMenuItem = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   PlaybackRateMenuItemProps
 >(function PlaybackRateMenuItem(props, forwardedRef) {

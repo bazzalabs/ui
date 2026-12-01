@@ -56,7 +56,7 @@ const stateAttributesMapping = {
  * A selectable item in the popup menu.
  * Renders a `<div>` element with role="option".
  */
-export const PopupMenuItem = React.forwardRef<
+export const PopupMenuItem = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuItem.Props
 >(function PopupMenuItem(props, forwardedRef) {

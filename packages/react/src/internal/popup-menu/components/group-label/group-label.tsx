@@ -62,7 +62,7 @@ const stateAttributesMapping = {
  * away. A label that renders empty text clears the name. To set or change the
  * name independently of the label row, pass `label` to the group.
  */
-export const PopupMenuGroupLabel = React.forwardRef<
+export const PopupMenuGroupLabel = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuGroupLabel.Props
 >(function PopupMenuGroupLabel(props, forwardedRef) {

@@ -48,7 +48,7 @@ const backdropStateAttributes = {
  * styles, unselectable, and letting presses through while a hover opened
  * the popup. A press on it is outside the popup.
  */
-export const OverlayBackdrop = React.forwardRef<
+export const OverlayBackdrop = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   OverlayBackdrop.Props
 >(function OverlayBackdrop(props, forwardedRef) {

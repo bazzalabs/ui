@@ -4,7 +4,7 @@ import * as React from 'react'
 import type { VideoPlayerContextValue } from '../types.js'
 
 export const VideoPlayerContext =
-  React.createContext<VideoPlayerContextValue | null>(null)
+  /* @__PURE__ */ React.createContext<VideoPlayerContextValue | null>(null)
 
 export function useVideoPlayerContext(
   component: string,

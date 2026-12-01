@@ -44,7 +44,7 @@ export interface PopupMenuSubpageBackProps
  * Useful for custom headers/toolbars outside of list rows.
  * Renders a `<button>` element.
  */
-export const PopupMenuSubpageBack = React.forwardRef<
+export const PopupMenuSubpageBack = /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   PopupMenuSubpageBack.Props
 >(function PopupMenuSubpageBack(props, forwardedRef) {

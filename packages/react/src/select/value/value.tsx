@@ -241,9 +241,9 @@ function SelectValueImpl<Value = unknown>(
   })
 }
 
-export const SelectValue = React.forwardRef(SelectValueImpl) as <
-  Value = unknown,
->(
+export const SelectValue = /* @__PURE__ */ React.forwardRef(
+  SelectValueImpl,
+) as <Value = unknown>(
   props: SelectValueProps<Value> & React.RefAttributes<HTMLSpanElement>,
 ) => React.ReactElement
 

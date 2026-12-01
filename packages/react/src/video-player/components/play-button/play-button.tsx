@@ -42,41 +42,42 @@ export interface PlayButtonState {
 // PlayButton Component
 // ============================================================================
 
-export const PlayButton = React.forwardRef<HTMLButtonElement, PlayButtonProps>(
-  function PlayButton(props, forwardedRef) {
-    const { render, children, ...buttonProps } = props
-    const context = useVideoPlayerContext('PlayButton')
+export const PlayButton = /* @__PURE__ */ React.forwardRef<
+  HTMLButtonElement,
+  PlayButtonProps
+>(function PlayButton(props, forwardedRef) {
+  const { render, children, ...buttonProps } = props
+  const context = useVideoPlayerContext('PlayButton')
 
-    const state: PlayButtonState = {
-      playing: context.playing,
-      paused: context.paused,
-      ended: context.ended,
-      waiting: context.waiting,
-    }
+  const state: PlayButtonState = {
+    playing: context.playing,
+    paused: context.paused,
+    ended: context.ended,
+    waiting: context.waiting,
+  }
 
-    const renderProps = mergeElementProps(
-      {
-        ref: forwardedRef,
-        type: 'button',
-        'aria-label': context.playing ? 'Pause' : 'Play',
-        [PlayButtonDataAttributes.playing]: context.playing || undefined,
-        [PlayButtonDataAttributes.paused]: context.paused || undefined,
-        [PlayButtonDataAttributes.ended]: context.ended || undefined,
-        [PlayButtonDataAttributes.waiting]: context.waiting || undefined,
-        onClick() {
-          context.toggle()
-        },
+  const renderProps = mergeElementProps(
+    {
+      ref: forwardedRef,
+      type: 'button',
+      'aria-label': context.playing ? 'Pause' : 'Play',
+      [PlayButtonDataAttributes.playing]: context.playing || undefined,
+      [PlayButtonDataAttributes.paused]: context.paused || undefined,
+      [PlayButtonDataAttributes.ended]: context.ended || undefined,
+      [PlayButtonDataAttributes.waiting]: context.waiting || undefined,
+      onClick() {
+        context.toggle()
       },
-      buttonProps,
-    )
+    },
+    buttonProps,
+  )
 
-    if (render) {
-      return render(renderProps, state)
-    }
+  if (render) {
+    return render(renderProps, state)
+  }
 
-    return <button {...renderProps}>{children}</button>
-  },
-)
+  return <button {...renderProps}>{children}</button>
+})
 
 // ============================================================================
 // Namespace

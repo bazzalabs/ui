@@ -13,7 +13,11 @@ import {
 import { useMenuTree } from '../contexts/menu-tree-context.js'
 
 /** The events a press closes a popup on, before its `mousedown` moves focus. */
-const PRESS_EVENTS = new Set(['pointerdown', 'mousedown', 'touchstart'])
+const PRESS_EVENTS = /* @__PURE__ */ new Set([
+  'pointerdown',
+  'mousedown',
+  'touchstart',
+])
 
 /**
  * Whether a press closed the popup: on `pointerdown` (an outside press, a

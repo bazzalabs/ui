@@ -23,7 +23,7 @@ export interface PopupMenuFocusZoneState extends Record<string, unknown> {}
 export interface PopupMenuFocusZoneProps
   extends ComponentProps<'div', PopupMenuFocusZone.State> {}
 
-export const PopupMenuFocusZone = React.forwardRef<
+export const PopupMenuFocusZone = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   PopupMenuFocusZone.Props
 >(function PopupMenuFocusZone(props, forwardedRef) {

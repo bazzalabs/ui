@@ -22,9 +22,8 @@ export interface SelectItemContextValue<Value = unknown> {
   selected: boolean
 }
 
-const SelectItemContext = React.createContext<SelectItemContextValue | null>(
-  null,
-)
+const SelectItemContext =
+  /* @__PURE__ */ React.createContext<SelectItemContextValue | null>(null)
 
 export function useSelectItemContext<
   Value = unknown,

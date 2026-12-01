@@ -13,7 +13,7 @@ export type CommandMenuInputState = PopupMenuInputState
 /**
  * Search input for filtering command menu items.
  */
-export const CommandMenuInput = React.forwardRef<
+export const CommandMenuInput = /* @__PURE__ */ React.forwardRef<
   HTMLInputElement,
   CommandMenuInput.Props
 >(function CommandMenuInput(props, forwardedRef) {

@@ -89,9 +89,8 @@ export interface OverlayTreeElements {
 }
 
 /** The kind of the popup layer its parts render in (`OverlayShell`). */
-export const OverlayKindContext = React.createContext<AnyOverlayKind | null>(
-  null,
-)
+export const OverlayKindContext =
+  /* @__PURE__ */ React.createContext<AnyOverlayKind | null>(null)
 
 /**
  * The kind of the popup layer a part renders in: its shell's. None outside

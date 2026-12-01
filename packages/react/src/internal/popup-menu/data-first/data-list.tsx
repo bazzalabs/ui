@@ -129,7 +129,7 @@ interface SearchReads {
 
 // Per Menu Node, so a row's reads outlive the renders that skip it. Sticky:
 // once a row's render reads `search`, every search change re-renders it.
-const searchReadsByNode = new WeakMap<object, SearchReads>()
+const searchReadsByNode = /* @__PURE__ */ new WeakMap<object, SearchReads>()
 
 function searchReadsFor(node: object): SearchReads {
   let reads = searchReadsByNode.get(node)
@@ -204,10 +204,9 @@ const contextDependencies = {
   ) => void
 }
 
-const contextDependencyReads = Object.values(contextDependencies) as ((
-  context: RowRenderContext,
-  deps: unknown[],
-) => void)[]
+const contextDependencyReads = /* @__PURE__ */ Object.values(
+  contextDependencies,
+) as ((context: RowRenderContext, deps: unknown[]) => void)[]
 
 /**
  * What a row renders from, besides its context's `search`: its Menu Node and
@@ -981,7 +980,7 @@ export interface DataListInnerProps extends PopupMenuListProps {
   store: ListboxStore
 }
 
-export const DataListInner = React.forwardRef<
+export const DataListInner = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   DataListInnerProps
 >(function DataListInner(props, forwardedRef) {
