@@ -7,7 +7,9 @@
 // See "Layers" in packages/react/AGENTS.md.
 
 export {
+  getRegistration,
   getRequestReason,
+  isDataRow,
   type PopupActions,
   popupActionsOf,
 } from '../listbox/store/ListboxStore.js'

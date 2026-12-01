@@ -2,7 +2,7 @@
 
 import {
   answerKey,
-  buildSnapshotWithoutPositions,
+  buildSnapshot,
   type CollectionSnapshot,
   dataSnapshotInput,
   decideSettled,
@@ -1230,7 +1230,7 @@ export const DataListInner = React.forwardRef<
   const snapshot = React.useMemo(
     () =>
       // The store works positions out itself, with the rows parts register.
-      buildSnapshotWithoutPositions(
+      buildSnapshot(
         // Only the rows shown: rows a search hides unmount, so nothing reads
         // them, and leaving them out keeps a key's work to the rows it shows.
         dataSnapshotInput({ displayNodes, browseNodes: displayNodes }),

@@ -2,7 +2,9 @@
 // package.
 
 import type { ContainerSelection } from '../tree/container.js'
+import { computePositions } from './positions.js'
 import {
+  type CollectionSnapshot,
   type ContainerRowMeta,
   type ItemRowMeta,
   Pos,
@@ -49,4 +51,17 @@ export function named(
     result[id] = posNames.filter((name) => (bits & Pos[name]) !== 0)
   }
   return result
+}
+
+/**
+ * The `Pos` bits of a snapshot's visible rows, in order: what a store works
+ * out over the rows it shows (`computePositions`).
+ */
+export function positionsOf(
+  snapshot: CollectionSnapshot,
+): ReadonlyMap<RowId, number> {
+  return computePositions(
+    snapshot.orderedIds.filter((id) => snapshot.visible.has(id)),
+    snapshot.rows,
+  )
 }

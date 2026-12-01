@@ -87,7 +87,8 @@ export function isItemRow(row: RowMeta): row is ItemRowMeta {
 }
 
 /**
- * Positional bits, one bitmask per visible row (`CollectionSnapshot.positions`).
+ * Positional bits, one bitmask per visible row (`computePositions`; a store
+ * works them out over the rows it mounts, not from its Collection).
  *
  * - `First` / `Last`: the first and last visible row outside any Container.
  *   A Container's own row, separators, empty and loading rows always count
@@ -122,8 +123,6 @@ export interface CollectionSnapshot {
   readonly visible: ReadonlySet<RowId>
   /** The ids of the visible Containers. */
   readonly visibleContainers: ReadonlySet<string>
-  /** The `Pos` bitmask of each visible row; 0 for a row at no edge. */
-  readonly positions: ReadonlyMap<RowId, number>
   /**
    * The search score of every item row, for ordering only. `visible` alone
    * decides whether a row shows: a visible row can score 0 (a
@@ -151,14 +150,4 @@ export interface SnapshotInput {
    * search.
    */
   scores?: ReadonlyMap<RowId, number>
-}
-
-/** How `buildSnapshot` builds a snapshot. */
-export interface SnapshotOptions {
-  /**
-   * Whether to work out `positions`. A caller that works positions out
-   * another way passes `false`, and `positions` is empty.
-   * @default true
-   */
-  positions?: boolean
 }
