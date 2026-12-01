@@ -1,7 +1,9 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import * as React from 'react'
 import { expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { DropdownMenu } from '../../../../dropdown-menu/index.js'
+import { markedElements, scrollLocked } from '../../layer/test-helpers.js'
 import { LAYER_POPOVER } from '../../shell/layer-kinds.js'
 import { MenuRootLayer, useMenuRoot } from '../../shell/menu-root.js'
 
@@ -107,4 +109,75 @@ it('closes a submenu as focus leaves an exempt element inside it for its end foc
   expect(changes).toEqual(['submenu: false focus-out'])
   expect(popup).not.toHaveAttribute('data-open')
   view.unmount()
+})
+
+// A submenu hands its popup layer none of the props it doesn't take (UI-798):
+// before, it spread them onto its layer's root, where a `triggerId` left it
+// unplaced and `modal` locked the page's scroll behind a backdrop of its own.
+it('hands its popup layer no prop it doesn’t take', async () => {
+  function Menu(props: { leftover: Record<string, unknown> }) {
+    return (
+      <DropdownMenu.Root defaultOpen modal={false}>
+        <DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup>
+              <DropdownMenu.Surface>
+                <DropdownMenu.List>
+                  <DropdownMenu.Item>A</DropdownMenu.Item>
+                  <DropdownMenu.Submenu
+                    {...(props.leftover as DropdownMenu.Submenu.Props)}
+                  >
+                    <DropdownMenu.SubmenuTrigger data-testid="sub-trigger">
+                      More
+                    </DropdownMenu.SubmenuTrigger>
+                    <DropdownMenu.Portal>
+                      <DropdownMenu.Positioner>
+                        <DropdownMenu.Popup data-testid="sub-popup">
+                          <DropdownMenu.Surface>
+                            <DropdownMenu.List>
+                              <DropdownMenu.Item>B</DropdownMenu.Item>
+                            </DropdownMenu.List>
+                          </DropdownMenu.Surface>
+                        </DropdownMenu.Popup>
+                      </DropdownMenu.Positioner>
+                    </DropdownMenu.Portal>
+                  </DropdownMenu.Submenu>
+                </DropdownMenu.List>
+              </DropdownMenu.Surface>
+            </DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+        <span id="elsewhere">elsewhere</span>
+      </DropdownMenu.Root>
+    )
+  }
+  async function open(leftover: Record<string, unknown>) {
+    render(<Menu leftover={leftover} />)
+    await wait(100)
+    await userEvent.hover(screen.getByTestId('sub-trigger'))
+    await wait(300)
+    const popup = screen.getByTestId('sub-popup')
+    const { left, top } = popup.getBoundingClientRect()
+    const seen = {
+      open: popup.hasAttribute('data-open'),
+      at: [Math.round(left), Math.round(top)],
+      scrollLocked: scrollLocked(),
+      marked: markedElements(),
+    }
+    cleanup()
+    await wait(50)
+    return seen
+  }
+  const plain = await open({})
+  expect(plain.open).toBe(true)
+  expect(plain.at).not.toEqual([0, 0])
+  expect(plain.scrollLocked).toBe(false)
+  for (const leftover of [
+    { modal: true },
+    { triggerId: 'elsewhere' },
+    { defaultTriggerId: 'elsewhere' },
+  ]) {
+    expect(await open(leftover)).toEqual(plain)
+  }
 })

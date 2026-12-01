@@ -1,4 +1,3 @@
-import { Popover } from '@base-ui/react/popover'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type * as React from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -11,6 +10,7 @@ import {
   type MenuSurfaceTier,
   useMaybeMenuSurfaceTier,
 } from './contexts/surface-tier-context.js'
+import type { PopupMenuOpenChangeReason } from './events.js'
 import {
   FocusOwnerStore,
   PopupMenuItem,
@@ -24,6 +24,9 @@ import {
   PopupMenuSurface,
   usePopupMenuRoot,
 } from './index.js'
+import { LAYER_POPOVER } from './shell/layer-kinds.js'
+import type { OverlayOpenChangeDetails } from './shell/overlay-root.js'
+import { OverlayShell } from './shell/overlay-shell.js'
 
 /**
  * The aim guard and the checkbox selection are made only where a menu uses
@@ -135,10 +138,17 @@ describe('the aim guard of a root whose tree tier is made again', () => {
         virtualization={root.virtualization}
         componentName="dropdown-menu"
       >
-        <Popover.Root
+        <OverlayShell
+          kind={LAYER_POPOVER}
+          store={root.store}
           open={open}
-          onOpenChange={(next, details) =>
-            root.handleOpenChange(next, details.reason, details.event)
+          rootLevel
+          onOpenChange={(next: boolean, details: OverlayOpenChangeDetails) =>
+            root.handleOpenChange(
+              next,
+              details.reason as PopupMenuOpenChangeReason,
+              details.event,
+            )
           }
         >
           <PopupMenuPortal>
@@ -157,7 +167,7 @@ describe('the aim guard of a root whose tree tier is made again', () => {
               </PopupMenuPopup>
             </PopupMenuPositioner>
           </PopupMenuPortal>
-        </Popover.Root>
+        </OverlayShell>
       </PopupMenuProviders>
     )
   }

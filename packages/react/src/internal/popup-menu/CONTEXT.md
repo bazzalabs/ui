@@ -126,7 +126,7 @@ The part of the Menu Tree a data list renders: the root's nodes, its graft point
 _Avoid_: graft version, resolved-nodes slot
 
 **Overlay Kind**:
-How a popup layer opens over the page: `popover` (a menu from a trigger), `anchored` (a popover at a point the member gives, never modal) or `dialog`. Each member picks one for its root; the **overlay shell** (`OverlayShell`) renders the layer over the kind's Base UI root, passes the level's popup actions, and does the work a completed close does, once for every member: the search (`after-exit`), the highlight, the Lists' row widths, the subpages, the member's own cleanup, then the consumer's `onOpenChangeComplete`.
+How a popup layer opens over the page: `popover` (a menu from a trigger), `anchored` (a popover at a point the member gives, never modal) or `dialog`. Each member picks one for its root; the **overlay shell** (`OverlayShell`) renders the layer over the kind's root (ours, or Base UI's dialog's for `dialog`), passes the level's popup actions, and does the work a completed close does, once for every member: the search (`after-exit`), the highlight, the Lists' row widths, the subpages, the member's own cleanup, then the consumer's `onOpenChangeComplete`.
 _Avoid_: popup type, layer mode
 
 **Subpage Stack**:

@@ -2,8 +2,8 @@
 
 import type {
   InstantType,
-  LayerCloseType,
   LayerFinalFocus,
+  LayerFocusTarget,
   LayerInitialFocus,
   LayerOpenType,
   PlacementAlign,
@@ -15,7 +15,10 @@ import {
   resolveClassName,
   resolveStyle,
 } from '../../../utils/resolve-state-props.js'
-import type { ComponentProps } from '../../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../../utils/types.js'
 import { thenAlways, usePart } from '../../../utils/use-part.js'
 import { LayerContext } from '../layer/use-layer.js'
 import { usePopupHover } from './overlay-hover.js'
@@ -35,42 +38,70 @@ import {
 // ============================================================================
 
 /**
+ * How a popup opened or closed, as Base UI's popup tells its focus
+ * callbacks: a pointer's type, `'keyboard'`, or `''` when unknown (a
+ * script's).
+ */
+export type InteractionType = 'mouse' | 'touch' | 'pen' | 'keyboard' | ''
+
+/**
  * Where focus goes, as Base UI's popup takes it: `true` where it would by
  * default, `false` nowhere, an element's ref, or a function of how it
- * opened or closed returning one of those or an element.
+ * opened or closed returning one of those, an element, or nothing (no
+ * move).
  */
-export type OverlayFocusTarget<How> =
+export type OverlayFocusTarget<How = InteractionType> =
   | boolean
   | React.RefObject<HTMLElement | null>
-  | ((how: How) => boolean | HTMLElement | null | undefined)
+  // biome-ignore lint/suspicious/noConfusingVoidType: Base UI's popup types its callback's return this way, so a callback that returns nothing is taken
+  | ((how: How) => void | boolean | HTMLElement | null | undefined)
 
-export interface OverlayPopupState extends Record<string, unknown> {
+export type OverlayPopupState = {
   open: boolean
   side: PlacementSide
-  align: PlacementAlign | 'list-start'
+  /** Its alignment, as Base UI's popup's: a `list-start` placement's is `start`. */
+  align: PlacementAlign
   instant: InstantType
   transitionStatus: TransitionStatus
 }
 
 export interface OverlayPopupProps
-  extends ComponentProps<'div', OverlayPopup.State> {
+  extends WithPreventableBaseHandlers<
+    ComponentProps<'div', OverlayPopup.State>
+  > {
   /**
    * Where focus moves as it opens. Left out: the popup on a touch's open,
    * else its first tabbable element, else the popup.
    */
-  initialFocus?: OverlayFocusTarget<LayerOpenType> | undefined
+  initialFocus?: OverlayFocusTarget | undefined
   /** Where focus returns once it closes. @default true (its trigger) */
-  finalFocus?: OverlayFocusTarget<LayerCloseType> | undefined
+  finalFocus?: OverlayFocusTarget | undefined
 }
 
 /** A focus target as the layer takes it: a ref read when it's asked. */
 function layerFocus<Target>(
-  target: OverlayFocusTarget<never> | undefined,
+  target: OverlayFocusTarget | undefined,
 ): Target | undefined {
   if (target && typeof target === 'object') {
     return (() => target.current) as Target
   }
   return target as Target | undefined
+}
+
+/**
+ * The popup's `initialFocus` as the layer takes it: its function called
+ * with `''` for a script's open (the layer's `null`), as Base UI's is. A
+ * hover's open moves no focus, so never calls it.
+ */
+function layerInitialFocusOf(
+  target: OverlayFocusTarget | undefined,
+): LayerInitialFocus<Node> | undefined {
+  if (typeof target !== 'function') {
+    return layerFocus<LayerInitialFocus<Node>>(target)
+  }
+  // A callback returning nothing returns `undefined`: no move, as in Base UI
+  return (openType: LayerOpenType) =>
+    target((openType ?? '') as InteractionType) as LayerFocusTarget<Node>
 }
 
 const popupStateAttributes = {
@@ -123,7 +154,7 @@ export const OverlayPopup = React.forwardRef<
   usePopupHover(store)
 
   const layerInitialFocus = React.useMemo(
-    () => layerFocus<LayerInitialFocus<Node>>(initialFocus),
+    () => layerInitialFocusOf(initialFocus),
     [initialFocus],
   )
   const layerFinalFocus = React.useMemo(
@@ -138,7 +169,9 @@ export const OverlayPopup = React.forwardRef<
   const state: OverlayPopupState = {
     open,
     side,
-    align,
+    // Only a positioner handed `list-start` itself places so: the shared one
+    // places `start`, moved by its own offset, and marks itself `list-start`
+    align: align === 'list-start' ? 'start' : align,
     instant,
     transitionStatus,
   }

@@ -19,7 +19,7 @@ export interface SelectPopupState extends Omit<PopupMenuPopupState, 'side'> {
    * Reports `'none'` while `alignItemWithTrigger` positioning is active, because
    * the popup overlaps the trigger and therefore has no physical side. This
    * mirrors Base UI's behavior instead of leaking the `'bottom'` fallback that
-   * the underlying Popover computes when no side is provided.
+   * the popup's placement computes when no side is provided.
    */
   side: PopupMenuPopupState['side'] | 'none'
 
@@ -109,9 +109,9 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopup.Props>(
           alignItemWithTriggerActive ? '' : undefined
         }
         // When alignment is active, override the side/align data attributes the
-        // underlying Popover derives from its state so the DOM matches the
+        // popup layer's popup derives from its state so the DOM matches the
         // `'none'` side we report. The key is omitted entirely when inactive to
-        // avoid clobbering Popover's own `data-side`/`data-align` with
+        // avoid clobbering the popup's own `data-side`/`data-align` with
         // `undefined` (Base UI's prop merge does not skip undefined values).
         {...(alignItemWithTriggerActive
           ? { 'data-side': 'none', 'data-align': align }

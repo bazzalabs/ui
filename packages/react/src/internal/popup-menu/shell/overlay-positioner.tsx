@@ -15,6 +15,7 @@ import {
   type PlacementPadding,
   type PlacementSide,
   type PlacementSnapshot,
+  type Rect,
   unplacedSnapshot,
   whenAnimationsFinish,
 } from '@bazza-ui/menu-core'
@@ -23,7 +24,10 @@ import {
   resolveClassName,
   resolveStyle,
 } from '../../../utils/resolve-state-props.js'
-import type { ComponentProps } from '../../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../../utils/types.js'
 import {
   domAnimations,
   type OverlayRootStore,
@@ -41,9 +45,12 @@ import {
 // the members switch (UI-774).
 // ============================================================================
 
-/** A virtual element, as Base UI's `anchor` takes one: a rect it measures. */
+/**
+ * A virtual element, as Base UI's `anchor` takes one: a rect it measures (a
+ * `DOMRect`, or any object with its sides and size).
+ */
 export interface VirtualAnchor {
-  getBoundingClientRect(): DOMRect
+  getBoundingClientRect(): Rect
   contextElement?: Element | undefined
 }
 
@@ -470,7 +477,7 @@ function useTriggerChangeInstant(store: OverlayRootStore): void {
   }, [triggerElement, store])
 }
 
-export interface OverlayPositionerState extends Record<string, unknown> {
+export type OverlayPositionerState = {
   open: boolean
   side: PlacementSide
   align: PlacementAlign | 'list-start'
@@ -479,7 +486,9 @@ export interface OverlayPositionerState extends Record<string, unknown> {
 }
 
 export interface OverlayPositionerProps
-  extends ComponentProps<'div', OverlayPositioner.State>,
+  extends WithPreventableBaseHandlers<
+      ComponentProps<'div', OverlayPositioner.State>
+    >,
     OverlayPlacementProps {}
 
 const positionerStateAttributes = {
@@ -613,7 +622,7 @@ export namespace OverlayPositioner {
   export interface Props extends OverlayPositionerProps {}
 }
 
-export interface OverlayArrowState extends Record<string, unknown> {
+export type OverlayArrowState = {
   open: boolean
   side: PlacementSide
   align: PlacementAlign | 'list-start'
@@ -621,7 +630,9 @@ export interface OverlayArrowState extends Record<string, unknown> {
 }
 
 export interface OverlayArrowProps
-  extends ComponentProps<'div', OverlayArrow.State> {}
+  extends WithPreventableBaseHandlers<
+    ComponentProps<'div', OverlayArrow.State>
+  > {}
 
 const arrowStateAttributes = {
   open: (value: unknown): Record<string, string> =>

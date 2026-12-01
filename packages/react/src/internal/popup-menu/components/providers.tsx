@@ -145,6 +145,12 @@ export interface PopupMenuProvidersProps {
  * - SurfaceTierContext (the root surface's tier)
  * - PopupMenuContext and ListboxContextProvider (published; for consumers
  *   and parts that read them)
+ *
+ * It provides no popup layer: the popup parts (`PopupMenuPortal`,
+ * `PopupMenuPositioner`, `PopupMenuPopup`, `PopupMenuBackdrop`,
+ * `PopupMenuArrow`) render only inside a member's root, which puts its
+ * popup layer around them (UI-798; a root of a consumer's own around Base
+ * UI's `Popover.Root` is gone).
  */
 export function PopupMenuProviders(props: PopupMenuProvidersProps) {
   const {

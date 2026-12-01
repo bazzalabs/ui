@@ -1,4 +1,6 @@
+import { Popover } from '@base-ui/react/popover'
 import { act, render, screen } from '@testing-library/react'
+import type * as React from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -12,13 +14,30 @@ import { PopupMenuSurface } from '../components/surface/surface.js'
 import { usePressClaim } from '../hooks/use-menu-element.js'
 import { LAYER_POPOVER } from './layer-kinds.js'
 import { MenuRootLayer, useMenuRoot } from './menu-root.js'
-import { type AnyOverlayKind, POPOVER } from './overlay-shell.js'
+import type {
+  AnyOverlayKind,
+  OverlayKind,
+  OverlayParts,
+  OverlayRootProps,
+} from './overlay-shell.js'
 
 // What a menu tree tells its root's popup layer of a press outside its
 // popups (UI-784, from UI-774's `treeElements`): an element it exempts (a
 // SuggestionMenu's host input) and a press one of its parts claims outside
-// the popup's React tree. Base UI's popover (`POPOVER`, today's members)
-// first, then our own layer (`LAYER_POPOVER`) must match it.
+// the popup's React tree. Base UI's popover first (the members' before
+// UI-784…UI-795, as a kind of this test's own since UI-798 took it from
+// the engine), then our own layer (`LAYER_POPOVER`) must match it.
+
+/** Base UI's popover as a popup layer kind: the reference. */
+const BASE_UI_POPOVER: OverlayKind = {
+  name: 'popover',
+  Root: Popover.Root as unknown as React.ComponentType<OverlayRootProps>,
+  parts: {
+    Portal: Popover.Portal as unknown as OverlayParts['Portal'],
+    Positioner: Popover.Positioner as unknown as OverlayParts['Positioner'],
+    Popup: Popover.Popup as unknown as OverlayParts['Popup'],
+  },
+}
 
 let changes: string[] = []
 
@@ -136,7 +155,7 @@ describe('a press outside the popups, as the menu tree tells its layer', () => {
     ],
     ['anywhere else: it closes', 'outside', ['false outside-press']],
   ] as const)('%s', async (_, id, closes) => {
-    const today = await pressOn(POPOVER, id)
+    const today = await pressOn(BASE_UI_POPOVER, id)
     expect(today).toMatchObject({ opened: true, open: closes === true })
     expect(today.changes).toEqual(closes === true ? [] : closes)
     expect(await pressOn(LAYER_POPOVER, id)).toEqual(today)

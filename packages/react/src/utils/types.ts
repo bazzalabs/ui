@@ -48,7 +48,7 @@ export type ComponentProps<
   RenderFunctionProps = HTMLProps,
 > = Omit<
   React.ComponentPropsWithRef<ElementType>,
-  'className' | 'color' | 'defaultValue' | 'defaultChecked'
+  'className' | 'color' | 'defaultValue' | 'defaultChecked' | 'style'
 > & {
   /**
    * CSS class applied to the element, or a function that

@@ -11,31 +11,30 @@ import { OverlayTrigger } from './overlay-trigger.js'
 // ============================================================================
 // The overlay kinds on our own root and layer (UI-774): every popover
 // member's (ContextMenu since UI-784, DropdownMenu, Select, Combobox, and
-// SuggestionMenu since UI-795). Base UI's popover (`POPOVER`) remains only
-// under the published `PopupMenuProviders`. The shared menu parts render
-// their parts (`OverlayParts`), which take the props those parts pass Base
-// UI's (decision 3).
+// SuggestionMenu since UI-795; Base UI's popover, `POPOVER`, is gone since
+// UI-798). The shared menu parts render their parts (`OverlayParts`), and
+// take their props (decision 3).
 // ============================================================================
 
-/** Our parts, as the shared menu parts render them (Base UI's props). */
+/** Our parts, as the shared menu parts render them. */
 const OWN_PARTS: OverlayParts = {
   get Portal() {
-    return OverlayPortal as unknown as OverlayParts['Portal']
+    return OverlayPortal
   },
   get Positioner() {
-    return OverlayPositioner as unknown as OverlayParts['Positioner']
+    return OverlayPositioner
   },
   get Popup() {
-    return OverlayPopup as unknown as OverlayParts['Popup']
+    return OverlayPopup
   },
   get Backdrop() {
-    return OverlayBackdrop as unknown as OverlayParts['Backdrop']
+    return OverlayBackdrop
   },
   get Arrow() {
-    return OverlayArrow as unknown as OverlayParts['Arrow']
+    return OverlayArrow
   },
   get Trigger() {
-    return OverlayTrigger as unknown as OverlayParts['Trigger']
+    return OverlayTrigger
   },
 }
 

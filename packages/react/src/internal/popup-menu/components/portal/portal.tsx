@@ -1,15 +1,18 @@
 'use client'
 
-import type { Popover, PopoverPortalProps } from '@base-ui/react/popover'
 import * as React from 'react'
+import type {
+  OverlayPortalProps,
+  OverlayPortalState,
+} from '../../shell/overlay-portal.js'
 import { useOverlayPart } from '../../shell/overlay-shell.js'
 
-export interface PopupMenuPortalProps extends PopoverPortalProps {}
+export interface PopupMenuPortalProps extends OverlayPortalProps {}
 
 /**
  * A portal element that moves the popup to a different part of the DOM.
  * By default, the portal element is appended to `<body>`. Its menu's popup
- * layer's portal (Base UI's popover's, or ours).
+ * layer's portal.
  */
 export const PopupMenuPortal = React.forwardRef<
   HTMLDivElement,
@@ -21,5 +24,5 @@ export const PopupMenuPortal = React.forwardRef<
 
 export namespace PopupMenuPortal {
   export type Props = PopupMenuPortalProps
-  export type State = Popover.Portal.State
+  export type State = OverlayPortalState
 }

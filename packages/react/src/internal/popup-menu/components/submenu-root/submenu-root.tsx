@@ -1,6 +1,5 @@
 'use client'
 
-import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import { decideOpenChange, type OpenRequestResult } from '@bazza-ui/menu-core'
@@ -44,15 +43,17 @@ import type {
 } from '../../events.js'
 import type { PopupMenuRootActions } from '../../hooks/use-popup-menu-root.js'
 import { isNode } from '../../layer/dom-environment.js'
+import type { OverlayOpenChangeDetails } from '../../shell/overlay-root.js'
 import { OverlayShell, useOverlayKind } from '../../shell/overlay-shell.js'
 import { mirrorToBaseUI } from '../../store/MenuTreeStore.js'
 import { focusDestination } from '../../utils/focus-destination.js'
 
-export interface PopupMenuSubmenuRootProps
-  extends Omit<
-    PopoverRootProps,
-    'open' | 'onOpenChange' | 'defaultOpen' | 'actionsRef'
-  > {
+/**
+ * A submenu's props: its own, as Base UI's `Menu.SubmenuRoot` has them. No
+ * `handle`, `modal`, `triggerId` or `defaultTriggerId` (UI-798): a submenu
+ * opens from its `SubmenuTrigger` alone, and follows its root's modality.
+ */
+export interface PopupMenuSubmenuRootProps {
   /**
    * Whether the submenu is open.
    * Use for controlled mode.
@@ -153,7 +154,6 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
     disabled: disabledProp = false,
     actionsRef,
     children,
-    ...rest
   } = props
 
   // The level the submenu opens from: its tier and settings, which the
@@ -303,8 +303,9 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
   // when the root closes, so does the submenu.
   const elements = menuTree.elements
   const handlePopoverOpenChange = React.useCallback(
-    (newOpen: boolean, eventDetails: Popover.Root.ChangeEventDetails) => {
-      const { reason, event } = eventDetails
+    (newOpen: boolean, eventDetails: OverlayOpenChangeDetails) => {
+      const { event } = eventDetails
+      const reason = eventDetails.reason as PopupMenuOpenChangeReason
       // For a focus-out, where focus goes (`focusDestination`), never the
       // element losing it
       const target =
@@ -538,7 +539,6 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
         <PopupMenuContext.Provider value={popupMenuContextValue}>
           <ListboxContextProvider.Provider value={listboxContextValue}>
             <OverlayShell
-              {...rest}
               kind={kind}
               store={store}
               open={open}

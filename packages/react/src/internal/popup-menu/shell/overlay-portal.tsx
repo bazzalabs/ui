@@ -8,7 +8,10 @@ import {
   resolveClassName,
   resolveStyle,
 } from '../../../utils/resolve-state-props.js'
-import type { ComponentProps } from '../../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../../utils/types.js'
 import { LAYER_PORTAL } from '../layer/dom-environment.js'
 import { useOverlayLayer, useOverlayRoot } from './overlay-root.js'
 
@@ -36,10 +39,13 @@ const OWNER_STYLE: React.CSSProperties = {
   left: 0,
 }
 
-export interface OverlayPortalState extends Record<string, unknown> {}
+/** A portal's state: it has none (as Base UI's portal), and no index signature. */
+export type OverlayPortalState = Record<never, never>
 
 export interface OverlayPortalProps
-  extends ComponentProps<'div', OverlayPortal.State> {
+  extends WithPreventableBaseHandlers<
+    ComponentProps<'div', OverlayPortal.State>
+  > {
   /**
    * Where the portal goes: an element, a shadow root, or a ref to one;
    * `null` waits for one. Left out, the portal of the popup it's nested

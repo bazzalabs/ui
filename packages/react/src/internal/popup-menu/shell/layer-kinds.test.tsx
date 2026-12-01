@@ -1,9 +1,8 @@
-import { Popover } from '@base-ui/react/popover'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ContextMenu } from '../../../context-menu/index.js'
-import { PopupMenuProviders } from '../components/popover-providers.js'
 import { PopupMenuPortal } from '../components/portal/portal.js'
+import { PopupMenuProviders } from '../components/providers.js'
 import { useMenuElement } from '../hooks/use-menu-element.js'
 import { DIALOG } from './dialog.js'
 import {
@@ -18,10 +17,10 @@ import { OverlayPortal } from './overlay-portal.js'
 import { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
 import {
   type AnyOverlayKind,
+  NO_POPUP_LAYER_MESSAGE,
   type OverlayKind,
   OverlayKindContext,
   type OverlayTreeElements,
-  POPOVER,
   useMaybeOverlayKind,
   useOverlayPart,
 } from './overlay-shell.js'
@@ -31,16 +30,7 @@ import { OverlayTrigger } from './overlay-trigger.js'
 // parts render for each, and the kind they read where they render.
 
 describe('the overlay kinds', () => {
-  it('render Base UI’s popover’s parts, those their members render, or ours on our own layer', () => {
-    expect(POPOVER.parts).toEqual({
-      Portal: Popover.Portal,
-      Positioner: Popover.Positioner,
-      Popup: Popover.Popup,
-      Backdrop: Popover.Backdrop,
-      Arrow: Popover.Arrow,
-      Trigger: Popover.Trigger,
-    })
-    expect(POPOVER.ownLayer).toBeUndefined()
+  it('render our parts, on our own layer', () => {
     for (const kind of [
       LAYER_POPOVER,
       LAYER_COVERING_POPOVER,
@@ -63,7 +53,8 @@ describe('the overlay kinds', () => {
   it('open their submenus as popovers on the same layer', () => {
     // `SubmenuRoot`'s rule; a dialog's member has no submenus
     const submenuOf = (kind: AnyOverlayKind) => kind.submenu ?? kind
-    expect(submenuOf(POPOVER)).toBe(POPOVER)
+    // A kind with none opens its submenus as itself
+    expect(submenuOf(DIALOG)).toBe(DIALOG)
     expect(submenuOf(LAYER_POPOVER)).toBe(LAYER_POPOVER)
     expect(submenuOf(LAYER_COVERING_POPOVER)).toBe(LAYER_POPOVER)
     expect(submenuOf(LAYER_ANCHORED)).toBe(LAYER_POPOVER)
@@ -96,7 +87,7 @@ describe('the overlay kinds', () => {
     expect(seen.slice(0, 2)).toEqual([LAYER_COVERING_POPOVER, LAYER_POPOVER])
   })
 
-  it('are read where a part renders: its shell’s, Base UI’s popover’s under the published PopupMenuProviders (a root of a consumer’s own), none elsewhere', () => {
+  it('are read where a part renders: its shell’s; none under the published PopupMenuProviders (no popup layer) or elsewhere', () => {
     const seen: unknown[] = []
     function Read() {
       seen.push(useMaybeOverlayKind(), useOverlayPart('Portal'))
@@ -125,19 +116,16 @@ describe('the overlay kinds', () => {
         </PopupMenuProviders>
       )
     }
-    render(<Root />)
-    expect(seen).toEqual([
-      LAYER_POPOVER,
-      OverlayPortal,
-      POPOVER,
-      Popover.Portal,
-    ])
-    // Outside both, a shared part has no menu root; in a dialog's (whose
-    // popup is the member's own), or a kind without it (SuggestionMenu's
-    // has no trigger), its root has no such part
+    expect(seen).toEqual([LAYER_POPOVER, OverlayPortal])
+    // Under the published providers (a root of a consumer's own: UI-798
+    // took Base UI's popover from it), or outside any, a shared part has no
+    // menu root; in a dialog's (whose popup is the member's own), its root
+    // has no such part
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() => render(<Read />)).toThrow(
-      'PopupMenu parts must be used within a menu root',
+    expect(() => render(<Root />)).toThrow(NO_POPUP_LAYER_MESSAGE)
+    expect(() => render(<Read />)).toThrow(NO_POPUP_LAYER_MESSAGE)
+    expect(NO_POPUP_LAYER_MESSAGE).toMatch(
+      /inside a menu's root \(`DropdownMenu.Root`.*`PopupMenuProviders` provides no popup layer/,
     )
     expect(() =>
       render(
@@ -161,7 +149,7 @@ describe('the overlay kinds', () => {
   })
 
   it('a shared part renders its kind’s part', () => {
-    // Each needs its own root
+    // Ours, which needs our root
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() =>
       render(
@@ -170,13 +158,6 @@ describe('the overlay kinds', () => {
         </OverlayKindContext.Provider>,
       ),
     ).toThrow(/overlay root/)
-    expect(() =>
-      render(
-        <OverlayKindContext.Provider value={POPOVER}>
-          <PopupMenuPortal />
-        </OverlayKindContext.Provider>,
-      ),
-    ).toThrow(/Base UI/)
     error.mockRestore()
   })
 

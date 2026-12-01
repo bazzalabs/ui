@@ -1,6 +1,5 @@
 'use client'
 
-import type { Popover, PopoverPopupProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import type { ComponentRenderFn } from '../../../../utils/types.js'
 import {
@@ -21,6 +20,10 @@ import {
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
 import { useMaybeMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMaybeMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
+import type {
+  OverlayPopupProps,
+  OverlayPopupState,
+} from '../../shell/overlay-popup.js'
 import { useOverlayPart } from '../../shell/overlay-shell.js'
 import { runDeferredSteps } from '../../utils/defer-to-popup.js'
 import { PopupMenuPopupDataAttributes } from './popup.data-attrs.js'
@@ -35,7 +38,7 @@ import {
 // Types
 // ============================================================================
 
-export interface PopupMenuPopupState extends Popover.Popup.State {
+export interface PopupMenuPopupState extends OverlayPopupState {
   /**
    * Whether this popup is a submenu (not the root menu).
    */
@@ -59,7 +62,7 @@ export interface PopupMenuPopupState extends Popover.Popup.State {
 }
 
 export interface PopupMenuPopupProps
-  extends Omit<PopoverPopupProps, 'className' | 'render'> {
+  extends Omit<OverlayPopupProps, 'className' | 'render'> {
   /**
    * CSS class applied to the element, or a function that
    * returns a class based on the component's state.
@@ -81,7 +84,7 @@ export interface PopupMenuPopupProps
 
 /**
  * A container for the popup menu contents.
- * Wraps its menu's popup layer's popup (Base UI's popover's, or ours) with:
+ * Wraps its menu's popup layer's popup with:
  * - Aim guard clearing when pointer enters submenu
  * - Focus ownership transfer when pointer enters submenu
  * - Auto-focus disabled for submenus (focus managed by FocusOwner system)
@@ -261,7 +264,7 @@ export const PopupMenuPopup = React.forwardRef<
   const isSubmenu = !!submenuContext
 
   const toPopupState = React.useCallback(
-    (baseState: Popover.Popup.State): PopupMenuPopupState => ({
+    (baseState: OverlayPopupState): PopupMenuPopupState => ({
       ...baseState,
       isSubmenu,
       hasOpenSubpage,

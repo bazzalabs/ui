@@ -29,7 +29,7 @@ import { useTriggerData } from './overlay-triggers.js'
 // (UI-773), and has Base UI's focus guards beside it (UI-780).
 // ============================================================================
 
-export interface OverlayTriggerState extends Record<string, unknown> {
+export type OverlayTriggerState = {
   /** Whether the popup is open, opened from this trigger. */
   open: boolean
   disabled: boolean
