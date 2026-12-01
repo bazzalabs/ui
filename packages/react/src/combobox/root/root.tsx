@@ -14,6 +14,7 @@ import {
   LIST_POPOVER,
   MenuRootLayer,
   mirrorToBaseUI,
+  type OverlayKind,
   type PopupMenuOpenChangeReason,
   useMenuRoot,
   useMenuRootActions,
@@ -322,7 +323,27 @@ export function ComboboxRoot<
   Value = unknown,
   Multiple extends boolean | undefined = false,
 >(props: ComboboxRootProps<Value, Multiple>): React.JSX.Element {
+  return <ComboboxRootOfKind {...props} kind={LIST_POPOVER} />
+}
+
+/**
+ * The combobox's root on the popup layer of `kind`: Base UI's popover
+ * (`LIST_POPOVER`, today's), or our own (`LAYER_POPOVER`), for the
+ * comparisons of the two (`own-layer.browser.test.tsx`). Not a part. A
+ * seam until UI-791, which removes it: `ComboboxRoot` then sets its kind
+ * (ours) directly.
+ */
+export function ComboboxRootOfKind<
+  Value = unknown,
+  Multiple extends boolean | undefined = false,
+  RootProps = unknown,
+>(
+  props: ComboboxRootProps<Value, Multiple> & {
+    kind: OverlayKind<RootProps>
+  },
+): React.JSX.Element {
   const {
+    kind,
     // Open state
     open: openProp,
     onOpenChange,
@@ -706,15 +727,21 @@ export function ComboboxRoot<
     <ComboboxContext.Provider
       value={comboboxContextValue as ComboboxContextValue<unknown>}
     >
-      <MenuRootLayer
+      <MenuRootLayer<RootProps>
         root={root}
-        kind={LIST_POPOVER}
-        overlay={{
-          ...rest,
-          onOpenChangeComplete: onOpenChangeCompleteProp,
-          modal,
-        }}
-        onBaseUIOpenChange={handlePopoverOpenChange}
+        kind={kind}
+        overlay={
+          {
+            ...rest,
+            onOpenChangeComplete: onOpenChangeCompleteProp,
+            modal,
+          } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
+        }
+        onBaseUIOpenChange={
+          handlePopoverOpenChange as React.ComponentProps<
+            typeof MenuRootLayer<RootProps>
+          >['onBaseUIOpenChange']
+        }
         menuType="dropdown"
         externalFocus
         inputEmbedded={layout === 'input-embedded'}

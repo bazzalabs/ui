@@ -127,8 +127,9 @@ export const POPOVER: OverlayKind = {
 }
 
 /**
- * A field's list (Combobox's): Base UI's popover, with no shared
- * positioner (the member's own) and no submenus.
+ * A field's list (Combobox's): Base UI's popover, with no submenus. Its
+ * Positioner is the one `Combobox.Positioner` wraps (UI-777's seam); no
+ * Trigger (the input anchors it).
  */
 export const LIST_POPOVER: OverlayKind = {
   name: 'popover',
@@ -138,6 +139,9 @@ export const LIST_POPOVER: OverlayKind = {
   parts: {
     get Portal() {
       return Popover.Portal
+    },
+    get Positioner() {
+      return Popover.Positioner
     },
     get Popup() {
       return Popover.Popup

@@ -43,15 +43,15 @@ describe('the overlay kinds', () => {
       Arrow: Popover.Arrow,
       Trigger: Popover.Trigger,
     })
-    // Combobox's: its own positioner, no submenus (Select's is POPOVER,
-    // its Trigger and Positioner rendering its parts, since UI-776)
-    expect(names(LIST_POPOVER)).toEqual([
-      'Portal',
-      'Popup',
-      'Backdrop',
-      'Arrow',
-    ])
-    expect(LIST_POPOVER.parts?.Popup).toBe(Popover.Popup)
+    // Combobox's: no Trigger (its input anchors it), no submenus; its
+    // Positioner the one `Combobox.Positioner` wraps (UI-777)
+    expect(LIST_POPOVER.parts).toEqual({
+      Portal: Popover.Portal,
+      Positioner: Popover.Positioner,
+      Popup: Popover.Popup,
+      Backdrop: Popover.Backdrop,
+      Arrow: Popover.Arrow,
+    })
     // SuggestionMenu's: no backdrop, no submenus
     expect(names(ANCHORED)).toEqual(['Portal', 'Positioner', 'Popup', 'Arrow'])
     for (const kind of [POPOVER, LIST_POPOVER, ANCHORED]) {
@@ -150,7 +150,7 @@ describe('the overlay kinds', () => {
     ])
     // Outside both, a shared part has no menu root; in a dialog's (whose
     // popup is the member's own), or a kind without it (Combobox's has no
-    // shared positioner), its root has no such part
+    // trigger), its root has no such part
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => render(<Read />)).toThrow(
       'PopupMenu parts must be used within a menu root',
@@ -162,17 +162,17 @@ describe('the overlay kinds', () => {
         </OverlayKindContext.Provider>,
       ),
     ).toThrow('Portal is not supported by this menu root')
-    function ReadPositioner() {
-      useOverlayPart('Positioner')
+    function ReadTrigger() {
+      useOverlayPart('Trigger')
       return null
     }
     expect(() =>
       render(
         <OverlayKindContext.Provider value={LIST_POPOVER}>
-          <ReadPositioner />
+          <ReadTrigger />
         </OverlayKindContext.Provider>,
       ),
-    ).toThrow('Positioner is not supported by this menu root')
+    ).toThrow('Trigger is not supported by this menu root')
     error.mockRestore()
   })
 
