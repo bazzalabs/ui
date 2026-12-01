@@ -47,6 +47,7 @@ export {
   type OverlayKind,
   OverlayShell,
   POPOVER,
+  useOverlayPart,
 } from './shell/overlay-shell.js'
 export {
   askFromBaseUI,

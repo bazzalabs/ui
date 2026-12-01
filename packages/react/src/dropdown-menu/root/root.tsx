@@ -11,6 +11,7 @@ import type {
 } from '../../internal/popup-menu/index.js'
 import {
   MenuRootLayer,
+  type OverlayKind,
   POPOVER,
   useMenuRoot,
   useMenuRootActions,
@@ -162,7 +163,20 @@ export interface DropdownMenuRootProps
  * Doesn't render its own HTML element.
  */
 export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
+  return <DropdownMenuRootOfKind {...props} kind={POPOVER} />
+}
+
+/**
+ * The dropdown menu's root on the popup layer of `kind`: Base UI's popover
+ * (`POPOVER`, today's), or our own, for the comparisons of the two
+ * (`own-layer.browser.test.tsx`). Not a part. A seam until UI-785, which
+ * removes it: `DropdownMenuRoot` then sets its kind (ours) directly.
+ */
+export function DropdownMenuRootOfKind<RootProps>(
+  props: DropdownMenuRoot.Props & { kind: OverlayKind<RootProps> },
+) {
   const {
+    kind,
     open: openProp,
     onOpenChange,
     defaultOpen = false,
@@ -199,14 +213,16 @@ export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
   useMenuRootActions(root, actionsRef)
 
   return (
-    <MenuRootLayer
+    <MenuRootLayer<RootProps>
       root={root}
-      kind={POPOVER}
-      overlay={{
-        ...rest,
-        onOpenChangeComplete: onOpenChangeCompleteProp,
-        modal,
-      }}
+      kind={kind}
+      overlay={
+        {
+          ...rest,
+          onOpenChangeComplete: onOpenChangeCompleteProp,
+          modal,
+        } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
+      }
       explicitTabBehavior
       menuType="dropdown"
       closeOnOutsidePress={closeOnOutsidePress}

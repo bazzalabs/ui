@@ -1,12 +1,12 @@
 'use client'
 
-import { Popover } from '@base-ui/react/popover'
 import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import {
   useMenuElement,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
+  useOverlayPart,
   useTriggerPressClose,
 } from '../../internal/popup-menu/members.js'
 import { mergeElementProps } from '../../utils/merge-element-props.js'
@@ -170,8 +170,8 @@ export const DropdownMenuTrigger = React.forwardRef<
   )
 
   // A press on the trigger closes the open menu on pointerdown, after the
-  // consumer's handler, and keeps the click it fires from Popover.Trigger's
-  // toggle, which would reopen it
+  // consumer's handler, and keeps the click it fires from its popup
+  // layer's trigger's toggle, which would reopen it
   const pressClose = useTriggerPressClose({
     isOpen,
     closeAll,
@@ -180,8 +180,11 @@ export const DropdownMenuTrigger = React.forwardRef<
     onClick,
   })
 
+  // Its popup layer's trigger: Base UI's popover's, or ours
+  const Trigger = useOverlayPart('Trigger')
+
   return (
-    <Popover.Trigger
+    <Trigger
       ref={setRef}
       disabled={isDisabled}
       openOnHover={openOnHover}
