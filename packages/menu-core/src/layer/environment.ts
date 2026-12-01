@@ -121,6 +121,16 @@ export interface LayerEnvironment<N extends ContainingNode<N>, E> {
    * cancels it.
    */
   afterDispatch(event: E, run: () => void): () => void
+  /**
+   * A press outside dismissed a layer (the dismissal went through): when
+   * it's a person's press going down with the button that clicks, the page
+   * follows it, calling `end` once it's over (its click, its release with
+   * none, a cancel, a safety timeout), and returns a function that stops
+   * following it; else `null`. Meanwhile the layer's cover keeps taking
+   * the press (`holdsPress`), so its release and click land on it as its
+   * `pointerdown` did, not on what's under it (UI-803).
+   */
+  holdPress(event: E, end: () => void): (() => void) | null
   /** Whether a listener prevented `event`'s default action. */
   isDefaultPrevented(event: E): boolean
   /** Prevents `event`'s default action. */

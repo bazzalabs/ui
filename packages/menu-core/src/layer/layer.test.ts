@@ -190,6 +190,61 @@ describe('the stack', () => {
 })
 
 describe('an outside press (pointerdown)', () => {
+  // UI-803: its cover keeps taking the press that dismissed it until the
+  // press is over, so the press's click lands on it, not on what's under
+  it('holds its cover through the press that dismissed it, while its page follows the press, told as it starts and ends', () => {
+    const { page, layer } = setup()
+    const told = vi.fn()
+    layer.subscribe(told)
+    layer.open()
+    told.mockClear()
+    const press = page.pointerdown(page.node())
+
+    expect(page.held.map(({ event }) => event)).toEqual([press])
+    expect(layer.holdsPress()).toBe(true)
+    expect(told).toHaveBeenCalled()
+
+    told.mockClear()
+    page.held[0]?.end()
+    expect(layer.holdsPress()).toBe(false)
+    expect(told).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops holding a press as it opens again', () => {
+    const { page, layer } = setup()
+    layer.open()
+    page.pointerdown(page.node())
+    layer.close()
+    layer.open()
+
+    expect(layer.holdsPress()).toBe(false)
+    expect(page.held[0]?.stopped).toBe(true)
+    // Its end, late, changes nothing
+    page.held[0]?.end()
+    expect(layer.holdsPress()).toBe(false)
+  })
+
+  it('holds nothing when its page doesn’t follow the press, on Escape, or for a dismissal that didn’t go through', () => {
+    const unfollowed = setup()
+    unfollowed.page.setHolding(false)
+    unfollowed.layer.open()
+    unfollowed.page.pointerdown(unfollowed.page.node())
+    expect(unfollowed.layer.holdsPress()).toBe(false)
+
+    const escaped = setup()
+    escaped.layer.open()
+    escaped.page.escape()
+    expect(reasons(escaped.dismissals)).toEqual(['escape-key'])
+    expect(escaped.page.held).toEqual([])
+
+    const refused = setup(createFakePage(), { result: 'refused' })
+    refused.layer.open()
+    refused.page.pointerdown(refused.page.node())
+    expect(reasons(refused.dismissals)).toEqual(['outside-press'])
+    expect(refused.page.held).toEqual([])
+    expect(refused.layer.holdsPress()).toBe(false)
+  })
+
   it('dismisses with the press, once it reaches its target', () => {
     const { page, layer, dismissals } = setup()
     layer.open()

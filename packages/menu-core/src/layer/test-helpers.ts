@@ -84,6 +84,17 @@ export function createFakePage() {
   }
   const scrollbarPresses = new WeakSet<FakeEvent>()
   const prevented: FakeEvent[] = []
+  /**
+   * Each press a layer asked the page to follow (`holdPress`), with its
+   * `end` and whether the layer stopped following it; while `holding` is
+   * on, the page follows every press it's asked to.
+   */
+  const held: Array<{
+    event: FakeEvent
+    end: () => void
+    stopped: boolean
+  }> = []
+  let holding = true
   /** Each node's width, and the page's, as `widthOnPage` reads them. */
   const widths = new Map<FakeNode, { popup: number; page: number }>()
   const focus = {
@@ -110,6 +121,14 @@ export function createFakePage() {
       pending.push(entry)
       return () => {
         pending = pending.filter((other) => other !== entry)
+      }
+    },
+    holdPress(event, end) {
+      if (!holding) return null
+      const entry = { event, end, stopped: false }
+      held.push(entry)
+      return () => {
+        entry.stopped = true
       }
     },
     isDefaultPrevented: (event) => event.defaultPrevented,
@@ -283,6 +302,11 @@ export function createFakePage() {
 
   return {
     body,
+    held,
+    /** Whether the page follows a press a layer asks it to (`holdPress`). */
+    setHolding: (on: boolean) => {
+      holding = on
+    },
     environment,
     widths,
     dispatch,

@@ -406,6 +406,13 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     () => layer.getSnapshot().modal,
     () => NO_MODAL_EFFECTS,
   )
+  // The press that closed it, its cover taking it until it's over
+  // (UI-803)
+  const holdsPress = React.useSyncExternalStore(
+    subscribe,
+    () => layer.holdsPress(),
+    () => false,
+  )
   // Base UI's lock, sharing its count with Base UI's own popups (D2); its
   // element only names the document
   useScrollLock(
@@ -719,7 +726,9 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     ? {
         role: 'presentation',
         'data-base-ui-inert': params.open ? '' : undefined,
-        inert: inertValue(!params.open),
+        // Inert as the popup closes, but through the press that closed it:
+        // its release and click land on it, as its `pointerdown` did
+        inert: inertValue(!params.open && !holdsPress),
         style: {
           position: 'fixed',
           inset: 0,

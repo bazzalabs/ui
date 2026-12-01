@@ -6,6 +6,7 @@ import type {
   PageSnapshot,
 } from '@bazza-ui/menu-core'
 import { getTabbables } from '../utils/tabbables.js'
+import { followPress } from './press-cover.js'
 
 type DomInput = LayerInput<Node, Event>
 
@@ -155,6 +156,19 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
         doc.removeEventListener('focusout', report, true)
         win.removeEventListener('keydown', report)
       }
+    },
+    holdPress(event, end) {
+      // A person's press going down (a mouse's or a pen's, a tap's
+      // `mousedown`): a script's events land where it sends them
+      if (!event.isTrusted) return null
+      if (event.type !== 'pointerdown' && event.type !== 'mousedown') {
+        return null
+      }
+      // Its primary button's, which clicks: another's press goes on as it
+      // does (a right press's `contextmenu`, on what's under the cover,
+      // opens a context menu there)
+      if ((event as MouseEvent).button !== 0) return null
+      return followPress(win, end)
     },
     afterDispatch(event, run) {
       // Once its dispatch is over (at the window, its last stop), after the
