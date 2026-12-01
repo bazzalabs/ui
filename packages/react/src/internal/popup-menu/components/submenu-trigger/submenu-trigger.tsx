@@ -92,7 +92,7 @@ export interface PopupMenuSubmenuTriggerProps
  * A menu item that opens a submenu when hovered.
  * Must be used within PopupMenu.Submenu.
  * Renders a `<div>` element with role="menuitem" wrapped in its submenu's
- * popup layer's trigger (Base UI's popover's, or ours).
+ * popup layer's trigger.
  */
 export const PopupMenuSubmenuTrigger = React.forwardRef<
   HTMLDivElement,

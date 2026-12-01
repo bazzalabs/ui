@@ -1,4 +1,3 @@
-import { Popover } from '@base-ui/react/popover'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import * as React from 'react'
@@ -28,6 +27,8 @@ import {
   usePopupMenuRoot,
 } from './index.js'
 import { createMenuTreeResolver } from './menu-tree/resolver.js'
+import { LAYER_POPOVER } from './shell/layer-kinds.js'
+import { OverlayShell } from './shell/overlay-shell.js'
 import { askRootOpen, MenuTreeStore } from './store/MenuTreeStore.js'
 
 type ListboxStoreOf = NonNullable<
@@ -461,7 +462,13 @@ describe('the aim guard of a root whose tree is made again', () => {
         debug={{ logAimGuardEvents: log }}
         componentName="dropdown-menu"
       >
-        <Popover.Root open={open}>
+        <OverlayShell
+          kind={LAYER_POPOVER}
+          store={root.store}
+          open={open}
+          rootLevel
+          onOpenChange={() => {}}
+        >
           <PopupMenuPortal>
             <PopupMenuPositioner>
               <PopupMenuPopup>
@@ -476,7 +483,7 @@ describe('the aim guard of a root whose tree is made again', () => {
               </PopupMenuPopup>
             </PopupMenuPositioner>
           </PopupMenuPortal>
-        </Popover.Root>
+        </OverlayShell>
       </PopupMenuProviders>
     )
   }

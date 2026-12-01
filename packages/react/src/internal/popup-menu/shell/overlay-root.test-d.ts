@@ -21,10 +21,11 @@ expectTypeOf<OverlayShellProps<OverlayRootOwnProps>['kind']>().toEqualTypeOf<
   OverlayKind<OverlayRootOwnProps>
 >()
 
-// The props the shell hands its kind's root, but those only Base UI's
-// popover root takes (decision 1, Kian's), its `actionsRef` (`unknown`
-// there) and its `onOpenChange` (Base UI's details, `never` there): our
-// root takes them as they are, so a member moves kinds keeping its props
+// The props the shell hands Base UI's dialog root (`DIALOG`, CommandMenu's;
+// Base UI's popover root's before UI-798), but its detached-trigger ones,
+// its `actionsRef` (`unknown` there) and its `onOpenChange` (Base UI's
+// details, `never` there): our root takes them as they are, so a member
+// moves onto it keeping its props (CommandMenu at UI-700)
 type Shared = Omit<
   OverlayRootProps,
   | 'handle'

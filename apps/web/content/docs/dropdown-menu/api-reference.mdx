@@ -21,8 +21,6 @@ Ties the menu to triggers rendered anywhere, outside its `Root` too. Create it w
 
 Groups all parts of the dropdown menu. Manages open state and provides context to children. Doesn't render its own HTML element.
 
-<BaseUIReference component="popover" part="root" wrapper />
-
 <TypeTableAuto type="DropdownMenuRootProps" pkg="@bazza-ui/react" />
 
 ### onHighlightChange
@@ -33,7 +31,6 @@ Called as `(id, node, index, eventDetails)` when the highlighted row changes. `i
 
 A button that opens the dropdown menu. Renders a `<button>` element.
 
-<BaseUIReference component="popover" part="trigger" wrapper />
 <CssSelector type="DropdownMenuTriggerDataAttributes" />
 
 <TypeTableAuto type="DropdownMenuTriggerProps" pkg="@bazza-ui/react" />
@@ -44,15 +41,12 @@ A button that opens the dropdown menu. Renders a `<button>` element.
 
 Renders children outside the DOM hierarchy using a React Portal. Useful for ensuring the menu appears above other content.
 
-<BaseUIReference component="popover" part="portal" />
-
 <TypeTableAuto type="DropdownMenuPortalProps" pkg="@bazza-ui/react" />
 
 ## Backdrop
 
 An optional overlay behind the menu. Renders a `<div>` element.
 
-<BaseUIReference component="popover" part="backdrop" wrapper />
 <CssSelector type="DropdownMenuBackdropDataAttributes" />
 
 <TypeTableAuto type="DropdownMenuBackdropProps" pkg="@bazza-ui/react" />
@@ -62,7 +56,6 @@ An optional overlay behind the menu. Renders a `<div>` element.
 
 Positions the popup relative to the trigger using Floating UI. Renders a `<div>` element.
 
-<BaseUIReference component="popover" part="positioner" wrapper />
 <CssSelector type="DropdownMenuPositionerDataAttributes" />
 
 <TypeTableAuto type="DropdownMenuPositionerProps" pkg="@bazza-ui/react" />
@@ -73,7 +66,6 @@ Positions the popup relative to the trigger using Floating UI. Renders a `<div>`
 
 Container for the menu content with animation support. Renders a `<div>` element.
 
-<BaseUIReference component="popover" part="popup" wrapper />
 <CssSelector type="DropdownMenuPopupDataAttributes" />
 
 <TypeTableAuto type="DropdownMenuPopupProps" pkg="@bazza-ui/react" />
@@ -83,7 +75,6 @@ Container for the menu content with animation support. Renders a `<div>` element
 
 An optional arrow pointing to the trigger. Renders an `<svg>` element.
 
-<BaseUIReference component="popover" part="arrow" />
 <CssSelector type="DropdownMenuArrowDataAttributes" />
 
 <TypeTableAuto type="DropdownMenuArrowProps" pkg="@bazza-ui/react" />
@@ -278,15 +269,12 @@ Displays a dot when the radio item is selected. Renders a `<span>` element.
 
 Root component for a nested submenu. Manages submenu open state.
 
-<BaseUIReference component="popover" part="root" wrapper />
-
 <TypeTableAuto type="DropdownMenuSubmenuRootProps" pkg="@bazza-ui/react" />
 
 ## SubmenuTrigger
 
 A menu item that opens a submenu. Renders a `<div>` element.
 
-<BaseUIReference component="popover" part="trigger" wrapper />
 <CssSelector type="DropdownMenuSubmenuTriggerDataAttributes" />
 
 <TypeTableAuto type="DropdownMenuSubmenuTriggerProps" pkg="@bazza-ui/react" />

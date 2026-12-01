@@ -7,7 +7,10 @@ import {
   resolveClassName,
   resolveStyle,
 } from '../../../utils/resolve-state-props.js'
-import type { ComponentProps } from '../../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../../utils/types.js'
 import { useOverlayRoot } from './overlay-root.js'
 
 // ============================================================================
@@ -17,13 +20,15 @@ import { useOverlayRoot } from './overlay-root.js'
 // which the positioner renders. Unwired until the members switch (UI-774).
 // ============================================================================
 
-export interface OverlayBackdropState extends Record<string, unknown> {
+export type OverlayBackdropState = {
   open: boolean
   transitionStatus: TransitionStatus
 }
 
 export interface OverlayBackdropProps
-  extends ComponentProps<'div', OverlayBackdrop.State> {}
+  extends WithPreventableBaseHandlers<
+    ComponentProps<'div', OverlayBackdrop.State>
+  > {}
 
 const backdropStateAttributes = {
   open: (value: unknown): Record<string, string> =>

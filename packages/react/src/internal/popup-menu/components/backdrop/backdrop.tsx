@@ -1,6 +1,5 @@
 'use client'
 
-import type { Popover, PopoverBackdropProps } from '@base-ui/react/popover'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import { composeStyle } from '../../../../utils/resolve-state-props.js'
@@ -14,9 +13,13 @@ import {
   useMaybeSubmenuContext,
   useOpenChain,
 } from '../../index.js'
+import type {
+  OverlayBackdropProps,
+  OverlayBackdropState,
+} from '../../shell/overlay-backdrop.js'
 import { useOverlayPart } from '../../shell/overlay-shell.js'
 
-export interface PopupMenuBackdropProps extends PopoverBackdropProps {
+export interface PopupMenuBackdropProps extends OverlayBackdropProps {
   /**
    * Controls when the backdrop becomes visible for submenus.
    * - `"focus"`: Show when the submenu becomes the focus owner (prevents flicker on hover).
@@ -116,5 +119,5 @@ export const PopupMenuBackdrop = React.forwardRef<
 
 export namespace PopupMenuBackdrop {
   export type Props = PopupMenuBackdropProps
-  export type State = Popover.Backdrop.State
+  export type State = OverlayBackdropState
 }

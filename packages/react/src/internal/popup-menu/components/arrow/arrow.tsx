@@ -1,14 +1,17 @@
 'use client'
 
-import type { Popover, PopoverArrowProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import {
   getSlotAttribute,
   useMaybeComponentName,
 } from '../../contexts/component-name-context.js'
+import type {
+  OverlayArrowProps,
+  OverlayArrowState,
+} from '../../shell/overlay-positioner.js'
 import { useOverlayPart } from '../../shell/overlay-shell.js'
 
-export interface PopupMenuArrowProps extends PopoverArrowProps {}
+export interface PopupMenuArrowProps extends OverlayArrowProps {}
 
 /**
  * An optional arrow element to render alongside the popup menu.
@@ -36,5 +39,5 @@ export const PopupMenuArrow = React.forwardRef<
 
 export namespace PopupMenuArrow {
   export type Props = PopupMenuArrowProps
-  export type State = Popover.Arrow.State
+  export type State = OverlayArrowState
 }

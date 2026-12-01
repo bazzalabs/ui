@@ -52,8 +52,11 @@ interface Scene {
   /** The trigger renders a `<span>` (`nativeButton: false`). */
   span?: boolean
   disabled?: boolean
-  /** Focus moves to the popup's second button as it opens, or nowhere. */
-  initialFocus?: 'second' | false
+  /**
+   * Focus moves to the popup's second button as it opens, or nowhere, or
+   * where it would (`record`), noting how it opened.
+   */
+  initialFocus?: 'second' | false | 'record'
   /**
    * Focus returns to the page's last button once it closes, or nowhere, or
    * where it would (`record`), noting how it closed.
@@ -342,7 +345,15 @@ let second: React.RefObject<HTMLButtonElement | null> = { current: null }
 let after: React.RefObject<HTMLButtonElement | null> = { current: null }
 
 const focusTargets = (scene: Scene) => ({
-  initialFocus: scene.initialFocus === 'second' ? second : scene.initialFocus,
+  initialFocus:
+    scene.initialFocus === 'second'
+      ? second
+      : scene.initialFocus === 'record'
+        ? (openType: string) => {
+            changes.push(`initial focus ${openType}`)
+            return true
+          }
+        : scene.initialFocus,
   finalFocus:
     scene.finalFocus === 'after'
       ? after
@@ -1383,6 +1394,37 @@ const scripts: Script[] = [
     premise: (base) => {
       expect(at(base, 'closed by the page').popup).toBe('unmounted')
       expect(base.changes).toEqual(['true trigger-press', 'final focus '])
+    },
+  },
+  {
+    name: 'a controlled `open` set true by the page: its initial focus told of no way it opened',
+    scene: { controlled: true, initialFocus: 'record' },
+    steps: [
+      [
+        'opened by the page',
+        async () => {
+          await act(() => setOpen(true))
+          await settle()
+        },
+      ],
+    ],
+    premise: (base) => {
+      expect(at(base, 'opened by the page').popup).not.toBe('unmounted')
+      expect(base.changes).toEqual(['initial focus '])
+    },
+  },
+  {
+    name: 'opened with Enter: its initial focus told of the keyboard',
+    scene: { initialFocus: 'record' },
+    steps: [
+      ['focused', () => focus(trigger())],
+      ['Enter', () => keys('{Enter}')],
+    ],
+    premise: (base) => {
+      expect(base.changes).toEqual([
+        'true trigger-press',
+        'initial focus keyboard',
+      ])
     },
   },
   {

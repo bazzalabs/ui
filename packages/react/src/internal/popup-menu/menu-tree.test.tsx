@@ -1,4 +1,3 @@
-import { Popover } from '@base-ui/react/popover'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type * as React from 'react'
@@ -6,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
 import { Select } from '../../select/index.js'
 import { useMenuTree } from './contexts/menu-tree-context.js'
+import type { PopupMenuOpenChangeReason } from './events.js'
 import {
   FocusOwnerStore,
   PopupMenuItem,
@@ -19,6 +19,9 @@ import {
   useOpenChain,
   usePopupMenuRoot,
 } from './index.js'
+import { LAYER_POPOVER } from './shell/layer-kinds.js'
+import type { OverlayOpenChangeDetails } from './shell/overlay-root.js'
+import { OverlayShell } from './shell/overlay-shell.js'
 import type { MenuTreeStore } from './store/MenuTreeStore.js'
 
 // The menu tree's store keeps the root's open state, and owns the open chain
@@ -289,14 +292,21 @@ describe('stores a root supplies to PopupMenuProviders', () => {
         virtualization={root.virtualization}
         componentName="dropdown-menu"
       >
-        <Popover.Root
+        <OverlayShell
+          kind={LAYER_POPOVER}
+          store={root.store}
           open={open}
-          onOpenChange={(next, details) =>
-            root.handleOpenChange(next, details.reason, details.event)
+          rootLevel
+          onOpenChange={(next: boolean, details: OverlayOpenChangeDetails) =>
+            root.handleOpenChange(
+              next,
+              details.reason as PopupMenuOpenChangeReason,
+              details.event,
+            )
           }
         >
           {props.children}
-        </Popover.Root>
+        </OverlayShell>
       </PopupMenuProviders>
     )
   }

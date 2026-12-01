@@ -1,9 +1,12 @@
 'use client'
 
-import type { Popover, PopoverPositionerProps } from '@base-ui/react/popover'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../../../utils/types.js'
 import {
   getSlotAttribute,
   useMaybeComponentName,
@@ -12,6 +15,10 @@ import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMenuSurfaceTier } from '../../contexts/surface-tier-context.js'
 import { useMenuElement } from '../../hooks/use-menu-element.js'
+import type {
+  OverlayPlacementProps,
+  OverlayPositionerState,
+} from '../../shell/overlay-positioner.js'
 import { useOverlayPart } from '../../shell/overlay-shell.js'
 
 // ============================================================================
@@ -27,12 +34,16 @@ const LIST_START_OFFSET_EPSILON = 0.5
  * - 'start' | 'center' | 'end': Standard Base UI alignment
  * - 'list-start': Align trigger top with the top of the List component (horizontal sides only)
  */
-export type PopupMenuPositionerAlign =
-  | PopoverPositionerProps['align']
-  | 'list-start'
+export type PopupMenuPositionerAlign = 'start' | 'center' | 'end' | 'list-start'
 
 export interface PopupMenuPositionerProps
-  extends Omit<PopoverPositionerProps, 'align' | 'style'> {
+  extends Omit<
+      WithPreventableBaseHandlers<
+        ComponentProps<'div', PopupMenuPositioner.State>
+      >,
+      'style'
+    >,
+    Omit<OverlayPlacementProps, 'align' | 'listStartOffset'> {
   /**
    * Override the virtual anchor from context.
    * Useful for nested menus that need different positioning.
@@ -70,7 +81,7 @@ export interface PopupMenuPositionerProps
  */
 function getDefaultCollisionAvoidance(
   side: Side,
-): PopoverPositionerProps['collisionAvoidance'] {
+): OverlayPlacementProps['collisionAvoidance'] {
   if (isHorizontalSide(side)) {
     return {
       side: 'shift',
@@ -100,7 +111,7 @@ function isHorizontalSide(side: Side): boolean {
 
 /**
  * Positions the popup menu against its anchor.
- * Wraps its menu's popup layer's positioner (Base UI's popover's, or ours)
+ * Wraps its menu's popup layer's positioner
  * with:
  * - Automatic virtualAnchor from PopupMenuContext (for context menus)
  * - Smart default positioning based on depth and menu type
@@ -407,5 +418,5 @@ export const PopupMenuPositioner = React.forwardRef<
 
 export namespace PopupMenuPositioner {
   export type Props = PopupMenuPositionerProps
-  export type State = Popover.Positioner.State
+  export type State = OverlayPositionerState
 }
