@@ -1,13 +1,13 @@
 'use client'
 
-import type { Dialog } from '@base-ui/react/dialog'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
+  OverlayDialogPopup,
+  type OverlayDialogPopupState,
   PopupBodyContent,
   PopupBodyProviders,
   runDeferredSteps,
-  useDialogPart,
   useMenuSurfaceTier,
   usePopupBody,
   usePopupStateProps,
@@ -15,7 +15,7 @@ import {
 import type { ComponentRenderFn } from '../../utils/types.js'
 import { recordRenderArrival, thenAlways } from '../../utils/use-part.js'
 
-export interface CommandMenuPopupState extends Dialog.Popup.State {
+export interface CommandMenuPopupState extends OverlayDialogPopupState {
   /**
    * Whether any non-root subpage is currently open.
    */
@@ -28,7 +28,7 @@ export interface CommandMenuPopupState extends Dialog.Popup.State {
 }
 
 export interface CommandMenuPopupProps
-  extends Omit<Dialog.Popup.Props, 'className' | 'render'> {
+  extends Omit<OverlayDialogPopup.Props, 'className' | 'render'> {
   /**
    * CSS class applied to the element, or a function that
    * returns a class based on the component's state.
@@ -76,7 +76,7 @@ export const CommandMenuPopup = React.forwardRef<
   const { isSubpageNavigating, hasOpenSubpage, subpageId } = subpages
 
   const toPopupState = React.useCallback(
-    (baseState: Dialog.Popup.State): CommandMenuPopupState => ({
+    (baseState: OverlayDialogPopupState): CommandMenuPopupState => ({
       ...baseState,
       hasOpenSubpage,
       subpageId,
@@ -94,11 +94,10 @@ export const CommandMenuPopup = React.forwardRef<
   // (`deferToPopup`): it cancels the gesture whatever the consumer's handler
   // here does (`thenAlways`).
   const handleKeyDown = thenAlways(rest.onKeyDown, runDeferredSteps)
-  const DialogPopup = useDialogPart('Popup')
 
   return (
     <PopupBodyProviders surfaceId={surfaceId} subpages={subpages}>
-      <DialogPopup
+      <OverlayDialogPopup
         ref={popupRef}
         className={className}
         render={recordRenderArrival(render, {
@@ -113,7 +112,7 @@ export const CommandMenuPopup = React.forwardRef<
         onKeyDown={handleKeyDown}
       >
         <PopupBodyContent>{children}</PopupBodyContent>
-      </DialogPopup>
+      </OverlayDialogPopup>
     </PopupBodyProviders>
   )
 })

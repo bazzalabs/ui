@@ -406,6 +406,34 @@ describe('an outside press (pointerdown)', () => {
     expect(dismissals).toEqual([{ reason: 'outside-press', event: press }])
   })
 
+  // UI-801: a dialog's backdrop part, as Base UI's dialog decides a press
+  // on it; the part's own handler takes its `pointerdown`
+  it('pointerdown mode: a press on an element decided by its click asks nothing as it goes down, and asks with its click', () => {
+    const page = createFakePage()
+    const part = page.node(page.body, 'backdrop part')
+    const { layer, outside, dismissals } = setup(page, {
+      outsidePress: 'pointerdown',
+      decidedByClick: (target) => part.contains(target),
+    })
+    layer.open()
+
+    page.dispatch({
+      type: 'pointerdown',
+      target: part,
+      pointerType: 'mouse',
+      button: 0,
+    })
+    page.dispatch({ type: 'mousedown', target: part })
+    expect(dismissals).toEqual([])
+    page.dispatch({ type: 'pointerup', target: part })
+    const click = page.dispatch({ type: 'click', target: part, virtual: false })
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: click }])
+
+    // Elsewhere, still as it goes down
+    const press = page.pointerdown(outside)
+    expect(dismissals.at(-1)).toEqual({ reason: 'outside-press', event: press })
+  })
+
   it('asks once for a touch’s tap: its click is no other', () => {
     const { page, layer, outside, dismissals } = setup(undefined, {
       result: 'canceled',

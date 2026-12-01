@@ -1,16 +1,16 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { act, render } from '@testing-library/react'
+// Its `cdp()` session typed as Playwright's (the provider's augmentation)
+import type {} from '@vitest/browser-playwright'
 import type * as React from 'react'
 import { describe, expect, it } from 'vitest'
 import { cdp, userEvent } from 'vitest/browser'
 import { Combobox } from '../../combobox/index.js'
 import { CommandMenu } from '../../command-menu/index.js'
-import { CommandMenuRootOfKind } from '../../command-menu/root/root.js'
 import { ContextMenu } from '../../context-menu/index.js'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
 import { Select } from '../../select/index.js'
 import { LAYER_PORTAL } from './layer/dom-environment.js'
-import { LAYER_DIALOG } from './shell/overlay-dialog.js'
 
 // ============================================================================
 // A modal menu inside a modal Base UI Dialog: a press on the page closes the
@@ -20,9 +20,9 @@ import { LAYER_DIALOG } from './shell/overlay-dialog.js'
 // closes: a click goes to the nearest element its `pointerdown` and
 // `pointerup` both lie in, and one coming up on the Dialog's backdrop under
 // the cover would click `<body>`, which the Dialog takes as a press outside
-// it. Each menu that can be modal (SuggestionMenu never is), and the dialog
-// kind on our layer (CommandMenu's from UI-801), with an exit animation (its
-// cover kept while it exits) and without.
+// it. Each menu that can be modal (SuggestionMenu never is; CommandMenu on
+// our dialog layer since UI-801), with an exit animation (its cover kept
+// while it exits) and without.
 //
 // The released tree's values (a git archive of a05e3f53, every menu on Base
 // UI's popover or dialog, its portal nested in the Dialog's): each closed
@@ -156,9 +156,9 @@ const menus: Record<string, Menu> = {
       await userEvent.keyboard('{ArrowDown}')
     },
   },
-  'CommandMenu on our dialog layer (LAYER_DIALOG)': {
+  CommandMenu: {
     render: (className) => (
-      <CommandMenuRootOfKind kind={LAYER_DIALOG} onOpenChange={record('menu')}>
+      <CommandMenu.Root onOpenChange={record('menu')}>
         <CommandMenu.Trigger data-testid="trigger" style={TRIGGER}>
           Commands
         </CommandMenu.Trigger>
@@ -176,7 +176,7 @@ const menus: Record<string, Menu> = {
             </CommandMenu.Surface>
           </CommandMenu.Popup>
         </CommandMenu.Portal>
-      </CommandMenuRootOfKind>
+      </CommandMenu.Root>
     ),
     open: clickTrigger,
   },
@@ -208,7 +208,7 @@ async function mouseDown(point: { x: number; y: number }) {
     y: (frame?.top ?? 0) + point.y * scale,
   }
   const session = cdp()
-  const mouse = (type: string) =>
+  const mouse = (type: 'mousePressed' | 'mouseReleased') =>
     session.send('Input.dispatchMouseEvent', {
       type,
       ...at,

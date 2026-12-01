@@ -1,21 +1,21 @@
 'use client'
 
-import type { Dialog } from '@base-ui/react/dialog'
 import * as React from 'react'
-import { useDialogPart } from '../../internal/popup-menu/members.js'
+import { OverlayDialogPortal } from '../../internal/popup-menu/members.js'
 
-export interface CommandMenuPortalProps extends Dialog.Portal.Props {}
-export type CommandMenuPortalState = Dialog.Portal.State
+export interface CommandMenuPortalProps extends OverlayDialogPortal.Props {}
+export type CommandMenuPortalState = OverlayDialogPortal.State
 
 /**
  * A portal element that moves the command menu popup to a different part of the DOM.
  */
+// Its own component, typed with its own props: an alias of the engine's
+// would name a type a consumer's declarations can't reach
 export const CommandMenuPortal = React.forwardRef<
   HTMLDivElement,
   CommandMenuPortal.Props
 >(function CommandMenuPortal(props, forwardedRef) {
-  const DialogPortal = useDialogPart('Portal')
-  return <DialogPortal ref={forwardedRef} {...props} />
+  return <OverlayDialogPortal ref={forwardedRef} {...props} />
 })
 
 export namespace CommandMenuPortal {

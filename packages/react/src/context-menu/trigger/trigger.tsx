@@ -6,7 +6,10 @@ import {
   resolveClassName,
   resolveStyle,
 } from '../../utils/resolve-state-props.js'
-import type { ComponentProps } from '../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../utils/types.js'
 import { preventedBeforePart, usePart } from '../../utils/use-part.js'
 import { useContextMenuInternal } from '../root/root.js'
 import { ContextMenuTriggerDataAttributes } from './trigger.data-attrs.js'
@@ -32,7 +35,9 @@ export interface ContextMenuTriggerState extends Record<string, unknown> {
 }
 
 export interface ContextMenuTriggerProps
-  extends ComponentProps<'div', ContextMenuTrigger.State> {
+  extends WithPreventableBaseHandlers<
+    ComponentProps<'div', ContextMenuTrigger.State>
+  > {
   /**
    * Whether the trigger is disabled.
    * When disabled, right-click and long-press will not open the menu.

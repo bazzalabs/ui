@@ -9109,23 +9109,31 @@
         "kind": "interface",
         "props": [
           {
+            "name": "forceRender",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Renders it in a dialog nested in another too, which hides it by\ndefault, as Base UI's.",
+            "default": "false"
+          },
+          {
             "name": "className",
-            "type": "string | ((state: DialogBackdropState) => string | undefined) | undefined",
-            "formattedType": "string | (state: DialogBackdropState) => string",
+            "type": "string | ((state: OverlayBackdropState) => string | undefined) | undefined",
+            "formattedType": "string | (state: OverlayBackdropState) => string",
             "required": false,
             "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
           },
           {
             "name": "render",
-            "type": "ComponentRenderFn<HTMLProps, DialogBackdropState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
-            "formattedType": "| ((\n      props: HTMLProps,\n      state: DialogBackdropState,\n    ) => ReactElement)\n  | ReactElement",
+            "type": "ComponentRenderFn<HTMLProps<any>, OverlayBackdropState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: OverlayBackdropState,\n    ) => ReactElement)\n  | ReactElement",
             "required": false,
             "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
           },
           {
             "name": "style",
-            "type": "CSSProperties | ((state: DialogBackdropState) => CSSProperties | undefined) | undefined",
-            "formattedType": "CSSProperties | (state: DialogBackdropState) => CSSProperties",
+            "type": "CSSProperties | ((state: OverlayBackdropState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: OverlayBackdropState) => CSSProperties",
             "required": false,
             "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
           }
@@ -9134,7 +9142,22 @@
       "CommandMenuBackdropState": {
         "name": "CommandMenuBackdropState",
         "kind": "typealias",
-        "definition": "Dialog.Backdrop.State"
+        "definition": "OverlayDialogBackdrop.State",
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true
+          },
+          {
+            "name": "transitionStatus",
+            "type": "TransitionStatus",
+            "shortType": "Status",
+            "formattedType": "\"ending\" | \"starting\"",
+            "required": true
+          }
+        ]
       },
       "CommandMenuOpenChangeEventDetails": {
         "name": "CommandMenuOpenChangeEventDetails",
@@ -9288,10 +9311,25 @@
           },
           {
             "name": "style",
-            "type": "CSSProperties | ((state: DialogPopupState) => CSSProperties | undefined) | undefined",
-            "formattedType": "CSSProperties | (state: DialogPopupState) => CSSProperties",
+            "type": "CSSProperties | ((state: OverlayDialogPopupState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: OverlayDialogPopupState) => CSSProperties",
             "required": false,
             "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          },
+          {
+            "name": "initialFocus",
+            "type": "OverlayFocusTarget<InteractionType> | undefined",
+            "formattedType": "false | true | RefObject<HTMLElement | null> | (how: InteractionType) => void | boolean | HTMLElement | null",
+            "required": false,
+            "description": "Where focus moves as it opens. Left out: the popup on a touch's open,\nelse its first tabbable element, else the popup."
+          },
+          {
+            "name": "finalFocus",
+            "type": "OverlayFocusTarget<InteractionType> | undefined",
+            "formattedType": "false | true | RefObject<HTMLElement | null> | (how: InteractionType) => void | boolean | HTMLElement | null",
+            "required": false,
+            "description": "Where focus returns once it closes.",
+            "default": "true (its trigger)"
           }
         ]
       },
@@ -9312,6 +9350,33 @@
             "formattedType": "null | string",
             "required": true,
             "description": "Active subpage ID, or null when the root surface is active."
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true
+          },
+          {
+            "name": "nested",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether the dialog is in another dialog of ours."
+          },
+          {
+            "name": "transitionStatus",
+            "type": "TransitionStatus",
+            "shortType": "Status",
+            "formattedType": "\"ending\" | \"starting\"",
+            "required": true
+          },
+          {
+            "name": "nestedDialogOpen",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether a dialog is open in it."
           }
         ]
       },
@@ -9320,23 +9385,38 @@
         "kind": "interface",
         "props": [
           {
+            "name": "container",
+            "type": "Element | RefObject<Element | ShadowRoot | null> | ShadowRoot | null | undefined",
+            "formattedType": "| null\n  | Element\n  | RefObject<Element | ShadowRoot | null>\n  | ShadowRoot",
+            "required": false,
+            "description": "Where the portal goes: an element, a shadow root, or a ref to one;\n`null` waits for one. Left out, the portal of the popup it's nested\nin, else the page's body."
+          },
+          {
+            "name": "keepMounted",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Keeps the portal and its popup on the page while closed (hidden, the\npositioner's `hidden`).",
+            "default": "false"
+          },
+          {
             "name": "className",
-            "type": "string | ((state: DialogPortalState) => string | undefined) | undefined",
-            "formattedType": "string | (state: DialogPortalState) => string",
+            "type": "string | ((state: OverlayPortalState) => string | undefined) | undefined",
+            "formattedType": "string | (state: OverlayPortalState) => string",
             "required": false,
             "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
           },
           {
             "name": "render",
-            "type": "ComponentRenderFn<HTMLProps, DialogPortalState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
-            "formattedType": "| ((\n      props: HTMLProps,\n      state: DialogPortalState,\n    ) => ReactElement)\n  | ReactElement",
+            "type": "ComponentRenderFn<HTMLProps<any>, OverlayPortalState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: OverlayPortalState,\n    ) => ReactElement)\n  | ReactElement",
             "required": false,
             "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
           },
           {
             "name": "style",
-            "type": "CSSProperties | ((state: DialogPortalState) => CSSProperties | undefined) | undefined",
-            "formattedType": "CSSProperties | (state: DialogPortalState) => CSSProperties",
+            "type": "CSSProperties | ((state: OverlayPortalState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: OverlayPortalState) => CSSProperties",
             "required": false,
             "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
           }
@@ -9345,7 +9425,7 @@
       "CommandMenuPortalState": {
         "name": "CommandMenuPortalState",
         "kind": "typealias",
-        "definition": "Dialog.Portal.State"
+        "definition": "OverlayDialogPortal.State"
       },
       "CommandMenuRootProps": {
         "name": "CommandMenuRootProps",
@@ -9394,10 +9474,10 @@
           },
           {
             "name": "modal",
-            "type": "boolean | undefined",
-            "formattedType": "false | true",
+            "type": "\"trap-focus\" | boolean | undefined",
+            "formattedType": "\"trap-focus\" | false | true",
             "required": false,
-            "description": "Whether the menu is modal: page scroll is locked and outside elements can't be interacted with while it's open.",
+            "description": "Whether the menu is modal: page scroll is locked and outside elements can't be interacted with while it's open.\n`'trap-focus'` keeps focus in the menu without locking the page's scroll or covering it.",
             "default": "true"
           },
           {
@@ -9489,31 +9569,68 @@
         "props": [
           {
             "name": "className",
-            "type": "string | ((state: DialogTriggerState) => string | undefined) | undefined",
-            "formattedType": "string | (state: DialogTriggerState) => string",
+            "type": "string | ((state: OverlayTriggerState) => string | undefined) | undefined",
+            "formattedType": "string | (state: OverlayTriggerState) => string",
             "required": false,
             "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
           },
           {
             "name": "render",
-            "type": "ComponentRenderFn<HTMLProps, DialogTriggerState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
-            "formattedType": "| ((\n      props: HTMLProps,\n      state: DialogTriggerState,\n    ) => ReactElement)\n  | ReactElement",
+            "type": "ComponentRenderFn<HTMLProps<any>, OverlayTriggerState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: OverlayTriggerState,\n    ) => ReactElement)\n  | ReactElement",
             "required": false,
             "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
           },
           {
             "name": "style",
-            "type": "CSSProperties | ((state: DialogTriggerState) => CSSProperties | undefined) | undefined",
-            "formattedType": "CSSProperties | (state: DialogTriggerState) => CSSProperties",
+            "type": "CSSProperties | ((state: OverlayTriggerState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: OverlayTriggerState) => CSSProperties",
             "required": false,
             "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          },
+          {
+            "name": "disabled",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "default": "false"
+          },
+          {
+            "name": "nativeButton",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether it renders a native `<button>` (`render` another element with\n`false`, which then takes a button's role and keys).",
+            "default": "true"
+          },
+          {
+            "name": "id",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Its id, on its element too: the root's `triggerId` names it (generated\nwhen left out)."
           }
         ]
       },
       "CommandMenuTriggerState": {
         "name": "CommandMenuTriggerState",
         "kind": "typealias",
-        "definition": "Dialog.Trigger.State"
+        "definition": "OverlayDialogTrigger.State",
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether the popup is open, opened from this trigger."
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true
+          }
+        ]
       },
       "ContextMenuRootProps": {
         "name": "ContextMenuRootProps",

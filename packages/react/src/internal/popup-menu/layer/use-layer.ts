@@ -93,6 +93,11 @@ export interface UseLayerParams {
   /** Elements outside the popup that don't dismiss it. */
   isExempt?: ((target: Node) => boolean) | undefined
   /**
+   * Elements outside the popup a press on is decided by its click whatever
+   * its outside press (`LayerOptions.decidedByClick`).
+   */
+  decidedByClick?: ((target: Node) => boolean) | undefined
+  /**
    * Whether something outside the popup claimed `event`'s press for it (the
    * menu tree's registry), besides the popup's own handlers: it's no outside
    * press, but the focus it takes leaves the popup, as Base UI's dismissal
@@ -343,6 +348,8 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
         enableFocusInside: () => focusInside.enable(),
         isExempt: (target) =>
           target !== null && (latest.current.isExempt?.(target) ?? false),
+        decidedByClick: (target) =>
+          latest.current.decidedByClick?.(target) ?? false,
         claimed: (event) => claimed.has(event),
         pressClaimed: (event) => latest.current.claimed?.(event) ?? false,
         parent: parent ?? undefined,

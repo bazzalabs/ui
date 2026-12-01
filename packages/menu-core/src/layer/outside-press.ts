@@ -53,6 +53,12 @@ export interface PressHost<N extends ContainingNode<N>, E> {
   /** Inside the layer, or a layer nested in it. */
   contains(target: N | null): boolean
   isExempt(target: N | null): boolean
+  /**
+   * Whether a press on `target` is decided by its click whatever the mode
+   * (a dialog's backdrop part, as Base UI's dialog decides a press on it):
+   * its `pointerdown` is the element's own handler's.
+   */
+  decidedByClick(target: N | null): boolean
   claimed(event: E): boolean
   page(): PageSnapshot<N> | null
   /** Reports an outside press (once per gesture). */
@@ -96,6 +102,8 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
   #sawPress = false
   /** The last primary press was on the popup (its click may land outside). */
   #pressedPopup = false
+  /** The last primary press is decided by its click (`decidedByClick`). */
+  #byClick = false
   #startedInside = false
   #startPrevented = false
   #suppressClick = false
@@ -149,7 +157,8 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
         // claimed, canceled). In `sloppy` mode, none
         if (
           mode === 'click' ||
-          (mode === 'pointerdown' && (input.virtual || this.#pressedPopup))
+          (mode === 'pointerdown' &&
+            (input.virtual || this.#pressedPopup || this.#byClick))
         ) {
           this.#click(input)
         }
@@ -170,6 +179,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     this.#gesture = null
     this.#sawPress = false
     this.#pressedPopup = false
+    this.#byClick = false
     this.#startedInside = false
     this.#startPrevented = false
     this.#endSuppression()
@@ -203,6 +213,8 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     if (input.button === 0) this.#sawPress = true
     this.#pointerType = input.pointerType
     this.#pressedPopup = input.button === 0 && host.containsPopup(target)
+    const byClick = host.decidedByClick(target)
+    this.#byClick = input.button === 0 && byClick
 
     // Only a press on the popup starts inside, as Base UI has it: one from
     // the trigger released outside clicks outside
@@ -238,8 +250,9 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
         gesture.claimed = true
         return
       }
-      // A touch's waits for its tap or its move away
-      if (mode !== 'click' && input.pointerType !== 'touch') {
+      // A touch's waits for its tap or its move away; one its element
+      // decides as it goes down, for its click
+      if (mode !== 'click' && input.pointerType !== 'touch' && !byClick) {
         this.#report(gesture)
       }
     })

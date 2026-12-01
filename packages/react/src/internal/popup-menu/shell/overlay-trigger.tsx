@@ -1,7 +1,10 @@
 'use client'
 
 import * as React from 'react'
-import type { ComponentProps } from '../../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../../utils/types.js'
 import type { OverlayHandle } from './overlay-handle.js'
 import { useTriggerHover } from './overlay-hover.js'
 import type { OverlayRootStore } from './overlay-root.js'
@@ -24,7 +27,9 @@ export type OverlayTriggerState = {
 }
 
 export interface OverlayTriggerProps<Payload = unknown>
-  extends ComponentProps<'button', OverlayTrigger.State> {
+  extends WithPreventableBaseHandlers<
+    ComponentProps<'button', OverlayTrigger.State>
+  > {
   /** @default false */
   disabled?: boolean | undefined
   /**

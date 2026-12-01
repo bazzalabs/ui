@@ -15,7 +15,10 @@ import {
   resolveClassName,
   resolveStyle,
 } from '../../utils/resolve-state-props.js'
-import type { ComponentProps } from '../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../utils/types.js'
 import { recordRenderArrival } from '../../utils/use-part.js'
 import { type DropdownMenuHandle, overlayHandleOf } from '../handle/handle.js'
 import { DropdownMenuRootHandleContext } from '../root/root-handle-context.js'
@@ -35,7 +38,9 @@ export interface DropdownMenuTriggerState extends Record<string, unknown> {
 }
 
 export interface DropdownMenuTriggerProps<Payload = unknown>
-  extends ComponentProps<'button', DropdownMenuTrigger.State> {
+  extends WithPreventableBaseHandlers<
+    ComponentProps<'button', DropdownMenuTrigger.State>
+  > {
   /**
    * Whether the trigger is disabled.
    */

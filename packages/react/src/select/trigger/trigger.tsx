@@ -24,7 +24,10 @@ import {
   resolveStyle,
 } from '../../utils/resolve-state-props.js'
 import { isValueEmpty } from '../../utils/resolve-value-label.js'
-import type { ComponentProps } from '../../utils/types.js'
+import type {
+  ComponentProps,
+  WithPreventableBaseHandlers,
+} from '../../utils/types.js'
 import {
   recordRenderArrival,
   useComposedHandler,
@@ -71,7 +74,9 @@ export interface SelectTriggerState extends Record<string, unknown> {
 }
 
 export interface SelectTriggerProps
-  extends ComponentProps<'button', SelectTrigger.State> {
+  extends WithPreventableBaseHandlers<
+    ComponentProps<'button', SelectTrigger.State>
+  > {
   /**
    * Whether the trigger is disabled.
    */

@@ -16,7 +16,7 @@ tiers:
 
 ## Overview
 
-`CommandMenu` is a command palette built on the same shared listbox architecture as the menu primitives, then wrapped in a Base UI `Dialog` shell for modal focus management.
+`CommandMenu` is a command palette built on the same shared listbox architecture as the menu primitives, shown in a dialog that, by default (`modal`), traps focus, hides the page from assistive technology, and locks its scroll.
 
 Use it for global actions, contextual shortcuts, app switchers, and nested workflows where users should be able to search, select, and keep moving without leaving the keyboard.
 
@@ -307,7 +307,7 @@ Tab cycles through Input → header/footer controls → Input. On pages without 
 
 | Part | Purpose |
 | --- | --- |
-| `CommandMenu.Root` | Owns open state, Base UI `Dialog` integration, and optional `hotkey` toggle. |
+| `CommandMenu.Root` | Owns open state, the dialog's modality (`modal`), and optional `hotkey` toggle. |
 | `CommandMenu.Trigger` | Opens the command menu from a button or custom rendered trigger. |
 | `CommandMenu.Portal`, `CommandMenu.Backdrop`, `CommandMenu.Popup` | Render the modal shell. |
 | `CommandMenu.Surface` | Provides search, highlight, selection, data-first content, and deep search context. |
