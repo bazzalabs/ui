@@ -58,6 +58,7 @@ export {
   type OverlayKind,
   OverlayShell,
   POPOVER,
+  useOverlayPart,
 } from './shell/overlay-shell.js'
 export { OverlayTrigger } from './shell/overlay-trigger.js'
 export {

@@ -1,12 +1,13 @@
 'use client'
 
 import { useDirection } from '@base-ui/react/internals/direction-context'
-import { Popover, type PopoverPositionerProps } from '@base-ui/react/popover'
+import type { Popover, PopoverPositionerProps } from '@base-ui/react/popover'
 import * as React from 'react'
 import {
   useMenuElement,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
+  useOverlayPart,
 } from '../../internal/popup-menu/members.js'
 import { clamp } from '../../utils/clamp.js'
 import { REASONS } from '../../utils/events/index.js'
@@ -468,9 +469,12 @@ export const SelectPositioner = React.forwardRef<
         }
       : {}
 
+  // Its popup layer's positioner: Base UI's popover's, or ours
+  const Positioner = useOverlayPart('Positioner')
+
   return (
     <SelectPositionerContext.Provider value={contextValue}>
-      <Popover.Positioner
+      <Positioner
         ref={mergedRef}
         side={alignItemWithTriggerActive ? undefined : sideProp}
         align={alignItemWithTriggerActive ? undefined : alignProp}
@@ -489,7 +493,7 @@ export const SelectPositioner = React.forwardRef<
         {...rest}
       >
         {children}
-      </Popover.Positioner>
+      </Positioner>
     </SelectPositionerContext.Provider>
   )
 })
