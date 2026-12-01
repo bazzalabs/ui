@@ -1,3 +1,4 @@
+import { Dialog } from '@base-ui/react/dialog'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ContextMenu } from '../../../context-menu/index.js'
@@ -12,7 +13,14 @@ import {
 } from './layer-kinds.js'
 import { MenuRootLayer, useMenuRoot } from './menu-root.js'
 import { OverlayBackdrop } from './overlay-backdrop.js'
-import { LAYER_DIALOG, OverlayDialogRoot } from './overlay-dialog.js'
+import {
+  LAYER_DIALOG,
+  OverlayDialogBackdrop,
+  OverlayDialogPopup,
+  OverlayDialogPortal,
+  OverlayDialogRoot,
+  OverlayDialogTrigger,
+} from './overlay-dialog.js'
 import { OverlayPopup } from './overlay-popup.js'
 import { OverlayPortal } from './overlay-portal.js'
 import { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
@@ -47,13 +55,27 @@ describe('the overlay kinds', () => {
       })
       expect(kind.ownLayer).toBe(true)
     }
-    // A dialog's popup is the member's own
+    // A dialog's popup is the member's own: it lends the shared parts
+    // none, and CommandMenu's parts its dialog's (the UI-800 seam): Base
+    // UI's
     expect(DIALOG.parts).toBeUndefined()
-    // Ours too, on our own root and layer (UI-700)
+    expect({ ...DIALOG.dialogParts }).toEqual({
+      Trigger: Dialog.Trigger,
+      Portal: Dialog.Portal,
+      Backdrop: Dialog.Backdrop,
+      Popup: Dialog.Popup,
+    })
+    // Ours too, on our own root and layer (UI-700), lending ours
     expect(LAYER_DIALOG).toEqual({
       name: 'dialog',
       Root: OverlayDialogRoot,
       ownLayer: true,
+      dialogParts: {
+        Trigger: OverlayDialogTrigger,
+        Portal: OverlayDialogPortal,
+        Backdrop: OverlayDialogBackdrop,
+        Popup: OverlayDialogPopup,
+      },
     })
   })
 

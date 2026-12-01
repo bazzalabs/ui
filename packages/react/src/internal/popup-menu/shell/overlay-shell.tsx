@@ -1,6 +1,6 @@
 'use client'
 
-import type { DialogRootProps } from '@base-ui/react/dialog'
+import type { Dialog, DialogRootProps } from '@base-ui/react/dialog'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import type { OutsidePressMode } from '@bazza-ui/menu-core'
 import * as React from 'react'
@@ -32,6 +32,17 @@ export interface OverlayParts {
 }
 
 /**
+ * The parts a dialog kind's popup layer renders, typed as Base UI's
+ * dialog's, which CommandMenu's parts take the props of.
+ */
+export interface OverlayDialogParts {
+  readonly Trigger: typeof Dialog.Trigger
+  readonly Portal: typeof Dialog.Portal
+  readonly Backdrop: typeof Dialog.Backdrop
+  readonly Popup: typeof Dialog.Popup
+}
+
+/**
  * How a popup layer opens over the page (design §6.1): a `popover` (a menu
  * from a trigger), an `anchored` popover (at a point the member gives, never
  * modal), or a `dialog`. Its root, and our own parts, are read when they
@@ -53,6 +64,13 @@ export interface OverlayKind<RootProps = OverlayRootProps> {
    * A kind whose popup is the member's own (the dialog's) has none.
    */
   readonly parts?: Partial<OverlayParts>
+  /**
+   * A dialog kind's parts, which CommandMenu's parts render as their own
+   * (`useDialogPart`): Base UI's dialog's (`DIALOG`), or ours
+   * (`LAYER_DIALOG`). A seam for the comparisons of the two (UI-800); UI-801
+   * removes it.
+   */
+  readonly dialogParts?: OverlayDialogParts
   /** The kind its submenus open as; left out, its own. */
   readonly submenu?: AnyOverlayKind
   /**

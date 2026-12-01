@@ -8,6 +8,7 @@ import type {
 import {
   DIALOG,
   MenuRootLayer,
+  type OverlayKind,
   useMenuRoot,
 } from '../../internal/popup-menu/members.js'
 import { REASONS } from '../../utils/events/index.js'
@@ -97,7 +98,21 @@ export interface CommandMenuRootProps {
  * Doesn't render its own HTML element.
  */
 export function CommandMenuRoot(props: CommandMenuRoot.Props) {
+  return <CommandMenuRootOfKind {...props} kind={DIALOG} />
+}
+
+/**
+ * The command menu's root on the popup layer of `kind`: Base UI's dialog
+ * (`DIALOG`, today's), or our own (`LAYER_DIALOG`), for the comparisons of
+ * the two (`own-layer.browser.test.tsx`). Its parts render the kind's
+ * (`useDialogPart`). Not a part. A seam until UI-801, which removes it:
+ * `CommandMenuRoot` then sets its kind (ours) directly.
+ */
+export function CommandMenuRootOfKind<RootProps = unknown>(
+  props: CommandMenuRoot.Props & { kind: OverlayKind<RootProps> },
+) {
   const {
+    kind,
     children,
     open: openProp,
     defaultOpen = false,
@@ -136,10 +151,14 @@ export function CommandMenuRoot(props: CommandMenuRoot.Props) {
   )
 
   return (
-    <MenuRootLayer
+    <MenuRootLayer<RootProps>
       root={root}
-      kind={DIALOG}
-      overlay={{ onOpenChangeComplete, modal }}
+      kind={kind}
+      overlay={
+        { onOpenChangeComplete, modal } as React.ComponentProps<
+          typeof MenuRootLayer<RootProps>
+        >['overlay']
+      }
       explicitTabBehavior
       tabWithoutZones="inert"
       menuType="dropdown"

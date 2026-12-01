@@ -24,7 +24,7 @@ import {
   useOverlayLayer,
   useOverlayRoot,
 } from './overlay-root.js'
-import type { OverlayKind } from './overlay-shell.js'
+import type { OverlayDialogParts, OverlayKind } from './overlay-shell.js'
 import type { OverlayTriggerState } from './overlay-trigger.js'
 import {
   OverlayTriggerPart,
@@ -427,10 +427,19 @@ export namespace OverlayDialogTrigger {
 /**
  * A dialog on our own root and layer (CommandMenu's, from UI-801). Its
  * parts are the member's own, over this module's: it lends the shared
- * menu parts none.
+ * menu parts none, and CommandMenu's parts this module's (`dialogParts`,
+ * the UI-800 seam, typed as Base UI's, whose props they take: what differs
+ * is UI-801's).
  */
 export const LAYER_DIALOG: OverlayKind<OverlayRootOwnProps> = {
   name: 'dialog',
   Root: OverlayDialogRoot,
   ownLayer: true,
+  dialogParts: {
+    Trigger: OverlayDialogTrigger as unknown as OverlayDialogParts['Trigger'],
+    Portal: OverlayDialogPortal as unknown as OverlayDialogParts['Portal'],
+    Backdrop:
+      OverlayDialogBackdrop as unknown as OverlayDialogParts['Backdrop'],
+    Popup: OverlayDialogPopup as unknown as OverlayDialogParts['Popup'],
+  },
 }

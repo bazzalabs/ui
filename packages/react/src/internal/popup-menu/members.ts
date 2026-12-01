@@ -35,7 +35,7 @@ export type { PopupMenuOpenChangeReason } from './events.js'
 export { useMenuElement } from './hooks/use-menu-element.js'
 export { useTriggerPressClose } from './hooks/use-trigger-press-close.js'
 export { isNode } from './layer/dom-environment.js'
-export { DIALOG } from './shell/dialog.js'
+export { DIALOG, useDialogPart } from './shell/dialog.js'
 export {
   LAYER_ANCHORED,
   LAYER_COVERING_POPOVER,
