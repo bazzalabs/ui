@@ -127,32 +127,6 @@ export const POPOVER: OverlayKind = {
   },
 }
 
-/**
- * A menu at a point the member gives (a caret): Base UI's popover, never
- * modal, with no backdrop and no submenus (SuggestionMenu).
- */
-export const ANCHORED: OverlayKind = {
-  name: 'anchored',
-  get Root() {
-    return Popover.Root as React.ComponentType<OverlayRootProps>
-  },
-  modal: false,
-  parts: {
-    get Portal() {
-      return Popover.Portal
-    },
-    get Positioner() {
-      return Popover.Positioner
-    },
-    get Popup() {
-      return Popover.Popup
-    },
-    get Arrow() {
-      return Popover.Arrow
-    },
-  },
-}
-
 /** The kind of the popup layer its parts render in (`OverlayShell`). */
 export const OverlayKindContext = React.createContext<AnyOverlayKind | null>(
   null,
@@ -198,7 +172,7 @@ export type OverlayShellProps<RootProps = OverlayRootProps> = Omit<
   OverlayShellOwnProps<RootProps>
 
 export interface OverlayShellOwnProps<RootProps> {
-  /** How the popup layer opens: `POPOVER`, `ANCHORED` or `DIALOG`. */
+  /** How the popup layer opens: `POPOVER`, `DIALOG`, or a kind on our own layer. */
   kind: OverlayKind<RootProps>
   /** The surface store of the level the layer is the popup of. */
   store: ListboxStore

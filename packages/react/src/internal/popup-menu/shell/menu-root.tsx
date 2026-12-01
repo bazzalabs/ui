@@ -149,8 +149,10 @@ export interface MenuRootLayerProps<RootProps = OverlayRootProps>
   /** The root's setup (`useMenuRoot`). */
   root: MenuRootSetup
   /**
-   * How the popup layer opens: `POPOVER`, `ANCHORED` or `DIALOG`, or on
-   * our own layer (`LAYER_POPOVER`…).
+   * How the popup layer opens: a kind on our own layer (`LAYER_POPOVER`,
+   * `LAYER_COVERING_POPOVER`, `LAYER_ANCHORED`), or Base UI's dialog
+   * (`DIALOG`). Base UI's popover (`POPOVER`) is no member's: only the
+   * published `PopupMenuProviders` renders it.
    */
   kind: OverlayKind<RootProps>
   /**

@@ -821,6 +821,10 @@ function warnOfUnfedKeys(
         if (
           input.type === 'keydown' &&
           input.key === 'Escape' &&
+          // A key the layer leaves alone anyway (an IME's, or one a handler
+          // already prevented, as an anchor's own keymap does) isn't missed
+          !input.composing &&
+          !input.handled &&
           !fed.has(input.event) &&
           getElements().some((element) =>
             element?.contains(input.event.target as Node | null),

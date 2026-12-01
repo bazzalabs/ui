@@ -3,7 +3,7 @@ import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { act, render } from '@testing-library/react'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
-import { afterAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { resetBrowserPointer } from '../../../test/browser.js'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
@@ -13,28 +13,21 @@ import {
   markedElements,
   scrollLocked,
 } from '../../internal/popup-menu/layer/test-helpers.js'
-import { LAYER_ANCHORED } from '../../internal/popup-menu/shell/layer-kinds.js'
-import {
-  ANCHORED,
-  type AnyOverlayKind,
-} from '../../internal/popup-menu/shell/overlay-shell.js'
 import { createVanillaQueryLoader } from '../../loaders/vanilla.js'
 import { SuggestionMenu } from '../index.js'
-import { SuggestionMenuRootOfKind } from './root.js'
 
 // ============================================================================
-// Today's SuggestionMenu, pinned before it moves onto our own popup layer
-// (UI-778; UI-795 switches it). Each script runs on today's SuggestionMenu
-// (its root on Base UI's popover, `ANCHORED`): the facts of today's it
-// asserts (`premise`), then its result whole, one line per step (the
-// snapshot). Each runs on our own layer too (`LAYER_ANCHORED`, with no
-// other change: the naive switch), unasserted: what differs is logged
-// (`DIFF`) as UI-795's input. A render that throws is caught and logged,
-// not failed.
+// SuggestionMenu on our own popup layer (UI-795), against the SuggestionMenu
+// it was on Base UI's popover, pinned whole before the switch (UI-778).
+// Each script runs on the SuggestionMenu: its changes from that one first
+// (`flips`, each asserted, then put back as it was), then the facts of the
+// old one it asserts (`premise`), then its result whole, one line per step
+// (the snapshot). A render that throws is caught (`thrown`).
 //
-// THE SNAPSHOT IS TODAY'S: today's SuggestionMenu on Base UI's popover,
-// recorded before the switch. Never update it with `-u`: a mismatch is a
-// change of behaviour to fix, or to assert apart and list in a changeset.
+// THE SNAPSHOT IS THE OLD SUGGESTIONMENU'S: on Base UI's popover, recorded
+// through UI-778's seam before the switch, and it can't be recorded again.
+// Never update it with `-u`: a mismatch is a change of behaviour to fix, or
+// a flip to assert apart (`flips`) and list in the changeset.
 // `own-layer.snapshot.test.ts` fails if it's rewritten.
 // ============================================================================
 
@@ -61,6 +54,11 @@ interface Scene {
   inDialog?: boolean
   /** The host inside an open DropdownMenu's popup. */
   inMenu?: boolean
+  /**
+   * With `inMenu`: only the host in the menu's popup, its SuggestionMenu
+   * Root outside it (an app's, through its handle).
+   */
+  rootOutside?: boolean
   /** The host inside a shadow root. */
   shadow?: boolean
   /** A second menu (`second-…`) with a host of its own. */
@@ -267,8 +265,9 @@ function ShadowHost(props: { children: React.ReactNode }) {
 
 function MenuOn(props: {
   scene: Scene
-  kind: AnyOverlayKind
   prefix?: string
+  /** Its host or its Root alone; both, left out. */
+  part?: 'host' | 'root'
 }) {
   const { scene, prefix = '' } = props
   const id = (name: string) => `${prefix}${name}`
@@ -312,8 +311,7 @@ function MenuOn(props: {
     person(prefix, name),
   )
   const menu = (
-    <SuggestionMenuRootOfKind
-      kind={props.kind}
+    <SuggestionMenu.Root
       handle={handles[prefix] as Handle}
       {...(scene.noResults ? { noResults: scene.noResults } : {})}
       {...(scene.defaultOpen ? { defaultOpen: true } : {})}
@@ -382,8 +380,10 @@ function MenuOn(props: {
           </SuggestionMenu.Popup>
         </SuggestionMenu.Positioner>
       </SuggestionMenu.Portal>
-    </SuggestionMenuRootOfKind>
+    </SuggestionMenu.Root>
   )
+  if (props.part === 'host') return host
+  if (props.part === 'root') return menu
   return (
     <>
       {host}
@@ -392,9 +392,11 @@ function MenuOn(props: {
   )
 }
 
-function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
+function Version(props: { scene: Scene }) {
   const { scene } = props
-  let menu = <MenuOn scene={scene} kind={props.kind} />
+  let menu = (
+    <MenuOn scene={scene} {...(scene.rootOutside ? { part: 'host' } : {})} />
+  )
   if (scene.inDialog) {
     menu = (
       <Dialog.Root defaultOpen modal={false} onOpenChange={record('dialog')}>
@@ -467,10 +469,10 @@ function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
         before
       </button>
       {menu}
+      {scene.rootOutside && <MenuOn scene={scene} part="root" />}
       {scene.second && (
         <MenuOn
           scene={{ host: scene.host, defaultOpen: scene.defaultOpen }}
-          kind={props.kind}
           prefix="second-"
         />
       )}
@@ -514,13 +516,6 @@ function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
     </Boundary>
   )
 }
-
-const Today = (props: { scene: Scene }) => (
-  <Version scene={props.scene} kind={ANCHORED} />
-)
-const OnOurLayer = (props: { scene: Scene }) => (
-  <Version scene={props.scene} kind={LAYER_ANCHORED} />
-)
 
 // ---------------------------------------------------------------------------
 // Sampling
@@ -670,11 +665,36 @@ function sample() {
 type Sample = ReturnType<typeof sample>
 type Step = readonly [string, () => Promise<unknown> | unknown]
 
+/**
+ * A change from the old SuggestionMenu, listed in the changeset: a step's
+ * fields as the old one had them (`today`) and as they are now (`ours`),
+ * its open changes (`step: 'changes'`), or its focus guards at every step
+ * (`field: 'guards'`: the old one's popover's, four while it was open, are
+ * gone).
+ */
+type Flip =
+  | {
+      readonly step: 'changes'
+      readonly today: readonly string[]
+      readonly ours: readonly string[]
+    }
+  | {
+      readonly step: string
+      readonly today: Partial<Sample>
+      readonly ours: Partial<Sample>
+    }
+  | {
+      readonly field: 'guards'
+      readonly today: readonly number[]
+      readonly ours: readonly number[]
+    }
+
 interface Script {
   readonly name: string
   readonly scene?: Scene
   readonly steps: readonly Step[]
   readonly premise: (today: Result) => void
+  readonly flips?: readonly Flip[]
 }
 
 interface Result {
@@ -719,17 +739,14 @@ function freshHandles() {
   shadowRoots.clear()
 }
 
-async function run(
-  Page: React.ComponentType<{ scene: Scene }>,
-  script: Pick<Script, 'scene' | 'steps'>,
-): Promise<Result> {
+async function run(script: Pick<Script, 'scene' | 'steps'>): Promise<Result> {
   changes = []
   thrown = null
   freshHandles()
   // A script before's, never given
   pendingAnswers.length = 0
   await resetBrowserPointer()
-  const view = render(<Page scene={script.scene ?? {}} />)
+  const view = render(<Version scene={script.scene ?? {}} />)
   const samples: [string, Sample][] = []
   // Taken before the unmount, whose detach closes an open menu
   let changed: string[] = []
@@ -756,21 +773,86 @@ const at = (result: Result, name: string): Sample => {
   return found[1]
 }
 
-/** What differs between two results, a line per step and field. */
-function differences(today: Result, ours: Result): string[] {
-  const lines: string[] = []
-  today.samples.forEach(([name, sample], index) => {
-    const other = ours.samples[index]?.[1] as Record<string, unknown>
-    for (const [key, value] of Object.entries(sample)) {
-      const a = JSON.stringify(value)
-      const b = JSON.stringify(other?.[key])
-      if (a !== b) lines.push(`${name} / ${key}: ${a} → ${b}`)
+/** The host's ARIA, its menu `expanded` or not (an input's role then). */
+const hostAs = (open: boolean, value: string, role: string | null = null) => ({
+  value,
+  role,
+  expanded: role === 'combobox' ? (open ? 'true' : 'false') : null,
+  controls: open ? 'list' : null,
+  activedescendant: null,
+  autocomplete: open ? 'list' : null,
+  haspopup: open ? 'listbox' : null,
+})
+
+/** A step's fields with its popup open on every row, focus on `focus`. */
+const OPEN_ROWS = (
+  focus: string,
+  host: ReturnType<typeof hostAs>,
+  box: readonly number[],
+  against = 'below',
+): Partial<Sample> => ({
+  popup: 'open',
+  focus,
+  highlighted: 'Alice',
+  rows: PEOPLE,
+  host,
+  status: ['4 results, first: Alice'],
+  placement: {
+    side: 'bottom',
+    align: 'start',
+    popupSide: 'bottom',
+    box: [...box],
+    against,
+  },
+  marked: ['page'],
+})
+
+/** A step's fields with its popup closed, focus on `focus`. */
+const CLOSED = (
+  focus: string,
+  host: ReturnType<typeof hostAs>,
+): Partial<Sample> => ({
+  popup: 'unmounted',
+  focus,
+  highlighted: null,
+  rows: [],
+  host,
+  status: [],
+  placement: null,
+  marked: [],
+})
+
+/** Its flips asserted, then put back as the old SuggestionMenu had them. */
+function asToday(result: Result, flips: readonly Flip[]): Result {
+  let changes = result.changes
+  const samples = result.samples.map(
+    ([name, sample]) => [name, { ...sample }] as [string, Sample],
+  )
+  for (const flip of flips) {
+    if ('field' in flip) {
+      expect(
+        samples.map(([, sample]) => sample.guards),
+        'guards',
+      ).toEqual(flip.ours)
+      samples.forEach(([, sample], index) => {
+        sample.guards = flip.today[index] as number
+      })
+      continue
     }
-  })
-  const a = JSON.stringify(today.changes)
-  const b = JSON.stringify(ours.changes)
-  if (a !== b) lines.push(`changes: ${a} → ${b}`)
-  return lines
+    if (Array.isArray(flip.ours)) {
+      expect(changes, 'changes').toEqual(flip.ours)
+      changes = flip.today as readonly string[]
+      continue
+    }
+    const found = samples.find(([name]) => name === flip.step)
+    if (!found) throw new Error(`no step ${flip.step}`)
+    const sample = found[1] as Record<string, unknown>
+    for (const [field, value] of Object.entries(flip.ours)) {
+      expect(sample[field], `${flip.step} / ${field}`).toEqual(value)
+      sample[field] = (flip.today as Record<string, unknown>)[field]
+    }
+  }
+  return { samples, changes }
 }
 
 // ---------------------------------------------------------------------------
@@ -864,6 +946,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toEqual(['root: true imperative-action'])
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'typing after @ filters the rows, the results announced',
@@ -873,6 +956,7 @@ const scripts: Script[] = [
       expect(at(today, 'typed al').rows).toEqual(['Alice', 'Alan', 'Carol'])
       expect(at(today, 'typed al').status[0]).toBe('3 results, first: Alice')
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'a query with no match shows Empty; Enter then reaches the host',
@@ -885,6 +969,7 @@ const scripts: Script[] = [
       })
       expect(at(today, 'Enter').host?.value).toBe('@zz\n')
     },
+    flips: [{ field: 'guards', today: [4, 4, 0], ours: [0, 0, 0] }],
   },
   {
     name: 'noResults="close": a query with no match closes it (no-results)',
@@ -894,6 +979,7 @@ const scripts: Script[] = [
       expect(at(today, 'typed zz').popup).toBe('unmounted')
       expect(today.changes).toContain('root: false no-results')
     },
+    flips: [{ field: 'guards', today: [4, 0, 0], ours: [0, 0, 0] }],
   },
   {
     name: 'deleting the @ closes it (imperative-action)',
@@ -902,6 +988,7 @@ const scripts: Script[] = [
       expect(at(today, 'Backspace').popup).toBe('unmounted')
       expect(today.changes.at(-1)).toBe('root: false imperative-action')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'the handle: update() opens it, close() closes it (imperative-action)',
@@ -921,6 +1008,7 @@ const scripts: Script[] = [
         'root: false imperative-action',
       ])
     },
+    flips: [{ field: 'guards', today: [0, 4, 4, 0], ours: [0, 0, 0, 0] }],
   },
   {
     name: 'controlled: update() asks onOpenChange, which opens it; Escape asks and closes it',
@@ -934,6 +1022,7 @@ const scripts: Script[] = [
         'root: false escape-key',
       ])
     },
+    flips: [{ field: 'guards', today: [0, 4, 0], ours: [0, 0, 0] }],
   },
   {
     name: 'defaultOpen, a host attached and no anchor: open from the start, unplaced (the page’s corner) until an update() anchors it',
@@ -946,6 +1035,7 @@ const scripts: Script[] = [
       })
       expect(at(today, 'updated').placement?.against).toBe('below')
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'a host detached: update() opens it with none; a press on the old host is outside',
@@ -961,6 +1051,7 @@ const scripts: Script[] = [
       expect(at(today, 'old host clicked').popup).toBe('unmounted')
       expect(today.changes.at(-1)).toBe('root: false outside-press')
     },
+    flips: [{ field: 'guards', today: [0, 0, 4, 0], ours: [0, 0, 0, 0] }],
   },
 
   // Keys
@@ -980,6 +1071,7 @@ const scripts: Script[] = [
         'root: true imperative-action',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 0, 0, 4], ours: [0, 0, 0, 0] }],
   },
   {
     name: 'ArrowDown and ArrowUp move the highlight; the host’s aria-activedescendant follows',
@@ -995,6 +1087,7 @@ const scripts: Script[] = [
       })
       expect(at(today, 'ArrowUp').highlighted).toBe('Alice')
     },
+    flips: [{ field: 'guards', today: [4, 4, 4], ours: [0, 0, 0] }],
   },
   {
     name: 'End, Home, Ctrl+N and Ctrl+P move the highlight',
@@ -1011,6 +1104,7 @@ const scripts: Script[] = [
       expect(at(today, 'Ctrl+N').highlighted).toBe('Alan')
       expect(at(today, 'Ctrl+P').highlighted).toBe('Alice')
     },
+    flips: [{ field: 'guards', today: [4, 4, 4, 4, 4], ours: [0, 0, 0, 0, 0] }],
   },
   {
     name: 'Enter picks the highlighted row: the text replaced, closed (item-press), focus in the host',
@@ -1032,6 +1126,7 @@ const scripts: Script[] = [
         'root: false item-press',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 4, 4, 0], ours: [0, 0, 0, 0] }],
   },
   {
     name: 'ArrowLeft stays with the host: the caret moves, the menu stays open, the activedescendant goes',
@@ -1049,6 +1144,7 @@ const scripts: Script[] = [
         host: { activedescendant: null },
       })
     },
+    flips: [{ field: 'guards', today: [4, 4, 4, 4], ours: [0, 0, 0, 0] }],
   },
   {
     name: 'Shift+ArrowDown stays with the host: the highlight doesn’t move',
@@ -1056,6 +1152,7 @@ const scripts: Script[] = [
     premise: (today) => {
       expect(at(today, 'Shift+ArrowDown').highlighted).toBe('Alice')
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'Tab from the host closes it (focus-out); today focus is lost to the body',
@@ -1067,6 +1164,11 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false focus-out')
     },
+    // No focus guards around its popup: Tab goes on to the next tabbable
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      { step: 'Tab', today: { focus: 'body' }, ours: { focus: 'after' } },
+    ],
   },
   {
     name: 'Shift+Tab from the host closes it (focus-out), focus on to the element before',
@@ -1078,6 +1180,7 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false focus-out')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
 
   {
@@ -1104,6 +1207,7 @@ const scripts: Script[] = [
         'root: false item-press',
       ])
     },
+    flips: [{ field: 'guards', today: [0, 4, 4, 0], ours: [0, 0, 0, 0] }],
   },
 
   // A contenteditable host
@@ -1130,6 +1234,7 @@ const scripts: Script[] = [
         'root: false item-press',
       ])
     },
+    flips: [{ field: 'guards', today: [0, 4, 4, 0], ours: [0, 0, 0, 0] }],
   },
   {
     name: 'a contenteditable host: a press on it leaves it open (exempt)',
@@ -1142,6 +1247,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toEqual(['root: true imperative-action'])
     },
+    flips: [{ field: 'guards', today: [0, 4, 4], ours: [0, 0, 0] }],
   },
   {
     name: 'a contenteditable host: focus moving out of it closes it (focus-out)',
@@ -1151,6 +1257,7 @@ const scripts: Script[] = [
       expect(at(today, 'outside focused').popup).toBe('unmounted')
       expect(today.changes.at(-1)).toBe('root: false focus-out')
     },
+    flips: [{ field: 'guards', today: [0, 4, 0], ours: [0, 0, 0] }],
   },
 
   // Pointer
@@ -1167,6 +1274,7 @@ const scripts: Script[] = [
         host: { activedescendant: null },
       })
     },
+    flips: [{ field: 'guards', today: [4, 4, 4], ours: [0, 0, 0] }],
   },
   {
     name: 'a click on a row picks it: the text replaced, closed (item-press), focus in the host',
@@ -1182,6 +1290,7 @@ const scripts: Script[] = [
         'root: false item-press',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'a press in the popup, not on a row, leaves it open, focus in the host',
@@ -1193,6 +1302,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toContain('pressed on the note')
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
 
   // A field in the popup
@@ -1216,6 +1326,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toEqual(['root: true imperative-action'])
     },
+    flips: [{ field: 'guards', today: [0, 4, 4, 4], ours: [0, 0, 0, 0] }],
   },
   {
     name: 'a field in the popup, then a click back in the text trigger’s host: the menu closes and opens again (UI-797)',
@@ -1234,6 +1345,7 @@ const scripts: Script[] = [
         'root: true imperative-action',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 4, 4], ours: [0, 0, 0] }],
   },
   {
     name: 'a field in the popup, Tab: today it stays open, focus on a focus guard',
@@ -1242,6 +1354,12 @@ const scripts: Script[] = [
     premise: (today) => {
       expect(at(today, 'Tab')).toMatchObject({ popup: OPEN, focus: 'guard' })
     },
+    // No focus guards: Tab goes on in the page's order (past the popup, at its
+    // end: the body), and it stays open, as Base UI's combobox does
+    flips: [
+      { field: 'guards', today: [4, 4, 4], ours: [0, 0, 0] },
+      { step: 'Tab', today: { focus: 'guard' }, ours: { focus: 'body' } },
+    ],
   },
   {
     name: 'a field in the popup, Shift+Tab: today it stays open, focus back in the host',
@@ -1257,6 +1375,16 @@ const scripts: Script[] = [
         focus: 'host',
       })
     },
+    // No focus guards: Shift+Tab goes back in the page's order (the last
+    // element before the popup), and it stays open, as Base UI's combobox does
+    flips: [
+      { field: 'guards', today: [4, 4, 4], ours: [0, 0, 0] },
+      {
+        step: 'Shift+Tab',
+        today: { focus: 'host' },
+        ours: { focus: 'outside' },
+      },
+    ],
   },
   {
     name: 'a field in the popup, Escape: it closes (escape-key), focus lost to the body',
@@ -1269,6 +1397,7 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false escape-key')
     },
+    flips: [{ field: 'guards', today: [4, 4, 0], ours: [0, 0, 0] }],
   },
 
   // Outside
@@ -1282,6 +1411,7 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false outside-press')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'a touch outside: today it closes as it touches down',
@@ -1298,6 +1428,21 @@ const scripts: Script[] = [
     premise: (today) => {
       expect(at(today, 'touched down outside').popup).toBe('unmounted')
     },
+    // Our layer's touch outside closes it as it taps (its own pin, below), not
+    // as it touches down
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'touched down outside',
+        today: CLOSED('host', hostAs(false, '@')),
+        ours: OPEN_ROWS('host', hostAs(true, '@'), [43, 319, 160, 144]),
+      },
+      {
+        step: 'changes',
+        today: ['root: true imperative-action', 'root: false outside-press'],
+        ours: ['root: true imperative-action'],
+      },
+    ],
   },
   {
     name: 'a click outside no press made (a script’s click()) closes it (outside-press), focus staying in the host',
@@ -1315,6 +1460,7 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false outside-press')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'a press on the host leaves it open (the host is exempt)',
@@ -1326,6 +1472,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toEqual(['root: true imperative-action'])
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'a label in the popup clicking an input outside closes it, focus on that input',
@@ -1337,6 +1484,7 @@ const scripts: Script[] = [
         focus: 'ext',
       })
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
 
   // Focus moves
@@ -1347,6 +1495,7 @@ const scripts: Script[] = [
       expect(at(today, 'outside focused').popup).toBe('unmounted')
       expect(today.changes.at(-1)).toBe('root: false focus-out')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'the host blurred to the body closes it (focus-out)',
@@ -1360,6 +1509,7 @@ const scripts: Script[] = [
         focus: 'body',
       })
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'the host blurred and focused again in the same task leaves it open',
@@ -1380,6 +1530,7 @@ const scripts: Script[] = [
         focus: 'host',
       })
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
 
   // Placement
@@ -1392,6 +1543,7 @@ const scripts: Script[] = [
         scrollLocked: false,
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'the Positioner’s side top: placed above the caret',
@@ -1403,6 +1555,7 @@ const scripts: Script[] = [
         against: 'above',
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'near the viewport’s bottom edge: it flips above, and holds there as the rows shrink to fit below',
@@ -1418,6 +1571,7 @@ const scripts: Script[] = [
         placement: { side: 'top' },
       })
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'the anchor measured again on each update(): the popup follows the caret',
@@ -1432,6 +1586,7 @@ const scripts: Script[] = [
       const after = at(today, 'caret moved').placement?.box[0] ?? 0
       expect(after - before).toBe(80)
     },
+    flips: [{ field: 'guards', today: [0, 4, 4], ours: [0, 0, 0] }],
   },
   {
     name: 'an anchor that measures nothing keeps the last position',
@@ -1451,6 +1606,7 @@ const scripts: Script[] = [
         at(today, 'updated').placement?.box.slice(0, 2),
       )
     },
+    flips: [{ field: 'guards', today: [0, 4, 4], ours: [0, 0, 0] }],
   },
   {
     name: 'the host in a container that scrolls: the popup follows it',
@@ -1469,6 +1625,7 @@ const scripts: Script[] = [
       const after = at(today, 'scrolled').placement?.box[1] ?? 0
       expect(before - after).toBe(30)
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'right to left, its side the logical inline-end: placed on the caret’s left',
@@ -1482,6 +1639,7 @@ const scripts: Script[] = [
       const [left = 0, , width = 0] = placement?.box ?? []
       expect(left + width).toBeLessThanOrEqual(220)
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
 
   // Nesting
@@ -1500,6 +1658,16 @@ const scripts: Script[] = [
         'root: false escape-key',
       ])
     },
+    // Our portal is at `body`, where Base UI's nested in the Dialog's portal
+    // element: that element is marked where its popup was
+    flips: [
+      { field: 'guards', today: [8, 4], ours: [4, 4] },
+      {
+        step: 'opened',
+        today: { marked: ['dialog', 'guard', 'guard', 'page'] },
+        ours: { marked: ['div', 'guard', 'guard', 'page'] },
+      },
+    ],
   },
   {
     name: 'in a Base UI Dialog, a driven host (its keys forwarded to the handle): Escape closes the menu alone',
@@ -1516,6 +1684,16 @@ const scripts: Script[] = [
         'root: false escape-key',
       ])
     },
+    // Our portal is at `body`, where Base UI's nested in the Dialog's portal
+    // element: that element is marked where its popup was
+    flips: [
+      { field: 'guards', today: [4, 8, 4], ours: [4, 4, 4] },
+      {
+        step: 'updated',
+        today: { marked: ['dialog', 'guard', 'guard', 'page'] },
+        ours: { marked: ['div', 'guard', 'guard', 'page'] },
+      },
+    ],
   },
   {
     name: 'in a Base UI Dialog: a press in the Dialog outside the menu closes the menu alone',
@@ -1527,6 +1705,16 @@ const scripts: Script[] = [
         dialog: 'open',
       })
     },
+    // Our portal is at `body`, where Base UI's nested in the Dialog's portal
+    // element: that element is marked where its popup was
+    flips: [
+      { field: 'guards', today: [8, 4], ours: [4, 4] },
+      {
+        step: 'opened',
+        today: { marked: ['dialog', 'guard', 'guard', 'page'] },
+        ours: { marked: ['div', 'guard', 'guard', 'page'] },
+      },
+    ],
   },
   {
     name: 'the host in an open DropdownMenu’s popup: @ opens it, a row picked closes it, the menu stays open',
@@ -1540,6 +1728,22 @@ const scripts: Script[] = [
         host: { value: '@Bob ' },
       })
     },
+    // Our portal nests in the menu's: its positioner is marked in place of its
+    // portal, and once the menu below closes, the open menu keeps the page
+    // marked (Base UI's popover took the menu's mark off it as it closed)
+    flips: [
+      { field: 'guards', today: [8, 4], ours: [4, 4] },
+      {
+        step: 'opened',
+        today: { marked: ['div', 'page'] },
+        ours: { marked: ['backdrop', 'page'] },
+      },
+      {
+        step: 'Bob clicked',
+        today: { marked: [] },
+        ours: { marked: ['page'] },
+      },
+    ],
   },
   {
     name: 'the host in a shadow root: @ opens it; today a press on the host closes it (outside-press): it isn’t exempt there',
@@ -1553,6 +1757,21 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false outside-press')
     },
+    // A press on a host in a shadow root is the host's (the press's composed
+    // target), so it stays open
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'host clicked',
+        today: CLOSED('host', hostAs(false, '@')),
+        ours: OPEN_ROWS('host', hostAs(true, '@'), [43, 319, 160, 144]),
+      },
+      {
+        step: 'changes',
+        today: ['root: true imperative-action', 'root: false outside-press'],
+        ours: ['root: true imperative-action'],
+      },
+    ],
   },
   {
     name: 'two menus: one open, a press on the other’s host closes it (outside-press); @ typed there opens the other',
@@ -1565,6 +1784,7 @@ const scripts: Script[] = [
         second: OPEN,
       })
     },
+    flips: [{ field: 'guards', today: [4, 0, 4], ours: [0, 0, 0] }],
   },
   {
     name: 'two menus open (defaultOpen), focus on the page: Escape closes both',
@@ -1580,6 +1800,25 @@ const scripts: Script[] = [
         second: 'unmounted',
       })
     },
+    // Escape closes the topmost popup alone, page-wide: the one opened last
+    flips: [
+      { field: 'guards', today: [8, 0], ours: [0, 0] },
+      {
+        step: 'Escape',
+        today: CLOSED('before', hostAs(false, '')),
+        ours: OPEN_ROWS(
+          'before',
+          hostAs(true, '', 'combobox'),
+          [0, 0, 160, 144],
+          'above',
+        ),
+      },
+      {
+        step: 'changes',
+        today: ['root: false escape-key', 'second: false escape-key'],
+        ours: ['second: false escape-key'],
+      },
+    ],
   },
 
   // Presence
@@ -1594,6 +1833,7 @@ const scripts: Script[] = [
       })
       expect(at(today, 'exited').popup).toBe('unmounted')
     },
+    flips: [{ field: 'guards', today: [4, 2, 0], ours: [0, 0, 0] }],
   },
   {
     name: 'kept mounted: closing completes (onOpenChangeComplete), the popup closed, not unmounted',
@@ -1603,6 +1843,7 @@ const scripts: Script[] = [
       expect(at(today, 'Escape').popup).toBe('closed')
       expect(today.changes).toContain('complete: false')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'async content: the loader’s rows once it answers',
@@ -1611,57 +1852,112 @@ const scripts: Script[] = [
     premise: (today) => {
       expect(at(today, 'typed x').rows).toEqual(['Found-x'])
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
 ]
 
-/** Each script's differences on our layer, logged once they're all in. */
-const found: [string, string[]][] = []
-
-afterAll(() => {
-  for (const [name, lines] of found) {
-    for (const line of lines) console.info(`DIFF ${name} :: ${line}`)
-  }
-})
-
 describe('today’s SuggestionMenu, pinned before it moves onto our own layer', () => {
-  // The seam: which layer each runs on (their portals say)
-  it('runs today on Base UI’s popover, and with LAYER_ANCHORED on ours', async () => {
-    const layers: Record<string, unknown[]> = {}
-    for (const [name, Page] of [
-      ['today', Today],
-      ['ours', OnOurLayer],
-    ] as const) {
-      changes = []
-      freshHandles()
-      await resetBrowserPointer()
-      const view = render(<Page scene={{}} />)
-      await settle()
-      await opened[1]()
-      await settle()
-      layers[name] = [
-        document.querySelectorAll('[data-base-ui-portal]').length,
-        document.querySelectorAll('[data-layer-portal]').length,
-        byTestId('positioner')?.closest('[data-base-ui-portal]') !== null,
-      ]
-      view.unmount()
-      view.container.remove()
-      await settle()
-    }
-    expect(layers).toEqual({
-      today: [1, 0, true],
-      ours: [0, 1, false],
+  // On our own layer: its portal, none of Base UI's popover's
+  it('runs on our own layer: our portal, none of Base UI’s popover’s', async () => {
+    changes = []
+    freshHandles()
+    await resetBrowserPointer()
+    const view = render(<Version scene={{}} />)
+    await settle()
+    await opened[1]()
+    await settle()
+    expect([
+      document.querySelectorAll('[data-base-ui-portal]').length,
+      document.querySelectorAll('[data-layer-portal]').length,
+      byTestId('positioner')?.closest('[data-layer-portal]') !== null,
+    ]).toEqual([0, 1, true])
+    view.unmount()
+    view.container.remove()
+    await settle()
+  })
+
+  // UI-795: our layer's touch outside closes it as it taps, not as it
+  // touches down (a scroll's touch leaves it open), as Base UI's popover
+  // takes a touch
+  it('a touch outside: it stays open as it touches down, and closes as it taps', async () => {
+    const touch = { ...MOUSE, pointerType: 'touch' }
+    const result = await run({
+      steps: [
+        opened,
+        [
+          'touched down outside',
+          () =>
+            (byTestId('outside') as Element).dispatchEvent(
+              new PointerEvent('pointerdown', touch),
+            ),
+        ],
+        [
+          'tapped',
+          () => {
+            // Its compatibility events, then its click
+            const outside = byTestId('outside') as Element
+            outside.dispatchEvent(new MouseEvent('mousedown', MOUSE))
+            outside.dispatchEvent(new PointerEvent('pointerup', touch))
+            outside.dispatchEvent(new MouseEvent('mouseup', MOUSE))
+            outside.dispatchEvent(new PointerEvent('click', touch))
+          },
+        ],
+      ],
     })
+    expect(at(result, 'touched down outside').popup).toBe('open')
+    expect(at(result, 'tapped').popup).toBe('unmounted')
+    expect(result.changes).toEqual([
+      'root: true imperative-action',
+      'root: false outside-press',
+    ])
+  })
+
+  // UI-795 (decision 4): the host is its layer's anchor, so its popup nests
+  // in the popup the host is in, wherever its Root renders. A row picked
+  // is inside that popup too: the DropdownMenu stays open (today's closed,
+  // `outside-press`)
+  it('a host in an open DropdownMenu’s popup, its Root outside it: a row picked leaves the menu open', async () => {
+    const result = await run({
+      scene: { inMenu: true, rootOutside: true },
+      steps: [opened, click('Bob')],
+    })
+    expect(at(result, 'opened')).toMatchObject({ popup: 'open', menu: 'open' })
+    expect(at(result, 'Bob clicked')).toMatchObject({
+      popup: 'unmounted',
+      menu: 'open',
+      host: { value: '@Bob ' },
+    })
+    expect(result.changes).toEqual([
+      'root: true imperative-action',
+      'picked: Bob',
+      'root: false item-press',
+    ])
+  })
+
+  // UI-795: a press outside both closes both, the popup it's nested in
+  // reported first (today's reported the suggestions first)
+  it('a host in an open DropdownMenu’s popup, its Root outside it: a press outside closes both, the menu reported first', async () => {
+    const result = await run({
+      scene: { inMenu: true, rootOutside: true },
+      steps: [opened, click('outside')],
+    })
+    expect(at(result, 'outside clicked')).toMatchObject({
+      popup: 'unmounted',
+      menu: 'closed',
+    })
+    expect(result.changes).toEqual([
+      'root: true imperative-action',
+      'menu: false outside-press',
+      'root: false outside-press',
+    ])
   })
 
   for (const script of scripts) {
     it(script.name, async () => {
-      const today = await run(Today, script)
+      const result = await run(script)
+      const today = asToday(result, script.flips ?? [])
       script.premise(today)
       expect(transcript(today)).toMatchSnapshot()
-      // Our layer's, unasserted: UI-795's input
-      const ours = await run(OnOurLayer, script)
-      const lines = differences(today, ours)
-      if (lines.length > 0) found.push([script.name, lines])
     })
   }
 })

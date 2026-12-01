@@ -17,7 +17,6 @@ import { OverlayPopup } from './overlay-popup.js'
 import { OverlayPortal } from './overlay-portal.js'
 import { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
 import {
-  ANCHORED,
   type AnyOverlayKind,
   type OverlayKind,
   OverlayKindContext,
@@ -33,7 +32,6 @@ import { OverlayTrigger } from './overlay-trigger.js'
 
 describe('the overlay kinds', () => {
   it('render Base UI’s popover’s parts, those their members render, or ours on our own layer', () => {
-    const names = (kind: AnyOverlayKind) => Object.keys(kind.parts ?? {})
     expect(POPOVER.parts).toEqual({
       Portal: Popover.Portal,
       Positioner: Popover.Positioner,
@@ -42,11 +40,7 @@ describe('the overlay kinds', () => {
       Arrow: Popover.Arrow,
       Trigger: Popover.Trigger,
     })
-    // SuggestionMenu's: no backdrop, no submenus
-    expect(names(ANCHORED)).toEqual(['Portal', 'Positioner', 'Popup', 'Arrow'])
-    for (const kind of [POPOVER, ANCHORED]) {
-      expect(kind.ownLayer).toBeUndefined()
-    }
+    expect(POPOVER.ownLayer).toBeUndefined()
     for (const kind of [
       LAYER_POPOVER,
       LAYER_COVERING_POPOVER,
@@ -158,7 +152,7 @@ describe('the overlay kinds', () => {
     }
     expect(() =>
       render(
-        <OverlayKindContext.Provider value={ANCHORED}>
+        <OverlayKindContext.Provider value={DIALOG}>
           <ReadTrigger />
         </OverlayKindContext.Provider>,
       ),
