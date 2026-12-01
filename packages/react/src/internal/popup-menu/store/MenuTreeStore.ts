@@ -1,3 +1,5 @@
+'use client'
+
 import { ReactStore } from '@base-ui/utils/store'
 import {
   type CellRequestResult,

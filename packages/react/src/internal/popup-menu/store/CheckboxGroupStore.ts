@@ -1,3 +1,5 @@
+'use client'
+
 import type { CheckboxValueChangeReason } from '../events.js'
 import {
   GroupValueStore,

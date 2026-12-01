@@ -73,7 +73,10 @@
     "build": "tsdown",
     "bench:browser": "bun bench/menu-typing/run.ts",
     "bench:size": "bun bench/size/run.ts",
+    "bench:dist-app": "bun bench/size/dist-app.ts",
     "bench:dist-imports": "bun bench/size/dist-imports.ts",
+    "bench:dist-server": "bun bench/size/dist-server.ts",
+    "bench:dist-shape": "bun bench/size/dist-shape.ts",
     "test": "vitest run",
     "test:jsdom": "vitest run --project jsdom",
     "test:watch": "vitest --watch"

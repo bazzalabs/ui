@@ -156,3 +156,20 @@ jobs:
 
       - name: Check dist imports only declared packages
         run: bun run --cwd packages/react bench:dist-imports
+
+      # dist keeps client modules in chunks of their own, each with
+      # 'use client', so a Server Component can import every entry (UI-751)
+      - name: Check dist's shape
+        run: bun run --cwd packages/react bench:dist-shape
+
+      # Imports every entry as a Server Component does (Node,
+      # --conditions=react-server, 'use client' modules as client references)
+      - name: Check a Server Component can import dist
+        run: bun run --cwd packages/react bench:dist-server
+
+      # What an app of each family ships, bundled from dist with rolldown.
+      # Report-only, as bench:size above.
+      - name: Check menu family app size from dist
+        run: bun run --cwd packages/react bench:dist-app
+        env:
+          BENCH_SIZE_REPORT_ONLY: "1"

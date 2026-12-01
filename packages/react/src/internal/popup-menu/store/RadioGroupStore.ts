@@ -1,3 +1,5 @@
+'use client'
+
 import type { RadioValueChangeReason } from '../events.js'
 import {
   GroupValueStore,

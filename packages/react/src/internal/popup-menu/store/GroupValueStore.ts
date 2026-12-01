@@ -1,3 +1,5 @@
+'use client'
+
 import { Store } from '@base-ui/utils/store'
 import {
   type ControlledCell,
