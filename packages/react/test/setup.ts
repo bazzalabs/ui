@@ -22,6 +22,17 @@ if (typeof window !== 'undefined') {
   }
 }
 
+// jsdom's `focus()` ignores its options: read `preventScroll`, as browsers
+// do, so focus returned after an outside press returns as in a browser
+// (our popup layer, as Base UI's focus manager, checks the option is read)
+if (typeof HTMLElement !== 'undefined') {
+  const focus = HTMLElement.prototype.focus
+  HTMLElement.prototype.focus = function (options?: FocusOptions) {
+    void options?.preventScroll
+    return focus.call(this, options)
+  }
+}
+
 // Suppress specific React warnings in tests
 const originalError = console.error
 console.error = (...args: unknown[]) => {

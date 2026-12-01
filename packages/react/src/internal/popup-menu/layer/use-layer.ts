@@ -72,6 +72,11 @@ export interface UseLayerParams {
   shown?: boolean | undefined
   /** Whether `target` is inside the popup's own elements (popup, trigger). */
   contains: (target: Node) => boolean
+  /**
+   * Whether `target` is in a popup it holds beside its own (the menu
+   * tree's): focus leaving it leaves as from the popup (`containsPopups`).
+   */
+  containsPopups?: ((target: Node) => boolean) | undefined
   getPopup: () => Element | null
   /** Its trigger, which nests the layer when no `LayerContext` does. */
   getTrigger?: (() => Element | null) | undefined
@@ -226,8 +231,9 @@ export interface LayerBackdropProps {
 export interface LayerOuterGuards {
   beforeTrigger: LayerFocusGuardProps
   afterTrigger: LayerFocusGuardProps
-  beforePortal: LayerFocusGuardProps
-  afterPortal: LayerFocusGuardProps
+  /** None for a hover's open, as Base UI's portal renders none then. */
+  beforePortal: LayerFocusGuardProps | null
+  afterPortal: LayerFocusGuardProps | null
 }
 
 export interface UseLayerReturn {
@@ -311,6 +317,8 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
         contains: (target) =>
           target !== null &&
           (latest.current.contains(target) || guards.has(target as Element)),
+        containsPopups: (target) =>
+          latest.current.containsPopups?.(target) ?? false,
         getPopup: () => latest.current.getPopup(),
         getTrigger: () => latest.current.getTrigger?.() ?? null,
         getPositioner: () =>
@@ -531,6 +539,7 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     }
   }, [])
 
+  const hoverOpened = params.open && params.openType === 'hover'
   const value = React.useMemo(() => {
     /** Whether a handler on the popup before the layer's skipped Base UI's. */
     const skippedBefore = (event: React.KeyboardEvent) =>
@@ -562,8 +571,8 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
       if (!layer.handle(environment.readKey(native, handled, propagates))) {
         return
       }
-      // A key it closed on that goes on up stops at the document (the
-      // layer's `stopAtDocument`)
+      // A key it closes on that goes on up closes it at the document (the
+      // layer's `listenAtDocument`)
       if (propagates) return
       // The layer stopped the key it closed on: so do React's handlers
       // further up (an overlay the popup is in)
@@ -636,20 +645,30 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
         (event, from) =>
           layer.outerGuard(which, event.currentTarget, event.nativeEvent, from),
       )
+    // A hover's open, as Base UI's: its focus manager is off, so the popup
+    // renders no guards, nor does its portal (nor its `aria-owns` span), and
+    // the guard after the trigger moves focus nowhere
+    const inertGuard = guardProps(
+      () => {},
+      () => {},
+    )
     return {
       popupProps,
       triggerProps,
       anchorProps: { onKeyDown },
-      focusGuards: focusGuards
-        ? { start: guard('start'), end: guard('end') }
-        : null,
+      focusGuards:
+        focusGuards && !hoverOpened
+          ? { start: guard('start'), end: guard('end') }
+          : null,
       outerGuards:
         focusGuards && !trapFocus
           ? {
               beforeTrigger: outerGuard('before-trigger'),
-              afterTrigger: outerGuard('after-trigger'),
-              beforePortal: outerGuard('before-portal'),
-              afterPortal: outerGuard('after-portal'),
+              afterTrigger: hoverOpened
+                ? inertGuard
+                : outerGuard('after-trigger'),
+              beforePortal: hoverOpened ? null : outerGuard('before-portal'),
+              afterPortal: hoverOpened ? null : outerGuard('after-portal'),
             }
           : null,
     }
@@ -663,6 +682,7 @@ export function useLayer(params: UseLayerParams): UseLayerReturn {
     focusInside,
     focusGuards,
     trapFocus,
+    hoverOpened,
   ])
 
   const onExitComplete = React.useCallback(() => layer.exitComplete(), [layer])

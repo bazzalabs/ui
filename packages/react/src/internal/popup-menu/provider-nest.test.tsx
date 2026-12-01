@@ -15,17 +15,21 @@ import {
 import { LoaderScopeContext } from './data-first/async-coordinator.js'
 import { SurfaceDataContext } from './data-first/surface-data-context.js'
 import * as PopupMenu from './index.js'
+import { LayerContext } from './layer/use-layer.js'
 import { OverlayKindContext } from './shell/overlay-shell.js'
 
 /**
  * The context providers above a row, outermost first, by name. The engine's
- * are named from this map; any other provider with a `displayName` is Base
- * UI's (`base:<name>`), and one with neither is an engine context this map
- * doesn't know, which fails the counts below.
+ * are named from this map, or by their `displayName` (`SHELL_CONTEXTS`); any
+ * other provider with a `displayName` is Base UI's (`base:<name>`), and one
+ * with neither is an engine context this map doesn't know, which fails the
+ * counts below.
  */
 const ENGINE_CONTEXTS = new Map<unknown, string>([
   [MenuTreeContext, 'MenuTree'],
   [OverlayKindContext, 'OverlayKind'],
+  // Our own popup layer's (UI-785: DropdownMenu's root and submenus are on it)
+  [LayerContext, 'Layer'],
   [SurfaceTierContext, 'SurfaceTier'],
   [EnclosingSurfaceContext, 'EnclosingSurface'],
   [SurfaceSettingsContext, 'SurfaceSettings'],
@@ -46,6 +50,17 @@ const ENGINE_CONTEXTS = new Map<unknown, string>([
   [Listbox.ListboxContextProvider, 'Listbox'],
   [Listbox.RowWidthContext, 'RowWidth'],
   [Listbox.SurfaceContext, 'Surface'],
+])
+
+/**
+ * Our own popup layer's shell contexts, private to their modules: named by
+ * their `displayName` (development only, as the tests run).
+ */
+const SHELL_CONTEXTS = new Map<string, string>([
+  ['OverlayRootContext', 'OverlayRoot'],
+  ['OverlayLayerContext', 'OverlayLayer'],
+  ['PortalNodeContext', 'PortalNode'],
+  ['OverlayPositionerContext', 'OverlayPositioner'],
 ])
 
 /** React's fiber tag for a context provider. */
@@ -70,6 +85,7 @@ function providersAbove(element: Element): string[] {
     const context = fiber.type as { displayName?: string }
     names.push(
       ENGINE_CONTEXTS.get(context) ??
+        SHELL_CONTEXTS.get(context.displayName ?? '') ??
         (context.displayName ? `base:${context.displayName}` : 'unknown'),
     )
   }
@@ -220,7 +236,13 @@ function DataMenu() {
 // the published `DataSurface` (`SurfaceData`, UI-758), whose value changes
 // with the Surface's props: one more provider on a data-first Surface's rows
 // (a data-first root row 17 -> 18; an open data-first submenu's rows are a
-// List's, under no data-first Surface of their own, so it stays 15).
+// List's, under no data-first Surface of their own, so it stays 15). On
+// our own popup layer (UI-785), each level's popup layer provides its root,
+// its layer's parts, its portal's node, its positioner and its popup's layer
+// (`OverlayRoot`, `OverlayLayer`, `PortalNode`, `OverlayPositioner`,
+// `Layer`) in place of Base UI's six: five more engine providers per level
+// (a JSX root row 14 -> 19, an open JSX submenu 13 -> 18, a data-first
+// root row 19 -> 24, an open data-first submenu 16 -> 21).
 describe('popup menu provider nest', () => {
   it('a JSX root row sits under the tree tier, the root surface tier and the published contexts', async () => {
     render(<JsxMenu />)
@@ -233,10 +255,17 @@ describe('popup menu provider nest', () => {
       'SurfaceSettings',
       // Its popup layer's kind (`OverlayShell`)
       'OverlayKind',
+      // Our own popup layer's root, its layer, its portal and positioner
+      'OverlayRoot',
+      'OverlayLayer',
+      'PortalNode',
+      'OverlayPositioner',
       'PopupSurfaceId',
       'SubpageStack',
       'SubpageHost',
       'DataPopup',
+      // Its popup's layer, for the layers nested in it
+      'Layer',
       'Surface',
       'EnclosingSurface',
       'Group',
@@ -257,17 +286,25 @@ describe('popup menu provider nest', () => {
       'Listbox',
       // Its popup layer's kind (`OverlayShell`)
       'OverlayKind',
+      // Our own popup layer's root, its layer, its portal and positioner
+      'OverlayRoot',
+      'OverlayLayer',
+      'PortalNode',
+      'OverlayPositioner',
       'PopupSurfaceId',
       'SubpageStack',
       'SubpageHost',
       'DataPopup',
+      // Its popup's layer, for the layers nested in it
+      'Layer',
       'Surface',
       'EnclosingSurface',
       'Group',
       'RowWidth',
     ])
-    // Base UI's popover adds its own six.
-    expect(level).toHaveLength(19)
+    // Base UI's popover added its own six; our own layer's are the
+    // engine's, above (UI-785)
+    expect(level).toHaveLength(18)
   })
 
   // A data-first Surface keeps one provider for its loader scope, and its
@@ -282,10 +319,17 @@ describe('popup menu provider nest', () => {
       'SurfaceSettings',
       // Its popup layer's kind (`OverlayShell`)
       'OverlayKind',
+      // Our own popup layer's root, its layer, its portal and positioner
+      'OverlayRoot',
+      'OverlayLayer',
+      'PortalNode',
+      'OverlayPositioner',
       'PopupSurfaceId',
       'SubpageStack',
       'SubpageHost',
       'DataPopup',
+      // Its popup's layer, for the layers nested in it
+      'Layer',
       'Surface',
       'EnclosingSurface',
       'Group',
@@ -312,10 +356,17 @@ describe('popup menu provider nest', () => {
       'Listbox',
       // Its popup layer's kind (`OverlayShell`)
       'OverlayKind',
+      // Our own popup layer's root, its layer, its portal and positioner
+      'OverlayRoot',
+      'OverlayLayer',
+      'PortalNode',
+      'OverlayPositioner',
       'PopupSurfaceId',
       'SubpageStack',
       'SubpageHost',
       'DataPopup',
+      // Its popup's layer, for the layers nested in it
+      'Layer',
       'Surface',
       'EnclosingSurface',
       'Group',

@@ -50,8 +50,6 @@ export interface FakeEvent {
   readonly type: string
   defaultPrevented: boolean
   propagationStopped?: boolean
-  /** Stopped as it reaches the document (`stopAtDocument`). */
-  stoppedAtDocument?: boolean
   pointerType?: string
   /** A press no pointer made. */
   virtual?: boolean
@@ -78,6 +76,7 @@ export function createFakePage() {
   /** Every node, in the order they were made (the page's order). */
   const nodes: FakeNode[] = []
   const listeners = new Set<(input: Input) => void>()
+  const atDocument = new Set<(event: FakeEvent) => void>()
   let pending: Pending[] = []
   const microtasks: Array<() => void> = []
   const flushMicrotasks = () => {
@@ -121,8 +120,11 @@ export function createFakePage() {
     stopPropagation(event) {
       event.propagationStopped = true
     },
-    stopAtDocument(event) {
-      event.stoppedAtDocument = true
+    listenAtDocument(listener) {
+      atDocument.add(listener)
+      return () => {
+        atDocument.delete(listener)
+      }
     },
     isScrollbarPress: (input) =>
       'event' in input && scrollbarPresses.has(input.event),
@@ -285,6 +287,10 @@ export function createFakePage() {
     widths,
     dispatch,
     finish,
+    /** A key reaching the document (`listenAtDocument`). */
+    reachDocument: (event: FakeEvent) => {
+      for (const listener of [...atDocument]) listener(event)
+    },
     /** Reports an event already dispatched once (to a popup's handler). */
     report: (input: Input) => {
       for (const listener of [...listeners]) listener(input)

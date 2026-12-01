@@ -1,6 +1,5 @@
 'use client'
 
-import type { PopoverRootProps } from '@base-ui/react/popover'
 import type { VirtualItem } from '../../internal/listbox/index.js'
 import type {
   GetResolvedIdFn,
@@ -10,9 +9,8 @@ import type {
   PopupMenuRootActions,
 } from '../../internal/popup-menu/index.js'
 import {
+  LAYER_POPOVER,
   MenuRootLayer,
-  type OverlayKind,
-  POPOVER,
   useMenuRoot,
   useMenuRootActions,
 } from '../../internal/popup-menu/members.js'
@@ -21,11 +19,7 @@ import type {
   DropdownMenuOpenChangeEventDetails,
 } from '../events.js'
 
-export interface DropdownMenuRootProps
-  extends Omit<
-    PopoverRootProps,
-    'open' | 'onOpenChange' | 'defaultOpen' | 'actionsRef'
-  > {
+export interface DropdownMenuRootProps {
   /**
    * Whether the dropdown menu is open.
    * Use for controlled mode.
@@ -47,6 +41,18 @@ export interface DropdownMenuRootProps
    * @default false
    */
   defaultOpen?: boolean
+
+  /**
+   * The id of the trigger the dropdown menu is open from.
+   * Use with `open` for controlled mode.
+   */
+  triggerId?: string | null
+
+  /**
+   * The id of the trigger the dropdown menu is initially open from.
+   * Use with `defaultOpen` for uncontrolled mode.
+   */
+  defaultTriggerId?: string | null
 
   /**
    * Determines if the dropdown menu enters a modal state when open.
@@ -94,6 +100,9 @@ export interface DropdownMenuRootProps
    * When to close the menu on outside interactions (clicking outside or clicking the trigger when open).
    * - `'pointerdown'`: Close immediately when pointer is pressed outside (default)
    * - `'click'`: Close when a full click (pointerdown + pointerup) occurs outside
+   *
+   * A touch outside closes it as it taps, or moves away, in either mode, so
+   * starting to scroll the page outside it doesn't close it.
    * @default 'pointerdown'
    */
   closeOnOutsidePress?: 'click' | 'pointerdown'
@@ -163,20 +172,7 @@ export interface DropdownMenuRootProps
  * Doesn't render its own HTML element.
  */
 export function DropdownMenuRoot(props: DropdownMenuRoot.Props) {
-  return <DropdownMenuRootOfKind {...props} kind={POPOVER} />
-}
-
-/**
- * The dropdown menu's root on the popup layer of `kind`: Base UI's popover
- * (`POPOVER`, today's), or our own, for the comparisons of the two
- * (`own-layer.browser.test.tsx`). Not a part. A seam until UI-785, which
- * removes it: `DropdownMenuRoot` then sets its kind (ours) directly.
- */
-export function DropdownMenuRootOfKind<RootProps>(
-  props: DropdownMenuRoot.Props & { kind: OverlayKind<RootProps> },
-) {
   const {
-    kind,
     open: openProp,
     onOpenChange,
     defaultOpen = false,
@@ -194,8 +190,9 @@ export function DropdownMenuRootOfKind<RootProps>(
     getResolvedId,
     idScope = 'surface',
     debug,
+    triggerId,
+    defaultTriggerId,
     children,
-    ...rest
   } = props
 
   const root = useMenuRoot({
@@ -212,17 +209,17 @@ export function DropdownMenuRootOfKind<RootProps>(
   })
   useMenuRootActions(root, actionsRef)
 
+  // On our own popup layer, its submenus too
   return (
-    <MenuRootLayer<RootProps>
+    <MenuRootLayer
       root={root}
-      kind={kind}
-      overlay={
-        {
-          ...rest,
-          onOpenChangeComplete: onOpenChangeCompleteProp,
-          modal,
-        } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
-      }
+      kind={LAYER_POPOVER}
+      overlay={{
+        onOpenChangeComplete: onOpenChangeCompleteProp,
+        modal,
+        triggerId,
+        defaultTriggerId,
+      }}
       explicitTabBehavior
       menuType="dropdown"
       closeOnOutsidePress={closeOnOutsidePress}

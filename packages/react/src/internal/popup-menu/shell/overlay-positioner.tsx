@@ -148,6 +148,10 @@ interface OverlayPositionerContextValue {
 const OverlayPositionerContext =
   React.createContext<OverlayPositionerContextValue | null>(null)
 
+if (process.env.NODE_ENV !== 'production') {
+  OverlayPositionerContext.displayName = 'OverlayPositionerContext'
+}
+
 /** The positioner an arrow renders in. */
 function useOverlayPositioner(): OverlayPositionerContextValue {
   const context = React.useContext(OverlayPositionerContext)

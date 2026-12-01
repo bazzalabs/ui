@@ -157,6 +157,13 @@ export interface LayerOptions<N extends ContainingNode<N>, E>
    */
   readonly getInsideElements?: () => readonly (N | null)[]
   /**
+   * Whether `target` is in a popup it holds beside its own (a menu tree's
+   * submenus, a nested tree's popups): focus leaving one leaves it as from
+   * its popup, which only a press outside dismisses, never as from its
+   * trigger.
+   */
+  readonly containsPopups?: (target: N) => boolean
+  /**
    * Its focus guards outside the popup (`outerGuard`): not its own
    * elements, but passed over as Tab leaves the popup for the page, and
    * focus moving onto one but the trigger's first doesn't leave it.
@@ -408,6 +415,9 @@ class Layer<N extends ContainingNode<N>, E>
   #closedParent: Layer<N, E> | null = null
   #page: PageSnapshot<N> | null = null
   #stopListening = () => {}
+  /** A key it closes on as it reaches the document (`#atDocument`). */
+  #keyToDocument: { readonly event: E; readonly dismiss: () => void } | null =
+    null
   #pendingFocusOut = new Set<() => void>()
   /** The focus moves read, once each (the page and an element report them). */
   #focusMoves = new WeakSet<object>()
@@ -507,9 +517,7 @@ class Layer<N extends ContainingNode<N>, E>
     this.#syncMarks()
     // Opened under a layer nested in it: still news
     if (this.#told === told) this.#emit()
-    this.#stopListening = environment.listen((input) => {
-      this.handle(input)
-    })
+    this.#stopListening = this.#listen(environment)
     this.#moveFocusIn(environment, openType)
   }
 
@@ -589,9 +597,21 @@ class Layer<N extends ContainingNode<N>, E>
     this.#stack = stack
     this.#page = environment.snapshotPage()
     stack.push(this)
-    this.#stopListening = environment.listen((input) => {
+    this.#stopListening = this.#listen(environment)
+  }
+
+  #listen(environment: LayerEnvironment<N, E>): () => void {
+    const stop = environment.listen((input) => {
       this.handle(input)
     })
+    const stopAtDocument = environment.listenAtDocument((event) =>
+      this.#atDocument(event),
+    )
+    return () => {
+      stop()
+      stopAtDocument()
+      this.#keyToDocument = null
+    }
   }
 
   updateOpenType(openType: LayerOpenType): void {
@@ -601,9 +621,13 @@ class Layer<N extends ContainingNode<N>, E>
     this.#measured = null
     this.#updateModal(true)
     // Base UI's focus manager, off while a hover's open lasted, comes on
-    // and moves focus in
+    // and moves focus in: its content back in Tab's order first (taken out
+    // as focus left it for the trigger), so focus goes to its first
+    // tabbable, as on an open
     const environment = this.#environment
-    if (wasHover && environment) this.#moveFocusIn(environment, openType)
+    if (!wasHover || !environment) return
+    this.#options.enableFocusInside?.()
+    this.#moveFocusIn(environment, openType, true)
   }
 
   /** Re-reads its modal effects while open (measuring again, with `force`). */
@@ -894,6 +918,9 @@ class Layer<N extends ContainingNode<N>, E>
   }
 
   tabIntoPopup(): boolean {
+    // A hover's open has Base UI's focus manager off: Tab from the trigger
+    // goes on through the page
+    if (this.#modalOpen.openType === 'hover') return false
     return this.#focusOrder.tabIntoPopup()
   }
 
@@ -929,23 +956,36 @@ class Layer<N extends ContainingNode<N>, E>
     // A popup it doesn't know, inside its own, takes the key: on to the page
     if (this.#options.hasForeignPopupInside?.()) return false
     if (!stack.consume(input.event)) return false
-    const result = this.#dismiss({
-      reason: REASONS.escapeKey,
-      event: input.event,
-    })
-    // As Base UI's popups do with a key they close on: what's further up
-    // (a dialog the menu is in) keeps it; one whose Base UI handler a
-    // handler before skipped goes on up, and stops at the document, as
-    // Base UI's dismissal stops it there
-    if (result !== 'canceled' && result !== 'refused') {
-      if (input.propagates) {
-        environment.stopAtDocument(input.event)
-      } else {
+    const dismiss = () => {
+      const result = this.#dismiss({
+        reason: REASONS.escapeKey,
+        event: input.event,
+      })
+      // As Base UI's popups do with a key they close on: what's further up
+      // (a dialog the menu is in) keeps it
+      if (result !== 'canceled' && result !== 'refused') {
         environment.preventDefault(input.event)
         environment.stopPropagation(input.event)
       }
     }
+    if (!input.propagates) {
+      dismiss()
+      return true
+    }
+    // One whose Base UI handler a handler before skipped goes on up, and
+    // closes it as it reaches the document, as Base UI's dismissal there
+    // does (`#atDocument`): after the handlers on its way (one that stops
+    // it keeps it open) and the document's listeners from before its open
+    // (a dialog the menu is in, closing on it, closes the menu with it)
+    this.#keyToDocument = { event: input.event, dismiss }
     return true
+  }
+
+  #atDocument(event: E): void {
+    const key = this.#keyToDocument
+    if (key?.event !== event) return
+    this.#keyToDocument = null
+    if (this.#snapshot.open && this.#settings.escapeKey) key.dismiss()
   }
 
   /** Whether `node` holds `popup`, or a shadow host it's in. */
@@ -981,6 +1021,8 @@ class Layer<N extends ContainingNode<N>, E>
     const fromPopup =
       !this.containsOwn(input.target) ||
       !!popup?.contains(input.target) ||
+      (input.target !== null &&
+        (this.#options.containsPopups?.(input.target) ?? false)) ||
       (this.#options.getInsideElements?.() ?? []).includes(input.target)
     if (fromPopup && !this.#press.pointerDownOutside) return
     const { relatedTarget, event } = input
@@ -1049,7 +1091,11 @@ class Layer<N extends ContainingNode<N>, E>
    * effects set, such as a `tabIndex`), and focus moves on the next frame,
    * unless the layer closed, or focus moved inside it meanwhile.
    */
-  #moveFocusIn(environment: LayerEnvironment<N, E>, openType: LayerOpenType) {
+  #moveFocusIn(
+    environment: LayerEnvironment<N, E>,
+    openType: LayerOpenType,
+    upgrade = false,
+  ) {
     this.#cycle += 1
     this.#cancelExitFrame()
     this.#openType = openType
@@ -1070,6 +1116,17 @@ class Layer<N extends ContainingNode<N>, E>
       // The page it's on now: its popup may have landed in another
       // document since it opened
       const page = this.#environment ?? environment
+      // An open a hover started, upgraded: focus the member moved into the
+      // popup, or into a popup of its tree (a submenu's), meanwhile stays
+      if (upgrade) {
+        const active = page.activeElement()
+        if (
+          (popup && contains(popup, active)) ||
+          (active !== null && (this.#options.containsPopups?.(active) ?? false))
+        ) {
+          return
+        }
+      }
       const target = initialFocusTarget(
         this.#settings.initialFocus ?? defaultInitialFocus(popup),
         {

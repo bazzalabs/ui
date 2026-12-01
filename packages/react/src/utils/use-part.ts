@@ -308,6 +308,11 @@ function recordArrivalOn(
       handler as Handler,
       typeof ours === 'function' ? keptSteps.get(ours) : undefined,
     )
+    // The element's handler keeps its own step through the wrap: a part's
+    // `render` function's element (a member's inner part, whose handler a
+    // step is kept on) recorded again by the part it's rendered through
+    const ownKept = keptSteps.get(handler)
+    if (ownKept) keptSteps.set(wrapped[key], ownKept)
   }
   return wrapped ? React.cloneElement(element, wrapped) : element
 }

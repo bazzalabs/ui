@@ -684,9 +684,10 @@ describe('closing the root menu', () => {
     const onOpenChangeComplete = vi.fn()
     render(
       <>
-        <button type="button" data-testid="outside">
-          Outside
-        </button>
+        {/* What a press outside a modal menu lands on (its backdrop, in a
+            browser, which jsdom's hit testing doesn't reach): nothing that
+            takes focus */}
+        <div data-testid="outside">Outside</div>
         <Menu
           onOpenChange={onOpenChange}
           onOpenChangeComplete={onOpenChangeComplete}

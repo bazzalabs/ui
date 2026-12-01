@@ -536,6 +536,10 @@ export class OverlayRootStore extends ReactStore<
 
 const OverlayRootContext = React.createContext<OverlayRootStore | null>(null)
 
+if (process.env.NODE_ENV !== 'production') {
+  OverlayRootContext.displayName = 'OverlayRootContext'
+}
+
 /** The store of the popover root a part renders in, if it's in one. */
 export function useMaybeOverlayRoot(): OverlayRootStore | null {
   return React.useContext(OverlayRootContext)
@@ -573,6 +577,10 @@ export interface OverlayLayerParts {
 }
 
 const OverlayLayerContext = React.createContext<OverlayLayerParts | null>(null)
+
+if (process.env.NODE_ENV !== 'production') {
+  OverlayLayerContext.displayName = 'OverlayLayerContext'
+}
 
 /** The layer of the popover root a part renders in. */
 export function useOverlayLayer(): OverlayLayerParts {
@@ -844,6 +852,8 @@ function useOverlayLayerWiring(
       }
       return tree.current?.contains(target) ?? false
     },
+    // The tree's popups: focus leaving one leaves as from the popup
+    containsPopups: (target) => tree.current?.contains(target) ?? false,
     isExempt: (target) => tree.current?.isExempt(target) ?? false,
     claimed: (event) => tree.current?.claimed(event) ?? false,
     getPopup: () => store.state.popupElement,
