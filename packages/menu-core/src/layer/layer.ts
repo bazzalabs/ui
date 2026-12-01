@@ -329,6 +329,13 @@ export interface LayerController<N extends ContainingNode<N>, E> {
   /** The layer it opened from, while it's open. */
   readonly parent: LayerController<N, E> | null
   getSnapshot(): LayerSnapshot
+  /**
+   * Whether a press outside that dismissed it is still going on
+   * (`LayerEnvironment.holdPress`): its cover, kept while the popup exits,
+   * takes that press's input until it's over, rather than going inert at
+   * once (UI-803). Told to subscribers as it changes.
+   */
+  holdsPress(): boolean
   /** Told once per change of the snapshot. */
   subscribe(listener: () => void): () => void
   dispose(): void
@@ -372,6 +379,8 @@ class Layer<N extends ContainingNode<N>, E>
     LayerFocusSettings<N> &
     Omit<LayerModalSettings, 'trapFocus'>
   #snapshot = CLOSED
+  /** The press it holds its cover through (`holdsPress`), if any. */
+  #heldPress: { stop: () => void } | null = null
   /** How it last opened, for its modal effects' rules. */
   #modalOpen: LayerModalOpen = { openType: '' }
   /** The element a touch's open measured, its widths in `#modalOpen`. */
@@ -461,7 +470,10 @@ class Layer<N extends ContainingNode<N>, E>
         (this.#options.pressClaimed?.(event) ?? false),
       page: () => this.#page,
       dismiss: (event) => {
-        this.#dismiss({ reason: REASONS.outsidePress, event })
+        const result = this.#dismiss({ reason: REASONS.outsidePress, event })
+        if (result === 'applied' || result === 'controlled') {
+          this.#holdPress(event)
+        }
       },
     })
     this.#focusOrder = new FocusOrder<N, E>({
@@ -509,6 +521,7 @@ class Layer<N extends ContainingNode<N>, E>
         : (stack.holding(getTrigger?.() ?? null) as Layer<N, E> | null)
     this.#page = environment.snapshotPage()
     this.#press.reset()
+    this.#releasePress()
     this.#modalOpen = { openType, widths: null }
     this.#measure(environment, true)
     this.#snapshot = { open: true, topmost: false, modal: this.#activeModal() }
@@ -931,7 +944,38 @@ class Layer<N extends ContainingNode<N>, E>
   dispose(): void {
     this.close()
     this.#press.reset()
+    this.#releasePress()
     this.#listeners.clear()
+  }
+
+  holdsPress(): boolean {
+    return this.#heldPress !== null
+  }
+
+  /**
+   * Holds its cover through the press that dismissed it, if its page
+   * follows that press (`holdPress`), until it's over.
+   */
+  #holdPress(event: E): void {
+    const environment = this.#environment
+    if (!environment) return
+    this.#releasePress()
+    const held = { stop: () => {} }
+    const stop = environment.holdPress(event, () => {
+      if (this.#heldPress !== held) return
+      this.#heldPress = null
+      this.#emit()
+    })
+    if (!stop) return
+    held.stop = stop
+    this.#heldPress = held
+    this.#emit()
+  }
+
+  /** Stops holding its cover through a press, if it is (no news). */
+  #releasePress(): void {
+    this.#heldPress?.stop()
+    this.#heldPress = null
   }
 
   #keyDown(input: Extract<LayerInput<N, E>, { type: 'keydown' }>): boolean {
