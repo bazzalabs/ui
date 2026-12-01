@@ -749,6 +749,26 @@ describe('Select and Combobox parts compose their own handlers with the consumer
     expect(opened).toEqual([true, false, true])
   })
 
+  it('Combobox.InputWrapper: a press beside the input focuses it', async () => {
+    const focused: boolean[] = []
+    await each(async (consumer) => {
+      render(
+        <Combobox.Root>
+          <Combobox.InputWrapper data-testid="wrapper" onMouseDown={consumer}>
+            <Combobox.Input data-testid="input" />
+          </Combobox.InputWrapper>
+          <button type="button" data-testid="outside">
+            Outside
+          </button>
+        </Combobox.Root>,
+      )
+      screen.getByTestId('outside').focus()
+      fireEvent.mouseDown(screen.getByTestId('wrapper'))
+      focused.push(document.activeElement === screen.getByTestId('input'))
+    })
+    expect(focused).toEqual([true, false, true])
+  })
+
   it('Combobox.Surface: pointer move focuses the input', async () => {
     const focused: boolean[] = []
     await each(async (consumer) => {
@@ -1417,6 +1437,30 @@ describe('a `render` element’s handlers are the consumer’s', () => {
       fireEvent.click(screen.getByTestId('icon'))
       await act(async () => {})
       push(onOpenChange.mock.calls.some(([open]) => open === true))
+    })
+    expect(runs).toEqual(both)
+  })
+
+  it('Combobox.InputWrapper: a press beside the input focuses it', async () => {
+    const Div = (props: React.ComponentProps<'div'>) => <div {...props} />
+    const runs = await eachOnRender(async (consumer, onPart) => {
+      render(
+        <Combobox.Root>
+          <Combobox.InputWrapper
+            data-testid="wrapper"
+            onMouseDown={onPart}
+            render={<Div onMouseDown={consumer} />}
+          >
+            <Combobox.Input data-testid="input" />
+          </Combobox.InputWrapper>
+          <button type="button" data-testid="outside">
+            Outside
+          </button>
+        </Combobox.Root>,
+      )
+      screen.getByTestId('outside').focus()
+      fireEvent.mouseDown(screen.getByTestId('wrapper'))
+      push(document.activeElement === screen.getByTestId('input'))
     })
     expect(runs).toEqual(both)
   })

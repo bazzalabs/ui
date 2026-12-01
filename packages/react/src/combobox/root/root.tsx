@@ -1,6 +1,5 @@
 'use client'
 
-import type { Popover, PopoverRootProps } from '@base-ui/react/popover'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
@@ -11,10 +10,9 @@ import type {
 } from '../../internal/popup-menu/index.js'
 import {
   askRootOpen,
-  LIST_POPOVER,
+  LAYER_POPOVER,
   MenuRootLayer,
   mirrorToBaseUI,
-  type OverlayKind,
   type PopupMenuOpenChangeReason,
   useMenuRoot,
   useMenuRootActions,
@@ -49,10 +47,7 @@ type ComboboxValueType<
 export interface ComboboxRootProps<
   Value = unknown,
   Multiple extends boolean | undefined = false,
-> extends Omit<
-    PopoverRootProps,
-    'open' | 'onOpenChange' | 'defaultOpen' | 'actionsRef'
-  > {
+> {
   // ===== Open State =====
   /**
    * Whether the combobox is open.
@@ -323,27 +318,7 @@ export function ComboboxRoot<
   Value = unknown,
   Multiple extends boolean | undefined = false,
 >(props: ComboboxRootProps<Value, Multiple>): React.JSX.Element {
-  return <ComboboxRootOfKind {...props} kind={LIST_POPOVER} />
-}
-
-/**
- * The combobox's root on the popup layer of `kind`: Base UI's popover
- * (`LIST_POPOVER`, today's), or our own (`LAYER_POPOVER`), for the
- * comparisons of the two (`own-layer.browser.test.tsx`). Not a part. A
- * seam until UI-791, which removes it: `ComboboxRoot` then sets its kind
- * (ours) directly.
- */
-export function ComboboxRootOfKind<
-  Value = unknown,
-  Multiple extends boolean | undefined = false,
-  RootProps = unknown,
->(
-  props: ComboboxRootProps<Value, Multiple> & {
-    kind: OverlayKind<RootProps>
-  },
-): React.JSX.Element {
   const {
-    kind,
     // Open state
     open: openProp,
     onOpenChange,
@@ -387,7 +362,6 @@ export function ComboboxRootOfKind<
     onOpenChangeComplete: onOpenChangeCompleteProp,
     debug,
     children,
-    ...rest
   } = props
 
   const handleHighlightChange =
@@ -407,6 +381,8 @@ export function ComboboxRootOfKind<
   // ===== Element Refs for Positioning =====
   const inputRef = React.useRef<HTMLInputElement | null>(null)
   const inputWrapperRef = React.useRef<HTMLElement | null>(null)
+  const clearRef = React.useRef<HTMLElement | null>(null)
+  const iconRef = React.useRef<HTMLElement | null>(null)
   const [inputHeight, setInputHeight] = React.useState(0)
   const [inputWidth, setInputWidth] = React.useState(0)
 
@@ -452,6 +428,14 @@ export function ComboboxRootOfKind<
     onHighlightChange: handleHighlightChange,
     // A Field's `disabled` disables it too
     disabled: fieldBinding.field.disabled || disabledProp,
+    // Its InputWrapper, Clear and Icon, as Base UI's combobox's input
+    // group, clear and trigger: a press on one isn't outside it, in a
+    // wrapper or not
+    getDismissExemptElements: () => [
+      inputWrapperRef.current,
+      clearRef.current,
+      iconRef.current,
+    ],
   })
   useMenuRootActions(root, actionsRef)
   const {
@@ -459,55 +443,6 @@ export function ComboboxRootOfKind<
     handleOpenChange: baseHandleOpenChange,
     disabled: menuDisabled,
   } = root
-
-  // Base UI's own changes, through the root's gate (the close policy),
-  // except a close while the input has focus: this prevents base-ui's
-  // Popover from closing when clicking on the input. It stays a check of its
-  // own: it holds whatever reason Base UI gives, while the policy's
-  // exemptions are for a pressed or focused element. Returns what became of
-  // the change, or `null` when the input kept it from being asked.
-  const handleOpenChange = React.useCallback(
-    (
-      newOpen: boolean,
-      reason: ComboboxOpenChangeEventDetails['reason'],
-      event?: Event,
-    ) => {
-      // When trying to close, check if input has focus
-      if (!newOpen && inputRef.current) {
-        const activeElement = document.activeElement
-        // If the input has focus or will have focus, don't close
-        if (activeElement === inputRef.current) {
-          return null
-        }
-      }
-      // Cast reason - combobox has additional reasons beyond PopupMenu's reasons
-      return askRootOpen(
-        store,
-        newOpen,
-        reason as PopupMenuOpenChangeReason,
-        event,
-      )
-    },
-    [store],
-  )
-
-  // Wrapper to adapt Popover's event details to our handleOpenChange
-  const handlePopoverOpenChange = React.useCallback(
-    (nextOpen: boolean, popoverDetails: Popover.Root.ChangeEventDetails) => {
-      // A change that doesn't go through (the input kept it, the gate
-      // refused it, its consumer canceled it) cancels Base UI's too, so
-      // Base UI skips its dismissal's side effects
-      mirrorToBaseUI(
-        handleOpenChange(
-          nextOpen,
-          popoverDetails.reason as ComboboxOpenChangeEventDetails['reason'],
-          popoverDetails.event,
-        ),
-        popoverDetails,
-      )
-    },
-    [handleOpenChange],
-  )
 
   // ===== Selection =====
   // The value cell (single or multiple), the item text registry and the
@@ -633,24 +568,64 @@ export function ComboboxRootOfKind<
     [store, setFilterMode],
   )
 
-  const closeCombobox = React.useCallback(
-    (reason?: ComboboxOpenChangeEventDetails['reason'], event?: Event) => {
+  const requestClose = React.useCallback(
+    (
+      reason: PopupMenuOpenChangeReason,
+      event: Event | undefined,
+      engine: boolean,
+    ) => {
       freezeOnCloseRef.current = true
-      // Cast is safe: closeCombobox only receives close-related reasons
-      // which are a subset of PopupMenuOpenChangeReason. The combobox closes
-      // itself (blur, Escape, a choice): an engine close, which goes
-      // through while disabled
       const result = askRootOpen(
         store,
         false,
-        (reason as PopupMenuOpenChangeReason | undefined) ?? REASONS.none,
+        reason,
         event,
-        { engine: true },
+        engine ? { engine: true } : undefined,
       )
       // Only a close that's pending waits to freeze
       if (result !== 'controlled') freezeOnCloseRef.current = false
+      return result
     },
     [store],
+  )
+  const closeCombobox = React.useCallback(
+    (reason?: ComboboxOpenChangeEventDetails['reason'], event?: Event) => {
+      // Cast is safe: closeCombobox only receives close-related reasons
+      // which are a subset of PopupMenuOpenChangeReason. The combobox closes
+      // itself (blur, a choice): an engine close, which goes through while
+      // disabled
+      requestClose(
+        (reason as PopupMenuOpenChangeReason | undefined) ?? REASONS.none,
+        event,
+        true,
+      )
+    },
+    [requestClose],
+  )
+
+  // Its popup layer's changes (its dismissals: a press outside, Escape,
+  // focus leaving its popup), through the root's gate, a close freezing the
+  // search as the combobox's own do. One that doesn't go through cancels
+  // its details
+  const handleLayerOpenChange = React.useCallback(
+    (nextOpen: boolean, details: ComboboxOpenChangeEventDetails) => {
+      const reason = details.reason as PopupMenuOpenChangeReason
+      mirrorToBaseUI(
+        nextOpen
+          ? askRootOpen(store, true, reason, details.event)
+          : // Escape in its input is the combobox closing itself, as its
+            // input's own Escape was: an engine close, which goes through
+            // while disabled. Escape elsewhere is a dismissal
+            requestClose(
+              reason,
+              details.event,
+              reason === REASONS.escapeKey &&
+                details.event?.target === inputRef.current,
+            ),
+        details,
+      )
+    },
+    [store, requestClose],
   )
 
   // ===== Combobox Context =====
@@ -679,6 +654,8 @@ export function ComboboxRootOfKind<
       setInputElement,
       inputWrapperRef,
       setInputWrapperElement,
+      clearRef,
+      iconRef,
       closeOnSelect,
       openOnFocus,
       openCombobox,
@@ -727,21 +704,27 @@ export function ComboboxRootOfKind<
     <ComboboxContext.Provider
       value={comboboxContextValue as ComboboxContextValue<unknown>}
     >
-      <MenuRootLayer<RootProps>
+      <MenuRootLayer
         root={root}
-        kind={kind}
-        overlay={
-          {
-            ...rest,
-            onOpenChangeComplete: onOpenChangeCompleteProp,
-            modal,
-          } as React.ComponentProps<typeof MenuRootLayer<RootProps>>['overlay']
-        }
-        onBaseUIOpenChange={
-          handlePopoverOpenChange as React.ComponentProps<
-            typeof MenuRootLayer<RootProps>
-          >['onBaseUIOpenChange']
-        }
+        kind={LAYER_POPOVER}
+        overlay={{
+          onOpenChangeComplete: onOpenChangeCompleteProp,
+          modal,
+          // Its focus stays in its input: no focus guards around its popup,
+          // so Tab out of the input goes by the page's order, as Base UI's
+          // combobox has it
+          focusGuards: false,
+          // Its input's blur closes it, its own (as Base UI's combobox
+          // input's): a consumer's handler can skip it
+          focusOut: false,
+          // Its modal backdrop cut out around its InputWrapper, else its
+          // input, as Base UI's combobox cuts out its input group
+          getCutout: () => inputWrapperRef.current ?? inputRef.current,
+          // A mouse's press outside closes it as it starts, never a click,
+          // as Base UI's combobox takes it (`sloppy`)
+          closeOnOutsidePress: 'sloppy',
+        }}
+        onBaseUIOpenChange={handleLayerOpenChange}
         menuType="dropdown"
         externalFocus
         inputEmbedded={layout === 'input-embedded'}

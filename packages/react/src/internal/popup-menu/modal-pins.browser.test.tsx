@@ -216,10 +216,12 @@ describe('Select: scroll lock and backdrop', () => {
   }
 })
 
-describe('Combobox: scroll lock and backdrop (no cutout: the page is covered)', () => {
+// Cut out around its input, as Base UI's combobox cuts out its input group
+// (UI-791: on Base UI's popover, its backdrop covered the page)
+describe('Combobox: scroll lock and backdrop (cut out around its input)', () => {
   for (const [name, modal, expected] of [
     ['not modal by default', undefined, NONE],
-    ['modal', true, COVERED],
+    ['modal', true, CUT_OUT],
     ["modal='trap-focus'", 'trap-focus', NONE],
   ] as const) {
     it(name, async () => {
@@ -245,7 +247,10 @@ describe('Combobox: scroll lock and backdrop (no cutout: the page is covered)', 
       await userEvent.keyboard('a')
       await sleep()
       expect(screen.getByTestId('popup')).toBeInTheDocument()
-      expect(effects()).toEqual(expected)
+      expect({
+        lock: scrollLocked(),
+        backdrop: backdrop(screen.getByTestId('input')),
+      }).toEqual(expected)
     })
   }
 })

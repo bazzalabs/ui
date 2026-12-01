@@ -18,6 +18,7 @@ export {
   usePopupBody,
   usePopupStateProps,
 } from './components/popup/popup-body.js'
+export { useMenuTree } from './contexts/menu-tree-context.js'
 export {
   useMaybeMenuSurfaceSettings,
   useMenuSurfaceSettings,
@@ -56,15 +57,14 @@ export {
 } from './shell/overlay-positioner.js'
 export {
   type OverlayRootChildren,
+  useOverlayAnchor,
   useOverlayOpenedByTrigger,
 } from './shell/overlay-root.js'
 export {
   ANCHORED,
-  LIST_POPOVER,
   type OverlayKind,
   OverlayShell,
   POPOVER,
-  useOverlayPart,
 } from './shell/overlay-shell.js'
 export { OverlayTrigger } from './shell/overlay-trigger.js'
 export {

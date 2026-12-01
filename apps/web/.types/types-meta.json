@@ -1844,6 +1844,14 @@
         "kind": "interface",
         "props": [
           {
+            "name": "align",
+            "type": "Align | undefined",
+            "formattedType": "\"center\" | \"end\" | \"start\"",
+            "required": false,
+            "description": "How to align the popup against the input on its side (`center` with\n`layout=\"input-embedded\"`).",
+            "default": "'start'"
+          },
+          {
             "name": "layout",
             "type": "ComboboxLayout | undefined",
             "formattedType": "\"floating\" | \"input-embedded\"",
@@ -1860,25 +1868,120 @@
             "default": "8"
           },
           {
+            "name": "style",
+            "type": "CSSProperties | (CSSProperties & ((state: ComboboxPositionerState) => CSSProperties | undefined)) | undefined",
+            "formattedType": "CSSProperties | CSSProperties & (state: Combobox.Positioner.State) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          },
+          {
             "name": "className",
-            "type": "string | ((state: PopoverPositionerState) => string | undefined) | undefined",
-            "formattedType": "string | (state: PopoverPositionerState) => string",
+            "type": "string | ((state: ComboboxPositionerState) => string | undefined) | undefined",
+            "formattedType": "string | (state: Combobox.Positioner.State) => string",
             "required": false,
             "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
           },
           {
             "name": "render",
-            "type": "ComponentRenderFn<HTMLProps, PopoverPositionerState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
-            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopoverPositionerState,\n    ) => ReactElement)\n  | ReactElement",
+            "type": "ComponentRenderFn<HTMLProps<any>, ComboboxPositionerState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: Combobox.Positioner.State,\n    ) => ReactElement)\n  | ReactElement",
             "required": false,
             "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
           },
           {
-            "name": "style",
-            "type": "CSSProperties | ((state: PopoverPositionerState) => CSSProperties | undefined) | undefined",
-            "formattedType": "CSSProperties | (state: PopoverPositionerState) => CSSProperties",
+            "name": "anchor",
+            "type": "OverlayAnchor | null | undefined",
+            "formattedType": "null | Element | RefObject<Element | null> | VirtualAnchor | { type: \"element\"; element: Element; } | { type: \"point\"; x: number; y: number; size?: number | undefined; } | { type: \"rect\"; getRect: () => Rect | null; contextElement?: Element | undefined; track: \"frame\" | \"resize\"; } | () => Element | VirtualAnchor | null",
             "required": false,
-            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+            "description": "The element the popup is placed against. Left out, the trigger the\npopup opened from."
+          },
+          {
+            "name": "side",
+            "type": "PlacementSide | undefined",
+            "formattedType": "| 'bottom'\n  | 'inline-end'\n  | 'inline-start'\n  | 'left'\n  | 'right'\n  | 'top'",
+            "required": false,
+            "description": "The side of the anchor the popup is placed on. `inline-start` and\n`inline-end` follow the text direction.",
+            "default": "'bottom'"
+          },
+          {
+            "name": "sideOffset",
+            "type": "PlacementOffset | undefined",
+            "formattedType": "number | (data: PlacementOffsetData) => number",
+            "required": false,
+            "description": "The distance between the anchor and the popup, in pixels, or a\nfunction of the placement that returns it.",
+            "default": "0"
+          },
+          {
+            "name": "alignOffset",
+            "type": "PlacementOffset | undefined",
+            "formattedType": "number | (data: PlacementOffsetData) => number",
+            "required": false,
+            "description": "How far the popup moves along its side from its alignment, in pixels,\nor a function of the placement that returns it.",
+            "default": "0"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "PlacementBoundary | undefined",
+            "formattedType": "| 'clipping-ancestors'\n  | Element[]\n  | Element\n  | { x: number; y: number; width: number; height: number }",
+            "required": false,
+            "description": "The area the popup is kept inside: its clipping ancestors, an element,\nelements, or a rectangle.",
+            "default": "'clipping-ancestors'"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "PlacementPadding | undefined",
+            "formattedType": "number | Partial<Record<PhysicalSide, number>>",
+            "required": false,
+            "description": "The space kept between the popup and the edges of its boundary, in\npixels, for every side or each.",
+            "default": "5"
+          },
+          {
+            "name": "collisionAvoidance",
+            "type": "PlacementCollisionAvoidance | undefined",
+            "formattedType": "| {\n      side?: 'flip' | 'none' | undefined\n      align?: 'flip' | 'none' | 'shift' | undefined\n      fallbackAxisSide?:\n        | 'end'\n        | 'none'\n        | 'start'\n        | undefined\n    }\n  | {\n      side?: 'none' | 'shift' | undefined\n      align?: 'none' | 'shift' | undefined\n      fallbackAxisSide?:\n        | 'end'\n        | 'none'\n        | 'start'\n        | undefined\n    }",
+            "required": false,
+            "description": "What the popup does when it would overflow its boundary: flip to the\nother side, shift along it, or neither.",
+            "default": "flip the side, flip the alignment, fall back to `end`"
+          },
+          {
+            "name": "sticky",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether the popup stays in view as the anchor scrolls out of it.",
+            "default": "false"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "The least distance between the arrow and the popup's corners, in\npixels.",
+            "default": "5"
+          },
+          {
+            "name": "positionMethod",
+            "type": "\"absolute\" | \"fixed\" | undefined",
+            "formattedType": "\"absolute\" | \"fixed\"",
+            "required": false,
+            "description": "The CSS `position` the popup is placed with.",
+            "default": "'absolute'"
+          },
+          {
+            "name": "disableAnchorTracking",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether the popup stops following its anchor as it moves (a scroll, a\nresize, a layout change).",
+            "default": "false"
+          },
+          {
+            "name": "direction",
+            "type": "\"ltr\" | \"rtl\" | undefined",
+            "formattedType": "\"ltr\" | \"rtl\"",
+            "required": false,
+            "description": "The text direction the logical sides follow. Left out, the\n`DirectionProvider`'s.",
+            "default": "'ltr'"
           }
         ]
       },
@@ -2134,8 +2237,7 @@
           {
             "name": "children",
             "type": "ReactNode",
-            "required": true,
-            "description": "The content of the popover.\nThis can be a regular React node or a render function that receives the `payload` of the active trigger."
+            "required": true
           }
         ]
       },

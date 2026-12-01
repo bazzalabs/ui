@@ -2,6 +2,7 @@
 
 import { Popover, type PopoverRootProps } from '@base-ui/react/popover'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import type { OutsidePressMode } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import type { ListboxStore } from '../../listbox/index.js'
 import { popupActionsOf } from '../../listbox/store/ListboxStore.js'
@@ -127,35 +128,6 @@ export const POPOVER: OverlayKind = {
 }
 
 /**
- * A field's list (Combobox's): Base UI's popover, with no submenus. Its
- * Positioner is the one `Combobox.Positioner` wraps (UI-777's seam); no
- * Trigger (the input anchors it).
- */
-export const LIST_POPOVER: OverlayKind = {
-  name: 'popover',
-  get Root() {
-    return Popover.Root as React.ComponentType<OverlayRootProps>
-  },
-  parts: {
-    get Portal() {
-      return Popover.Portal
-    },
-    get Positioner() {
-      return Popover.Positioner
-    },
-    get Popup() {
-      return Popover.Popup
-    },
-    get Backdrop() {
-      return Popover.Backdrop
-    },
-    get Arrow() {
-      return Popover.Arrow
-    },
-  },
-}
-
-/**
  * A menu at a point the member gives (a caret): Base UI's popover, never
  * modal, with no backdrop and no submenus (SuggestionMenu).
  */
@@ -239,9 +211,10 @@ export interface OverlayShellOwnProps<RootProps> {
   onCloseComplete?: (() => void) | undefined
   /**
    * The root level's outside press, for a kind on our own layer, whose
-   * layer hears it (Base UI's root has its own).
+   * layer hears it (Base UI's root has its own): the menu's, or the
+   * member's own for its layer (`sloppy`, a combobox's).
    */
-  closeOnOutsidePress?: 'click' | 'pointerdown' | undefined
+  closeOnOutsidePress?: OutsidePressMode | undefined
   /** Whether this is the root level, whose layer reads the menu tree. */
   rootLevel?: boolean | undefined
   modal?: boolean | 'trap-focus' | undefined

@@ -88,6 +88,29 @@ describe('OverlayPortal', () => {
 })
 
 describe('OverlayPositioner', () => {
+  it('provides its context around its element: a render function that renders children of its own keeps it, as Base UI’s positioner', () => {
+    render(
+      <OverlayRoot defaultOpen>
+        <OverlayPositioner
+          render={(props, state) => (
+            <div {...props} data-testid="positioner">
+              {/* Its own children, not the positioner's (Combobox's
+                  input-embedded layout renders its own) */}
+              <span data-testid="side">{state.side}</span>
+              <OverlayArrow data-testid="arrow" />
+            </div>
+          )}
+        >
+          <span data-testid="replaced">replaced</span>
+        </OverlayPositioner>
+      </OverlayRoot>,
+    )
+    expect(screen.getByTestId('side').textContent).toBe('bottom')
+    // The arrow reads its positioner's context
+    expect(screen.getByTestId('arrow')).toHaveAttribute('data-side', 'bottom')
+    expect(screen.queryByTestId('replaced')).toBeNull()
+  })
+
   it('is its root’s positioner element while it’s on the page', () => {
     const view = render(
       <OverlayRoot defaultOpen>

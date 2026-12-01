@@ -591,21 +591,20 @@ export const OverlayPositioner = React.forwardRef<
         transition: transitionStatus === 'starting' ? 'none' : undefined,
         ...resolveStyle(style, state),
       } as React.CSSProperties,
-      children: (
-        <OverlayPositionerContext.Provider value={context}>
-          {children}
-        </OverlayPositionerContext.Provider>
-      ),
+      children,
     },
     defaultTagName: 'div',
   })
   // The internal backdrop of a modal popup, before it, as Base UI's
-  // positioner renders it: while the layer keeps it (its popup exiting too)
+  // positioner renders it: while the layer keeps it (its popup exiting
+  // too). Its context goes around the element, as Base UI's positioner
+  // provides its own: a `render` function that renders children of its own
+  // keeps it
   return (
-    <>
+    <OverlayPositionerContext.Provider value={context}>
       {backdropProps && <div {...backdropProps} />}
       {positioner}
-    </>
+    </OverlayPositionerContext.Provider>
   )
 })
 

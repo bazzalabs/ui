@@ -6,6 +6,7 @@ import {
   type FocusOwnerStore,
   usePopupMenuKeyboard,
 } from '../../internal/popup-menu/index.js'
+import { useMenuTree } from '../../internal/popup-menu/members.js'
 import { REASONS } from '../../utils/events/index.js'
 import { resolveLabel } from '../../utils/resolve-value-label.js'
 import { useComposedHandler } from '../../utils/use-part.js'
@@ -84,6 +85,9 @@ export function useComboboxInputBehavior(
   // Also store the event itself so we can pass it to the close handler
   const outsidePointerEventRef = React.useRef<PointerEvent | null>(null)
 
+  // The menu tree's elements: its popup is one of them (Tree membership)
+  const { elements } = useMenuTree()
+
   // Listen for pointerdown on document to detect outside clicks
   React.useEffect(() => {
     if (!open) return
@@ -91,16 +95,15 @@ export function useComboboxInputBehavior(
     const handlePointerDown = (event: PointerEvent) => {
       const input = comboboxContext.inputRef.current
       const inputWrapper = comboboxContext.inputWrapperRef.current
-      const listbox = document.getElementById(comboboxContext.listId)
 
       const target = event.target as Node
 
-      // Check if click is inside the input, wrapper, or listbox
+      // Check if the press is on the input, the wrapper, or in the popup
       const isInsideInput = input?.contains(target)
       const isInsideWrapper = inputWrapper?.contains(target)
-      const isInsideListbox = listbox?.contains(target)
+      const isInsidePopup = elements.popupFor(target) !== null
 
-      if (!isInsideInput && !isInsideWrapper && !isInsideListbox) {
+      if (!isInsideInput && !isInsideWrapper && !isInsidePopup) {
         // Pointer down outside - store the event for blur handler
         outsidePointerEventRef.current = event
       }
@@ -116,7 +119,7 @@ export function useComboboxInputBehavior(
     open,
     comboboxContext.inputRef,
     comboboxContext.inputWrapperRef,
-    comboboxContext.listId,
+    elements,
   ])
 
   // Restore selection after React re-renders the controlled input
@@ -273,16 +276,13 @@ export function useComboboxInputBehavior(
     requestAnimationFrame(() => {
       const activeElement = document.activeElement
 
-      // Check if focus moved to something inside the popup
-      // The popup is rendered in a portal, so we need to check if the active element
-      // is inside any element with role="listbox" that belongs to this combobox
-      const listbox = document.getElementById(comboboxContext.listId)
-      const isInsideListbox = listbox?.contains(activeElement)
-
-      // Also check if focus is still on the input itself
+      // Check if focus moved into the popup (a portal: the tree's elements
+      // say), or is still on the input itself
+      const isInsidePopup =
+        activeElement !== null && elements.popupFor(activeElement) !== null
       const isOnInput = activeElement === comboboxContext.inputRef.current
 
-      if (!isInsideListbox && !isOnInput) {
+      if (!isInsidePopup && !isOnInput) {
         // Reset the "already focused" flag when closing
         wasAlreadyFocusedRef.current = false
         // Use outside-press if blur was caused by a pointer event, otherwise focus-out
@@ -292,7 +292,7 @@ export function useComboboxInputBehavior(
         comboboxContext.closeCombobox(reason, pointerEvent ?? undefined)
       }
     })
-  }, [comboboxContext])
+  }, [comboboxContext, elements])
   const handleBlur = useComposedHandler(onBlur, handleOwnBlur)
 
   // Handle click
@@ -334,16 +334,13 @@ export function useComboboxInputBehavior(
   )
   const handleClick = useComposedHandler(onClick, handleOwnClick)
 
-  // Handle keyboard when popup is closed (opening it) or Escape to close.
-  // Whether it handled the key: the menu's keys then leave it alone.
+  // Handle keyboard when popup is closed (opening it). Whether it handled
+  // the key: the menu's keys then leave it alone.
   const handleInputKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>): boolean => {
-      // Handle Escape to close popup (input stays focused)
-      if (open && event.key === 'Escape') {
-        event.preventDefault()
-        comboboxContext.closeCombobox(REASONS.escapeKey)
-        return true
-      }
+      // Escape while open is its popup layer's (the input's anchor keys,
+      // after these): it closes the topmost popup alone, and stops it
+      if (open && event.key === 'Escape') return true
 
       // If popup is closed, open it on arrow keys or Enter
       if (!open) {

@@ -19,7 +19,6 @@ import { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
 import {
   ANCHORED,
   type AnyOverlayKind,
-  LIST_POPOVER,
   type OverlayKind,
   OverlayKindContext,
   type OverlayTreeElements,
@@ -43,18 +42,9 @@ describe('the overlay kinds', () => {
       Arrow: Popover.Arrow,
       Trigger: Popover.Trigger,
     })
-    // Combobox's: no Trigger (its input anchors it), no submenus; its
-    // Positioner the one `Combobox.Positioner` wraps (UI-777)
-    expect(LIST_POPOVER.parts).toEqual({
-      Portal: Popover.Portal,
-      Positioner: Popover.Positioner,
-      Popup: Popover.Popup,
-      Backdrop: Popover.Backdrop,
-      Arrow: Popover.Arrow,
-    })
     // SuggestionMenu's: no backdrop, no submenus
     expect(names(ANCHORED)).toEqual(['Portal', 'Positioner', 'Popup', 'Arrow'])
-    for (const kind of [POPOVER, LIST_POPOVER, ANCHORED]) {
+    for (const kind of [POPOVER, ANCHORED]) {
       expect(kind.ownLayer).toBeUndefined()
     }
     for (const kind of [
@@ -149,8 +139,8 @@ describe('the overlay kinds', () => {
       Popover.Portal,
     ])
     // Outside both, a shared part has no menu root; in a dialog's (whose
-    // popup is the member's own), or a kind without it (Combobox's has no
-    // trigger), its root has no such part
+    // popup is the member's own), or a kind without it (SuggestionMenu's
+    // has no trigger), its root has no such part
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => render(<Read />)).toThrow(
       'PopupMenu parts must be used within a menu root',
@@ -168,7 +158,7 @@ describe('the overlay kinds', () => {
     }
     expect(() =>
       render(
-        <OverlayKindContext.Provider value={LIST_POPOVER}>
+        <OverlayKindContext.Provider value={ANCHORED}>
           <ReadTrigger />
         </OverlayKindContext.Provider>,
       ),

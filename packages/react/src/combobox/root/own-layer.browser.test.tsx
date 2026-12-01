@@ -3,7 +3,7 @@ import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { Field } from '@base-ui/react/field'
 import { act, render } from '@testing-library/react'
 import * as React from 'react'
-import { afterAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { resetBrowserPointer } from '../../../test/browser.js'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
@@ -14,29 +14,22 @@ import {
   markedElements,
   scrollLocked,
 } from '../../internal/popup-menu/layer/test-helpers.js'
-import { LAYER_POPOVER } from '../../internal/popup-menu/shell/layer-kinds.js'
-import {
-  type AnyOverlayKind,
-  LIST_POPOVER,
-} from '../../internal/popup-menu/shell/overlay-shell.js'
 import { createVanillaQueryLoader } from '../../loaders/vanilla.js'
 import { Combobox } from '../index.js'
-import { ComboboxRootOfKind } from './root.js'
 
 // ============================================================================
-// Today's Combobox, pinned before it moves onto our own popup layer (UI-777;
-// UI-791 switches it). Each script runs on today's Combobox (its root on
-// Base UI's popover, `LIST_POPOVER`, its Positioner Base UI's): the facts of
-// today's it asserts (`premise`), then its result whole, one line per step
-// (the snapshot). Each runs on our own layer too (`LAYER_POPOVER`, with no
-// other change: the naive switch), unasserted: what differs is logged
-// (`DIFF`) as UI-791's input. A render that throws on our layer (its
-// positioner with `layout="input-embedded"`) is caught and logged, not
-// failed.
+// Combobox on our own popup layer (UI-791), against the Combobox it was on
+// Base UI's popover, pinned whole before the switch (UI-777). Each script
+// runs on the Combobox: its changes from that one first (`flips`, each
+// asserted, then put back as it was), then the facts of the old one it
+// asserts (`premise`), then its result whole, one line per step (the
+// snapshot). A render that throws is caught (`thrown`), as the old harness
+// caught our layer's naive positioner.
 //
-// THE SNAPSHOT IS TODAY'S: today's Combobox on Base UI's popover, recorded
-// before the switch. Never update it with `-u`: a mismatch is a change of
-// behaviour to fix, or to assert apart and list in a changeset.
+// THE SNAPSHOT IS THE OLD COMBOBOX'S: on Base UI's popover, recorded through
+// UI-777's seam before the switch, and it can't be recorded again. Never
+// update it with `-u`: a mismatch is a change of behaviour to fix, or a
+// flip to assert apart (`flips`) and list in the changeset.
 // `own-layer.snapshot.test.ts` fails if it's rewritten.
 // ============================================================================
 
@@ -177,11 +170,7 @@ class Boundary extends React.Component<
   }
 }
 
-function ComboboxOn(props: {
-  scene: Scene
-  kind: AnyOverlayKind
-  prefix?: string
-}) {
+function ComboboxOn(props: { scene: Scene; prefix?: string }) {
   const { scene, prefix = '' } = props
   const id = (name: string) => `${prefix}${name}`
   const anchorRef = React.useRef<HTMLElement | null>(null)
@@ -208,8 +197,7 @@ function ComboboxOn(props: {
     />
   )
   return (
-    <ComboboxRootOfKind
-      kind={props.kind}
+    <Combobox.Root
       modal={scene.modal}
       multiple={scene.multiple}
       closeOnSelect={scene.closeOnSelect}
@@ -320,13 +308,13 @@ function ComboboxOn(props: {
           </Combobox.Popup>
         </Combobox.Positioner>
       </Combobox.Portal>
-    </ComboboxRootOfKind>
+    </Combobox.Root>
   )
 }
 
-function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
+function Version(props: { scene: Scene }) {
   const { scene } = props
-  let combobox = <ComboboxOn scene={scene} kind={props.kind} />
+  let combobox = <ComboboxOn scene={scene} />
   if (scene.field) {
     combobox = (
       <Field.Root
@@ -451,7 +439,6 @@ function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
       {scene.second && (
         <ComboboxOn
           scene={{ defaultOpen: scene.defaultOpen }}
-          kind={props.kind}
           prefix="second-"
         />
       )}
@@ -509,13 +496,6 @@ function Version(props: { scene: Scene; kind: AnyOverlayKind }) {
     </Boundary>
   )
 }
-
-const Today = (props: { scene: Scene }) => (
-  <Version scene={props.scene} kind={LIST_POPOVER} />
-)
-const OnOurLayer = (props: { scene: Scene }) => (
-  <Version scene={props.scene} kind={LAYER_POPOVER} />
-)
 
 // ---------------------------------------------------------------------------
 // Sampling
@@ -615,8 +595,9 @@ function placementSample() {
 }
 
 /**
- * The page's backdrop: none, or the whole page (Combobox has no trigger
- * to cut out). A backdrop is a fixed `presentation` element with nothing
+ * The page's backdrop: none, the whole page (the old Combobox's, which had
+ * no trigger to cut out), or other (ours, cut out around its input: its own
+ * pins say where). A backdrop is a fixed `presentation` element with nothing
  * in it: a positioner is one too, but holds its popup.
  */
 function backdropSample(): 'none' | 'full' | 'other' {
@@ -684,11 +665,35 @@ function sample() {
 type Sample = ReturnType<typeof sample>
 type Step = readonly [string, () => Promise<unknown> | unknown]
 
+/**
+ * A change from the old Combobox, listed in the changeset: a step's fields
+ * as the old one had them (`today`) and as they are now (`ours`), its open
+ * changes (`step: 'changes'`), or its focus guards at every step (`field:
+ * 'guards'`: the old one's popover's, four while it was open, are gone).
+ */
+type Flip =
+  | {
+      readonly step: 'changes'
+      readonly today: readonly string[]
+      readonly ours: readonly string[]
+    }
+  | {
+      readonly step: string
+      readonly today: Partial<Sample>
+      readonly ours: Partial<Sample>
+    }
+  | {
+      readonly field: 'guards'
+      readonly today: readonly number[]
+      readonly ours: readonly number[]
+    }
+
 interface Script {
   readonly name: string
   readonly scene?: Scene
   readonly steps: readonly Step[]
   readonly premise: (today: Result) => void
+  readonly flips?: readonly Flip[]
 }
 
 interface Result {
@@ -723,17 +728,14 @@ const settle = async () => {
 const wait = (ms: number) =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
 
-async function run(
-  Page: React.ComponentType<{ scene: Scene }>,
-  script: Pick<Script, 'scene' | 'steps'>,
-): Promise<Result> {
+async function run(script: Pick<Script, 'scene' | 'steps'>): Promise<Result> {
   changes = []
   submitted = []
   thrown = null
   // A script before's, never given
   pendingAnswers.length = 0
   await resetBrowserPointer()
-  const view = render(<Page scene={script.scene ?? {}} />)
+  const view = render(<Version scene={script.scene ?? {}} />)
   const samples: [string, Sample][] = []
   try {
     await settle()
@@ -757,21 +759,79 @@ const at = (result: Result, name: string): Sample => {
   return found[1]
 }
 
-/** What differs between two results, a line per step and field. */
-function differences(today: Result, ours: Result): string[] {
-  const lines: string[] = []
-  today.samples.forEach(([name, sample], index) => {
-    const other = ours.samples[index]?.[1] as Record<string, unknown>
-    for (const [key, value] of Object.entries(sample)) {
-      const a = JSON.stringify(value)
-      const b = JSON.stringify(other?.[key])
-      if (a !== b) lines.push(`${name} / ${key}: ${a} → ${b}`)
+const inputAs = (expanded: 'true' | 'false') => ({
+  value: '',
+  role: 'combobox',
+  expanded,
+  controls: 'none',
+  disabled: false,
+  labelled: null,
+  field: '',
+  ariaInvalid: null,
+})
+
+/** A step's fields with its popup open, focus on `focus`. */
+const OPEN = (focus: string, width = 160, height = 240): Partial<Sample> => ({
+  popup: 'open',
+  focus,
+  highlighted: 'item-apple',
+  rows: ['item-apple', 'item-apricot', 'item-banana', 'item-blueberry'],
+  input: inputAs('true'),
+  placement: {
+    side: 'bottom',
+    align: 'start',
+    embedded: false,
+    popupSide: 'bottom',
+    box: [40, 334, 160, height],
+    coversInput: false,
+    anchorWidth: `${width}px`,
+    inputWidth: `${width}px`,
+  },
+  marked: ['page'],
+})
+
+/** A step's fields with its popup closed, focus on `focus`. */
+const CLOSED = (focus: string): Partial<Sample> => ({
+  popup: 'unmounted',
+  focus,
+  highlighted: null,
+  rows: [],
+  input: inputAs('false'),
+  placement: null,
+  marked: [],
+})
+
+/** Its flips asserted, then put back as the old Combobox had them. */
+function asToday(result: Result, flips: readonly Flip[]): Result {
+  let changes = result.changes
+  const samples = result.samples.map(
+    ([name, sample]) => [name, { ...sample }] as [string, Sample],
+  )
+  for (const flip of flips) {
+    if ('field' in flip) {
+      expect(
+        samples.map(([, sample]) => sample.guards),
+        'guards',
+      ).toEqual(flip.ours)
+      samples.forEach(([, sample], index) => {
+        sample.guards = flip.today[index] as number
+      })
+      continue
     }
-  })
-  const a = JSON.stringify(today.changes)
-  const b = JSON.stringify(ours.changes)
-  if (a !== b) lines.push(`changes: ${a} → ${b}`)
-  return lines
+    if (Array.isArray(flip.ours)) {
+      expect(changes, 'changes').toEqual(flip.ours)
+      changes = flip.today as readonly string[]
+      continue
+    }
+    const found = samples.find(([name]) => name === flip.step)
+    if (!found) throw new Error(`no step ${flip.step}`)
+    const sample = found[1] as Record<string, unknown>
+    for (const [field, value] of Object.entries(flip.ours)) {
+      expect(sample[field], `${flip.step} / ${field}`).toEqual(value)
+      sample[field] = (flip.today as Record<string, unknown>)[field]
+    }
+  }
+  return { samples, changes }
 }
 
 // ---------------------------------------------------------------------------
@@ -857,6 +917,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toEqual(['root: true none'])
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'typing in the closed input opens it, the rows filtered by what it typed',
@@ -873,6 +934,7 @@ const scripts: Script[] = [
         'item-grape',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'openOnFocus={false}: focusing the input opens nothing; ArrowDown, then Enter, open it',
@@ -897,6 +959,7 @@ const scripts: Script[] = [
         'root: true none',
       ])
     },
+    flips: [{ field: 'guards', today: [0, 4, 0, 4], ours: [0, 0, 0, 0] }],
   },
   {
     name: 'focusing the input opens it (openOnFocus, by default)',
@@ -908,6 +971,7 @@ const scripts: Script[] = [
         highlighted: 'item-apple',
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'Escape closes it, focus stays on the input',
@@ -919,6 +983,7 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false escape-key')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'a press on the open input leaves it open (the input is the menu’s own)',
@@ -932,6 +997,7 @@ const scripts: Script[] = [
         today.changes.filter((change) => change.startsWith('root: false')),
       ).toEqual([])
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'in an InputWrapper: a press on the wrapper beside the input closes it (outside-press), focus lost to the body',
@@ -961,6 +1027,21 @@ const scripts: Script[] = [
         'root: false outside-press',
       ])
     },
+    // A press on the wrapper beside the input keeps focus in it, as Base UI's
+    // combobox input group: no outside press, so it stays open
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'wrapper pressed',
+        today: CLOSED('body'),
+        ours: OPEN('input', 240),
+      },
+      {
+        step: 'changes',
+        today: ['root: true none', 'root: false outside-press'],
+        ours: ['root: true none'],
+      },
+    ],
   },
   {
     name: 'in an InputWrapper: the Icon toggles it, focus staying on the input',
@@ -985,6 +1066,7 @@ const scripts: Script[] = [
         'root: true none',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 0, 4], ours: [0, 0, 0] }],
   },
   {
     name: 'in an InputWrapper: the Clear empties the value and leaves it open, focus on the input',
@@ -1003,6 +1085,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toEqual(['root: true none', 'value: '])
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'not modal, a press on an element outside closes it, focus there',
@@ -1014,6 +1097,7 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false outside-press')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'modal: the page locked, a backdrop over the whole page (no trigger to cut out); a press there closes it',
@@ -1029,6 +1113,16 @@ const scripts: Script[] = [
       expect(at(today, 'pressed outside').popup).toBe('unmounted')
       expect(today.changes).toContain('pressed on the backdrop')
     },
+    // Its backdrop is cut out around its input, as Base UI's combobox's (its
+    // own pins, below)
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'opened',
+        today: { backdrop: 'full' },
+        ours: { backdrop: 'other' },
+      },
+    ],
   },
   {
     name: 'trap-focus: nothing locked, no backdrop',
@@ -1041,6 +1135,7 @@ const scripts: Script[] = [
         backdrop: 'none',
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'a touch outside: today it closes as it touches down',
@@ -1057,6 +1152,21 @@ const scripts: Script[] = [
     premise: (today) => {
       expect(at(today, 'touched down outside').popup).toBe('unmounted')
     },
+    // Our layer's touch outside closes it as it taps (its own pin, below), not
+    // as it touches down
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'touched down outside',
+        today: CLOSED('input'),
+        ours: OPEN('input'),
+      },
+      {
+        step: 'changes',
+        today: ['root: true none', 'root: false outside-press'],
+        ours: ['root: true none'],
+      },
+    ],
   },
   {
     name: 'a click outside no press made (a script’s click()) leaves it open: focus stays on the input, which keeps it',
@@ -1074,6 +1184,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toEqual(['root: true none'])
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'a label in the popup clicking an input outside closes it, focus on that input',
@@ -1085,6 +1196,17 @@ const scripts: Script[] = [
         focus: 'ext',
       })
     },
+    // A mouse's press outside closes it, its click never (`'sloppy'`, Base UI's
+    // combobox's): the label's click doesn't, the input's blur does as focus
+    // moves outside
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'changes',
+        today: ['root: true none', 'root: false outside-press'],
+        ours: ['root: true none', 'root: false focus-out'],
+      },
+    ],
   },
   {
     name: 'Tab out of the input, a button after it: it closes (focus-out), focus lost to the body (today’s)',
@@ -1096,6 +1218,11 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false focus-out')
     },
+    // No focus guards around its popup: Tab goes on to the next tabbable
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      { step: 'Tab', today: CLOSED('body'), ours: CLOSED('after') },
+    ],
   },
   {
     name: 'Shift+Tab out of the input: it closes (focus-out), focus on the element before',
@@ -1107,6 +1234,7 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false focus-out')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'Tab from a trailing input (nothing tabbable after it): it closes (focus-out), focus lost to the body',
@@ -1123,6 +1251,17 @@ const scripts: Script[] = [
         'root: false focus-out',
       ])
     },
+    // No focus guards: Tab from a trailing input goes on into its popup, which
+    // is the combobox's (its menu tree's), so it stays open
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      { step: 'Tab', today: CLOSED('body'), ours: OPEN('list') },
+      {
+        step: 'changes',
+        today: ['root: true none', 'root: false focus-out'],
+        ours: ['root: true none'],
+      },
+    ],
   },
   {
     name: 'modal, Tab out of the input: it closes (focus-out), focus lost to the body',
@@ -1143,6 +1282,17 @@ const scripts: Script[] = [
         'root: false focus-out',
       ])
     },
+    // Its backdrop cut out around its input; no focus guards: Tab goes on to
+    // the next tabbable
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'opened',
+        today: { backdrop: 'full' },
+        ours: { backdrop: 'other' },
+      },
+      { step: 'Tab', today: CLOSED('body'), ours: CLOSED('after') },
+    ],
   },
   {
     name: 'trap-focus, Tab out of the input: it closes (focus-out), focus lost to the body (no trap)',
@@ -1158,6 +1308,11 @@ const scripts: Script[] = [
         'root: false focus-out',
       ])
     },
+    // No focus guards: Tab goes on to the next tabbable
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      { step: 'Tab', today: CLOSED('body'), ours: CLOSED('after') },
+    ],
   },
   {
     name: 'trap-focus, Shift+Tab out of the input: it closes (focus-out), focus on the element before',
@@ -1173,6 +1328,7 @@ const scripts: Script[] = [
         'root: false focus-out',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'a button in the popup, Tab from a trailing input: it closes (focus-out), focus lost to the body',
@@ -1192,6 +1348,21 @@ const scripts: Script[] = [
         'root: false focus-out',
       ])
     },
+    // No focus guards: Tab goes on into its popup, which is the combobox's (its
+    // menu tree's), so it stays open
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'Tab',
+        today: CLOSED('body'),
+        ours: OPEN('popup-action', 160, 270),
+      },
+      {
+        step: 'changes',
+        today: ['root: true none', 'root: false focus-out'],
+        ours: ['root: true none'],
+      },
+    ],
   },
   {
     name: 'a button in the popup, trap-focus: focus moved to it closes it (focus-out), focus lost to the body; Tab and Shift+Tab then go by the page',
@@ -1215,6 +1386,27 @@ const scripts: Script[] = [
         'root: false focus-out',
       ])
     },
+    // Focus in its popup is the combobox's (its menu tree's, not its List's
+    // id): it stays open
+    flips: [
+      { field: 'guards', today: [4, 0, 0, 0], ours: [0, 0, 0, 0] },
+      {
+        step: 'popup-action focused',
+        today: CLOSED('body'),
+        ours: OPEN('popup-action', 160, 270),
+      },
+      { step: 'Tab', today: CLOSED('before'), ours: OPEN('list', 160, 270) },
+      {
+        step: 'Shift+Tab',
+        today: CLOSED('body'),
+        ours: OPEN('popup-action', 160, 270),
+      },
+      {
+        step: 'changes',
+        today: ['root: true none', 'root: false focus-out'],
+        ours: ['root: true none'],
+      },
+    ],
   },
   {
     name: 'a button in the popup, not modal: focus moved to it closes it (focus-out), focus lost to the body; Tab and Shift+Tab then go by the page',
@@ -1238,6 +1430,27 @@ const scripts: Script[] = [
         'root: false focus-out',
       ])
     },
+    // Focus in its popup is the combobox's (its menu tree's, not its List's
+    // id): it stays open
+    flips: [
+      { field: 'guards', today: [4, 0, 0, 0], ours: [0, 0, 0, 0] },
+      {
+        step: 'popup-action focused',
+        today: CLOSED('body'),
+        ours: OPEN('popup-action', 160, 270),
+      },
+      { step: 'Tab', today: CLOSED('before'), ours: OPEN('list', 160, 270) },
+      {
+        step: 'Shift+Tab',
+        today: CLOSED('body'),
+        ours: OPEN('popup-action', 160, 270),
+      },
+      {
+        step: 'changes',
+        today: ['root: true none', 'root: false focus-out'],
+        ours: ['root: true none'],
+      },
+    ],
   },
   {
     name: 'a button in the popup, not modal: a press on it closes it (outside-press), focus lost to the body',
@@ -1255,6 +1468,21 @@ const scripts: Script[] = [
         'root: false outside-press',
       ])
     },
+    // A press in its popup is the combobox's (its menu tree's, not its List's
+    // id): it stays open
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'popup-action clicked',
+        today: CLOSED('body'),
+        ours: OPEN('popup-action', 160, 270),
+      },
+      {
+        step: 'changes',
+        today: ['root: true none', 'root: false outside-press'],
+        ours: ['root: true none'],
+      },
+    ],
   },
   {
     name: 'a button in the popup, trap-focus: a press on it closes it (outside-press), focus lost to the body',
@@ -1272,6 +1500,21 @@ const scripts: Script[] = [
         'root: false outside-press',
       ])
     },
+    // A press in its popup is the combobox's (its menu tree's, not its List's
+    // id): it stays open
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      {
+        step: 'popup-action clicked',
+        today: CLOSED('body'),
+        ours: OPEN('popup-action', 160, 270),
+      },
+      {
+        step: 'changes',
+        today: ['root: true none', 'root: false outside-press'],
+        ours: ['root: true none'],
+      },
+    ],
   },
   {
     name: 'focus moved by a script to an element outside closes it (focus-out)',
@@ -1283,6 +1526,7 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false focus-out')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
 
   // Selection
@@ -1301,6 +1545,7 @@ const scripts: Script[] = [
         'root: false item-press',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'the keyboard: ArrowDown moves the highlight, Enter picks the row',
@@ -1319,6 +1564,7 @@ const scripts: Script[] = [
         'root: false none',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 4, 0], ours: [0, 0, 0] }],
   },
   {
     name: 'multiple: presses on rows pick each and leave it open; Escape closes it',
@@ -1342,6 +1588,7 @@ const scripts: Script[] = [
       })
       expect(today.changes.at(-1)).toBe('root: false escape-key')
     },
+    flips: [{ field: 'guards', today: [4, 4, 4, 0], ours: [0, 0, 0, 0] }],
   },
   {
     name: 'closeOnSelect={false}: a picked row leaves it open',
@@ -1356,6 +1603,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toEqual(['root: true none', 'value: banana'])
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'with a value: the input shows it, and opening shows every row',
@@ -1374,6 +1622,7 @@ const scripts: Script[] = [
         'item-blueberry',
       ])
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'typing what no row has shows the Empty part',
@@ -1381,6 +1630,7 @@ const scripts: Script[] = [
     premise: (today) => {
       expect(at(today, 'typed zz')).toMatchObject({ rows: [], empty: true })
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
 
   // Placement
@@ -1397,6 +1647,7 @@ const scripts: Script[] = [
         inputWidth: '160px',
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'in an InputWrapper: placed against the wrapper',
@@ -1409,6 +1660,7 @@ const scripts: Script[] = [
         anchorWidth: '240px',
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'its Positioner’s anchor, another element, no wrapper: it anchors to the absent wrapper, so the popup is never placed (UI-792)',
@@ -1421,6 +1673,7 @@ const scripts: Script[] = [
         anchorWidth: null,
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'the input near the viewport’s bottom edge: flipped above it',
@@ -1433,6 +1686,7 @@ const scripts: Script[] = [
         box: [40, 616, 160, 240],
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'input-embedded: the popup wraps the input, below',
@@ -1448,6 +1702,7 @@ const scripts: Script[] = [
         box: [32, 292, 176, expect.any(Number)],
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'input-embedded by the viewport’s bottom edge: flipped, the popup wraps the input from above',
@@ -1460,6 +1715,7 @@ const scripts: Script[] = [
         coversInput: true,
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'right to left, at its logical inline end: left of the input',
@@ -1472,6 +1728,7 @@ const scripts: Script[] = [
       const box = placement?.box ?? []
       expect((box[0] ?? 0) + (box[2] ?? 0)).toBeLessThanOrEqual(214)
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
 
   // Field and form
@@ -1487,6 +1744,7 @@ const scripts: Script[] = [
         input: { labelled: true, field: 'focused' },
       })
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
   {
     name: 'in a Field validating on blur: Tab out of the input touches it, and it’s invalid with no value',
@@ -1503,6 +1761,11 @@ const scripts: Script[] = [
         'root: false focus-out',
       ])
     },
+    // No focus guards: Tab goes on to the next tabbable
+    flips: [
+      { field: 'guards', today: [4, 0], ours: [0, 0] },
+      { step: 'Tab', today: { focus: 'body' }, ours: { focus: 'after' } },
+    ],
   },
   {
     name: 'in a Field: dirty and filled once a row is picked',
@@ -1512,6 +1775,7 @@ const scripts: Script[] = [
       expect(at(today, 'item-banana clicked').input?.field).toContain('dirty')
       expect(at(today, 'item-banana clicked').input?.field).toContain('filled')
     },
+    flips: [{ field: 'guards', today: [4, 0], ours: [0, 0] }],
   },
   {
     name: 'in a disabled Field: the input disabled, a press opens nothing',
@@ -1543,6 +1807,7 @@ const scripts: Script[] = [
       })
       expect(at(today, 'submitted').submitted).toEqual(['fruit=banana'])
     },
+    flips: [{ field: 'guards', today: [4, 4, 0, 0], ours: [0, 0, 0, 0] }],
   },
   {
     name: 'in a form, multiple: each value is sent',
@@ -1559,6 +1824,7 @@ const scripts: Script[] = [
         'fruit=banana&fruit=date',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 4, 4, 0, 0], ours: [0, 0, 0, 0, 0] }],
   },
 
   // The handler contract
@@ -1602,6 +1868,22 @@ const scripts: Script[] = [
         'input keydown skipped',
       ])
     },
+    // Its layer hears Escape on its input whatever the input's own handler
+    // skipped, as Base UI's own combobox (which closes there too): the old one
+    // stayed open only as it refused every close while its input had focus
+    flips: [
+      { field: 'guards', today: [4, 4], ours: [0, 0] },
+      { step: 'Escape', today: OPEN('input'), ours: CLOSED('input') },
+      {
+        step: 'changes',
+        today: ['input focus skipped', 'input keydown skipped'],
+        ours: [
+          'input focus skipped',
+          'input keydown skipped',
+          'root: false escape-key',
+        ],
+      },
+    ],
   },
 
   // Where it is
@@ -1624,6 +1906,45 @@ const scripts: Script[] = [
         'dialog: false escape-key',
       ])
     },
+    // Escape closes the topmost popup alone: the Dialog stays open, focus back
+    // on the input. Our portal is at `body`, where Base UI's nested in the
+    // Dialog's portal element: that element is marked where its popup was
+    flips: [
+      { field: 'guards', today: [8, 0], ours: [4, 4] },
+      {
+        step: 'opened',
+        today: { marked: ['dialog', 'guard', 'guard', 'page'] },
+        ours: { marked: ['div', 'guard', 'guard', 'page'] },
+      },
+      {
+        step: 'Escape',
+        today: { focus: 'body', input: null, dialog: 'closed', marked: [] },
+        ours: {
+          focus: 'input',
+          input: {
+            value: '',
+            role: 'combobox',
+            expanded: 'false',
+            controls: 'none',
+            disabled: false,
+            labelled: null,
+            field: '',
+            ariaInvalid: null,
+          },
+          dialog: 'open',
+          marked: ['guard', 'guard', 'page'],
+        },
+      },
+      {
+        step: 'changes',
+        today: [
+          'root: true none',
+          'root: false escape-key',
+          'dialog: false escape-key',
+        ],
+        ours: ['root: true none', 'root: false escape-key'],
+      },
+    ],
   },
   {
     name: 'in a DropdownMenu’s popup: a row picked closes the combobox, the menu stays open',
@@ -1641,6 +1962,22 @@ const scripts: Script[] = [
         input: { value: 'Banana' },
       })
     },
+    // Our portal nests in the menu's: its positioner is marked in place of its
+    // portal, and once the combobox closes, the open menu keeps the page marked
+    // (Base UI's popover took the menu's mark off it as it closed)
+    flips: [
+      { field: 'guards', today: [8, 4], ours: [4, 4] },
+      {
+        step: 'opened',
+        today: { marked: ['div', 'page'] },
+        ours: { marked: ['backdrop', 'page'] },
+      },
+      {
+        step: 'item-banana clicked',
+        today: { marked: [] },
+        ours: { marked: ['page'] },
+      },
+    ],
   },
   {
     name: 'two comboboxes: one open, a press on the other’s input closes it and opens the other',
@@ -1657,6 +1994,7 @@ const scripts: Script[] = [
         'second: true none',
       ])
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
   {
     name: 'two comboboxes open (defaultOpen), focus on the page: Escape closes both',
@@ -1672,6 +2010,16 @@ const scripts: Script[] = [
         second: 'unmounted',
       })
     },
+    // Escape closes the topmost popup alone, page-wide: the one opened last
+    flips: [
+      { field: 'guards', today: [8, 0], ours: [0, 0] },
+      { step: 'Escape', today: CLOSED('before'), ours: OPEN('before') },
+      {
+        step: 'changes',
+        today: ['root: false escape-key', 'second: false escape-key'],
+        ours: ['second: false escape-key'],
+      },
+    ],
   },
 
   // Its lifecycle
@@ -1702,6 +2050,36 @@ const scripts: Script[] = [
         'complete: true',
       ])
     },
+    // `actionsRef.close()` closes it while its input has focus (UI-793)
+    flips: [
+      { field: 'guards', today: [4, 0, 4, 4], ours: [0, 0, 0, 0] },
+      {
+        step: 'closed by its actions',
+        today: OPEN('input'),
+        ours: { ...CLOSED('input'), popup: 'closed' },
+      },
+      {
+        step: 'changes',
+        today: [
+          'root: true none',
+          'complete: true',
+          'root: false escape-key',
+          'complete: false',
+          'root: true none',
+          'complete: true',
+        ],
+        ours: [
+          'root: true none',
+          'complete: true',
+          'root: false escape-key',
+          'complete: false',
+          'root: true none',
+          'complete: true',
+          'root: false imperative-action',
+          'complete: false',
+        ],
+      },
+    ],
   },
   {
     name: 'modal, with an exit transition: mid-exit it fades, its marks gone; after it, it unmounts',
@@ -1721,6 +2099,20 @@ const scripts: Script[] = [
         backdrop: 'none',
       })
     },
+    // Its backdrop cut out around its input
+    flips: [
+      { field: 'guards', today: [4, 2, 0], ours: [0, 0, 0] },
+      {
+        step: 'opened',
+        today: { backdrop: 'full' },
+        ours: { backdrop: 'other' },
+      },
+      {
+        step: 'Escape',
+        today: { backdrop: 'full' },
+        ours: { backdrop: 'other' },
+      },
+    ],
   },
   {
     name: 'defaultOpen: open as it mounts, focus left where it was',
@@ -1733,6 +2125,7 @@ const scripts: Script[] = [
       })
       expect(today.changes).toEqual([])
     },
+    flips: [{ field: 'guards', today: [4], ours: [0] }],
   },
 
   // Async content
@@ -1751,55 +2144,115 @@ const scripts: Script[] = [
         highlighted: 'item-found-q',
       })
     },
+    flips: [{ field: 'guards', today: [4, 4], ours: [0, 0] }],
   },
 ]
 
-/** Each script's differences on our layer, logged once they're all in. */
-const found: [string, string[]][] = []
-
-afterAll(() => {
-  for (const [name, lines] of found) {
-    for (const line of lines) console.info(`DIFF ${name} :: ${line}`)
-  }
-})
-
 describe('today’s Combobox, pinned before it moves onto our own layer', () => {
-  // The seam: which layer each runs on (their portals and focus guards say)
-  it('runs today on Base UI’s popover and positioner, and with LAYER_POPOVER on ours', async () => {
-    const layers: Record<string, unknown[]> = {}
-    for (const [name, Page] of [
-      ['today', Today],
-      ['ours', OnOurLayer],
-    ] as const) {
+  // On our own layer: its portal, none of Base UI's
+  it('runs on our own layer: our portal, none of Base UI’s popover’s', async () => {
+    await resetBrowserPointer()
+    const view = render(<Version scene={{}} />)
+    await settle()
+    await opened[1]()
+    await settle()
+    expect([
+      document.querySelectorAll('[data-base-ui-portal]').length,
+      document.querySelectorAll('[data-layer-portal]').length,
+      byTestId('positioner')?.closest('[data-layer-portal]') !== null,
+    ]).toEqual([0, 1, true])
+    view.unmount()
+    view.container.remove()
+    await settle()
+  })
+
+  // UI-791: our layer's touch outside closes it as it taps, not as it
+  // touches down (a scroll's touch leaves it open), as Base UI's popover
+  // takes a touch
+  it('a touch outside: it stays open as it touches down, and closes as it taps', async () => {
+    const touch = { ...MOUSE, pointerType: 'touch' }
+    const result = await run({
+      steps: [
+        opened,
+        [
+          'touched down outside',
+          () =>
+            (byTestId('outside') as Element).dispatchEvent(
+              new PointerEvent('pointerdown', touch),
+            ),
+        ],
+        [
+          'tapped',
+          () => {
+            // Its compatibility events, then its click
+            const outside = byTestId('outside') as Element
+            outside.dispatchEvent(new MouseEvent('mousedown', MOUSE))
+            outside.dispatchEvent(new PointerEvent('pointerup', touch))
+            outside.dispatchEvent(new MouseEvent('mouseup', MOUSE))
+            outside.dispatchEvent(new PointerEvent('click', touch))
+          },
+        ],
+      ],
+    })
+    expect(at(result, 'touched down outside').popup).toBe('open')
+    expect(at(result, 'tapped').popup).toBe('unmounted')
+    expect(result.changes).toEqual([
+      'root: true none',
+      'root: false outside-press',
+    ])
+  })
+
+  // UI-791: a modal combobox's backdrop is cut out around its InputWrapper,
+  // else its input, as Base UI's combobox cuts out its input group: the
+  // Icon and the Clear take presses, and beside them is the backdrop
+  for (const wrapper of [true, false]) {
+    it(`modal${wrapper ? ', in an InputWrapper' : ''}: its backdrop cut out around ${wrapper ? 'the wrapper, its Icon and Clear' : 'the input'}`, async () => {
       await resetBrowserPointer()
-      const view = render(<Page scene={{}} />)
+      const view = render(
+        <Version scene={{ modal: true, wrapper, defaultValue: 'apple' }} />,
+      )
       await settle()
       await opened[1]()
       await settle()
-      layers[name] = [
-        document.querySelectorAll('[data-base-ui-portal]').length,
-        document.querySelectorAll('[data-layer-portal]').length,
-        byTestId('positioner')?.closest('[data-base-ui-portal]') !== null,
-      ]
+      expect(backdropSample()).toBe('other')
+      // What a press at the middle of `id` reaches, or `dx` past its right
+      const reaches = (id: string, dx = 0) => {
+        const rect = (byTestId(id) as Element).getBoundingClientRect()
+        const at = document.elementFromPoint(
+          dx ? rect.right + dx : rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        ) as HTMLElement | null
+        return at?.getAttribute('role') === 'presentation' &&
+          at.childElementCount === 0
+          ? 'backdrop'
+          : (at?.closest('[data-testid]')?.getAttribute('data-testid') ?? null)
+      }
+      expect(
+        wrapper
+          ? [
+              reaches('input'),
+              reaches('icon'),
+              reaches('clear'),
+              reaches('wrapper', 10),
+            ]
+          : [reaches('input'), reaches('input', 10)],
+      ).toEqual(
+        wrapper
+          ? ['input', 'icon', 'clear', 'backdrop']
+          : ['input', 'backdrop'],
+      )
       view.unmount()
       view.container.remove()
       await settle()
-    }
-    expect(layers).toEqual({
-      today: [1, 0, true],
-      ours: [0, 1, false],
     })
-  })
+  }
 
   for (const script of scripts) {
     it(script.name, async () => {
-      const today = await run(Today, script)
+      const result = await run(script)
+      const today = asToday(result, script.flips ?? [])
       script.premise(today)
       expect(transcript(today)).toMatchSnapshot()
-      // Our layer's, unasserted: UI-791's input
-      const ours = await run(OnOurLayer, script)
-      const lines = differences(today, ours)
-      if (lines.length > 0) found.push([script.name, lines])
     })
   }
 })
