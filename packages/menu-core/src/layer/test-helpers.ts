@@ -344,6 +344,7 @@ export function createFakePage() {
       options: Parameters<typeof dispatch>[1] & {
         pointerType?: string
         button?: number
+        clickTrigger?: boolean
       } = {},
     ) =>
       dispatch(
@@ -352,6 +353,7 @@ export function createFakePage() {
           target,
           pointerType: options.pointerType ?? 'mouse',
           button: options.button ?? 0,
+          clickTrigger: options.clickTrigger,
         },
         options,
       ),

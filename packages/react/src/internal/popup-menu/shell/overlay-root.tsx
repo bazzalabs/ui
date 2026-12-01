@@ -9,7 +9,7 @@ import {
   type ChangeEventDetails,
   type Clock,
   createChangeEventDetails,
-  HoverOpenController,
+  type HoverOpenController,
   type InstantType,
   initialPresence,
   instantTypeFor,
@@ -53,11 +53,12 @@ import { markTriggerMove } from './trigger-move.js'
 // starting and ending styles, the wait for animations), the actions, how it
 // opened and why, and the transitions it skips, as Base UI's popover root
 // has them; and its popup's layer (UI-772), what dismisses it, moves focus
-// and applies its modality. Unwired: the members switch from UI-774.
+// and applies its modality. A dialog's too (UI-700, `OverlayDialogRoot`):
+// the same root, its layer's kind `dialog`.
 // ============================================================================
 
-/** The layer kinds our root takes: not the dialog's. */
-export type OverlayLayerKind = Exclude<LayerKind, 'dialog'>
+/** The layer kinds our root takes. */
+export type OverlayLayerKind = LayerKind
 
 /** An open change the root's parts ask for, with what made it. */
 export type OverlayOpenChangeDetails = ChangeEventDetails<string>
@@ -111,10 +112,16 @@ export interface OverlayRootOwnProps<Payload = unknown> {
   /**
    * Its popup's kind, for its layer's rules (an anchored one is never
    * modal; a covering one's backdrop covers the whole page, a context
-   * menu's).
+   * menu's; a dialog's traps focus and hides the page while modal).
    * @default 'popover'
    */
   kind?: OverlayLayerKind | undefined
+  /**
+   * Whether the press outside, `event`, dismisses it, read as the press
+   * dismisses it: a dialog's only while no dialog is open in it, and while
+   * modal only on its own backdrop, as Base UI's. Left out, always.
+   */
+  dismissesOutside?: ((event: Event) => boolean) | undefined
   /**
    * When a press outside closes it. Left out, as Base UI's popover takes a
    * mouse's press: on its `click` (`pointerdown` with `modal:
@@ -328,7 +335,9 @@ export class OverlayRootStore extends ReactStore<
   readonly actions: OverlayRootActions
   /**
    * Its triggers' hover open (UI-773), once a trigger that opens on hover
-   * has mounted (`ensureHover`); `null` while none has.
+   * has mounted (`ensureHover`, in `overlay-hover.ts`, so a root none of
+   * whose triggers does, a dialog's, doesn't ship it); `null` while none
+   * has.
    */
   hover: HoverOpenController<Element> | null = null
 
@@ -471,64 +480,15 @@ export class OverlayRootStore extends ReactStore<
     return this.context.controlled ? 'controlled' : 'applied'
   }
 
-  /**
-   * Its triggers' hover open, made the first time a trigger asks: its
-   * timers on the root's clock, the popup's side and rects from its
-   * positioner (Base UI's floating element), its open changes asked of
-   * the root (`trigger-hover`).
-   */
-  ensureHover(): HoverOpenController<Element> {
-    this.hover ??= new HoverOpenController<Element>({
-      clock: this.context.clock,
-      onOpenChange: (open, event, trigger) => {
-        this.requestOpenChange(
-          open,
-          REASONS.triggerHover,
-          event as Event,
-          trigger,
-        )
-      },
-      isOpen: () => this.state.open,
-      isClosing: () => this.state.transitionStatus === 'ending',
-      activeTrigger: () => this.state.triggerElement,
-      side: () => this.context.placedSide,
-      rects: () => {
-        const trigger = this.state.triggerElement
-        const floating = this.#floating()
-        if (!trigger || !floating) return null
-        return {
-          trigger: trigger.getBoundingClientRect(),
-          popup: floating.getBoundingClientRect(),
-        }
-      },
-      hasOpenChild: () => this.context.layer?.hasNestedOpen() ?? false,
-      listen: (onMove) => {
-        const doc = (this.state.triggerElement ?? this.#floating())
-          ?.ownerDocument
-        if (!doc) return () => {}
-        const listener = (event: MouseEvent) => {
-          onMove({
-            type: 'move',
-            point: { x: event.clientX, y: event.clientY },
-            over: this.pointerOver(event.target),
-          })
-        }
-        doc.addEventListener('mousemove', listener)
-        return () => doc.removeEventListener('mousemove', listener)
-      },
-    })
-    return this.hover
-  }
-
   /** Its popup's floating element, as Base UI's: its positioner. */
-  #floating(): HTMLElement | null {
+  floating(): HTMLElement | null {
     return this.state.positionerElement ?? this.state.popupElement
   }
 
   /** What `target` is in, for the safe polygon: the popup, its trigger. */
   pointerOver(target: EventTarget | null): 'popup' | 'trigger' | null {
     if (!isNode(target)) return null
-    if (this.#floating()?.contains(target)) return 'popup'
+    if (this.floating()?.contains(target)) return 'popup'
     if (this.state.triggerElement?.contains(target)) return 'trigger'
     return null
   }
@@ -712,6 +672,7 @@ export function OverlayRoot<Payload = unknown>(
     focusGuards = true,
     focusOut = true,
     getCutout,
+    dismissesOutside,
     treeElements,
     children,
     clock = realClock,
@@ -774,6 +735,7 @@ export function OverlayRoot<Payload = unknown>(
     focusGuards,
     focusOut,
     getCutout,
+    dismissesOutside,
     treeElements,
   )
 
@@ -858,9 +820,11 @@ function useOverlayLayerWiring(
   withFocusGuards: boolean,
   focusOut: boolean,
   getCutout: (() => Element | null) | undefined,
+  dismissesOutside: ((event: Event) => boolean) | undefined,
   treeElements: OverlayTreeElements | undefined,
 ) {
   const cutout = useValueAsRef(getCutout)
+  const outside = useValueAsRef(dismissesOutside)
   // The menu tree's, read when the layer asks
   const tree = useValueAsRef(treeElements)
   // Its triggers are the tree's own, those outside the tree too (a handle's
@@ -939,12 +903,22 @@ function useOverlayLayerWiring(
       store.context.exitTrigger,
     getCutout: getCutout ? () => cutout.current?.() ?? null : undefined,
     getCloseCause: () => store.context.closeCause,
-    onDismiss: (dismissal) =>
-      store.requestDismissal(
+    onDismiss: (dismissal) => {
+      // A press outside a dialog that isn't its to take (a dialog open in
+      // it, another dialog's backdrop) dismisses it not at all, as Base
+      // UI's: nothing to tell
+      if (
+        dismissal.reason === REASONS.outsidePress &&
+        outside.current?.(dismissal.event) === false
+      ) {
+        return 'canceled'
+      }
+      return store.requestDismissal(
         dismissal.reason,
         dismissal.event,
         isHTMLElement(dismissal.trigger) ? dismissal.trigger : undefined,
-      ),
+      )
+    },
   })
   store.context.layer = layer
   // The trigger it's open from moving while it stays open: Base UI's focus

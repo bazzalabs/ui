@@ -22,3 +22,23 @@ it('leaves out a hidden input, in an iframe too', () => {
   ).toBe(false)
   frame.remove()
 })
+
+// Base UI's focus manager's rule (UI-700): content hidden from assistive
+// tech (`aria-hidden`, the page a modal dialog hides) still takes focus;
+// `hidden` and `inert` content and focus guards (Base UI's and ours) don't
+it('counts `aria-hidden` content; leaves out `hidden`, `inert` and focus guards', () => {
+  const container = document.body.appendChild(document.createElement('div'))
+  container.innerHTML = [
+    '<div aria-hidden="true"><button type="button">hidden from assistive tech</button></div>',
+    '<div hidden><button type="button">hidden</button></div>',
+    '<div inert><button type="button">inert</button></div>',
+    '<span tabindex="0" aria-hidden="true" data-layer-focus-guard></span>',
+    '<span tabindex="0" aria-hidden="true" data-base-ui-focus-guard></span>',
+    '<button type="button">shown</button>',
+  ].join('')
+
+  expect(getTabbables(container).map((element) => element.textContent)).toEqual(
+    ['hidden from assistive tech', 'shown'],
+  )
+  container.remove()
+})

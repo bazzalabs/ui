@@ -20,6 +20,13 @@ export type LayerInput<N, E> =
       /** `mouse`, `touch` or `pen` (empty when the platform doesn't say). */
       readonly pointerType: string
       readonly button: number
+      /**
+       * Whether it's on a trigger that opens its popup on a click (Base UI's
+       * `data-base-ui-click-trigger`): a dialog leaves the focus-out it
+       * causes to the outside press its click makes, as Base UI's focus
+       * manager does.
+       */
+      readonly clickTrigger?: boolean
     }
   | {
       /** A press ending: released, or cancelled (no click follows). */
