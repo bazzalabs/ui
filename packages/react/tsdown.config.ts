@@ -17,6 +17,14 @@ const ENTRIES = {
   'internal/popup-menu/index': './src/internal/popup-menu/index.ts',
 }
 
+/**
+ * The adapters that only re-export Base UI (`src/utils/base-ui-*.ts`), named
+ * one by one: `base-ui-field.ts` has code and `'use client'`, so it stays in
+ * its client chunk. A new re-export adapter goes here too, so it shares their
+ * chunk, which `bench:dist-shape` names.
+ */
+const BASE_UI_ADAPTER = /\/src\/utils\/base-ui-(?:render|direction)\.ts$/
+
 const entryModules = new Set(
   Object.values(ENTRIES).map((path) =>
     fileURLToPath(new URL(path, import.meta.url)),
@@ -63,6 +71,16 @@ export default defineConfig((options) => {
       codeSplitting: {
         includeDependenciesRecursively: false,
         groups: [
+          {
+            // The Base UI adapters that only re-export it (UI-701) get one
+            // chunk of their own, the only one but the Field adapter's that
+            // imports Base UI's React package in the ES module build, as
+            // `bench:dist-shape` checks. (Left to the group below, the render
+            // adapter would get a chunk of its own anyway, and the direction
+            // adapter one shared with code.)
+            name: (id: string) => (BASE_UI_ADAPTER.test(id) ? 'base-ui' : null),
+            priority: 1,
+          },
           {
             // Declarations (`.d.ts`) stay as rolldown chunks them.
             name: (id: string) =>

@@ -1,12 +1,12 @@
 'use client'
 
-import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import {
   useMenuElement,
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
 } from '../../internal/popup-menu/members.js'
+import { useRender } from '../../utils/base-ui-render.js'
 import {
   resolveClassName,
   resolveStyle,

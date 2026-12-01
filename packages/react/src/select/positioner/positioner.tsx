@@ -1,6 +1,5 @@
 'use client'
 
-import { useDirection } from '@base-ui/react/direction-provider'
 import * as React from 'react'
 import {
   type OverlayPlacementProps,
@@ -10,6 +9,7 @@ import {
   useMenuSurfaceSettings,
   useMenuSurfaceTier,
 } from '../../internal/popup-menu/members.js'
+import { useDirection } from '../../utils/base-ui-direction.js'
 import { clamp } from '../../utils/clamp.js'
 import { REASONS } from '../../utils/events/index.js'
 import { composeStyle } from '../../utils/resolve-state-props.js'

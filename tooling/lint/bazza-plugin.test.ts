@@ -1983,7 +1983,11 @@ export const Part = React.forwardRef(function Part({ className, style }: { class
     const findings = await lintIgnoringPartRules({
       'packages/react/src/part.test.tsx': source,
       'packages/react/test/harness.tsx': source,
-      'packages/react/src/combobox/positioner/positioner.tsx': source,
+      // A member takes `useRender` from its adapter ("Layers")
+      'packages/react/src/combobox/positioner/positioner.tsx': source.replace(
+        "'@base-ui/react/use-render'",
+        "'../../utils/base-ui-render.js'",
+      ),
     })
     expect(findings.map((f) => `${f.file} ${f.rule}`).sort()).toEqual([
       'packages/react/src/combobox/positioner/positioner.tsx bazza(resolve-state-props)',
@@ -1994,6 +1998,44 @@ export const Part = React.forwardRef(function Part({ className, style }: { class
       'packages/react/test/harness.tsx bazza(no-spread-style)',
       'packages/react/test/harness.tsx bazza(resolve-state-props)',
       'packages/react/test/harness.tsx bazza(resolve-state-props)',
+    ])
+  })
+
+  it('keeps the menu family off `@base-ui/react` but for its adapters', async () => {
+    const direct =
+      "import { useRender } from '@base-ui/react/use-render'\nexport const a = useRender\n"
+    const findings = await lintIgnoringPartRules({
+      // The engine, both its folders, a member, a loader and src/utils: banned
+      'packages/react/src/internal/popup-menu/components/part/part.ts': direct,
+      'packages/react/src/internal/listbox/hooks/use-part.ts': direct,
+      'packages/react/src/select/part/part.ts':
+        "import { Popover } from '@base-ui/react/popover'\nexport const a = Popover\n",
+      'packages/react/src/loaders/part.ts': direct,
+      'packages/react/src/utils/part.ts':
+        "import { mergeProps } from '@base-ui/react'\nexport const a = mergeProps\n",
+      // The adapters, the families outside the menu family, tests, type
+      // tests: allowed
+      'packages/react/src/utils/base-ui-render.ts':
+        "export { useRender } from '@base-ui/react/use-render'\n",
+      'packages/react/src/kbd/part.ts': direct,
+      'packages/react/src/video-player/part.ts': direct,
+      'packages/react/src/select/part/part.test.ts': direct,
+      'packages/react/src/internal/popup-menu/part.test-d.ts': direct,
+      // Through an adapter: allowed
+      'packages/react/src/combobox/part/part.ts':
+        "import { useRender } from '../../utils/base-ui-render.js'\nexport const a = useRender\n",
+    })
+    expect(
+      findings
+        .filter((f) => f.rule === 'eslint(no-restricted-imports)')
+        .map((f) => f.file.replace('packages/react/src/', ''))
+        .sort(),
+    ).toEqual([
+      'internal/listbox/hooks/use-part.ts',
+      'internal/popup-menu/components/part/part.ts',
+      'loaders/part.ts',
+      'select/part/part.ts',
+      'utils/part.ts',
     ])
   })
 

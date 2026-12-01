@@ -1,9 +1,9 @@
 'use client'
 
-import { useRender } from '@base-ui/react/use-render'
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
+import { useRender } from '../../../utils/base-ui-render.js'
 import {
   resolveClassName,
   resolveStyle,

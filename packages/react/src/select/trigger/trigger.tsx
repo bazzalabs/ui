@@ -1,6 +1,5 @@
 'use client'
 
-import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
 import {
   OverlayTrigger,
@@ -18,6 +17,7 @@ import {
   useFieldBinding,
   useFieldControlId,
 } from '../../utils/base-ui-field.js'
+import { useRender } from '../../utils/base-ui-render.js'
 import { mergeElementProps } from '../../utils/merge-element-props.js'
 import {
   resolveClassName,

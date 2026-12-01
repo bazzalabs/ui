@@ -1,8 +1,7 @@
 'use client'
 
-import { makeEventPreventable } from '@base-ui/react/merge-props'
-import { useRender } from '@base-ui/react/use-render'
 import * as React from 'react'
+import { makeEventPreventable, useRender } from './base-ui-render.js'
 
 type Handler = (event: any, ...args: any[]) => unknown
 

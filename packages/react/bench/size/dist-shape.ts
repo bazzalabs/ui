@@ -11,8 +11,16 @@
  *
  * - No chunk mixes client modules with others (read from its source map),
  *   a chunk of client modules starts with `'use client'`, and no other file
- *   does, ES module and CommonJS alike. Every chunk has a source map; an
- *   entry, which only re-exports, has none.
+ *   does, ES module and CommonJS alike. Every chunk has a source map but
+ *   one with no code of its own (an entry, the Base UI adapters' chunk),
+ *   which only imports and re-exports.
+ * - The menu family reaches `@base-ui/react` only through its adapters
+ *   (`src/utils/base-ui-*.ts`, UI-701; "Layers" in packages/react/AGENTS.md):
+ *   a file a menu entry reaches imports only what an adapter takes from
+ *   Base UI, and in the ES module build only from the adapters' own chunk,
+ *   or from the chunk whose source map names the adapter (the Field's).
+ *   The CommonJS build requires Base UI where each module uses it, so there
+ *   only the module paths are checked.
  * - Every relative import resolves to a file inside `dist`, and every path
  *   `exports` names is there.
  * - No file imports `@bazza-ui/menu-core` (private, bundled into `dist`);
@@ -28,6 +36,7 @@ import { Glob } from 'bun'
 import { hasClientDirective as usesClient } from '../../scripts/client-directive.mjs'
 
 const ROOT = new URL('../../', import.meta.url).pathname
+const SRC = join(ROOT, 'src')
 const DIST = join(ROOT, 'dist')
 
 const failures: string[] = []
@@ -42,6 +51,18 @@ async function files(root: string, pattern: string): Promise<string[]> {
 
 const pkg = await Bun.file(join(ROOT, 'package.json')).json()
 const exportsMap = pkg.exports as Record<string, Record<string, string>>
+/** Whether a built file has no code of its own: imports and exports alone. */
+const codeless = (code: string) =>
+  code
+    .replace(/"use (?:client|strict)";?/g, '')
+    .replace(
+      /\bimport\s*(?:\{[^}]*\}|\*\s*as\s*[\w$]+|[\w$]+)?\s*(?:from\s*)?["'][^"']*["'];?/g,
+      '',
+    )
+    .replace(/\bexport\s*\{[^}]*\}(?:\s*from\s*["'][^"']*["'])?;?/g, '')
+    .replace(/\/\/#\s*sourceMappingURL=\S*/g, '')
+    .trim() === ''
+
 const entryFiles = new Set(
   Object.values(exportsMap)
     .flatMap((conditions) => Object.values(conditions))
@@ -67,7 +88,11 @@ for (const extension of ['js', 'cjs'] as const) {
     const directive = usesClient(await read(join(DIST, file)))
     const map = join(DIST, `${file}.map`)
     if (!existsSync(map)) {
-      if (!entryFiles.has(file) && !/^rolldown-runtime-/.test(file)) {
+      if (
+        !entryFiles.has(file) &&
+        !/^rolldown-runtime-/.test(file) &&
+        !codeless(await read(join(DIST, file)))
+      ) {
         fail(`dist/${file} has no source map`)
       }
       if (directive) fail(`dist/${file} has 'use client', but no source module`)
@@ -125,6 +150,104 @@ for (const file of distFiles) {
   }
 }
 
+// --- Base UI -----------------------------------------------------------------
+
+/** What each adapter takes from `@base-ui/react`: path, then names. */
+const adapters = new Map<string, Map<string, Set<string>>>()
+for (const file of await files(join(SRC, 'utils'), 'base-ui-*.ts')) {
+  const takes = new Map<string, Set<string>>()
+  for (const match of (await read(join(SRC, 'utils', file))).matchAll(
+    /\b(?:import|export)\s*(?:type\s+)?\{([^}]*)\}\s*from\s*'(@base-ui\/react[^']*)'/g,
+  )) {
+    const names = takes.get(match[2] ?? '') ?? new Set<string>()
+    for (const specifier of (match[1] ?? '').split(',')) {
+      const name = specifier
+        .trim()
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)[0]
+      if (name) names.add(name)
+    }
+    takes.set(match[2] ?? '', names)
+  }
+  adapters.set(`src/utils/${file}`, takes)
+}
+if (adapters.size === 0) fail('found no Base UI adapter in src/utils')
+
+/** The files a menu entry reaches (every entry but `kbd` and `video-player`). */
+const menuFiles = new Set<string>()
+const reach = async (file: string) => {
+  if (menuFiles.has(file) || !existsSync(join(DIST, file))) return
+  menuFiles.add(file)
+  for (const match of (await read(join(DIST, file))).matchAll(SPECIFIER)) {
+    const specifier = match[1] ?? ''
+    if (specifier.startsWith('.')) {
+      await reach(relative(DIST, resolve(DIST, dirname(file), specifier)))
+    }
+  }
+}
+for (const [path, conditions] of Object.entries(exportsMap)) {
+  if (path === './kbd' || path === './video-player') continue
+  for (const target of [conditions.import, conditions.require]) {
+    if (target) await reach(relative(DIST, join(ROOT, target)))
+  }
+}
+
+let throughAdapters = 0
+for (const file of [...menuFiles].sort()) {
+  const code = await read(join(DIST, file))
+  const map = join(DIST, `${file}.map`)
+  const sources = existsSync(map)
+    ? ((await Bun.file(map).json()).sources as string[]).map((source) =>
+        relative(ROOT, resolve(DIST, dirname(file), source)),
+      )
+    : []
+  const imports = file.endsWith('.cjs')
+    ? [
+        ...code.matchAll(/\brequire\s*\(\s*["'](@base-ui\/react[^"']*)["']/g),
+      ].map((match) => ({ path: match[1] ?? '', names: null }))
+    : [
+        ...code.matchAll(
+          /\b(?:import|export)\s*(\{[^}]*\}|\*(?:\s*as\s*[\w$]+)?|[\w$]+)?\s*(?:from\s*)?["'](@base-ui\/react[^"']*)["']/g,
+        ),
+      ].map((match) => ({
+        path: match[2] ?? '',
+        names: (match[1] ?? '').startsWith('{')
+          ? (match[1] ?? '')
+              .slice(1, -1)
+              .split(',')
+              .map((specifier) => specifier.trim().split(/\s+as\s+/)[0] ?? '')
+              .filter(Boolean)
+          : ['*'],
+      }))
+  for (const { path, names } of imports) {
+    const takers = [...adapters].filter(([, takes]) => takes.has(path))
+    if (takers.length === 0) {
+      fail(`dist/${file} imports ${path}, which no Base UI adapter takes`)
+      continue
+    }
+    if (names === null) continue
+    for (const name of names) {
+      if (!takers.some(([, takes]) => takes.get(path)?.has(name))) {
+        fail(
+          `dist/${file} imports ${name} from ${path}, which no Base UI adapter takes`,
+        )
+      }
+    }
+    const adaptersChunk = /^base-ui-[^/]*\.js$/.test(file) && codeless(code)
+    if (
+      !adaptersChunk &&
+      !takers.some(([adapter]) => sources.includes(adapter))
+    ) {
+      fail(
+        `dist/${file} imports ${path} itself, not through an adapter (its modules: ${sources.slice(0, 2).join(', ')})`,
+      )
+    } else {
+      throughAdapters++
+    }
+  }
+}
+if (throughAdapters === 0) fail('found no Base UI import through an adapter')
+
 // --- Declarations ------------------------------------------------------------
 
 for (const file of await files(DIST, '**/*.d.ts')) {
@@ -147,5 +270,5 @@ if (failures.length > 0) {
   process.exit(1)
 }
 console.log(
-  `dist has ${clientChunks} chunks of client modules, each with 'use client', none mixed (ES module and CommonJS), and ${distFiles.length} files' imports inside dist`,
+  `dist has ${clientChunks} chunks of client modules, each with 'use client', none mixed (ES module and CommonJS), ${distFiles.length} files' imports inside dist, and the ${menuFiles.size} files the menu entries reach import Base UI's React package only through its ${adapters.size} adapters`,
 )

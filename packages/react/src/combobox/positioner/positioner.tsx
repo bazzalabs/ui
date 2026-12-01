@@ -1,6 +1,5 @@
 'use client'
 
-import { useRender } from '@base-ui/react/use-render'
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs'
 import * as React from 'react'
 import {
@@ -9,6 +8,7 @@ import {
   type OverlayPositionerState,
   useMenuElement,
 } from '../../internal/popup-menu/members.js'
+import { useRender } from '../../utils/base-ui-render.js'
 import { composeStyle } from '../../utils/resolve-state-props.js'
 import type {
   ComponentProps,
