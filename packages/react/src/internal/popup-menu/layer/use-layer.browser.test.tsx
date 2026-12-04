@@ -418,6 +418,40 @@ describe('useLayer: Escape', () => {
     )
     warning.mockRestore()
   })
+
+  // A script's Escape at the page itself, outside every element: the
+  // development check of where it came from passes it by, and it dismisses
+  // the topmost layer as any Escape reaching the page does
+  it.each([
+    ['window', () => window],
+    ['document', () => document],
+  ] as const)('dismisses for an Escape dispatched at the %s, throwing nothing', async (_, at) => {
+    const errors: unknown[] = []
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.error)
+      event.preventDefault()
+    }
+    window.addEventListener('error', onError)
+    try {
+      render(<Harness />)
+      act(() => {
+        at().dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+          }),
+        )
+      })
+      await sleep()
+    } finally {
+      window.removeEventListener('error', onError)
+    }
+
+    expect(errors).toEqual([])
+    expect(log).toEqual([['layer', 'escape-key', 'keydown']])
+    expect(isOpen('layer-popup')).toBe(false)
+  })
 })
 
 describe('useLayer: focus-out', () => {
