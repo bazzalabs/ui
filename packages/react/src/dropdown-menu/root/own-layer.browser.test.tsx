@@ -86,7 +86,11 @@ interface Scene {
   renderSkip?: boolean
   /** Ids `t1` and `t2` on its two triggers. */
   triggerIds?: boolean
-  /** The second trigger alone opens on hover (`openOnHover`, delay 100). */
+  /**
+   * The second trigger alone opens on hover (`openOnHover`, delay 100): its
+   * script opens the popup first, so it takes it at once, with no delay to
+   * race (UI-818).
+   */
   hoverSecond?: boolean
   /**
    * The root given a handle, opened by a detached trigger (`detached`,
@@ -780,6 +784,22 @@ const pointAt = (name: string, x: number, y: number): Step => [
 const opened = click('trigger', 'opened')
 const OPEN = { at: expect.any(Array) }
 
+// The hover scripts' delays (UI-818). A sample lands after its step and
+// `settle()`, however long they take on a slow runner, so each delay outlasts
+// what comes before a sample that expects it still running, and runs out
+// before a pause that expects it over. The open delay outlasts "trigger
+// hovered", about 70 ms after the mouse enters on a fast machine, and runs
+// out before "rested", whose 300 ms start once that sample is taken. The
+// close delay outlasts the way back to the trigger, about 270 ms after
+// leaving on a fast machine, and runs out before "back 400 ms", 100 + 400 after
+// leaving. Neither can be longer without new step names. A later open also
+// leaves a click or Enter after "rested" more of the 500 ms in which it keeps
+// a hover's open (Base UI's patient click), about 300 ms on a fast machine.
+// At 100 and 300, a slow runner's samples came too late; a far slower one can
+// still outrun these.
+const HOVER_DELAY = 300
+const CLOSE_DELAY = 500
+
 const dragged: Step = [
   'dragged',
   () => {
@@ -1044,7 +1064,7 @@ const scripts: Script[] = [
   // Hover
   {
     name: 'hover: a mouse resting on the trigger opens it after its delay, and leaving both closes it',
-    scene: { modal: false, hover: { delay: 100 } },
+    scene: { modal: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested 300 ms', 300),
@@ -1060,7 +1080,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover: the pointer crossing to the popup through the safe polygon keeps it open',
-    scene: { modal: false, hover: { delay: 100 } },
+    scene: { modal: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1075,7 +1095,10 @@ const scripts: Script[] = [
   },
   {
     name: 'hover with a close delay: leaving starts it, coming back within it keeps it open',
-    scene: { modal: false, hover: { delay: 100, closeDelay: 300 } },
+    scene: {
+      modal: false,
+      hover: { delay: HOVER_DELAY, closeDelay: CLOSE_DELAY },
+    },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1091,7 +1114,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover, then a click soon after: the trigger’s press closes it (its own press-close), and a click opens it again',
-    scene: { modal: false, hover: { delay: 100 } },
+    scene: { modal: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1106,7 +1129,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover-opened: the List takes focus; focus lost from inside isn’t restored',
-    scene: { modal: false, hover: { delay: 100 }, removable: true },
+    scene: { modal: false, hover: { delay: HOVER_DELAY }, removable: true },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1123,7 +1146,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover-opened: Tab three times from the trigger',
-    scene: { modal: false, hover: { delay: 100 } },
+    scene: { modal: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1146,7 +1169,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover-opened, then Enter on the focused trigger: it stays open, focus on its List; ArrowDown moves the highlight, then Tab twice',
-    scene: { modal: false, hover: { delay: 100 } },
+    scene: { modal: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1185,7 +1208,7 @@ const scripts: Script[] = [
     name: 'hover-opened, then a click on the trigger, closing on a click outside: it stays open, focus on its List; ArrowDown moves the highlight, then Tab twice',
     scene: {
       modal: false,
-      hover: { delay: 100 },
+      hover: { delay: HOVER_DELAY },
       closeOnOutsidePress: 'click',
     },
     steps: [
@@ -1221,7 +1244,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover-opened: Shift+Tab from an element after the menu',
-    scene: { modal: false, hover: { delay: 100 } },
+    scene: { modal: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1283,7 +1306,9 @@ const scripts: Script[] = [
   },
   {
     name: 'hover with a close delay into a submenu: the pointer moving to its trigger opens it, the root stays open',
-    scene: { modal: false, hover: { delay: 100, closeDelay: 200 } },
+    // Its close delay never starts (the pointer leaves the trigger into the
+    // popup), so nothing races it (UI-818)
+    scene: { modal: false, hover: { delay: HOVER_DELAY, closeDelay: 200 } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
