@@ -1,5 +1,16 @@
 # @bazza-ui/react
 
+## 0.1.0-canary.21
+
+### Patch Changes
+
+- [#721](https://github.com/bazzalabs/ui/pull/721) [`8b5e574`](https://github.com/bazzalabs/ui/commit/8b5e5746e28fbe0395506dee677f1b4670ac634f) Thanks [@kianbazza](https://github.com/kianbazza)! - A menu no longer closes when focus moves back to the element that had it just before the menu opened, as Base UI's popups don't. This could happen while a pointer was held down outside the menu: then focus leaving its popup closes it. `DropdownMenu`, `ContextMenu`, `Select`, a non-modal `CommandMenu` and submenus closed there, modal or not. The close was reported as `focus-out`, or as `outside-press` when the held press was outside the menu and not on an element from `getDismissExemptElements`. Moving focus anywhere else under a held pointer still closes them, as before and as in Base UI.
+
+  - A submenu now stays open when focus moves back to its parent's `List` this way, since that's where focus was as the submenu opened.
+  - `Combobox` and `SuggestionMenu` don't change: focus leaving the input still closes them. A modal or `'trap-focus'` `CommandMenu` still never closes on a focus move.
+
+- [#718](https://github.com/bazzalabs/ui/pull/718) [`3f373ed`](https://github.com/bazzalabs/ui/commit/3f373ed388d180af8f07359249afac004c5dc2e2) Thanks [@kianbazza](https://github.com/kianbazza)! - Add `getDismissExemptElements` to `Select.Root`, `Combobox.Root` and `SuggestionMenu.Root`, as `DropdownMenu.Root`, `ContextMenu.Root` and `CommandMenu.Root` have it: elements outside the menu whose press, or focus moving to them, doesn't close it, read when the event happens. A modal menu's backdrop takes presses on the elements under it, so on a modal `Select` or `Combobox` it only reaches elements stacked above the backdrop. Combobox still exempts its own `InputWrapper`, `Clear` and `Icon`, and SuggestionMenu its host input, alongside the elements you return. Combobox's focus stays in its input, and its input's blur still closes it when focus leaves without a press: a press on an exempt element keeps it open, wherever that press moves focus, but tabbing from its input to one closes it.
+
 ## 0.1.0-canary.20
 
 ### Minor Changes
