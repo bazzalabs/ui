@@ -822,6 +822,22 @@ const pause = (name: string, ms: number): Step => [name, () => wait(ms)]
 const opened = click('trigger', 'opened')
 const OPEN = { box: expect.any(Array) }
 
+// The hover scripts' delays (UI-818). A sample lands after its step and
+// `settle()`, however long they take on a slow runner, so each delay outlasts
+// what comes before a sample that expects it still running, and runs out
+// before a pause that expects it over. The open delay outlasts "trigger
+// hovered", about 70 ms after the mouse enters on a fast machine, and runs
+// out before "rested", whose 300 ms start once that sample is taken. The
+// close delay outlasts the way back to the trigger, about 270 ms after
+// leaving on a fast machine, and runs out before "a while", 100 + 400 after
+// leaving. Neither can be longer without new step names. A later open also
+// leaves a click or Enter after "rested" more of the 500 ms in which it keeps
+// a hover's open (Base UI's patient click), about 300 ms on a fast machine.
+// At 100 and 300, a slow runner's samples came too late; a far slower one can
+// still outrun these.
+const HOVER_DELAY = 300
+const CLOSE_DELAY = 500
+
 // ---------------------------------------------------------------------------
 // Scripts
 // ---------------------------------------------------------------------------
@@ -1428,7 +1444,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover: a mouse resting on the trigger opens it after its delay, and leaving both closes it',
-    scene: { modal: false, align: false, hover: { delay: 100 } },
+    scene: { modal: false, align: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1447,7 +1463,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover: the pointer moving from the trigger onto the popup keeps it open',
-    scene: { modal: false, align: false, hover: { delay: 100 } },
+    scene: { modal: false, align: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1473,7 +1489,7 @@ const scripts: Script[] = [
       modal: false,
       align: false,
       sideOffset: 20,
-      hover: { delay: 100 },
+      hover: { delay: HOVER_DELAY },
     },
     steps: [
       hover('trigger'),
@@ -1504,7 +1520,7 @@ const scripts: Script[] = [
     scene: {
       modal: false,
       align: false,
-      hover: { delay: 100, closeDelay: 300 },
+      hover: { delay: HOVER_DELAY, closeDelay: CLOSE_DELAY },
     },
     steps: [
       hover('trigger'),
@@ -1522,7 +1538,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover, then a click soon after: the trigger’s press closes it (its own press-close)',
-    scene: { modal: false, align: false, hover: { delay: 100 } },
+    scene: { modal: false, align: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1539,7 +1555,7 @@ const scripts: Script[] = [
   },
   {
     name: 'hover-opened: Tab three times from the trigger',
-    scene: { modal: false, align: false, hover: { delay: 100 } },
+    scene: { modal: false, align: false, hover: { delay: HOVER_DELAY } },
     steps: [
       hover('trigger'),
       pause('rested', 300),
@@ -1929,7 +1945,7 @@ describe('today’s Select, pinned before it moves onto our own layer', () => {
   // hover (focus stays on the page)
   it('hover-opened, Enter on a focused button outside closes it, outside-press', async () => {
     const result = await run({
-      scene: { modal: false, align: false, hover: { delay: 100 } },
+      scene: { modal: false, align: false, hover: { delay: HOVER_DELAY } },
       steps: [
         hover('trigger'),
         pause('rested', 300),
