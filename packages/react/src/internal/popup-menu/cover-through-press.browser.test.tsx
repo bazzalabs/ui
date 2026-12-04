@@ -4,7 +4,7 @@ import { act, render } from '@testing-library/react'
 import type {} from '@vitest/browser-playwright'
 import type * as React from 'react'
 import { describe, expect, it } from 'vitest'
-import { cdp, userEvent } from 'vitest/browser'
+import { cdp, page, userEvent } from 'vitest/browser'
 import { Combobox } from '../../combobox/index.js'
 import { CommandMenu } from '../../command-menu/index.js'
 import { ContextMenu } from '../../context-menu/index.js'
@@ -220,6 +220,27 @@ async function mouseDown(point: { x: number; y: number }) {
   return { release: () => mouse('mouseReleased') }
 }
 
+/**
+ * A click at `point` on the page, its press and release back to back, as a
+ * quick click's are (`mouseDown()` releases a round trip later, after a
+ * popup with no exit has unmounted). `<body>` is found by a test id: Vitest
+ * finds `document.body` by its text as the call starts, which an open
+ * menu's live region marks for its first 200 ms (a word joiner), and a slow
+ * runner's Playwright, looking after the mark was gone, found nothing and
+ * waited out its timeout (UI-819). Its point a copy: Vitest scales the one
+ * it's given in place, which moved `PAGE` a little more each case.
+ */
+async function clickPage(point: { x: number; y: number }) {
+  document.body.setAttribute('data-testid', 'page')
+  try {
+    await userEvent.click(page.getByTestId('page'), {
+      position: { ...point },
+    })
+  } finally {
+    document.body.removeAttribute('data-testid')
+  }
+}
+
 /** The menu in a modal Base UI Dialog, open, its popup's class given. */
 async function openInDialog(menu: Menu, className: string) {
   const view = render(
@@ -297,7 +318,7 @@ describe('a modal menu in a modal Base UI Dialog: a press on the page closes the
         }
         document.addEventListener('click', onClick, true)
 
-        await userEvent.click(document.body, { position: PAGE })
+        await clickPage(PAGE)
         await wait(50)
         document.removeEventListener('click', onClick, true)
 
