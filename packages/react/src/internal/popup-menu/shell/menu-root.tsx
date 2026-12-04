@@ -81,17 +81,27 @@ export function useMenuRoot<OpenDetails, HighlightDetails>(
     onHighlightChange,
     ...rootParams
   } = params
+  // An inline root (`MenuRootInline`) is open for good: every close a part
+  // asks for stays a request no consumer hears, and nothing outside it
+  // dismisses it, so it has no exempt elements.
+  const { inline = false } = rootParams
 
   const root = usePopupMenuRoot({
     ...rootParams,
+    defaultOpen: inline || rootParams.defaultOpen,
+    getDismissExemptElements: inline
+      ? undefined
+      : rootParams.getDismissExemptElements,
     // The engine reports the member's own details; its type is the member's
-    onOpenChange: onOpenChange as UsePopupMenuRootParams['onOpenChange'],
+    onOpenChange: (inline
+      ? undefined
+      : onOpenChange) as UsePopupMenuRootParams['onOpenChange'],
     onHighlightChange:
       onHighlightChange as unknown as UsePopupMenuRootParams['onHighlightChange'],
   })
   const { store } = root
 
-  store.useControlledProp('openProp', openProp)
+  store.useControlledProp('openProp', inline || openProp)
   const open = store.useState('open')
 
   const handleBaseUIOpenChange = React.useCallback(
@@ -143,8 +153,40 @@ type MenuRootProvidersProps = Omit<
   | 'closeAll'
   | 'registerSurface'
   | 'virtualization'
+  | 'inline'
   | 'children'
 >
+
+/**
+ * A menu root's providers (`PopupMenuProviders`), with the root's stores
+ * and the member's settings: around its popup layer (`MenuRootLayer`), or
+ * around its content inline (`MenuRootInline`).
+ */
+export function MenuRootProviders(
+  props: MenuRootProvidersProps & {
+    root: MenuRootSetup
+    inline?: boolean
+    children: React.ReactNode
+  },
+) {
+  const { root, children, ...providers } = props
+  return (
+    <PopupMenuProviders
+      {...providers}
+      menuTreeResolver={root.menuTreeResolver}
+      store={root.store}
+      focusOwnerStore={root.focusOwnerStore}
+      openChainStore={root.openChainStore}
+      disabled={root.disabled}
+      depth={0}
+      closeAll={root.closeAll}
+      registerSurface={root.registerSurface}
+      virtualization={root.virtualization}
+    >
+      {children}
+    </PopupMenuProviders>
+  )
+}
 
 export interface MenuRootLayerProps<RootProps = OverlayRootOwnProps>
   extends MenuRootProvidersProps {
@@ -196,18 +238,7 @@ export function MenuRootLayer<RootProps = OverlayRootOwnProps>(
     ...providers
   } = props
   return (
-    <PopupMenuProviders
-      {...providers}
-      menuTreeResolver={root.menuTreeResolver}
-      store={root.store}
-      focusOwnerStore={root.focusOwnerStore}
-      openChainStore={root.openChainStore}
-      disabled={root.disabled}
-      depth={0}
-      closeAll={root.closeAll}
-      registerSurface={root.registerSurface}
-      virtualization={root.virtualization}
-    >
+    <MenuRootProviders {...providers} root={root}>
       {beside}
       <OverlayShell<RootProps>
         {...(overlay as OverlayShellProps<RootProps>)}
@@ -227,6 +258,6 @@ export function MenuRootLayer<RootProps = OverlayRootOwnProps>(
       >
         {children}
       </OverlayShell>
-    </PopupMenuProviders>
+    </MenuRootProviders>
   )
 }

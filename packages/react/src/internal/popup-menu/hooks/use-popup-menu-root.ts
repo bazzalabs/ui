@@ -108,6 +108,13 @@ export interface UsePopupMenuRootParams {
    * @default false
    */
   defaultDisabled?: boolean
+
+  /**
+   * Internal: the root renders inline (`MenuRootInline`), open for good, so
+   * it listens for no outside press.
+   * @default false
+   */
+  inline?: boolean
 }
 
 export interface PopupMenuRootActions {
@@ -182,6 +189,7 @@ export function usePopupMenuRoot(
     defaultDisabled = false,
     getResolvedId,
     idScope = 'surface',
+    inline = false,
   } = params
 
   const menuTreeResolverRef = React.useRef<MenuTreeResolver | null>(null)
@@ -341,8 +349,9 @@ export function usePopupMenuRoot(
   // Behavior depends on closeOnOutsidePress:
   // - 'pointerdown': Close immediately when pointer is pressed outside
   // - 'click': Store event and convert focus-out to outside-press reason
+  // An inline root never closes: it has no outside press to hear.
   React.useEffect(() => {
-    if (!isOpen || disabled) {
+    if (!isOpen || disabled || inline) {
       outsidePointerEventRef.current = null
       return
     }
@@ -422,7 +431,7 @@ export function usePopupMenuRoot(
       elements.outsidePressThisTask = null
       outsidePointerEventRef.current = null
     }
-  }, [isOpen, closeOnOutsidePress, disabled, elements, store])
+  }, [isOpen, closeOnOutsidePress, disabled, inline, elements, store])
 
   // The one gate for every open change of the root: the close policy
   // decides, then the tree's store takes it, telling the consumer (who may

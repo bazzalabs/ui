@@ -52,6 +52,14 @@ export type {
   PopupMenuSubpageTriggerState as CommandMenuSubpageTriggerState,
   PopupMenuSurfaceProps as CommandMenuSurfaceProps,
   PopupMenuSurfaceState as CommandMenuSurfaceState,
+  SubpageContextValue,
+  SubpageStackContextValue,
+} from '../internal/popup-menu/index.js'
+export {
+  useMaybeSubpageContext,
+  useMaybeSubpageStack,
+  useSubpageContext,
+  useSubpageStack,
 } from '../internal/popup-menu/index.js'
 
 // ============================================================================

@@ -1,6 +1,6 @@
 import type * as React from 'react'
+import type { MenuTreeTier } from '../contexts/menu-tree-context.js'
 import { isNode } from '../layer/dom-environment.js'
-import type { MenuTreeStore } from '../store/MenuTreeStore.js'
 
 /**
  * A deferred step: the popup's React event when it runs there, nothing when
@@ -94,15 +94,19 @@ export function runDeferredSteps(event: React.SyntheticEvent): boolean {
   return ended.has(event.nativeEvent)
 }
 
-/** Whether `target` is inside a popup of `tree` (or a tree nested in it). */
+/**
+ * Whether `target` is inside a popup of the tree (or a tree nested in it):
+ * an inline tree's content, which no popup holds, counts as its popup's.
+ */
 export function isInTreePopup(
-  tree: MenuTreeStore | null,
+  tier: MenuTreeTier | null,
   target: EventTarget | null,
 ): boolean {
+  if (tier === null || !isNode(target)) return false
+  const { elements } = tier.tree
   return (
-    tree !== null &&
-    isNode(target) &&
-    tree.elements.popupFor(target as Element) !== null
+    elements.popupFor(target as Element) !== null ||
+    (tier.inline && elements.owns(target as Element))
   )
 }
 

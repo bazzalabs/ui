@@ -16,7 +16,7 @@ import {
   useCheckboxGestureKind,
   useCheckboxSelectionSlot,
 } from '../contexts/checkbox-selection-context.js'
-import { useMaybeMenuTree } from '../contexts/menu-tree-context.js'
+import { useMaybeMenuTreeTier } from '../contexts/menu-tree-context.js'
 import type { SubmenuContextValue } from '../contexts/submenu-context.js'
 import type { SubpageContextValue } from '../contexts/subpage-context.js'
 import { useMenuSurfaceSettings } from '../contexts/surface-settings-context.js'
@@ -125,7 +125,8 @@ export function usePopupMenuKeyboard(
   const gestureKind = useCheckboxGestureKind(selectionSlot)
   const spanActiveAtRender = gestureKind === 'keyboard'
 
-  const tree = useMaybeMenuTree()
+  const treeTier = useMaybeMenuTreeTier()
+  const tree = treeTier?.tree ?? null
 
   // While a keyboard span is active, listen at the document so releasing
   // Shift (or pressing Escape) after DOM focus moved elsewhere, e.g. into a
@@ -147,7 +148,7 @@ export function usePopupMenuKeyboard(
       if (selection.state.gesture?.kind !== 'keyboard') return
       deferToPopup(
         event,
-        isInTreePopup(tree, event.target),
+        isInTreePopup(treeTier, event.target),
         (react) => {
           if (selection.state.gesture?.kind !== 'keyboard') return
           endHandledEvent(event, react)
@@ -165,7 +166,7 @@ export function usePopupMenuKeyboard(
       document.removeEventListener('keydown', onKeyDown, true)
       window.removeEventListener('blur', cancel)
     }
-  }, [selectionSlot, spanActiveAtRender, tree])
+  }, [selectionSlot, spanActiveAtRender, treeTier])
 
   // Convert submenu context to the interface expected by the listbox hook
   const submenuInterface = React.useMemo(() => {

@@ -82,6 +82,11 @@ export interface PopupMenuProvidersProps {
    * and List render `data-input-embedded`.
    */
   inputEmbedded?: boolean
+  /**
+   * Internal: the root renders inline (`MenuRootInline`), always open and
+   * with no popup layer. Read when the tree tier is made.
+   */
+  inline?: boolean
   /** Register a surface for closeAll tracking */
   registerSurface: (
     depth: number,
@@ -164,6 +169,7 @@ export function PopupMenuProviders(props: PopupMenuProvidersProps) {
     tabWithoutZones = 'close',
     externalFocus = false,
     inputEmbedded = false,
+    inline = false,
     registerSurface,
     virtualization,
     debug,
@@ -233,8 +239,15 @@ export function PopupMenuProviders(props: PopupMenuProvidersProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies(debugValue): it seeds the tier; later values are synced into the tree above
   const treeTier = React.useMemo(
     () =>
-      new MenuTreeTier(tree, componentName, debugValue, focusZones, aimGuard),
-    [tree, componentName, focusZones, aimGuard],
+      new MenuTreeTier(
+        tree,
+        componentName,
+        debugValue,
+        focusZones,
+        aimGuard,
+        inline,
+      ),
+    [tree, componentName, focusZones, aimGuard, inline],
   )
   useIsoLayoutEffect(() => {
     aimGuard.latest = treeTier

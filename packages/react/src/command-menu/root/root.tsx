@@ -7,6 +7,7 @@ import type {
 } from '../../internal/popup-menu/index.js'
 import {
   LAYER_DIALOG,
+  MenuRootInline,
   MenuRootLayer,
   useMenuRoot,
 } from '../../internal/popup-menu/members.js'
@@ -16,32 +17,42 @@ import type { CommandMenuOpenChangeEventDetails } from '../events.js'
 
 export interface CommandMenuRootProps {
   children: React.ReactNode
-  /** Whether the command menu is open. To render an uncontrolled menu, use `defaultOpen` instead. */
+  /**
+   * Whether the menu is drawn in place, with no popup: its `Surface` renders where the root is, always open.
+   * Leave out `Trigger`, `Portal`, `Backdrop` and `Popup`. Nothing closes it (no outside press, no Escape, no focus trap or scroll lock), and it takes no focus as it mounts.
+   * `open`, `defaultOpen`, `onOpenChange`, `onOpenChangeComplete`, `hotkey`, `modal` and `getDismissExemptElements` don't apply.
+   * Changing it remounts the menu: its search, highlight and open page start over.
+   * @default false
+   */
+  inline?: boolean
+  /** Whether the command menu is open. To render an uncontrolled menu, use `defaultOpen` instead. Doesn't apply `inline`. */
   open?: boolean
   /**
-   * Whether the command menu is open when it first renders. To render a controlled menu, use `open` instead.
+   * Whether the command menu is open when it first renders. To render a controlled menu, use `open` instead. Doesn't apply `inline`.
    * @default false
    */
   defaultOpen?: boolean
   /**
    * Called when the command menu opens or closes. The second parameter
    * contains event details, including the reason for the change;
-   * `eventDetails.cancel()` keeps the menu as it is.
+   * `eventDetails.cancel()` keeps the menu as it is. Doesn't apply `inline`.
    */
   onOpenChange?: (
     open: boolean,
     eventDetails: CommandMenuOpenChangeEventDetails,
   ) => void
-  /** Called after the open or close animation finishes. */
+  /** Called after the open or close animation finishes. Doesn't apply `inline`. */
   onOpenChangeComplete?: (open: boolean) => void
   /**
    * A keyboard shortcut that toggles the menu from anywhere on the page, such as `'mod+k'`.
    * `mod` is Command on Apple platforms and Control elsewhere. It also works while focus is in `CommandMenu.Input`, so the same shortcut closes the menu.
+   * Doesn't apply `inline`.
    */
   hotkey?: string
   /**
    * Whether the menu is modal: page scroll is locked and outside elements can't be interacted with while it's open.
    * `'trap-focus'` keeps focus in the menu without locking the page's scroll or covering it.
+   * Doesn't apply `inline`.
    * @default true
    */
   modal?: boolean | 'trap-focus'
@@ -53,6 +64,7 @@ export interface CommandMenuRootProps {
   /**
    * Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.
    * On a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop.
+   * Doesn't apply `inline`.
    */
   getDismissExemptElements?: () => ReadonlyArray<Element | null | undefined>
   /**
@@ -94,10 +106,58 @@ export interface CommandMenuRootProps {
 
 /**
  * Groups all parts of the command menu.
- * Manages open state and provides popup-menu context to children.
+ * Manages open state and provides popup-menu context to children, or draws
+ * the menu in place with `inline`.
  * Doesn't render its own HTML element.
  */
 export function CommandMenuRoot(props: CommandMenuRoot.Props) {
+  // Two roots, keyed apart: a change of `inline` remounts the menu.
+  return props.inline ? (
+    <CommandMenuInlineRoot key="inline" {...props} />
+  ) : (
+    <CommandMenuPopupRoot key="popup" {...props} />
+  )
+}
+
+/** The settings both roots give their providers. */
+function rootSettings(props: CommandMenuRoot.Props) {
+  const {
+    rangeSelection = true,
+    dragSelection = false,
+    getAriaSelectionText,
+  } = props
+  return {
+    menuType: 'dropdown',
+    rangeSelection,
+    dragSelection,
+    getAriaSelectionText,
+    componentName: 'command-menu',
+  } as const
+}
+
+/**
+ * The menu drawn in place: open for good, with no popup layer, so nothing
+ * traps focus or dismisses it, and Tab moves through the page as it lays
+ * out. The popup's props don't apply.
+ */
+function CommandMenuInlineRoot(props: CommandMenuRoot.Props) {
+  const { children, disabled, getResolvedId, idScope = 'surface' } = props
+  const root = useMenuRoot({
+    inline: true,
+    open: undefined,
+    disabled,
+    getResolvedId,
+    idScope,
+  })
+  return (
+    <MenuRootInline root={root} {...rootSettings(props)}>
+      {children}
+    </MenuRootInline>
+  )
+}
+
+/** The menu in its dialog, opened by its trigger or its `hotkey`. */
+function CommandMenuPopupRoot(props: CommandMenuRoot.Props) {
   const {
     children,
     open: openProp,
@@ -110,9 +170,6 @@ export function CommandMenuRoot(props: CommandMenuRoot.Props) {
     getDismissExemptElements,
     getResolvedId,
     idScope = 'surface',
-    rangeSelection = true,
-    dragSelection = false,
-    getAriaSelectionText,
   } = props
 
   const root = useMenuRoot({
@@ -139,16 +196,12 @@ export function CommandMenuRoot(props: CommandMenuRoot.Props) {
   return (
     <MenuRootLayer
       root={root}
+      {...rootSettings(props)}
       kind={LAYER_DIALOG}
       overlay={{ onOpenChangeComplete, modal }}
       explicitTabBehavior
       tabWithoutZones="inert"
-      menuType="dropdown"
       closeOnOutsidePress="pointerdown"
-      rangeSelection={rangeSelection}
-      dragSelection={dragSelection}
-      getAriaSelectionText={getAriaSelectionText}
-      componentName="command-menu"
     >
       {children}
     </MenuRootLayer>

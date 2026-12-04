@@ -1,7 +1,7 @@
 ---
 title: Command Menu
 section: Getting Started
-summary: Displays a dialog-shelled command palette for quick actions, nested workflows, deep search, and async data.
+summary: Displays a command palette for quick actions, nested workflows, deep search, and async data, in a dialog or inline.
 audience: private
 tiers:
   - components
@@ -287,27 +287,93 @@ const nodes: NodeDef[] = [
 For data-first subpages, `pageId` is the subpage's Resolved ID (`node.id`); pass it straight to `<…Subpage pageId>`. Imperative subpages choose their own `pageId` string.
 
 
+### Inline
+
+Pass `inline` to `CommandMenu.Root` to draw the menu in place, with no popup: a search box and its rows in a pane, a sidebar or a page of their own. Its `Surface` renders where the root is, always open, and its pages open in place. Leave out `Trigger`, `Portal`, `Backdrop` and `Popup`.
+
+Nothing closes an inline menu. Choosing a row runs its `onSelect` and leaves the menu as it was, its search and the open page kept; a press outside it and `Escape` on its first page do nothing. It traps no focus and locks no scroll: `Tab` moves on through the page. It takes no focus as it mounts either: give its `Input` `autoFocus` where it should. Opening a page focuses that page's `Input`, and going back focuses the first page's.
+
+Pages work as in the popup: `Backspace` in a page's empty `Input` goes back a page, and so does `Escape` (an inline menu has nothing to close, so `closeRootOnEsc` doesn't apply). Data-first `content` works as in the popup too, its subpages and their `asyncNodes` loaders included, so a page can search a server as you type into it. Its first row is highlighted as it mounts, and the best match after each search.
+
+`open`, `defaultOpen`, `onOpenChange`, `onOpenChangeComplete`, `hotkey`, `modal` and `getDismissExemptElements` don't apply to an inline menu. Changing `inline` remounts the menu, so its search, highlight and open page start over.
+
+To open a page from code, as when a typed prefix should jump to it, call `openPage(pageId)` from `useSubpageStack()` in a component inside the root. Its `stack` lists the open pages, so `stack.length > 0` says a page is open.
+
+```tsx
+const nodes = CommandMenu.defineNodes([
+  {
+    kind: 'item',
+    value: 'New chat',
+    render: ({ props }) => <CommandMenu.Item {...props}>New chat</CommandMenu.Item>,
+  },
+  {
+    kind: 'subpage',
+    id: 'repos',
+    value: 'Open a repo…',
+    nodes: repos.map(toRepoItem),
+    renderTrigger: ({ props }) => (
+      <CommandMenu.SubpageTrigger {...props}>Open a repo…</CommandMenu.SubpageTrigger>
+    ),
+    renderContent: ({ pageId, nodes }) => (
+      <CommandMenu.Subpage pageId={pageId}>
+        <CommandMenu.Surface content={nodes}>
+          <CommandMenu.Input placeholder="Search repos…" />
+          <CommandMenu.List><Rows /></CommandMenu.List>
+        </CommandMenu.Surface>
+      </CommandMenu.Subpage>
+    ),
+  },
+  {
+    // A search page: its loader runs for what's typed into the page.
+    kind: 'subpage',
+    id: 'pulls',
+    value: 'Go to pull request…',
+    asyncNodes: { type: 'query', Loader: PullRequestLoader },
+    renderTrigger: ({ props }) => (
+      <CommandMenu.SubpageTrigger {...props}>Go to pull request…</CommandMenu.SubpageTrigger>
+    ),
+    renderContent: ({ pageId, nodes, asyncContent }) => (
+      <CommandMenu.Subpage pageId={pageId}>
+        <CommandMenu.Surface content={nodes} asyncContent={asyncContent}>
+          <CommandMenu.Input placeholder="Search pull requests…" />
+          <CommandMenu.List><Rows /></CommandMenu.List>
+          <CommandMenu.Loading>Searching…</CommandMenu.Loading>
+        </CommandMenu.Surface>
+      </CommandMenu.Subpage>
+    ),
+  },
+])
+
+<CommandMenu.Root inline>
+  <CommandMenu.Surface content={nodes}>
+    <CommandMenu.Input autoFocus placeholder="Search…" />
+    <CommandMenu.List><Rows /></CommandMenu.List>
+    <CommandMenu.Empty>No matches.</CommandMenu.Empty>
+  </CommandMenu.Surface>
+</CommandMenu.Root>
+```
+
 ## Keyboard interactions
 
 | Key | Behavior |
 | --- | --- |
 | `ArrowDown` / `ArrowUp` | Moves highlight to the next or previous enabled row. |
 | `Home` / `End` | Moves highlight to the first or last enabled row. |
-| `Enter` | Selects the highlighted row. Items close the menu unless `closeOnClick={false}`; checkbox items stay open. |
+| `Enter` | Selects the highlighted row. Items close the menu unless `closeOnClick={false}`; checkbox items stay open. An inline menu never closes. |
 | `Shift` + `Enter` | Sets every checkbox item between the highlighted one and the last checkbox item you interacted with to the same state. |
 | `Shift` + `ArrowDown` / `ArrowUp` / `Home` / `End` | Previews a span of checkbox items from where you started holding Shift; releasing Shift (or pressing `Enter`) applies it. `Escape` cancels. |
-| `Escape` | Closes the command menu from the root surface or a subpage. |
+| `Escape` | Closes the command menu from the root surface or a subpage. Inline, goes back one page from a subpage, and does nothing on the root surface. |
 | `Backspace` | From an empty input on a subpage, goes back one page when `backspaceGoesBack` is enabled. |
 | Single-key `shortcut` | Selects the matching item accelerator while the command menu is active. |
-| Root `hotkey` | Toggles the dialog globally, including while focus is inside `CommandMenu.Input`. |
+| Root `hotkey` | Toggles the dialog globally, including while focus is inside `CommandMenu.Input`. An inline menu has no hotkey. |
 
-Tab cycles through Input → header/footer controls → Input. On pages without tabbable header or footer content, Tab does nothing.
+Tab cycles through Input → header/footer controls → Input. On pages without tabbable header or footer content, Tab does nothing. An inline menu leaves Tab to the page, in the order it's laid out.
 
 ## API overview
 
 | Part | Purpose |
 | --- | --- |
-| `CommandMenu.Root` | Owns open state, the dialog's modality (`modal`), and optional `hotkey` toggle. |
+| `CommandMenu.Root` | Owns open state, the dialog's modality (`modal`), and optional `hotkey` toggle, or draws the menu in place with `inline`. |
 | `CommandMenu.Trigger` | Opens the command menu from a button or custom rendered trigger. |
 | `CommandMenu.Portal`, `CommandMenu.Backdrop`, `CommandMenu.Popup` | Render the modal shell. |
 | `CommandMenu.Surface` | Provides search, highlight, selection, data-first content, and deep search context. |
@@ -322,7 +388,7 @@ Tab cycles through Input → header/footer controls → Input. On pages without 
 | `CommandMenu.Kbd` (styled registry component only) | Renders keybinding glyphs via `Kbd` from `@bazza-ui/react/kbd`; not exported by the primitive. |
 | `CommandMenu.Subpage`, `CommandMenu.SubpageTrigger`, `CommandMenu.SubpageBack`, `CommandMenu.SubpageBackItem` | Build nested command flows. |
 
-For data-first APIs, import `NodeDef`, `SubpageDef`, `DeepSearchConfig`, and `useDataList` from `@bazza-ui/react/command-menu`.
+For data-first APIs, import `NodeDef`, `SubpageDef`, `DeepSearchConfig`, and `useDataList` from `@bazza-ui/react/command-menu`. `useSubpageStack()` opens a page from code (`openPage(pageId)`) and lists the open ones (`stack`); `useSubpageContext()` reads the page a part is in.
 
 ## API Reference
 

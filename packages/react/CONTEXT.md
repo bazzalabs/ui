@@ -63,7 +63,7 @@ A nested menu that opens in its own floating popup alongside its parent; the par
 _Avoid_: nested menu, child menu, flyout
 
 **Subpage**:
-A drill-in navigation that renders a sibling surface inside the same popup, with a back affordance; the parent surface is hidden until navigated back. Temporal nesting.
+A drill-in navigation that renders a sibling surface inside the same popup (or in place, in an inline menu), with a back affordance; the parent surface is hidden until navigated back. Temporal nesting.
 _Avoid_: page, drill-down, nested view
 
 **Surface**:
@@ -85,6 +85,10 @@ _Avoid_: locked branch, inert branch
 **Popup**:
 The floating container a positioner places on screen; wraps its surfaces. Each menu level that floats independently — the root, and each open submenu — is its own popup.
 _Avoid_: popover (for menus), overlay, floating panel
+
+**Inline Menu**:
+A menu drawn in place with no popup: its surfaces render where its root is, always open, and nothing dismisses it (no outside press, no Escape, no focus trap or scroll lock). Its subpages still open in place of its root surface. Set with `inline` on the root (`CommandMenu.Root inline`), Base UI's word for a combobox list rendered without its popup.
+_Avoid_: embedded menu, static menu, command list, always-open menu
 
 **Suggestion Menu**:
 The menu family member whose query is typed into a host input it doesn't own. The popup is anchored to a point in the host's text, and DOM focus never leaves the host. Used for `/` commands, `@` mentions and `:` emoji in editors and text fields.

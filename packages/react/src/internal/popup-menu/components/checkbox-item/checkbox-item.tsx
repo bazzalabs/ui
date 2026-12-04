@@ -23,7 +23,7 @@ import {
   getSlotAttribute,
   useMaybeComponentName,
 } from '../../contexts/component-name-context.js'
-import { useMaybeMenuTree } from '../../contexts/menu-tree-context.js'
+import { useMaybeMenuTreeTier } from '../../contexts/menu-tree-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
 import { useMenuEnclosingSurface } from '../../contexts/surface-tier-context.js'
 import type {
@@ -353,7 +353,7 @@ export const PopupMenuCheckboxItem = /* @__PURE__ */ React.forwardRef<
     [composedClick, selection],
   )
 
-  const tree = useMaybeMenuTree()
+  const treeTier = useMaybeMenuTreeTier()
   // The row's press, then the drag selection it may start: after the
   // consumer's handler (`usePart`), whose `preventBaseUIHandler()` skips
   // both.
@@ -376,10 +376,10 @@ export const PopupMenuCheckboxItem = /* @__PURE__ */ React.forwardRef<
         element: event.currentTarget,
         mode: dragSelection,
         clientY: event.clientY,
-        inPopup: (target) => isInTreePopup(tree, target),
+        inPopup: (target) => isInTreePopup(treeTier, target),
       })
     },
-    [item.handlers, dragSelection, disabled, item.storeId, selection, tree],
+    [item.handlers, dragSelection, disabled, item.storeId, selection, treeTier],
   )
 
   const handlePointerMove = React.useCallback(
