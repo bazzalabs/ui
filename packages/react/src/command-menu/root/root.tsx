@@ -52,7 +52,7 @@ export interface CommandMenuRootProps {
   disabled?: boolean
   /**
    * Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.
-   * Applies to non-modal menus (`modal={false}`): a modal menu's backdrop takes presses outside it, so the elements under it are never pressed.
+   * On a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop.
    */
   getDismissExemptElements?: () => ReadonlyArray<Element | null | undefined>
   /**
