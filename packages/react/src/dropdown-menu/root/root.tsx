@@ -119,6 +119,12 @@ export interface DropdownMenuRootProps<Payload = unknown> {
   closeOnOutsidePress?: 'click' | 'pointerdown'
 
   /**
+   * Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.
+   * On a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop.
+   */
+  getDismissExemptElements?: () => ReadonlyArray<Element | null | undefined>
+
+  /**
    * Event handler called after any open/close animations have completed.
    * When `clearSearchOnClose="after-exit"` is set on Surface, the search
    * will be cleared before this callback is invoked.
@@ -207,6 +213,7 @@ export function DropdownMenuRoot<Payload = unknown>(
     items: itemsProp,
     onHighlightChange,
     closeOnOutsidePress = 'pointerdown',
+    getDismissExemptElements,
     rangeSelection = true,
     dragSelection = false,
     getAriaSelectionText,
@@ -229,6 +236,7 @@ export function DropdownMenuRoot<Payload = unknown>(
     items: itemsProp,
     onHighlightChange,
     closeOnOutsidePress,
+    getDismissExemptElements,
     disabled,
     getResolvedId,
     idScope,

@@ -9493,7 +9493,7 @@
             "type": "(() => readonly (Element | null | undefined)[]) | undefined",
             "formattedType": "() => readonly (\n  | Element\n  | null\n  | undefined\n)[]",
             "required": false,
-            "description": "Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.\nApplies to non-modal menus (`modal={false}`): a modal menu's backdrop takes presses outside it, so the elements under it are never pressed."
+            "description": "Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.\nOn a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop."
           },
           {
             "name": "getResolvedId",
@@ -9703,6 +9703,13 @@
             "required": false,
             "description": "When to close the menu on outside interactions.\n- `'pointerdown'`: Close immediately when pointer is pressed outside (default)\n- `'click'`: Close when a full click (pointerdown + pointerup) occurs outside\n\nA touch outside closes it as it taps, or moves away, in either mode, so\nstarting to scroll the page outside it doesn't close it.",
             "default": "'pointerdown'"
+          },
+          {
+            "name": "getDismissExemptElements",
+            "type": "(() => readonly (Element | null | undefined)[]) | undefined",
+            "formattedType": "() => readonly (\n  | Element\n  | null\n  | undefined\n)[]",
+            "required": false,
+            "description": "Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.\nOn a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop."
           },
           {
             "name": "onOpenChangeComplete",
@@ -14833,6 +14840,13 @@
             "required": false,
             "description": "When to close the menu on outside interactions (clicking outside or clicking the trigger when open).\n- `'pointerdown'`: Close immediately when pointer is pressed outside (default)\n- `'click'`: Close when a full click (pointerdown + pointerup) occurs outside\n\nA touch outside closes it as it taps, or moves away, in either mode, so\nstarting to scroll the page outside it doesn't close it.",
             "default": "'pointerdown'"
+          },
+          {
+            "name": "getDismissExemptElements",
+            "type": "(() => readonly (Element | null | undefined)[]) | undefined",
+            "formattedType": "() => readonly (\n  | Element\n  | null\n  | undefined\n)[]",
+            "required": false,
+            "description": "Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.\nOn a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop."
           },
           {
             "name": "onOpenChangeComplete",
