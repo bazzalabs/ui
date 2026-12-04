@@ -1093,6 +1093,10 @@ class Layer<N extends ContainingNode<N>, E>
       // Focus going nowhere (a press on nothing focusable) stays a press's
       // to dismiss
       if (relatedTarget === null || this.contains(relatedTarget)) return
+      // Focus going back to the element that had it as the latest popup
+      // opened (Base UI's stack of them, `lastFocused`) doesn't dismiss, as
+      // Base UI's focus manager has it, modal or not
+      if (relatedTarget === environment.lastFocused()) return
       // Its guards outside the popup but the trigger's first are related
       // to it, as Base UI's focus manager has them: they move focus on
       if (this.#focusOrder.isRelatedGuard(relatedTarget)) return

@@ -1249,6 +1249,43 @@ describe('focus-out', () => {
     expect(dismissals).toHaveLength(1)
   })
 
+  it('doesn’t dismiss as focus goes back to the element that had it as the latest popup opened, as Base UI’s focus manager', () => {
+    const page = createFakePage()
+    const before = page.node(page.body, 'message', true)
+    page.environment.focus(before, { preventScroll: false })
+    const { layer, item, trigger, outside, dismissals } = setup(page, {
+      outsidePress: false,
+    })
+    layer.open()
+
+    page.pointerdown(outside)
+    page.focusout(item, before)
+    page.focusout(trigger, before)
+    expect(dismissals).toEqual([])
+
+    const event = page.focusout(item, outside)
+    expect(dismissals).toEqual([{ reason: 'focus-out', event }])
+  })
+
+  it('reads the element focused before the latest open of any layer, as Base UI’s one stack', () => {
+    const page = createFakePage()
+    const before = page.node(page.body, 'message', true)
+    page.environment.focus(before, { preventScroll: false })
+    const outer = setup(page, { outsidePress: false })
+    outer.layer.open()
+    // Opened with focus in the outer popup: that's the latest
+    page.environment.focus(outer.item, { preventScroll: false })
+    const inner = setup(page, {
+      trigger: page.node(outer.item),
+      outsidePress: false,
+    })
+    inner.layer.open()
+    page.pointerdown(page.body)
+
+    const event = page.focusout(inner.item, before)
+    expect(outer.dismissals).toEqual([{ reason: 'focus-out', event }])
+  })
+
   it("doesn't dismiss as focus moves nowhere, inside, into a nested layer, or to an exempt element", () => {
     const page = createFakePage()
     const exempt = page.node()
