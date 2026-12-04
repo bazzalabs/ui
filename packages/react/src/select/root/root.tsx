@@ -227,6 +227,12 @@ export interface SelectRootProps<
    */
   closeOnOutsidePress?: 'click' | 'pointerdown'
 
+  /**
+   * Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.
+   * On a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop.
+   */
+  getDismissExemptElements?: () => ReadonlyArray<Element | null | undefined>
+
   // ===== Virtualization =====
   /**
    * Whether virtualization mode is enabled.
@@ -304,6 +310,7 @@ export function SelectRoot<
     // Behavior
     modal = true,
     closeOnOutsidePress = 'pointerdown',
+    getDismissExemptElements,
     // Virtualization
     virtualized = false,
     virtualItems,
@@ -386,6 +393,7 @@ export function SelectRoot<
     items: virtualItems,
     onHighlightChange: handleHighlightChange,
     closeOnOutsidePress,
+    getDismissExemptElements,
     // A Field's `disabled` disables it too
     disabled: fieldBinding.field.disabled || disabledProp,
   })

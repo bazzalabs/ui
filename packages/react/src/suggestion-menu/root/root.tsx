@@ -116,6 +116,11 @@ export interface SuggestionMenuRootProps<Payload = unknown> {
    * @default 'empty'
    */
   noResults?: 'empty' | 'close'
+  /**
+   * Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.
+   * On a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop.
+   */
+  getDismissExemptElements?: () => ReadonlyArray<Element | null | undefined>
   /** The menu's parts, or a function of the payload and query that returns them. */
   children:
     | React.ReactNode
@@ -193,6 +198,7 @@ export function SuggestionMenuRoot<Payload = unknown>(
     idScope = 'surface',
     getAriaResultsText = defaultGetAriaResultsText,
     noResults = 'empty',
+    getDismissExemptElements,
     children,
   } = props
 
@@ -215,8 +221,12 @@ export function SuggestionMenuRoot<Payload = unknown>(
     items: itemsProp,
     onHighlightChange,
     closeOnOutsidePress: 'pointerdown',
-    // Pressing the host input, or focusing it, never dismisses the menu.
-    getDismissExemptElements: () => [handle.host],
+    // Pressing the host input, or focusing it, never dismisses the menu;
+    // nor do the consumer's.
+    getDismissExemptElements: () => [
+      handle.host,
+      ...(getDismissExemptElements?.() ?? []),
+    ],
     getResolvedId,
     idScope,
   })
