@@ -1,3 +1,4 @@
+import { Button } from '@base-ui/react/button'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type * as React from 'react'
@@ -116,5 +117,42 @@ describe('Select.Trigger', () => {
     // Release the pointer — the resulting click must not reopen the popup
     await user.pointer('[/MouseLeft]')
     expect(screen.queryByTestId('surface')).not.toBeInTheDocument()
+  })
+
+  describe('a rendered Base UI Button', () => {
+    it('keeps its own aria-disabled while the trigger is enabled', () => {
+      render(
+        <Select.Root>
+          <Select.Trigger
+            data-testid="trigger"
+            render={<Button disabled focusableWhenDisabled />}
+          >
+            <Select.Value placeholder="Select a fruit..." />
+          </Select.Trigger>
+        </Select.Root>,
+      )
+
+      const trigger = screen.getByTestId('trigger')
+      expect(trigger).toHaveAttribute('aria-disabled', 'true')
+      expect(trigger).not.toHaveAttribute('disabled')
+    })
+
+    it('gets aria-disabled from a disabled trigger', () => {
+      render(
+        <Select.Root>
+          <Select.Trigger
+            data-testid="trigger"
+            disabled
+            render={<Button focusableWhenDisabled />}
+          >
+            <Select.Value placeholder="Select a fruit..." />
+          </Select.Trigger>
+        </Select.Root>,
+      )
+
+      const trigger = screen.getByTestId('trigger')
+      expect(trigger).toHaveAttribute('aria-disabled', 'true')
+      expect(trigger).not.toHaveAttribute('disabled')
+    })
   })
 })

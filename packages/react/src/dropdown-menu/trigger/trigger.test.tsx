@@ -1,3 +1,4 @@
+import { Button } from '@base-ui/react/button'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type * as React from 'react'
@@ -88,5 +89,42 @@ describe('DropdownMenu.Trigger', () => {
     await user.click(screen.getByTestId('trigger'))
 
     expect(screen.queryByTestId('surface')).not.toBeInTheDocument()
+  })
+
+  describe('a rendered Base UI Button', () => {
+    it('keeps its own aria-disabled while the trigger is enabled', () => {
+      render(
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger
+            data-testid="trigger"
+            render={<Button disabled focusableWhenDisabled />}
+          >
+            Open
+          </DropdownMenu.Trigger>
+        </DropdownMenu.Root>,
+      )
+
+      const trigger = screen.getByTestId('trigger')
+      expect(trigger).toHaveAttribute('aria-disabled', 'true')
+      expect(trigger).not.toHaveAttribute('disabled')
+    })
+
+    it('gets aria-disabled from a disabled trigger', () => {
+      render(
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger
+            data-testid="trigger"
+            disabled
+            render={<Button focusableWhenDisabled />}
+          >
+            Open
+          </DropdownMenu.Trigger>
+        </DropdownMenu.Root>,
+      )
+
+      const trigger = screen.getByTestId('trigger')
+      expect(trigger).toHaveAttribute('aria-disabled', 'true')
+      expect(trigger).not.toHaveAttribute('disabled')
+    })
   })
 })
