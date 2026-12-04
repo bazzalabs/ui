@@ -3,6 +3,7 @@
 import { platform } from '@base-ui/utils/platform'
 import { type LayerOpenType, REASONS } from '@bazza-ui/menu-core'
 import * as React from 'react'
+import { useInBaseUIComposite } from '../../../utils/base-ui-composite.js'
 import {
   resolveClassName,
   resolveStyle,
@@ -128,6 +129,7 @@ export function OverlayTriggerPart(
   const registration = useTriggerData(store, id, payload)
   const { mountedHere } = registration
   const hover = useHover(store, element, disabled)
+  const composite = useInBaseUIComposite()
 
   // How a click was made: Chromium's click is a `PointerEvent`; else the
   // press before it says (Base UI's `useEnhancedClickHandler`)
@@ -198,12 +200,18 @@ export function OverlayTriggerPart(
     consumer: {
       // Base UI's button rules: a native button's `type` and `disabled`,
       // another element's `role` and `aria-disabled`, out of Tab's order
-      // while disabled
+      // while disabled. Inside a Base UI composite, the composite's roving
+      // focus owns its `tabIndex`, and a native button has `aria-disabled`
+      // too (`useFocusableWhenDisabled`). What it doesn't set is left out,
+      // not `undefined`, so a `render` element's own (a `Toolbar.Button`'s)
+      // stays
       type: nativeButton ? 'button' : undefined,
       role: nativeButton ? undefined : 'button',
-      tabIndex: !nativeButton && disabled ? -1 : 0,
-      disabled: nativeButton ? disabled : undefined,
-      'aria-disabled': !nativeButton && disabled ? true : undefined,
+      ...(!composite && { tabIndex: !nativeButton && disabled ? -1 : 0 }),
+      ...(nativeButton && { disabled }),
+      ...((nativeButton ? composite : disabled) && {
+        'aria-disabled': disabled,
+      }),
       id,
       // Base UI's mark of a click trigger: a Base UI popup open elsewhere
       // leaves a press on it to its outside press, not its focus-out

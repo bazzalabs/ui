@@ -120,7 +120,7 @@
             "patterns": [
               {
                 "group": ["@base-ui/react", "@base-ui/react/**"],
-                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`) and `src/utils/base-ui-field.ts` (the Field). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
+                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`), `src/utils/base-ui-field.ts` (the Field) and `src/utils/base-ui-composite.ts` (whether a composite is above). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
               },
               {
                 "group": ["@base-ui/react/internals/**"],
@@ -162,7 +162,7 @@
             "patterns": [
               {
                 "group": ["@base-ui/react", "@base-ui/react/**"],
-                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`) and `src/utils/base-ui-field.ts` (the Field). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
+                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`), `src/utils/base-ui-field.ts` (the Field) and `src/utils/base-ui-composite.ts` (whether a composite is above). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
               },
               {
                 "group": ["@base-ui/react/internals/**"],
@@ -201,7 +201,7 @@
             "patterns": [
               {
                 "group": ["@base-ui/react", "@base-ui/react/**"],
-                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`) and `src/utils/base-ui-field.ts` (the Field). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
+                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`), `src/utils/base-ui-field.ts` (the Field) and `src/utils/base-ui-composite.ts` (whether a composite is above). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
               },
               {
                 "group": ["@base-ui/react/internals/**"],
@@ -247,7 +247,7 @@
             "patterns": [
               {
                 "group": ["@base-ui/react", "@base-ui/react/**"],
-                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`) and `src/utils/base-ui-field.ts` (the Field). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
+                "message": "The menu family imports Base UI's React package only through its adapters: `src/utils/base-ui-render.ts` (`useRender`, `mergeProps`, `makeEventPreventable`), `src/utils/base-ui-direction.ts` (`useDirection`), `src/utils/base-ui-field.ts` (the Field) and `src/utils/base-ui-composite.ts` (whether a composite is above). Import from one of them, or add what you need to one. See \"Layers\" in packages/react/AGENTS.md."
               },
               {
                 "group": ["@base-ui/react/internals/**"],

@@ -19,8 +19,8 @@ const ENTRIES = {
 
 /**
  * The adapters that only re-export Base UI (`src/utils/base-ui-*.ts`), named
- * one by one: `base-ui-field.ts` has code and `'use client'`, so it stays in
- * its client chunk. A new re-export adapter goes here too, so it shares their
+ * one by one: `base-ui-field.ts` and `base-ui-composite.ts` have code and
+ * `'use client'`, so they stay in their client chunks. A new re-export adapter goes here too, so it shares their
  * chunk, which `bench:dist-shape` names.
  */
 const BASE_UI_ADAPTER = /\/src\/utils\/base-ui-(?:render|direction)\.ts$/
