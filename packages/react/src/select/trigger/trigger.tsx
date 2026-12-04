@@ -307,6 +307,9 @@ export const SelectTrigger = /* @__PURE__ */ React.forwardRef<
       // Its id, on its element too: inside a Field, the Field's control id
       // (`Field.Label` points at it); its own, else generated
       id={controlId ?? id}
+      // In Tab's order unless disabled, inside a Base UI composite too, as
+      // Base UI's `Select.Trigger` sets it itself (UI-810)
+      tabIndex={disabled ? -1 : 0}
       render={(triggerProps, triggerState) => (
         <SelectTriggerInner
           {...rest}

@@ -18,7 +18,8 @@
  *   (`src/utils/base-ui-*.ts`, UI-701; "Layers" in packages/react/AGENTS.md):
  *   a file a menu entry reaches imports only what an adapter takes from
  *   Base UI, and in the ES module build only from the adapters' own chunk,
- *   or from the chunk whose source map names the adapter (the Field's).
+ *   or from the chunk whose source map names the adapter (the Field's, the
+ *   composite's).
  *   The CommonJS build requires Base UI where each module uses it, so there
  *   only the module paths are checked.
  * - Every relative import resolves to a file inside `dist`, and every path
