@@ -5783,6 +5783,121 @@
         "name": "CommandMenuSurfaceState",
         "kind": "interface"
       },
+      "SubpageContextValue": {
+        "name": "SubpageContextValue",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "pageId",
+            "type": "string",
+            "required": true,
+            "description": "Current page ID."
+          },
+          {
+            "name": "surfaceId",
+            "type": "string",
+            "required": true,
+            "description": "Surface ID for this page."
+          },
+          {
+            "name": "parentSurfaceId",
+            "type": "string | null",
+            "formattedType": "null | string",
+            "required": true,
+            "description": "Surface ID for the previous page, if available."
+          },
+          {
+            "name": "isActive",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether this page is currently active."
+          },
+          {
+            "name": "closeRootOnEsc",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether Escape should close the entire menu tree from this page."
+          },
+          {
+            "name": "goBack",
+            "type": "() => boolean",
+            "required": true,
+            "description": "Navigate back one page. Returns true when navigation happened."
+          }
+        ]
+      },
+      "SubpageStackContextValue": {
+        "name": "SubpageStackContextValue",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "activePageId",
+            "type": "string | null",
+            "formattedType": "null | string",
+            "required": true,
+            "description": "Active page ID; `null` when the root surface is active."
+          },
+          {
+            "name": "rootSurfaceId",
+            "type": "string",
+            "required": true,
+            "description": "Surface ID of the root surface."
+          },
+          {
+            "name": "activeSurfaceId",
+            "type": "string",
+            "required": true,
+            "description": "Surface ID for the currently active page."
+          },
+          {
+            "name": "canGoBack",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether there is a previous page to navigate back to."
+          },
+          {
+            "name": "shouldCloseRootOnEsc",
+            "type": "boolean",
+            "formattedType": "false | true",
+            "required": true,
+            "description": "Whether Escape in the active page should close the entire menu tree."
+          },
+          {
+            "name": "stack",
+            "type": "readonly string[]",
+            "required": true,
+            "description": "Open page IDs, bottom to top; empty at root."
+          },
+          {
+            "name": "registerPage",
+            "type": "(registration: SubpageRegistration) => () => void",
+            "formattedType": "(\n  registration: SubpageRegistration,\n) => () => void",
+            "required": true,
+            "description": "Register a page and return an unregister cleanup."
+          },
+          {
+            "name": "openPage",
+            "type": "(pageId: string) => boolean",
+            "required": true,
+            "description": "Push a page onto the stack. Returns true when navigation happened."
+          },
+          {
+            "name": "goBack",
+            "type": "() => boolean",
+            "required": true,
+            "description": "Pop one page from the stack. Returns true when navigation happened."
+          },
+          {
+            "name": "getSurfaceId",
+            "type": "(pageId: string) => string | null",
+            "required": true,
+            "description": "Resolve a surface ID for a page ID."
+          }
+        ]
+      },
       "AsyncContentMode": {
         "name": "AsyncContentMode",
         "kind": "typealias",
@@ -9437,18 +9552,26 @@
             "required": true
           },
           {
+            "name": "inline",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether the menu is drawn in place, with no popup: its `Surface` renders where the root is, always open.\nLeave out `Trigger`, `Portal`, `Backdrop` and `Popup`. Nothing closes it (no outside press, no Escape, no focus trap or scroll lock), and it takes no focus as it mounts.\n`open`, `defaultOpen`, `onOpenChange`, `onOpenChangeComplete`, `hotkey`, `modal` and `getDismissExemptElements` don't apply.\nChanging it remounts the menu: its search, highlight and open page start over.",
+            "default": "false"
+          },
+          {
             "name": "open",
             "type": "boolean | undefined",
             "formattedType": "false | true",
             "required": false,
-            "description": "Whether the command menu is open. To render an uncontrolled menu, use `defaultOpen` instead."
+            "description": "Whether the command menu is open. To render an uncontrolled menu, use `defaultOpen` instead. Doesn't apply `inline`."
           },
           {
             "name": "defaultOpen",
             "type": "boolean | undefined",
             "formattedType": "false | true",
             "required": false,
-            "description": "Whether the command menu is open when it first renders. To render a controlled menu, use `open` instead.",
+            "description": "Whether the command menu is open when it first renders. To render a controlled menu, use `open` instead. Doesn't apply `inline`.",
             "default": "false"
           },
           {
@@ -9456,28 +9579,28 @@
             "type": "((open: boolean, eventDetails: CommandMenuOpenChangeEventDetails) => void) | undefined",
             "formattedType": "(\n  open: boolean,\n  eventDetails: CommandMenuOpenChangeEventDetails,\n) => void",
             "required": false,
-            "description": "Called when the command menu opens or closes. The second parameter\ncontains event details, including the reason for the change;\n`eventDetails.cancel()` keeps the menu as it is."
+            "description": "Called when the command menu opens or closes. The second parameter\ncontains event details, including the reason for the change;\n`eventDetails.cancel()` keeps the menu as it is. Doesn't apply `inline`."
           },
           {
             "name": "onOpenChangeComplete",
             "type": "((open: boolean) => void) | undefined",
             "formattedType": "(open: boolean) => void",
             "required": false,
-            "description": "Called after the open or close animation finishes."
+            "description": "Called after the open or close animation finishes. Doesn't apply `inline`."
           },
           {
             "name": "hotkey",
             "type": "string | undefined",
             "formattedType": "string",
             "required": false,
-            "description": "A keyboard shortcut that toggles the menu from anywhere on the page, such as `'mod+k'`.\n`mod` is Command on Apple platforms and Control elsewhere. It also works while focus is in `CommandMenu.Input`, so the same shortcut closes the menu."
+            "description": "A keyboard shortcut that toggles the menu from anywhere on the page, such as `'mod+k'`.\n`mod` is Command on Apple platforms and Control elsewhere. It also works while focus is in `CommandMenu.Input`, so the same shortcut closes the menu.\nDoesn't apply `inline`."
           },
           {
             "name": "modal",
             "type": "\"trap-focus\" | boolean | undefined",
             "formattedType": "\"trap-focus\" | false | true",
             "required": false,
-            "description": "Whether the menu is modal: page scroll is locked and outside elements can't be interacted with while it's open.\n`'trap-focus'` keeps focus in the menu without locking the page's scroll or covering it.",
+            "description": "Whether the menu is modal: page scroll is locked and outside elements can't be interacted with while it's open.\n`'trap-focus'` keeps focus in the menu without locking the page's scroll or covering it.\nDoesn't apply `inline`.",
             "default": "true"
           },
           {
@@ -9493,7 +9616,7 @@
             "type": "(() => readonly (Element | null | undefined)[]) | undefined",
             "formattedType": "() => readonly (\n  | Element\n  | null\n  | undefined\n)[]",
             "required": false,
-            "description": "Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.\nOn a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop."
+            "description": "Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.\nOn a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop.\nDoesn't apply `inline`."
           },
           {
             "name": "getResolvedId",
@@ -9553,7 +9676,7 @@
             "type": "boolean | undefined",
             "formattedType": "false | true",
             "required": false,
-            "description": "Whether pressing Escape in this page closes the entire menu tree.\nWhen false (default), Escape navigates back one page.",
+            "description": "Whether pressing Escape in this page closes the entire menu tree.\nWhen false (default), Escape navigates back one page. An inline menu\nnever closes, so its pages always go back on Escape.",
             "default": "false"
           },
           {
@@ -12382,7 +12505,7 @@
             "type": "boolean | undefined",
             "formattedType": "false | true",
             "required": false,
-            "description": "Whether pressing Escape in this page closes the entire menu tree.\nWhen false (default), Escape navigates back one page.",
+            "description": "Whether pressing Escape in this page closes the entire menu tree.\nWhen false (default), Escape navigates back one page. An inline menu\nnever closes, so its pages always go back on Escape.",
             "default": "false"
           },
           {
@@ -13644,121 +13767,6 @@
             "required": true,
             "description": "Whether pressing Escape in this submenu closes the entire menu from the root.\nWhen true, Escape closes the entire menu tree.\nWhen false, Escape only closes this submenu and moves focus to the parent.",
             "default": "true"
-          }
-        ]
-      },
-      "SubpageContextValue": {
-        "name": "SubpageContextValue",
-        "kind": "interface",
-        "props": [
-          {
-            "name": "pageId",
-            "type": "string",
-            "required": true,
-            "description": "Current page ID."
-          },
-          {
-            "name": "surfaceId",
-            "type": "string",
-            "required": true,
-            "description": "Surface ID for this page."
-          },
-          {
-            "name": "parentSurfaceId",
-            "type": "string | null",
-            "formattedType": "null | string",
-            "required": true,
-            "description": "Surface ID for the previous page, if available."
-          },
-          {
-            "name": "isActive",
-            "type": "boolean",
-            "formattedType": "false | true",
-            "required": true,
-            "description": "Whether this page is currently active."
-          },
-          {
-            "name": "closeRootOnEsc",
-            "type": "boolean",
-            "formattedType": "false | true",
-            "required": true,
-            "description": "Whether Escape should close the entire menu tree from this page."
-          },
-          {
-            "name": "goBack",
-            "type": "() => boolean",
-            "required": true,
-            "description": "Navigate back one page. Returns true when navigation happened."
-          }
-        ]
-      },
-      "SubpageStackContextValue": {
-        "name": "SubpageStackContextValue",
-        "kind": "interface",
-        "props": [
-          {
-            "name": "activePageId",
-            "type": "string | null",
-            "formattedType": "null | string",
-            "required": true,
-            "description": "Active page ID; `null` when the root surface is active."
-          },
-          {
-            "name": "rootSurfaceId",
-            "type": "string",
-            "required": true,
-            "description": "Surface ID of the root surface."
-          },
-          {
-            "name": "activeSurfaceId",
-            "type": "string",
-            "required": true,
-            "description": "Surface ID for the currently active page."
-          },
-          {
-            "name": "canGoBack",
-            "type": "boolean",
-            "formattedType": "false | true",
-            "required": true,
-            "description": "Whether there is a previous page to navigate back to."
-          },
-          {
-            "name": "shouldCloseRootOnEsc",
-            "type": "boolean",
-            "formattedType": "false | true",
-            "required": true,
-            "description": "Whether Escape in the active page should close the entire menu tree."
-          },
-          {
-            "name": "stack",
-            "type": "readonly string[]",
-            "required": true,
-            "description": "Open page IDs, bottom to top; empty at root."
-          },
-          {
-            "name": "registerPage",
-            "type": "(registration: SubpageRegistration) => () => void",
-            "formattedType": "(\n  registration: SubpageRegistration,\n) => () => void",
-            "required": true,
-            "description": "Register a page and return an unregister cleanup."
-          },
-          {
-            "name": "openPage",
-            "type": "(pageId: string) => boolean",
-            "required": true,
-            "description": "Push a page onto the stack. Returns true when navigation happened."
-          },
-          {
-            "name": "goBack",
-            "type": "() => boolean",
-            "required": true,
-            "description": "Pop one page from the stack. Returns true when navigation happened."
-          },
-          {
-            "name": "getSurfaceId",
-            "type": "(pageId: string) => string | null",
-            "required": true,
-            "description": "Resolve a surface ID for a page ID."
           }
         ]
       },
@@ -17599,7 +17607,7 @@
             "type": "boolean | undefined",
             "formattedType": "false | true",
             "required": false,
-            "description": "Whether pressing Escape in this page closes the entire menu tree.\nWhen false (default), Escape navigates back one page.",
+            "description": "Whether pressing Escape in this page closes the entire menu tree.\nWhen false (default), Escape navigates back one page. An inline menu\nnever closes, so its pages always go back on Escape.",
             "default": "false"
           },
           {

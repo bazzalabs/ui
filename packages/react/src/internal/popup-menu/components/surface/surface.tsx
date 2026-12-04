@@ -8,7 +8,11 @@ import {
   resolveStyle,
 } from '../../../../utils/resolve-state-props.js'
 import type { ComponentProps } from '../../../../utils/types.js'
-import { preventedBeforePart, usePart } from '../../../../utils/use-part.js'
+import {
+  preventedBeforePart,
+  thenAlways,
+  usePart,
+} from '../../../../utils/use-part.js'
 import {
   defaultFilter,
   type FilterFn,
@@ -31,7 +35,10 @@ import {
 import { useFocusOwner } from '../../contexts/focus-owner-context.js'
 import { useMaybeFocusZoneRegistry } from '../../contexts/focus-zone-context.js'
 import { useGraftPoint } from '../../contexts/graft-point-context.js'
-import { useMenuTree } from '../../contexts/menu-tree-context.js'
+import {
+  useMaybeMenuTreeTier,
+  useMenuTree,
+} from '../../contexts/menu-tree-context.js'
 import { useMaybeSubmenuContext } from '../../contexts/submenu-context.js'
 import { SubpageHostContext } from '../../contexts/subpage-host-context.js'
 import { useMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
@@ -56,6 +63,7 @@ import { useMenuElement } from '../../hooks/use-menu-element.js'
 import { useInactiveRootResolution } from '../../hooks/use-resolution.js'
 import { isPopupMenuNode } from '../../menu-tree/resolve.js'
 import { isPageOfPopup } from '../../store/subpage-stack.js'
+import { runDeferredSteps } from '../../utils/defer-to-popup.js'
 import { getTabbables } from '../../utils/tabbables.js'
 import { PopupMenuCheckboxSelectionStatus } from './checkbox-selection-status.js'
 
@@ -219,6 +227,9 @@ export const PopupMenuSurface = /* @__PURE__ */ React.forwardRef<
     asyncContent !== undefined ||
     deepSearch !== undefined ||
     props.includeInDeepSearch !== undefined
+
+  // Whether the Surface is an inline menu's, which no popup holds.
+  const inlineTree = useMaybeMenuTreeTier()?.inline ?? false
 
   // The surface's tier, made where its store was (a root, a submenu or a
   // subpage): its store, depth and settings.
@@ -470,11 +481,16 @@ export const PopupMenuSurface = /* @__PURE__ */ React.forwardRef<
   // Auto-focus when becoming owner
   // Skip for Combobox where the input is outside the popup and should retain focus
   const hasAutoFocusedRef = React.useRef(false)
+  // An inline root's own Surface takes no focus as it mounts: only once it
+  // shows again after a page hid it (`MenuTreeTier.inline`).
+  const inlineRoot = inlineTree && tier.isRoot
+  const hiddenOnceRef = React.useRef(false)
 
   React.useEffect(() => {
     if (!isSurfaceActive || !open) {
       hasAutoFocusedRef.current = false
     }
+    if (!isSurfaceActive) hiddenOnceRef.current = true
   }, [isSurfaceActive, open])
 
   React.useEffect(() => {
@@ -482,6 +498,7 @@ export const PopupMenuSurface = /* @__PURE__ */ React.forwardRef<
     if (!isSurfaceActive || !isOwner || skipAutoFocus || !open) {
       return
     }
+    if (inlineRoot && !hiddenOnceRef.current) return
 
     // Use setTimeout(0) to push focus to the next macrotask
     // This allows FloatingFocusManager's cleanup to complete before we focus
@@ -536,6 +553,7 @@ export const PopupMenuSurface = /* @__PURE__ */ React.forwardRef<
     isOwner,
     skipAutoFocus,
     open,
+    inlineRoot,
     store,
     popupMenuContext.explicitTabBehavior,
     focusZoneRegistry,
@@ -722,7 +740,13 @@ export const PopupMenuSurface = /* @__PURE__ */ React.forwardRef<
   const element = usePart({
     render,
     ref: [surfaceRef, tier.surfaceRef, forwardedRef, elementRef],
-    consumer: rest,
+    // An inline menu's Surface stands in for its popup: it runs the steps a
+    // native listener held for a key on its content (`deferToPopup`) after
+    // the consumer's handler, whatever that does, as `CommandMenu.Popup`
+    // does (`thenAlways`). The Input and List run them first for theirs.
+    consumer: inlineTree
+      ? { ...rest, onKeyDown: thenAlways(rest.onKeyDown, runDeferredSteps) }
+      : rest,
     props: {
       ...(slotAttr ? { [slotAttr]: '' } : {}),
       className: resolveClassName(className, {}),

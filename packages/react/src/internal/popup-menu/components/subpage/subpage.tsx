@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { ListboxContextProvider, ListboxStore } from '../../../listbox/index.js'
+import { useMaybeMenuTreeTier } from '../../contexts/menu-tree-context.js'
 import { PopupMenuContext } from '../../contexts/popup-menu-context.js'
 import { PopupSurfaceIdContext } from '../../contexts/popup-surface-id-context.js'
 import { SubpageContext } from '../../contexts/subpage-context.js'
@@ -19,7 +20,8 @@ export interface PopupMenuSubpageProps {
   pageId: string
   /**
    * Whether pressing Escape in this page closes the entire menu tree.
-   * When false (default), Escape navigates back one page.
+   * When false (default), Escape navigates back one page. An inline menu
+   * never closes, so its pages always go back on Escape.
    * @default false
    */
   closeRootOnEsc?: boolean
@@ -33,11 +35,14 @@ export interface PopupMenuSubpageProps {
  * Doesn't render its own HTML element.
  */
 export function PopupMenuSubpage(props: PopupMenuSubpageProps) {
-  const { pageId, closeRootOnEsc = false, children } = props
+  const { pageId, children } = props
 
   // The page shares its popup's level: its depth and its settings.
   const parentTier = useMaybeMenuSurfaceTier()
   const parentSettings = useMaybeMenuSurfaceSettings()
+  // An inline root never closes: Escape on its pages goes back a page.
+  const inline = useMaybeMenuTreeTier()?.inline ?? false
+  const closeRootOnEsc = (props.closeRootOnEsc ?? false) && !inline
 
   // A page renders in its popup: none outside one.
   const host = React.useContext(SubpageHostContext)

@@ -49,6 +49,7 @@ export {
   useMenuRoot,
   useMenuRootActions,
 } from './shell/menu-root.js'
+export { MenuRootInline } from './shell/menu-root-inline.js'
 export {
   LAYER_DIALOG,
   OverlayDialogBackdrop,

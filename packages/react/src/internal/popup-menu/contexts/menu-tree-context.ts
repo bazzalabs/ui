@@ -55,6 +55,12 @@ export class MenuTreeTier {
     readonly focusZones: FocusZoneRegistry,
     /** The root's aim guard, shared by every tier the root makes. */
     aimGuard: AimGuardHolder,
+    /**
+     * Whether the root renders inline (`MenuRootInline`): always open, with
+     * no popup layer. Its root Surface takes no focus as it mounts, and its
+     * subpages go back on Escape (`closeRootOnEsc` doesn't apply).
+     */
+    readonly inline = false,
   ) {
     this.#aimGuard = aimGuard
   }
