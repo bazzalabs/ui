@@ -26,6 +26,12 @@ import type {
  * moves away: Base UI's "sloppy" press skips a touch's `pointerdown`, so a
  * scroll or a long press starting outside doesn't dismiss at once (Base
  * UI's "intentional" and "sloppy" presses).
+ *
+ * In every mode, only an event that reaches its target decides, as Base
+ * UI's dismissal decides on the target: one a listener on its way stopped
+ * (a row's `onClickCapture`) doesn't dismiss. A mouse's or a pen's press
+ * whose `pointerdown` was stopped is decided by its `mousedown` instead, as
+ * Base UI's "sloppy" press.
  */
 export type OutsidePressMode = 'pointerdown' | 'click' | 'sloppy'
 
@@ -95,6 +101,8 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
   #endOfTask: ClockHandle | undefined
   #cancelPending = () => {}
   #pointerDownOutside = false
+  /** The outside press's `pointerdown` reached its target. */
+  #pressReached = false
   /** What waits on an event's dispatch, dropped when the layer resets. */
   readonly #pending = new Set<() => void>()
   // Click mode
@@ -148,6 +156,8 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
         // A touch's compatibility event, in either mode
         if (mode === 'click' || this.#pointerType === 'touch') {
           this.#mouseDown(input)
+        } else {
+          this.#stoppedPressMouseDown(input)
         }
         break
       case 'click':
@@ -200,6 +210,42 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     return drop
   }
 
+  /** `environment.atTarget`, dropped when the layer resets. */
+  #atTarget(event: E, run: () => void): () => void {
+    let done = false
+    const drop = () => {
+      done = true
+      this.#pending.delete(drop)
+      cancel()
+    }
+    const cancel = this.#host.environment.atTarget(event, () => {
+      done = true
+      this.#pending.delete(drop)
+      run()
+    })
+    if (!done) this.#pending.add(drop)
+    return drop
+  }
+
+  /**
+   * Runs `run` once `event`'s dispatch is over, if it reached its target:
+   * one a listener on its way stopped decides nothing.
+   */
+  #afterTarget(event: E, run: () => void): () => void {
+    let reached = false
+    const dropTarget = this.#atTarget(event, () => {
+      reached = true
+    })
+    const dropDispatch = this.#afterDispatch(event, () => {
+      dropTarget()
+      if (reached) run()
+    })
+    return () => {
+      dropTarget()
+      dropDispatch()
+    }
+  }
+
   #pointerDown(
     input: Extract<LayerInput<N, E>, { type: 'pointerdown' }>,
     mode: OutsidePressMode,
@@ -243,19 +289,49 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
 
     // Decide once the press reaches its target, after the layer's parts on
     // the way could claim it
-    this.#cancelPending = this.#afterDispatch(event, () => {
+    this.#pressReached = false
+    const dropTarget = this.#atTarget(event, () => {
+      this.#pressReached = true
+    })
+    const dropDispatch = this.#afterDispatch(event, () => {
       this.#cancelPending = () => {}
+      dropTarget()
       if (this.#gesture !== gesture || !host.isOpen()) return
       if (host.claimed(event)) {
         gesture.claimed = true
         return
       }
       // A touch's waits for its tap or its move away; one its element
-      // decides as it goes down, for its click
-      if (mode !== 'click' && input.pointerType !== 'touch' && !byClick) {
+      // decides as it goes down, for its click; one stopped on its way, for
+      // its `mousedown`
+      if (
+        mode !== 'click' &&
+        input.pointerType !== 'touch' &&
+        !byClick &&
+        this.#pressReached
+      ) {
         this.#report(gesture)
       }
     })
+    this.#cancelPending = () => {
+      dropTarget()
+      dropDispatch()
+    }
+  }
+
+  /**
+   * A mouse's or a pen's `mousedown` in `pointerdown` and `sloppy` modes:
+   * the press outside dismisses on it when its `pointerdown` was stopped
+   * before its target, as Base UI's "sloppy" press dismisses on either.
+   */
+  #stoppedPressMouseDown(
+    input: Extract<LayerInput<N, E>, { type: 'mousedown' }>,
+  ): void {
+    const gesture = this.#gesture
+    if (!gesture || gesture.reported || this.#pressReached) return
+    if (this.#pointerType === 'touch' || this.#byClick) return
+    if (this.#host.claimed(gesture.event)) return
+    this.#pressOutside(input)
   }
 
   #readStartPrevented(event: E): void {
@@ -318,7 +394,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     const host = this.#host
     const { target, event } = input
     if (host.isExempt(target) || host.contains(target)) return
-    this.#afterDispatch(event, () => {
+    this.#afterTarget(event, () => {
       if (!this.#outsideFacts(input)) return
       // A click no press made while the layer was open finishes the press
       // that opened it (a drag release)
@@ -337,9 +413,20 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
       { type: 'touchstart' | 'touchmove' | 'touchend' }
     >,
   ): void {
-    const host = this.#host
     if (input.type === 'touchstart') this.#pointerType = 'touch'
-    if (host.containsOwn(input.target)) return
+    if (this.#host.containsOwn(input.target)) return
+    // The touch is followed as its events reach their target, as Base UI's
+    const drop = this.#atTarget(input.event, () => this.#touchAtTarget(input))
+    this.#afterDispatch(input.event, drop)
+  }
+
+  #touchAtTarget(
+    input: Extract<
+      LayerInput<N, E>,
+      { type: 'touchstart' | 'touchmove' | 'touchend' }
+    >,
+  ): void {
+    const host = this.#host
     if (input.type === 'touchstart') {
       if (!input.point) return
       const touch: TouchState = {
@@ -358,7 +445,7 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     const touch = this.#touch
     if (!touch) return
     if (input.type === 'touchend') {
-      if (touch.dismissOnTouchEnd) this.#pressOutside(input)
+      if (touch.dismissOnTouchEnd) this.#pressOutside(input, true)
       this.#endTouch()
       return
     }
@@ -369,19 +456,25 @@ export class OutsidePress<N extends ContainingNode<N>, E> {
     )
     if (distance > TOUCH_END_DISTANCE) touch.dismissOnTouchEnd = true
     if (distance > TOUCH_MOVE_DISTANCE) {
-      this.#pressOutside(input)
+      this.#pressOutside(input, true)
       this.#endTouch()
     }
   }
 
-  /** A touch's press outside (Base UI's "sloppy" press). */
-  #pressOutside(input: LayerInput<N, E>): void {
+  /**
+   * A press outside as it goes (Base UI's "sloppy" press): a touch's, or
+   * the `mousedown` of a press its `pointerdown` didn't decide. `reached`:
+   * its event reached its target already (a touch's, decided there).
+   */
+  #pressOutside(input: LayerInput<N, E>, reached = false): void {
     if (!('target' in input)) return
     const { target, event } = input
     if (this.#host.isExempt(target) || this.#host.contains(target)) return
-    this.#afterDispatch(event, () => {
+    const decide = () => {
       if (this.#outsideFacts(input)) this.#reportGesture(event)
-    })
+    }
+    if (reached) this.#afterDispatch(event, decide)
+    else this.#afterTarget(event, decide)
   }
 
   /**

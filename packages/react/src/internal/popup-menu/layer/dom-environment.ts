@@ -196,6 +196,25 @@ function createDomLayerEnvironment(doc: Document): DomLayerEnvironment {
       win.addEventListener(event.type, last)
       return cancel
     },
+    atTarget(event, run) {
+      // On the node it's dispatched to, as Base UI's dismissal listens
+      // (`getTarget`): a listener on the way that stops it keeps it from
+      // there. One dispatched to the page itself has only the page's
+      // listeners before it
+      const target = event.composedPath?.()[0] ?? event.target
+      if (!target || target === doc) {
+        run()
+        return () => {}
+      }
+      const reached = (current: Event) => {
+        if (current !== event) return
+        cancel()
+        run()
+      }
+      const cancel = () => target.removeEventListener(event.type, reached)
+      target.addEventListener(event.type, reached)
+      return cancel
+    },
     isDefaultPrevented: (event) => event.defaultPrevented,
     preventDefault: (event) => event.preventDefault(),
     stopPropagation: (event) => event.stopPropagation(),

@@ -760,6 +760,163 @@ describe('an outside press (click)', () => {
   })
 })
 
+// Base UI's dismissal decides each press on its target: one a listener on
+// its way stopped before it doesn't dismiss
+describe('an outside press stopped before its target', () => {
+  const before = { stoppedBeforeTarget: true }
+
+  it("doesn't dismiss for a click, in click mode, nor once its dispatch is over; one stopped past its target does then", () => {
+    const { page, layer, outside, dismissals } = setup(undefined, {
+      outsidePress: 'click',
+    })
+    layer.open()
+
+    page.pointerdown(outside)
+    page.dispatch({ type: 'pointerup', target: outside })
+    const stopped = page.dispatch(
+      { type: 'click', target: outside, virtual: false },
+      before,
+    )
+    page.finish(stopped)
+    expect(dismissals).toEqual([])
+
+    page.pointerdown(outside)
+    page.dispatch({ type: 'pointerup', target: outside })
+    const click = page.dispatch(
+      { type: 'click', target: outside, virtual: false },
+      { stopped: true },
+    )
+    expect(dismissals).toEqual([])
+    page.finish(click)
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: click }])
+  })
+
+  it("doesn't dismiss for a click no press made, in pointerdown mode", () => {
+    const { page, layer, outside, dismissals } = setup()
+    layer.open()
+
+    const stopped = page.dispatch(
+      { type: 'click', target: outside, virtual: true },
+      before,
+    )
+    page.finish(stopped)
+    expect(dismissals).toEqual([])
+
+    const click = page.dispatch({
+      type: 'click',
+      target: outside,
+      virtual: true,
+    })
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: click }])
+  })
+
+  for (const mode of ['pointerdown', 'sloppy'] as const) {
+    it(`dismisses for a mouse's press on its mousedown when its pointerdown was stopped, in ${mode} mode, as Base UI's "sloppy" press`, () => {
+      const { page, layer, outside, dismissals } = setup(undefined, {
+        outsidePress: mode,
+      })
+      layer.open()
+
+      const press = page.pointerdown(outside, before)
+      page.finish(press)
+      expect(dismissals).toEqual([])
+      const mousedown = page.dispatch({ type: 'mousedown', target: outside })
+
+      expect(dismissals).toEqual([
+        { reason: 'outside-press', event: mousedown },
+      ])
+    })
+  }
+
+  it("doesn't dismiss for a mouse's press stopped whole, nor for a press on its own element after one", () => {
+    const { page, layer, outside, item, dismissals } = setup()
+    layer.open()
+
+    const press = page.pointerdown(outside, before)
+    const mousedown = page.dispatch(
+      { type: 'mousedown', target: outside },
+      before,
+    )
+    page.finish(press)
+    page.finish(mousedown)
+    page.pointerdown(item)
+    page.dispatch({ type: 'mousedown', target: outside })
+
+    expect(dismissals).toEqual([])
+  })
+
+  it("doesn't dismiss for a touch's tap whose mousedown was stopped", () => {
+    const { page, layer, outside, dismissals } = setup()
+    layer.open()
+
+    page.pointerdown(outside, { pointerType: 'touch' })
+    page.dispatch({
+      type: 'touchstart',
+      target: outside,
+      point: { x: 0, y: 0 },
+    })
+    page.dispatch({ type: 'pointerup', target: outside })
+    page.dispatch({ type: 'touchend', target: outside, point: null })
+    const mousedown = page.dispatch(
+      { type: 'mousedown', target: outside },
+      before,
+    )
+    page.finish(mousedown)
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('doesn’t dismiss for a swipe’s end stopped before its target', () => {
+    const { page, layer, outside, dismissals } = setup()
+    layer.open()
+
+    page.dispatch({
+      type: 'touchstart',
+      target: outside,
+      point: { x: 0, y: 0 },
+    })
+    page.dispatch({ type: 'touchmove', target: outside, point: { x: 0, y: 7 } })
+    const end = page.dispatch(
+      { type: 'touchend', target: outside, point: null },
+      before,
+    )
+    page.finish(end)
+
+    expect(dismissals).toEqual([])
+  })
+
+  it('follows a touch as its events reach their target: a move away stopped doesn’t dismiss, the next one does', () => {
+    const { page, layer, outside, dismissals } = setup()
+    layer.open()
+    const start = {
+      type: 'touchstart',
+      target: outside,
+      point: { x: 0, y: 0 },
+    } as const
+
+    page.dispatch(start, before)
+    page.dispatch({
+      type: 'touchmove',
+      target: outside,
+      point: { x: 0, y: 11 },
+    })
+    expect(dismissals).toEqual([])
+
+    page.dispatch(start)
+    page.dispatch(
+      { type: 'touchmove', target: outside, point: { x: 0, y: 11 } },
+      before,
+    )
+    expect(dismissals).toEqual([])
+    const move = page.dispatch({
+      type: 'touchmove',
+      target: outside,
+      point: { x: 0, y: 12 },
+    })
+    expect(dismissals).toEqual([{ reason: 'outside-press', event: move }])
+  })
+})
+
 describe('Escape', () => {
   it('leaves an Escape to the page while a popup it doesn’t know is open inside its own', () => {
     let foreignOpen = true

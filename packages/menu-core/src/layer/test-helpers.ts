@@ -67,9 +67,11 @@ interface Pending {
  * A page for layers to run on. `dispatch` reports an event to the layers
  * listening, then lets it reach its target: what the layers wait for runs
  * (`afterDispatch`), after `onTheWay`, which stands for the listeners
- * between (a part claiming the event, preventing its default action). With
- * `stopped`, it waits for `finish` instead, as an event a listener on the
- * way stopped does for the end of its dispatch.
+ * between (a part claiming the event, preventing its default action), and
+ * what waits for its target before (`atTarget`). With `stopped`, it waits
+ * for `finish` instead, as an event a listener past its target stopped
+ * does for the end of its dispatch; with `stoppedBeforeTarget`, it doesn't
+ * reach its target either.
  */
 export function createFakePage() {
   const body = new FakeNode(null, 'body')
@@ -78,6 +80,7 @@ export function createFakePage() {
   const listeners = new Set<(input: Input) => void>()
   const atDocument = new Set<(event: FakeEvent) => void>()
   let pending: Pending[] = []
+  let atTarget: Pending[] = []
   const microtasks: Array<() => void> = []
   const flushMicrotasks = () => {
     for (let task = microtasks.shift(); task; task = microtasks.shift()) task()
@@ -121,6 +124,13 @@ export function createFakePage() {
       pending.push(entry)
       return () => {
         pending = pending.filter((other) => other !== entry)
+      }
+    },
+    atTarget(event, run) {
+      const entry = { event, run }
+      atTarget.push(entry)
+      return () => {
+        atTarget = atTarget.filter((other) => other !== entry)
       }
     },
     holdPress(event, end) {
@@ -282,6 +292,8 @@ export function createFakePage() {
     options: {
       onTheWay?: (event: FakeEvent) => void
       stopped?: boolean
+      /** A listener on its way stopped it before its target. */
+      stoppedBeforeTarget?: boolean
       scrollbar?: boolean
     } = {},
   ): FakeEvent {
@@ -296,6 +308,10 @@ export function createFakePage() {
     const full = { ...input, event } as Input
     for (const listener of [...listeners]) listener(full)
     options.onTheWay?.(event)
+    if (options.stoppedBeforeTarget) return event
+    const due = atTarget.filter((entry) => entry.event === event)
+    atTarget = atTarget.filter((entry) => entry.event !== event)
+    for (const entry of due) entry.run()
     if (!options.stopped) finish(event)
     return event
   }

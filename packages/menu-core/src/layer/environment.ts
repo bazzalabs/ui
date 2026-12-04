@@ -122,6 +122,12 @@ export interface LayerEnvironment<N extends ContainingNode<N>, E> {
    */
   afterDispatch(event: E, run: () => void): () => void
   /**
+   * Runs `run` as `event` reaches its target, after the listeners on its
+   * way there, as Base UI's dismissal listens on the target: never when one
+   * of them stopped it. Returns a function that cancels it.
+   */
+  atTarget(event: E, run: () => void): () => void
+  /**
    * A press outside dismissed a layer (the dismissal went through): when
    * it's a person's press going down with the button that clicks, the page
    * follows it, calling `end` once it's over (its click, its release with

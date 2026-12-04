@@ -65,7 +65,7 @@ describe('outside press', () => {
     expect(openChangeCalls(onOpenChange)).toEqual([[false, 'outside-press']])
   })
 
-  it('reports a stopped outside press once when the consumer keeps a controlled menu open', async () => {
+  it('reports a press whose pointerdown an ancestor stopped as its mousedown, then its focus-out, when the consumer keeps a controlled menu open', async () => {
     const onOpenChange = vi.fn()
     render(
       <>
@@ -87,9 +87,14 @@ describe('outside press', () => {
     await userEvent.click(screen.getByTestId('outside'))
     await sleep(50)
 
-    // The focus-out reports the press; the deferred decision mustn't again.
+    // Its `mousedown` reports the press, as an unstopped press's
+    // `pointerdown` does, then the focus-out, as Base UI's Menu (probed
+    // against Base UI 1.8.0) reports a press its `pointerdown` didn't decide
     expect(screen.getByTestId('popup')).toBeInTheDocument()
-    expect(openChangeCalls(onOpenChange)).toEqual([[false, 'outside-press']])
+    expect(openChangeCalls(onOpenChange)).toEqual([
+      [false, 'outside-press'],
+      [false, 'focus-out'],
+    ])
   })
 
   it("doesn't turn a later focus-out into an outside press after the consumer cancels a trigger press", async () => {
