@@ -835,6 +835,9 @@ function warnOfUnfedKeys(
     ...environment,
     listen: (listener) =>
       environment.listen((input) => {
+        // A script's key at the window is at no node: `contains` throws for
+        // it
+        const target = input.event.target
         if (
           input.type === 'keydown' &&
           input.key === 'Escape' &&
@@ -843,9 +846,8 @@ function warnOfUnfedKeys(
           !input.composing &&
           !input.handled &&
           !fed.has(input.event) &&
-          getElements().some((element) =>
-            element?.contains(input.event.target as Node | null),
-          )
+          isNode(target) &&
+          getElements().some((element) => element?.contains(target))
         ) {
           warn(
             'useLayer: an Escape from inside the popup or its trigger reached the page before its layer. Pass `popupProps.onKeyDown` to the popup element and `triggerProps.onKeyDown` to the trigger, so the layer takes the key there first.',
