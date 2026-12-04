@@ -1,5 +1,43 @@
 # @bazza-ui/react
 
+## 0.1.0-canary.20
+
+### Minor Changes
+
+- [#715](https://github.com/bazzalabs/ui/pull/715) [`e8766d7`](https://github.com/bazzalabs/ui/commit/e8766d75ed64b36639e3c84055f27fee145a1edb) Thanks [@kianbazza](https://github.com/kianbazza)! - `CommandMenu.Root` takes `inline`, which draws the menu in place with no popup: its `Surface`, `Input`, `List`, pages and data-first `content` render where the root is, always open. Leave out `Trigger`, `Portal`, `Backdrop` and `Popup`.
+
+  - Nothing closes it: choosing a row runs its `onSelect` and keeps the menu, its search and its open page as they were, and a press outside it or `Escape` on its first page does nothing.
+  - It traps no focus and locks no scroll: `Tab` moves on through the page. It takes no focus as it mounts; give its `Input` `autoFocus` where it should.
+  - Pages work as in the popup: `Backspace` in an empty page `Input` goes back a page, and so does `Escape`, since there's nothing to close (`closeRootOnEsc` doesn't apply inline). Opening a page focuses its `Input`, and going back focuses the first page's. Data-first subpages and their `asyncNodes` loaders work as in the popup, a page that searches as you type into it included.
+  - Its first row is highlighted as it mounts, and the best match after each search.
+  - `open`, `defaultOpen`, `onOpenChange`, `onOpenChangeComplete`, `hotkey`, `modal` and `getDismissExemptElements` don't apply to an inline menu. Changing `inline` remounts the menu.
+  - It listens for no press outside it: a press on the page costs it nothing.
+
+  `@bazza-ui/react/command-menu` now also exports the subpage hooks `DropdownMenu` and `ContextMenu` export: `useSubpageStack`, `useMaybeSubpageStack` and `SubpageStackContextValue` (open a page from code with `openPage(pageId)`, or read the open pages from `stack`), and `useSubpageContext`, `useMaybeSubpageContext` and `SubpageContextValue`.
+
+  This replaces holding a menu root open by hand with `@bazza-ui/react/internal/popup-menu` (`usePopupMenuRoot`, `PopupMenuProviders`, `PopupSurfaceIdContext`, `SubpageStackContext`, `DataPopupContext`), which stopped working in 0.1.0-canary.19: a `CommandMenu.Subpage` under such a root throws "Subpage components must be used within a PopupMenu.Popup".
+
+### Patch Changes
+
+- [#709](https://github.com/bazzalabs/ui/pull/709) [`27ed836`](https://github.com/bazzalabs/ui/commit/27ed8365a3bc07b99b4c30be0c99fd86eb8fe4f3) Thanks [@kianbazza](https://github.com/kianbazza)! - In development, an Escape `keydown` dispatched at `window` while a menu is open no longer throws `TypeError: Failed to execute 'contains' on 'Node'`. The check that warns of an Escape the popup's `onKeyDown` didn't take now passes over a key that isn't at an element, so the menu closes as it does in production. An Escape dispatched at `document` already worked and is unchanged.
+
+- [#711](https://github.com/bazzalabs/ui/pull/711) [`12d453a`](https://github.com/bazzalabs/ui/commit/12d453aaa6276b70bcd5b251fe0a384fe880ca42) Thanks [@kianbazza](https://github.com/kianbazza)! - Add `getDismissExemptElements` to `DropdownMenu.Root` and `ContextMenu.Root`, as `CommandMenu.Root` has it: elements outside the menu whose press, or focus moving to them, doesn't close it or its submenus, read when the event happens. A modal menu's backdrop takes presses on the elements under it, so on a modal menu it only reaches elements stacked above the backdrop. Since canary.19, an element outside a menu no longer keeps it open by carrying `data-popup-open`: return it from `getDismissExemptElements` instead.
+
+- [#713](https://github.com/bazzalabs/ui/pull/713) [`c869249`](https://github.com/bazzalabs/ui/commit/c86924932614bb5ba560e47d8077c0fcdbacb3b4) Thanks [@kianbazza](https://github.com/kianbazza)! - A press outside a menu that a listener stops before it reaches its target no longer closes the menu, as on Base UI's dismissal before canary.19. This covers `ContextMenu`, `DropdownMenu`, `Select`, `Combobox`, `SuggestionMenu` and `CommandMenu`, modal or not.
+
+  - A click whose propagation an element's capture handler stops (an `onClickCapture` that calls `event.stopPropagation()`) leaves the menu open. In canary.19 it closed the menu about a frame later. This includes the click that a touch's lift fires after a press-and-hold opened a `ContextMenu`.
+  - The same goes for each event of a press outside the menu: a stopped `mousedown`, `touchstart`, `touchmove` or `touchend` doesn't close the menu itself. The press can still close it through its other events, as on Base UI: a tap whose touch events are stopped closes it on its `mousedown`.
+  - A mouse or pen press whose `pointerdown` is stopped before its target now closes the menu on its `mousedown`, as Base UI's menu does. The `outside-press` close's event is then the `mousedown`, and it comes before focus moves, as for a press nobody stopped: a controlled menu its consumer keeps open hears `outside-press`, then `focus-out`. In canary.19 it heard `outside-press` once. If the `mousedown` is stopped too, or never fires, the press doesn't close the menu, unless focus leaves it. Before, the stopped `pointerdown` closed it on its own.
+  - A press stopped after it reached its target (in a bubbling `onClick`) still closes the menu, as before.
+
+- [#710](https://github.com/bazzalabs/ui/pull/710) [`9a346fe`](https://github.com/bazzalabs/ui/commit/9a346fea3d36c1043071374491def2d12631f9e1) Thanks [@kianbazza](https://github.com/kianbazza)! - `DropdownMenu.Trigger`, `Select.Trigger` and `CommandMenu.Trigger` keep the `aria-disabled` of a component they render. A trigger rendered as Base UI's `<Button disabled focusableWhenDisabled />` lost its `aria-disabled="true"` in canary.19, so screen readers announced it as available while it ignored clicks. The same happened to a trigger given `disabled` itself, rendered as a `focusableWhenDisabled` `Button`. Both have `aria-disabled="true"` again, as with Base UI's own triggers.
+
+- [#712](https://github.com/bazzalabs/ui/pull/712) [`f2f6321`](https://github.com/bazzalabs/ui/commit/f2f632175e5d77f4e184edf007d9705e847ca16e) Thanks [@kianbazza](https://github.com/kianbazza)! - `DropdownMenu.Trigger` and `CommandMenu.Trigger` inside a Base UI composite, such as a `Toolbar` or `Menubar`, leave their `tabIndex` to the composite again, as Base UI's `Menu.Trigger` and `Dialog.Trigger` do. Since canary.19, a trigger rendering `Toolbar.Button` (`<DropdownMenu.Trigger render={<Toolbar.Button />} />`) set `tabIndex={0}`, so the toolbar had an extra Tab stop.
+
+  Inside a composite, `DropdownMenu.Trigger`, `CommandMenu.Trigger` and `Select.Trigger` also set `aria-disabled` when they render a native `<button>`, as Base UI's triggers do, so a disabled trigger rendering `Toolbar.Button` is announced as disabled again.
+
+  `Select.Trigger` follows Base UI's `Select.Trigger`, which sets its own `tabIndex`: `0`, or `-1` while disabled, inside a composite too. So a `Select.Trigger` rendering `Toolbar.Button` is still its own Tab stop, as Base UI's is, and a disabled `Select.Trigger` now has `tabIndex={-1}` where it had `0`.
+
 ## 0.1.0-canary.19
 
 ### Minor Changes
