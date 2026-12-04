@@ -248,6 +248,12 @@ export interface ComboboxRootProps<
    */
   openOnFocus?: boolean
 
+  /**
+   * Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.
+   * On a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop.
+   */
+  getDismissExemptElements?: () => ReadonlyArray<Element | null | undefined>
+
   // ===== Virtualization =====
   /**
    * Whether virtualization mode is enabled.
@@ -352,6 +358,7 @@ export function ComboboxRoot<
     modal = false,
     closeOnSelect: closeOnSelectProp,
     openOnFocus = true,
+    getDismissExemptElements,
     // Virtualization
     virtualized = false,
     virtualItems,
@@ -430,11 +437,12 @@ export function ComboboxRoot<
     disabled: fieldBinding.field.disabled || disabledProp,
     // Its InputWrapper, Clear and Icon, as Base UI's combobox's input
     // group, clear and trigger: a press on one isn't outside it, in a
-    // wrapper or not
+    // wrapper or not; then the consumer's
     getDismissExemptElements: () => [
       inputWrapperRef.current,
       clearRef.current,
       iconRef.current,
+      ...(getDismissExemptElements?.() ?? []),
     ],
   })
   useMenuRootActions(root, actionsRef)

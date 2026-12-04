@@ -2190,6 +2190,13 @@
             "default": "true"
           },
           {
+            "name": "getDismissExemptElements",
+            "type": "(() => readonly (Element | null | undefined)[]) | undefined",
+            "formattedType": "() => readonly (\n  | Element\n  | null\n  | undefined\n)[]",
+            "required": false,
+            "description": "Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.\nOn a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop."
+          },
+          {
             "name": "virtualized",
             "type": "boolean | undefined",
             "formattedType": "false | true",
@@ -20250,6 +20257,13 @@
             "default": "'pointerdown'"
           },
           {
+            "name": "getDismissExemptElements",
+            "type": "(() => readonly (Element | null | undefined)[]) | undefined",
+            "formattedType": "() => readonly (\n  | Element\n  | null\n  | undefined\n)[]",
+            "required": false,
+            "description": "Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.\nOn a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop."
+          },
+          {
             "name": "virtualized",
             "type": "boolean | undefined",
             "formattedType": "false | true",
@@ -22822,6 +22836,13 @@
             "required": false,
             "description": "What happens when nothing matches the query, once every search for it has\nfinished.\n- `'empty'`: the menu stays open and shows `Empty`; Enter reaches the host.\n- `'close'`: the menu closes (reason `'no-results'`). An `update()` with\n  the same query leaves it closed; one with any other query searches\n  again.",
             "default": "'empty'"
+          },
+          {
+            "name": "getDismissExemptElements",
+            "type": "(() => readonly (Element | null | undefined)[]) | undefined",
+            "formattedType": "() => readonly (\n  | Element\n  | null\n  | undefined\n)[]",
+            "required": false,
+            "description": "Elements outside the menu that don't dismiss it: pressing one, or moving focus from the menu to one, is no outside press or focus-out. Read when the event happens, so the elements may change over time.\nOn a modal menu, the backdrop takes presses on the elements under it, so the prop only reaches elements stacked above the backdrop."
           },
           {
             "name": "children",
