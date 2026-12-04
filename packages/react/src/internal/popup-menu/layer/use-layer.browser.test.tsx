@@ -217,7 +217,9 @@ describe('useLayer: an outside press', () => {
     expect(isOpen('layer-popup')).toBe(false)
   })
 
-  it('dismisses once for a press an ancestor stops on its way', async () => {
+  // Its `pointerdown` never reaches its target: its `mousedown` decides, as
+  // Base UI's "sloppy" press
+  it('dismisses once, on its mousedown, for a press whose pointerdown an ancestor stops on its way', async () => {
     render(
       <>
         <div
@@ -236,7 +238,7 @@ describe('useLayer: an outside press', () => {
     await userEvent.click(byId('outside'))
     await sleep()
 
-    expect(log).toEqual([['layer', 'outside-press', 'pointerdown']])
+    expect(log).toEqual([['layer', 'outside-press', 'mousedown']])
   })
 
   it('takes a press on content the popup portals out (React claims it), or on an exempt element, as inside', async () => {

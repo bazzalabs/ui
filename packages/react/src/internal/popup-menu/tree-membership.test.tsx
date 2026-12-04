@@ -141,7 +141,9 @@ describe('outside press', () => {
     ])
   })
 
-  it('an outside press whose propagation an ancestor stops in the capture phase still closes the menu', async () => {
+  // Base UI's dismissal decides a press on its target: a `pointerdown`
+  // stopped before it leaves the press to its `mousedown`
+  it('an outside press whose pointerdown an ancestor stops in the capture phase closes the menu on its mousedown', async () => {
     const user = userEvent.setup()
     const onOpenChange = vi.fn()
     render(
@@ -170,14 +172,19 @@ describe('outside press', () => {
     const button = screen.getByTestId('blocked-outside')
     button.addEventListener('pointerdown', reachedTarget, { capture: true })
     fireEvent.pointerDown(button)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    // The event never reached its target, and didn't close the menu
+    expect(reachedTarget).not.toHaveBeenCalled()
+    expect(screen.getByTestId('root-popup')).toBeInTheDocument()
+
+    fireEvent.mouseDown(button)
 
     await waitFor(() =>
       expect(screen.queryByTestId('root-popup')).not.toBeInTheDocument(),
     )
-    // The event never reached its target.
-    expect(reachedTarget).not.toHaveBeenCalled()
     expect(openChangeCalls(onOpenChange)).toEqual([
-      [false, 'outside-press', 'pointerdown'],
+      [false, 'outside-press', 'mousedown'],
     ])
   })
 
