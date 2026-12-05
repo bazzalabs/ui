@@ -1,5 +1,6 @@
 'use client'
 
+import { useStore } from '@base-ui/utils/store'
 import * as React from 'react'
 import { useRender } from '../../../../utils/base-ui-render.js'
 import {
@@ -12,7 +13,15 @@ import {
   useComposedHandler,
 } from '../../../../utils/use-part.js'
 import type { MeasureRow } from '../../../listbox/contexts/surface-tier-context.js'
-import { RowWidthContext, useStickyRowWidth } from '../../../listbox/index.js'
+import {
+  type ListboxStore,
+  RowWidthContext,
+  useStickyRowWidth,
+} from '../../../listbox/index.js'
+import {
+  groupNames,
+  groupNameText,
+} from '../../../listbox/store/ListboxStore.js'
 import {
   getSlotAttribute,
   useMaybeComponentName,
@@ -29,6 +38,7 @@ import { DataListInner } from '../../data-first/data-list.js'
 import { useMaybeSurfaceData } from '../../data-first/surface-data-context.js'
 import { usePopupMenuKeyboard } from '../../hooks/use-popup-menu-keyboard.js'
 import { useTierSubpage } from '../../hooks/use-tier-subpage.js'
+import { GroupDescriptionNode } from '../group/group-description.js'
 import { PopupMenuListCssVars } from './list.css-vars.js'
 import { PopupMenuListDataAttributes } from './list.data-attrs.js'
 
@@ -359,11 +369,37 @@ export const PopupMenuListPrimitive = /* @__PURE__ */ React.forwardRef<
       style: resolveStyle(style, {}),
       onKeyDown: handleKeyDown,
       onPointerDown: handlePointerDown,
-      children: wrappedChildren,
+      children: (
+        <>
+          {wrappedChildren}
+          <GroupValueDescriptions store={store} />
+        </>
+      ),
     },
     defaultTagName: 'div',
   })
 })
+
+/**
+ * The hidden description nodes of the groups `GroupValue` rows make without
+ * a `Group` (a virtualizer's flat rows), which their options point
+ * `aria-describedby` at (ADR-0005). They belong to the list, not to a row, so
+ * they stay while the rows that named them are scrolled out of the window.
+ */
+function GroupValueDescriptions({ store }: { store: ListboxStore }) {
+  const names = useStore(store, groupNames)
+  if (names.size === 0) return null
+  return (
+    <>
+      {Array.from(names.values(), (name) => {
+        const text = groupNameText(name)
+        return text ? (
+          <GroupDescriptionNode key={name.id} id={name.id} text={text} />
+        ) : null
+      })}
+    </>
+  )
+}
 
 export const PopupMenuList = /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,

@@ -129,7 +129,7 @@ Content below the list, such as keyboard hints. Renders a `<div>` element.
 
 These work as they do in the other menus:
 
-- `GroupValue` groups rows by position in virtualized lists, without a wrapping element.
+- `GroupValue` groups rows by position in virtualized lists, without a wrapping element. Rows that share its `groupId` outside a `Group` are named by their `label`, or else by their `GroupLabel`'s text.
 - `ScrollUpArrow` and `ScrollDownArrow` scroll a list that overflows the popup.
 - `Tree`, `TreeItem` and `TreeConnector` render nested rows, for example files in folders.
 
