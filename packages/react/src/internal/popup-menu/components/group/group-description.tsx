@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { useGroupContext } from '../../../listbox/index.js'
+import { resolveGroupName } from '../../../listbox/store/ListboxStore.js'
 
 export interface GroupDescription {
   /**
@@ -33,13 +34,11 @@ export function useGroupDescription(label?: string): GroupDescription {
   const id = React.useId()
   const parentDescriptionId = useGroupContext()?.descriptionId
   const [registeredLabel, setRegisteredLabel] = React.useState('')
-  const text = label || registeredLabel
+  const text = resolveGroupName(label, registeredLabel)
   const ownDescriptionId = text ? `${id}-description` : undefined
 
   const element = ownDescriptionId ? (
-    <span id={ownDescriptionId} hidden>
-      {text}
-    </span>
+    <GroupDescriptionNode id={ownDescriptionId} text={text} />
   ) : null
 
   return {
@@ -47,4 +46,17 @@ export function useGroupDescription(label?: string): GroupDescription {
     registerLabel: setRegisteredLabel,
     element,
   }
+}
+
+/**
+ * A group's description node: `hidden`, so its text isn't stray content in
+ * the listbox, and still read through `aria-describedby`, which describes
+ * even while its target is hidden (ADR-0005).
+ */
+export function GroupDescriptionNode(props: { id: string; text: string }) {
+  return (
+    <span id={props.id} hidden>
+      {props.text}
+    </span>
+  )
 }
