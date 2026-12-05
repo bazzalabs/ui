@@ -509,7 +509,7 @@ export function baseUIPopupOpenInside(popup: Element | null): boolean {
   if (!popup) return false
   const container = popup.closest(`[${LAYER_PORTAL}]`) ?? popup
   for (const open of container.querySelectorAll(
-    '[data-base-ui-portal] [role="dialog"][data-open][data-side]',
+    ':scope [data-base-ui-portal] [role="dialog"][data-open][data-side]',
   )) {
     if (shownWithin(open, container)) return true
   }
