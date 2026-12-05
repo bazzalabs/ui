@@ -14445,6 +14445,38 @@
           }
         ]
       },
+      "ContextMenuGroupValueProps": {
+        "name": "ContextMenuGroupValueProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "groupId",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Group id items register under. Omit for ungrouped rows that only need positional flags."
+          },
+          {
+            "name": "label",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "The name of the group `groupId` names, used as the description of its\noptions (`aria-describedby` on each one) when no `Group` encloses the\nrow. Takes precedence over the text of a `GroupLabel` in the group's\nrows while the row is mounted. Pass it on every row of the group to name\nthe group even when its label row never mounts, as in a windowed list\nopened past it."
+          },
+          {
+            "name": "positional",
+            "type": "GroupPositional | undefined",
+            "formattedType": "GroupPositional",
+            "required": false,
+            "description": "Positional flags for this row; each defined flag overrides the store-derived value."
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": true
+          }
+        ]
+      },
       "ContextMenuRadioGroupValueProps": {
         "name": "ContextMenuRadioGroupValueProps",
         "kind": "interface",
@@ -19135,6 +19167,38 @@
             "type": "ReactNode",
             "required": true,
             "description": "Children to render within the checkbox group context."
+          }
+        ]
+      },
+      "DropdownMenuGroupValueProps": {
+        "name": "DropdownMenuGroupValueProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "groupId",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Group id items register under. Omit for ungrouped rows that only need positional flags."
+          },
+          {
+            "name": "label",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "The name of the group `groupId` names, used as the description of its\noptions (`aria-describedby` on each one) when no `Group` encloses the\nrow. Takes precedence over the text of a `GroupLabel` in the group's\nrows while the row is mounted. Pass it on every row of the group to name\nthe group even when its label row never mounts, as in a windowed list\nopened past it."
+          },
+          {
+            "name": "positional",
+            "type": "GroupPositional | undefined",
+            "formattedType": "GroupPositional",
+            "required": false,
+            "description": "Positional flags for this row; each defined flag overrides the store-derived value."
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": true
           }
         ]
       },

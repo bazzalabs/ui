@@ -165,6 +165,14 @@ A label for a group of menu items. Renders a `<div>` element.
 <TypeTableAuto type="DropdownMenuGroupLabelProps" pkg="@bazza-ui/react" />
 <StateTableAuto type="DropdownMenuGroupLabelState" pkg="@bazza-ui/react" />
 
+## GroupValue
+
+Headless provider for a row's group and position, for virtualized lists that flatten groups into separate heading and item rows. Renders no element.
+
+Rows that share a `groupId` and have no `Group` around them form a group of their own. Each option in the group is described (`aria-describedby`) by the group's name: the `label` of its rendered rows, or else the text of the `GroupLabel` in its heading row. The List keeps the heading's text after that row scrolls out of view. If the list can open scrolled past a heading row, pass the group's name as `label` on every row of the group, so the group is named before its heading renders. Inside a `Group`, the `Group` names the row.
+
+<TypeTableAuto type="DropdownMenuGroupValueProps" pkg="@bazza-ui/react" />
+
 ## Separator
 
 A visual separator between menu items. Renders a `<div>` element with `role="separator"`.

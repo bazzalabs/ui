@@ -590,6 +590,152 @@ export function setPendingRows(
   store.setState({ ...store.state, [pendingKey]: rows } as StateWithPending)
 }
 
+// ============================================================================
+// Group names
+//
+// The names of the groups that `GroupValue` rows make on their own (with a
+// `groupId` and no `Group` around them), as a virtualizer's flat rows do. A
+// `Group` names its options with a description node of its own (ADR-0005);
+// these groups have no element, so the surface keeps their names by group id
+// and its List renders their description nodes. A `GroupLabel`'s text stays
+// for the life of the store, so it outlives the label row; a `label` goes
+// with the row that passes it. Exported from this module
+// only, off the published `ListboxStore` and `ListboxState` types: it's in
+// the store's state under a symbol key.
+// ============================================================================
+
+/** A group's name: its `GroupValue`s' `label`, else its `GroupLabel`'s text. */
+export interface GroupName {
+  /** The id of the group's description node, fixed for the store's life. */
+  id: string
+  /**
+   * The `label` of each mounted `GroupValue` of the group that passes one, in
+   * the order they gave it: the last takes precedence. A row's label goes
+   * with the row, and it only matters while the group's options are mounted,
+   * each in a `GroupValue` that passes it.
+   */
+  labels: readonly GroupLabelEntry[]
+  /** The text the group's `GroupLabel` last registered, kept after it unmounts. */
+  text: string
+}
+
+/** One `GroupValue`'s `label`, an object so it's removed by identity. */
+interface GroupLabelEntry {
+  label: string
+}
+
+const groupNamesKey: unique symbol = /* @__PURE__ */ Symbol('groupNames')
+
+/** `ListboxState` with the names of `GroupValue` groups. */
+type StateWithGroupNames = ListboxState & {
+  [groupNamesKey]?: ReadonlyMap<string, GroupName>
+}
+
+const NO_GROUP_NAMES: ReadonlyMap<string, GroupName> = /* @__PURE__ */ new Map()
+
+let groupDescriptionCount = 0
+
+/** A description node id unique in the document, as a store's groups need. */
+function nextGroupDescriptionId(): string {
+  groupDescriptionCount += 1
+  return `bazza-group-${groupDescriptionCount.toString(36)}-description`
+}
+
+/** The names of the surface's `GroupValue` groups, by group id. */
+export function groupNames(
+  state: ListboxState,
+): ReadonlyMap<string, GroupName> {
+  return (state as StateWithGroupNames)[groupNamesKey] ?? NO_GROUP_NAMES
+}
+
+/**
+ * A group's name (ADR-0005): its `label` when it has one, else the text its
+ * `GroupLabel` registered. `Group` and `GroupValue` groups both resolve it
+ * here.
+ */
+export function resolveGroupName(
+  label: string | undefined,
+  labelText: string,
+): string {
+  return label || labelText
+}
+
+/** A `GroupValue` group's name, by `resolveGroupName`; `''` when it has none. */
+export function groupNameText(name: GroupName): string {
+  return resolveGroupName(name.labels.at(-1)?.label, name.text)
+}
+
+/**
+ * The id of a `GroupValue` group's description node, which its options point
+ * `aria-describedby` at; unset while the group has no name. A key selector:
+ * read it with `useStore(store, groupDescriptionId, groupId)`.
+ */
+export function groupDescriptionId(
+  state: ListboxState,
+  groupId: string | undefined,
+): string | undefined {
+  if (groupId === undefined) return undefined
+  const name = groupNames(state).get(groupId)
+  return name && groupNameText(name) ? name.id : undefined
+}
+
+function updateGroupName(
+  store: ListboxStore,
+  groupId: string,
+  update: (name: GroupName) => GroupName,
+): void {
+  const names = groupNames(store.state)
+  const current = names.get(groupId) ?? {
+    id: nextGroupDescriptionId(),
+    labels: [],
+    text: '',
+  }
+  const next = update(current)
+  if (next === current && names.has(groupId)) return
+  const nextNames = new Map(names)
+  nextNames.set(groupId, next)
+  // Through `setState`: `update` only looks at string keys.
+  store.setState({
+    ...store.state,
+    [groupNamesKey]: nextNames,
+  } as StateWithGroupNames)
+}
+
+/**
+ * Sets the text a `GroupValue` group's `GroupLabel` registered (`''` clears
+ * it). It stays after the label unmounts.
+ */
+export function setGroupLabelText(
+  store: ListboxStore,
+  groupId: string,
+  text: string,
+): void {
+  updateGroupName(store, groupId, (name) =>
+    name.text === text ? name : { ...name, text },
+  )
+}
+
+/**
+ * Gives a `GroupValue` group a row's `label` until the returned cleanup
+ * takes it back, as the row stops passing it or unmounts.
+ */
+export function addGroupLabel(
+  store: ListboxStore,
+  groupId: string,
+  label: string,
+): () => void {
+  const entry: GroupLabelEntry = { label }
+  updateGroupName(store, groupId, (name) => ({
+    ...name,
+    labels: [...name.labels, entry],
+  }))
+  return () =>
+    updateGroupName(store, groupId, (name) => ({
+      ...name,
+      labels: name.labels.filter((other) => other !== entry),
+    }))
+}
+
 interface DomOrderEntry {
   id: string
   element: HTMLElement | null

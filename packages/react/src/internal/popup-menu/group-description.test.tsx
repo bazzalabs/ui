@@ -383,6 +383,184 @@ describe('composable groups name their options with aria-describedby', () => {
   })
 })
 
+type FlatRow = { groupId: string } & (
+  | { kind: 'label'; text: string }
+  | { kind: 'item'; text: string }
+)
+
+const FLAT_ROWS: FlatRow[] = [
+  { groupId: 'edit', kind: 'label', text: 'Edit' },
+  { groupId: 'edit', kind: 'item', text: 'Copy' },
+  { groupId: 'edit', kind: 'item', text: 'Paste' },
+  { groupId: 'view', kind: 'label', text: 'View' },
+  { groupId: 'view', kind: 'item', text: 'Zoom in' },
+  { groupId: 'view', kind: 'item', text: 'Zoom out' },
+]
+
+/**
+ * A virtualized list's rows: groups flattened into heading and item rows,
+ * siblings with no `Group` around them, each wrapped in a `GroupValue`. Only
+ * the rows in the window render.
+ */
+function FlatMenu({
+  start = 0,
+  count = FLAT_ROWS.length,
+  labels,
+}: {
+  start?: number
+  count?: number
+  labels?: Record<string, string>
+}) {
+  return (
+    <Menu>
+      {FLAT_ROWS.slice(start, start + count).map((row) => (
+        <DropdownMenu.GroupValue
+          key={row.text}
+          groupId={row.groupId}
+          label={labels?.[row.groupId]}
+        >
+          {row.kind === 'label' ? (
+            <DropdownMenu.GroupLabel data-testid={`label-${row.groupId}`}>
+              {row.text}
+            </DropdownMenu.GroupLabel>
+          ) : (
+            <DropdownMenu.Item value={row.text}>{row.text}</DropdownMenu.Item>
+          )}
+        </DropdownMenu.GroupValue>
+      ))}
+    </Menu>
+  )
+}
+
+describe('GroupValue rows with no Group name their options with aria-describedby', () => {
+  it("describes each option by its group's GroupLabel text", async () => {
+    render(<FlatMenu />)
+
+    const copy = await screen.findByRole('option', {
+      name: 'Copy',
+      description: 'Edit',
+    })
+    expectNoGroupRoles()
+    expectDescribedByGroup(copy, 'Edit')
+    expectDescribedByGroup(
+      screen.getByRole('option', { name: 'Paste' }),
+      'Edit',
+    )
+    expectDescribedByGroup(
+      screen.getByRole('option', { name: 'Zoom in' }),
+      'View',
+    )
+    expectDescribedByGroup(
+      screen.getByRole('option', { name: 'Zoom out' }),
+      'View',
+    )
+    // A group's options share one description node.
+    expect(copy.getAttribute('aria-describedby')).toBe(
+      screen
+        .getByRole('option', { name: 'Paste' })
+        .getAttribute('aria-describedby'),
+    )
+    // The visible headings stay out of the accessibility tree.
+    expect(screen.getByTestId('label-edit')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
+  })
+
+  it('keeps the name after the label row scrolls out of the window', async () => {
+    const { rerender } = render(<FlatMenu start={0} count={3} />)
+    await screen.findByRole('option', { name: 'Copy', description: 'Edit' })
+
+    rerender(<FlatMenu start={1} count={3} />)
+    await waitFor(() => {
+      expect(screen.queryByTestId('label-edit')).not.toBeInTheDocument()
+    })
+    expectDescribedByGroup(screen.getByRole('option', { name: 'Copy' }), 'Edit')
+    expectDescribedByGroup(
+      screen.getByRole('option', { name: 'Paste' }),
+      'Edit',
+    )
+  })
+
+  it('names a group whose label row never mounted by its label prop', async () => {
+    render(<FlatMenu start={4} count={2} labels={{ view: 'View' }} />)
+
+    const zoomIn = await screen.findByRole('option', {
+      name: 'Zoom in',
+      description: 'View',
+    })
+    expect(screen.queryByTestId('label-view')).not.toBeInTheDocument()
+    expectDescribedByGroup(zoomIn, 'View')
+    expectDescribedByGroup(
+      screen.getByRole('option', { name: 'Zoom out' }),
+      'View',
+    )
+  })
+
+  it("prefers the label prop to its GroupLabel's text", async () => {
+    render(<FlatMenu labels={{ edit: 'Editing' }} />)
+
+    expectDescribedByGroup(
+      await screen.findByRole('option', { name: 'Copy' }),
+      'Editing',
+    )
+    expectDescribedByGroup(
+      screen.getByRole('option', { name: 'Zoom in' }),
+      'View',
+    )
+  })
+
+  it("falls back to its GroupLabel's text once the label prop is gone", async () => {
+    const { rerender } = render(<FlatMenu labels={{ edit: 'Editing' }} />)
+    expectDescribedByGroup(
+      await screen.findByRole('option', { name: 'Copy' }),
+      'Editing',
+    )
+
+    rerender(<FlatMenu />)
+    await waitFor(() => {
+      expect(
+        screen.getByRole('option', { name: 'Copy' }),
+      ).toHaveAccessibleDescription('Edit')
+    })
+    expectDescribedByGroup(screen.getByRole('option', { name: 'Copy' }), 'Edit')
+  })
+
+  it('describes nothing for a group with no name', async () => {
+    render(<FlatMenu start={1} count={2} />)
+
+    expect(
+      await screen.findByRole('option', { name: 'Copy' }),
+    ).not.toHaveAttribute('aria-describedby')
+  })
+
+  it('leaves a row inside a Group to that group', async () => {
+    render(
+      <Menu>
+        <DropdownMenu.Group>
+          <DropdownMenu.GroupValue groupId="edit">
+            <DropdownMenu.GroupLabel>Edit</DropdownMenu.GroupLabel>
+          </DropdownMenu.GroupValue>
+          <DropdownMenu.GroupValue groupId="edit">
+            <DropdownMenu.Item>Copy</DropdownMenu.Item>
+          </DropdownMenu.GroupValue>
+        </DropdownMenu.Group>
+      </Menu>,
+    )
+
+    const copy = await screen.findByRole('option', {
+      name: 'Copy',
+      description: 'Edit',
+    })
+    expectDescribedByGroup(copy, 'Edit')
+    // The Group's own description node, not one the list renders.
+    expect(
+      document.getElementById(copy.getAttribute('aria-describedby') ?? '')
+        ?.parentElement,
+    ).toHaveAttribute('role', 'presentation')
+  })
+})
+
 describe('data-first groups name their options with aria-describedby', () => {
   function itemDef(value: string) {
     return {

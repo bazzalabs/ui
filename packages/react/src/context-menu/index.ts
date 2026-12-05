@@ -274,6 +274,7 @@ export type {
   LinkItemRenderProps,
   NodeDef,
   PopupMenuCheckboxGroupValueProps as ContextMenuCheckboxGroupValueProps,
+  PopupMenuGroupValueProps as ContextMenuGroupValueProps,
   PopupMenuIdScope,
   PopupMenuNode,
   PopupMenuRadioGroupValueProps as ContextMenuRadioGroupValueProps,

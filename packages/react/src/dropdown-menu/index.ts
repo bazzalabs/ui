@@ -301,6 +301,7 @@ export type {
   LoaderComponentProps,
   NodeDef,
   PopupMenuCheckboxGroupValueProps as DropdownMenuCheckboxGroupValueProps,
+  PopupMenuGroupValueProps as DropdownMenuGroupValueProps,
   PopupMenuIdScope,
   PopupMenuNode,
   PopupMenuRadioGroupValueProps as DropdownMenuRadioGroupValueProps,
