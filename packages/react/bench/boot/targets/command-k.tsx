@@ -1,15 +1,15 @@
 import * as React from 'react'
-import { CmdkFixture } from '../../fixtures/cmdk.js'
+import { CommandKFixture } from '../../fixtures/command-k.js'
 import {
-  type CmdkOpener,
+  type CommandKOpener,
   firstPageRows,
   WATCH_PAGE,
-} from '../../fixtures/cmdk-items.js'
-import { cmdkData } from '../../fixtures/data.js'
+} from '../../fixtures/command-k-items.js'
+import { commandKData } from '../../fixtures/data.js'
 import { defineTarget } from '../target.js'
 
-function Interactive({ data }: { data: ReturnType<typeof cmdkData> }) {
-  const [opener] = React.useState<CmdkOpener>(() => ({ current: null }))
+function Interactive({ data }: { data: ReturnType<typeof commandKData> }) {
+  const [opener] = React.useState<CommandKOpener>(() => ({ current: null }))
   return (
     <>
       {/* As a chat's row menu's Watch… (`openCommandMenuOn`). */}
@@ -20,15 +20,15 @@ function Interactive({ data }: { data: ReturnType<typeof cmdkData> }) {
       >
         Watch…
       </button>
-      <CmdkFixture data={data} opener={opener} />
+      <CommandKFixture data={data} opener={opener} />
     </>
   )
 }
 
 defineTarget({
-  prepare: cmdkData,
+  prepare: commandKData,
   // Only one menu on the page binds ⌘K; the rest open from their trigger.
-  Closed: ({ data }) => <CmdkFixture data={data} hotkey={false} trigger />,
+  Closed: ({ data }) => <CommandKFixture data={data} hotkey={false} trigger />,
   Interactive,
   info: (data) => ({ rows: firstPageRows(data) }),
 })

@@ -1,13 +1,13 @@
 /**
  * Ship's ⌘K's items, as `shell/CommandMenu.tsx` builds them as it opens, from
- * each group's commands (`shell/commands/*.ts`): what the `cmdk` fixture
- * (`cmdk.tsx`) and its floor app show.
+ * each group's commands (`shell/commands/*.ts`): what the `command-k` fixture
+ * (`command-k.tsx`) and its floor app show.
  */
 import * as React from 'react'
 import { addAppTime } from './app-time.js'
 import {
   type Chat,
-  type CmdkData,
+  type CommandKData,
   type SettingsPage,
   settledWords,
 } from './data.js'
@@ -75,7 +75,7 @@ const choicePage = (
 const chatPlace = (chat: Chat) => chat.repo ?? 'No repo'
 
 /** The chat on screen's own commands (`chatCommands.ts`). */
-export function chatCommands(data: CmdkData): Entry[] {
+export function chatCommands(data: CommandKData): Entry[] {
   const snoozePresets = [
     ['Later today', '6:00 PM'],
     ['Tomorrow', 'Sat 9:00 AM'],
@@ -277,7 +277,7 @@ function settingsPage(settings: SettingsPage): PageEntry {
 }
 
 /** What ⌘K shows, made as it opens (`CommandMenu.tsx`'s `build`). */
-export function build(data: CmdkData): Entry[] {
+export function build(data: CommandKData): Entry[] {
   const { chat } = data
   const group = data.groups.find((each) => each.name === chat.repo)
   const which = (number: number, title: string) => `#${number} ${title}`
@@ -568,7 +568,7 @@ export function build(data: CmdkData): Entry[] {
 }
 
 /** The first page's rows the arrow keys stop on, in order: a disabled row is passed over. */
-export function firstPageRows(data: CmdkData): string[] {
+export function firstPageRows(data: CommandKData): string[] {
   const rows: string[] = []
   const walk = (entries: readonly Entry[]) => {
     for (const entry of entries) {
@@ -593,7 +593,7 @@ export interface Shown {
 }
 
 /** Opens ⌘K, or opens it on one of the chat's pages (`openCommandMenuOn`). */
-export interface CmdkOpener {
+export interface CommandKOpener {
   current: ((page?: string) => void) | null
 }
 
@@ -627,9 +627,9 @@ function useCommandMenuShortcut(toggle: () => void, on: boolean) {
  * open on, and what it shows, made as it opens and kept while it's open.
  */
 export function useCommandMenuItems(
-  data: CmdkData,
+  data: CommandKData,
   hotkey: boolean,
-  opener: CmdkOpener | undefined,
+  opener: CommandKOpener | undefined,
 ) {
   const start = performance.now()
   const [open, setOpen] = React.useState(false)

@@ -17,7 +17,7 @@ export type Scenario =
   | 'contextmenu'
   | 'mention'
   | 'combobox'
-  | 'cmdk'
+  | 'command-k'
   | 'filter'
   | 'scaling'
 
@@ -73,7 +73,7 @@ export const TARGETS: readonly TargetInfo[] = [
   target('suggestion-menu', 'family', 'mention', 'floor-suggestion-menu'),
   target('select', 'family', 'click', 'floor-select'),
   target('combobox', 'family', 'combobox', 'floor-combobox'),
-  target('cmdk', 'fixture', 'cmdk', 'floor-cmdk'),
+  target('command-k', 'fixture', 'command-k', 'floor-command-k'),
   target('filter', 'fixture', 'filter', 'floor-filter'),
   target('floor-dropdown-menu', 'floor', 'click'),
   target('floor-context-menu', 'floor', 'contextmenu'),
@@ -81,7 +81,7 @@ export const TARGETS: readonly TargetInfo[] = [
   target('floor-suggestion-menu', 'floor', 'mention'),
   target('floor-select', 'floor', 'click'),
   target('floor-combobox', 'floor', 'combobox'),
-  target('floor-cmdk', 'floor', 'cmdk'),
+  target('floor-command-k', 'floor', 'command-k'),
   target('floor-filter', 'floor', 'filter'),
   ...SCALING,
 ]

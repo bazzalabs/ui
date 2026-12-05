@@ -241,7 +241,7 @@ export interface SettingsPage {
   readonly pages: readonly SettingsPage[]
 }
 
-export interface CmdkData {
+export interface CommandKData {
   readonly size: Size
   readonly devices: readonly Device[]
   readonly groups: readonly RepoGroup[]
@@ -272,7 +272,7 @@ export interface CmdkData {
   readonly depth: number
 }
 
-interface CmdkShape {
+interface CommandKShape {
   devices: number
   chats: number
   groups: number
@@ -289,7 +289,7 @@ interface CmdkShape {
 // repos, most cloned on two devices; the Dashboard's open pull requests; a
 // handful of models per provider (`modelCommandPage`); a dozen flags
 // (`flagsPage`). Its deepest page is Watch… › Pull requests… (2).
-const CMDK_SHAPES: Readonly<Record<Size, CmdkShape>> = {
+const COMMAND_K_SHAPES: Readonly<Record<Size, CommandKShape>> = {
   '1x': {
     devices: 3,
     chats: 600,
@@ -345,8 +345,8 @@ function settingsTree(
   }
 }
 
-export function cmdkData(size: Size): CmdkData {
-  const shape = CMDK_SHAPES[size]
+export function commandKData(size: Size): CommandKData {
+  const shape = COMMAND_K_SHAPES[size]
   const random = createRandom(0xc0ffee)
   const devices = Array.from(
     { length: shape.devices },

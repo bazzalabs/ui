@@ -27,7 +27,7 @@
  * Made up, at 10x and 100x only: Area (`data.ts`'s `areaField`), a property
  * whose values nest 6 submenus deep (Area › Region › District › Block ›
  * Street › Lot › its units), so depth is measured through submenus as well
- * as through cmdk's pages; each of its submenus' search boxes searches its
+ * as through ⌘K's pages; each of its submenus' search boxes searches its
  * whole subtree from the second letter (`searchesInside`), where Ship's
  * submenus search only their own rows.
  *

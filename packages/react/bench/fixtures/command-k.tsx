@@ -1,5 +1,5 @@
 /**
- * The `cmdk` fixture: Ship's ⌘K, ported from Ship's
+ * The `command-k` fixture: Ship's ⌘K, ported from Ship's
  * `apps/desktop/src/renderer/shell/CommandMenu.tsx` (what it shows, built as
  * it opens, and `openCommandMenuOn`), `shell/commands/*.ts` (each group's
  * commands: `chatCommands.ts`, `placeCommands.ts`, `stackCommands.ts`,
@@ -53,8 +53,8 @@ import * as React from 'react'
 import { CommandMenu as Parts } from '../../src/command-menu/index.js'
 import type { NodeDef } from '../../src/dropdown-menu/index.js'
 import { asApp } from './app-time.js'
-import { type CmdkOpener, useCommandMenuItems } from './cmdk-items.js'
-import type { CmdkData } from './data.js'
+import { type CommandKOpener, useCommandMenuItems } from './command-k-items.js'
+import type { CommandKData } from './data.js'
 import {
   CommandContext,
   type CommandMenuContext,
@@ -70,18 +70,18 @@ import {
 } from './ship-menu.js'
 
 /** ⌘K as Ship's app renders it: its items made as it opens, over Ship's wrapper. */
-export function CmdkFixture({
+export function CommandKFixture({
   data,
   hotkey = true,
   trigger = false,
   opener,
 }: {
-  readonly data: CmdkData
+  readonly data: CommandKData
   /** Binds ⌘K: one menu on the page does. */
   readonly hotkey?: boolean
   /** A control that opens it, as a search button in the sidebar. */
   readonly trigger?: boolean
-  readonly opener?: CmdkOpener
+  readonly opener?: CommandKOpener
 }) {
   const { open, setOpen, shown } = useCommandMenuItems(data, hotkey, opener)
   return (

@@ -1,8 +1,8 @@
 /**
  * The fixtures' behaviour-equivalence gate. Drives a fixed sequence of steps
- * on each fixture (`cmdk`, `filter`) at 1x and 10x in Chromium, from the same
- * production bundles `bench:boot` measures, and records after each step the
- * DOM (elements, attributes but `style`, text but a live region's), the
+ * on each fixture (`command-k`, `filter`) at 1x and 10x in Chromium, from the
+ * same production bundles `bench:boot` measures, and records after each step
+ * the DOM (elements, attributes but `style`, text but a live region's), the
  * accessibility tree, and every row the focused list holds in order (from
  * its virtualizer, not the DOM: how many, a hash of them all, the first and
  * last 25), so the order of results past the first screen is checked too.
@@ -36,7 +36,7 @@ import {
   escapeUntilClosed,
   expectGoToChatHighlighted,
   hasArea,
-  OPEN_CMDK,
+  OPEN_COMMAND_K,
   openRegion1,
   propertyRow,
   submenuSearch,
@@ -198,9 +198,9 @@ async function clickThenAway(page: Page, target: Locator) {
 const submenuOf = (page: Page, name: string) =>
   page.locator(`[role="dialog"]:has(input[placeholder="${name}…"])`)
 
-const SEQUENCES: Readonly<Record<'cmdk' | 'filter', Sequence>> = {
-  async cmdk(page, act) {
-    await act('open with ⌘K', keys(page, OPEN_CMDK))
+const SEQUENCES: Readonly<Record<'command-k' | 'filter', Sequence>> = {
+  async 'command-k'(page, act) {
+    await act('open with ⌘K', keys(page, OPEN_COMMAND_K))
     await act('type "r"', () => page.keyboard.type('r'))
     await act('type "e": deep search', () => page.keyboard.type('e'))
     await act(
@@ -215,7 +215,7 @@ const SEQUENCES: Readonly<Record<'cmdk' | 'filter', Sequence>> = {
     await act('arrow down to the second match', keys(page, 'ArrowDown'))
     await act('choose it with Enter', keys(page, 'Enter'))
     await expectClosed(page, 'choosing a deep result')
-    await act('open again with ⌘K', keys(page, OPEN_CMDK))
+    await act('open again with ⌘K', keys(page, OPEN_COMMAND_K))
     await act(
       'arrow down to Go to chat…',
       keys(page, ...(await arrowsToGoToChat(page))),
@@ -325,7 +325,7 @@ const SEQUENCES: Readonly<Record<'cmdk' | 'filter', Sequence>> = {
   },
 }
 
-const fixtures = ['cmdk', 'filter'] as const
+const fixtures = ['command-k', 'filter'] as const
 const bundles = await buildBundles(fixtures.map(targetNamed))
 const server = serve(bundles)
 const browser = await chromium.launch()
