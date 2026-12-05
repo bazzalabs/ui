@@ -57,3 +57,26 @@ it('leaves out a closed one, one under a closed or hidden element, and one that 
   }
   expect(baseUIPopupOpenInside(null)).toBe(false)
 })
+
+it('doesn’t count our own popup when our portal is inside a Base UI popup’s portal', () => {
+  // A menu given a `container` in the Base UI dialog or popover it's in:
+  // our popup has a popover's attributes and a Base UI portal above it
+  const cases = {
+    dialog: (menu: string) =>
+      `<div data-base-ui-portal=""><div role="dialog" data-open="">${menu}</div></div>`,
+    popover: (menu: string) => portal(popoverPopup('open', menu)),
+  }
+  for (const [name, around] of Object.entries(cases)) {
+    document.body.innerHTML = around(
+      `<div ${LAYER_PORTAL}=""><div role="dialog" data-open="" data-side="bottom" data-testid="ours"></div></div>`,
+    )
+    const popup = document.querySelector('[data-testid="ours"]')
+    expect([name, baseUIPopupOpenInside(popup)]).toEqual([name, false])
+    // A consumer's open popover inside ours still counts there
+    document.body.innerHTML = around(
+      `<div ${LAYER_PORTAL}=""><div role="dialog" data-open="" data-side="bottom" data-testid="ours">${portal(popoverPopup('open'))}</div></div>`,
+    )
+    const holding = document.querySelector('[data-testid="ours"]')
+    expect([name, baseUIPopupOpenInside(holding)]).toEqual([name, true])
+  }
+})

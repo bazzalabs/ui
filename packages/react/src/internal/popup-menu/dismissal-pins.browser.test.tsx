@@ -1,7 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { Popover } from '@base-ui/react/popover'
 import { act, render, screen, waitFor } from '@testing-library/react'
-import type * as React from 'react'
+import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
@@ -20,13 +20,14 @@ function Menu(
   props: DropdownMenu.Root.Props & {
     onSubmenuOpenChange?: DropdownMenu.Submenu.Props['onOpenChange']
     item?: React.ReactNode
+    container?: Element | null
   },
 ) {
-  const { onSubmenuOpenChange, item, ...root } = props
+  const { onSubmenuOpenChange, item, container, ...root } = props
   return (
     <DropdownMenu.Root {...root}>
       <DropdownMenu.Trigger data-testid="trigger">Open</DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
+      <DropdownMenu.Portal container={container}>
         <DropdownMenu.Positioner>
           <DropdownMenu.Popup data-testid="popup">
             <DropdownMenu.Surface>
@@ -100,6 +101,82 @@ describe('Base UI overlays alongside a DropdownMenu', () => {
     ])
     expect(onDialogChange).not.toHaveBeenCalled()
     expect(screen.getByTestId('dialog')).toBeInTheDocument()
+  })
+
+  it('Escape in a menu portaled into the Base UI Dialog or Popover it’s in closes only the menu', async () => {
+    function InDialog(props: {
+      onOpenChange: DropdownMenu.Root.Props['onOpenChange']
+      onOuterChange: () => void
+    }) {
+      const [portal, setPortal] = React.useState<HTMLDivElement | null>(null)
+      return (
+        <Dialog.Root defaultOpen onOpenChange={props.onOuterChange}>
+          <Dialog.Portal ref={setPortal}>
+            <Dialog.Popup
+              data-testid="outer"
+              style={{ position: 'fixed', top: 40, left: 40, zIndex: 1 }}
+            >
+              <Menu onOpenChange={props.onOpenChange} container={portal} />
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )
+    }
+    function InPopover(props: {
+      onOpenChange: DropdownMenu.Root.Props['onOpenChange']
+      onOuterChange: () => void
+    }) {
+      const [portal, setPortal] = React.useState<HTMLDivElement | null>(null)
+      return (
+        <Popover.Root defaultOpen onOpenChange={props.onOuterChange}>
+          <Popover.Trigger>Outer</Popover.Trigger>
+          <Popover.Portal ref={setPortal}>
+            <Popover.Positioner>
+              <Popover.Popup data-testid="outer">
+                <Menu onOpenChange={props.onOpenChange} container={portal} />
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      )
+    }
+    for (const [name, Outer] of [
+      ['dialog', InDialog],
+      ['popover', InPopover],
+    ] as const) {
+      const onOpenChange = vi.fn()
+      const onOuterChange = vi.fn()
+      const { unmount } = render(
+        <Outer onOpenChange={onOpenChange} onOuterChange={onOuterChange} />,
+      )
+      await sleep()
+      await open()
+      expect([
+        name,
+        screen
+          .getByTestId('outer')
+          .closest('[data-base-ui-portal]')
+          ?.contains(screen.getByTestId('popup')),
+      ]).toEqual([name, true])
+
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() =>
+        expect(screen.queryByTestId('popup')).not.toBeInTheDocument(),
+      )
+      await sleep()
+
+      expect([name, reasons(onOpenChange)]).toEqual([
+        name,
+        [
+          [true, 'trigger-press'],
+          [false, 'escape-key'],
+        ],
+      ])
+      expect([name, onOuterChange.mock.calls]).toEqual([name, []])
+      expect(screen.getByTestId('outer')).toBeInTheDocument()
+      await waitFor(() => expect(screen.getByTestId('trigger')).toHaveFocus())
+      unmount()
+    }
   })
 
   it('Escape in a Base UI Popover opened from a menu item closes only the popover', async () => {
