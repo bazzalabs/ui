@@ -72,6 +72,8 @@
     "type-check": "bun check",
     "build": "tsdown",
     "bench:browser": "bun bench/menu-typing/run.ts",
+    "bench:boot": "bun bench/boot/run.ts",
+    "bench:fixtures-snapshot": "bun bench/fixtures/snapshot.ts",
     "bench:size": "bun bench/size/run.ts",
     "bench:dist-app": "bun bench/size/dist-app.ts",
     "bench:dist-imports": "bun bench/size/dist-imports.ts",
