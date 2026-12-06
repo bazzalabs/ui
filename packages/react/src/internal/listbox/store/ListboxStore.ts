@@ -927,27 +927,24 @@ function rowAsRegistration(row: ItemRowMeta): ItemRegistration {
   }
 }
 
-const visibleItemCountCache = /* @__PURE__ */ new WeakMap<
+const rowIndexes = /* @__PURE__ */ new WeakMap<
   CollectionSnapshot,
-  number
+  Map<string, number>
 >()
 
-/** The number of visible item rows, disabled ones included. */
-function countVisibleItemRows(snapshot: CollectionSnapshot): number {
-  let count = visibleItemCountCache.get(snapshot)
-  if (count === undefined) {
-    count = 0
-    for (const id of snapshot.visible) {
-      const row = snapshot.rows.get(id)
-      if (row && isItemRow(row)) count++
-    }
-    visibleItemCountCache.set(snapshot, count)
+/** Each row's place in a snapshot's order, worked out once per snapshot. */
+function rowIndexOf(snapshot: CollectionSnapshot): Map<string, number> {
+  let index = rowIndexes.get(snapshot)
+  if (!index) {
+    index = new Map()
+    for (const [at, id] of snapshot.orderedIds.entries()) index.set(id, at)
+    rowIndexes.set(snapshot, index)
   }
-  return count
+  return index
 }
 
 function sameIds(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((id, i) => id === b[i])
+  return a === b || (a.length === b.length && a.every((id, i) => id === b[i]))
 }
 
 /** `snapshot` navigating `navOrder`, itself when that's its order already. */
@@ -1923,8 +1920,9 @@ export class ListboxStore extends ReactStore<
     // Update count in state for selectors to use
     this.set('virtualItemsCount', items.length)
 
-    // The Collection takes every virtual item, mounted or not
-    if (items.length > 0) this.#publishResults()
+    // The Collection takes every virtual item, mounted or not, unless a
+    // data-first list's rows make it (they hold every row already).
+    if (items.length > 0 && !this.#dataRows) this.#publishResults()
 
     // Skip if items reference didn't change (same array)
     if (items === prevItems) {
@@ -2427,6 +2425,8 @@ export class ListboxStore extends ReactStore<
   /** The rows a data-first list published (the Data adapter), or `null`. */
   #dataRows: CollectionSnapshot | null = null
   #boundRows = new Map<string, BoundRow>()
+  /** The data rows `#mergeDataRows` last worked positions out over. */
+  #mergedSnapshot: CollectionSnapshot | null = null
   #pendingBoundIds = new Set<string>()
   #dataRowsDirty = false
   /** Rows registered with `registerRow`, in document order. */
@@ -2448,7 +2448,8 @@ export class ListboxStore extends ReactStore<
     return [
       adapter,
       this.#dataRows,
-      virtualItems,
+      // The Data adapter doesn't read them: the list's rows hold every row.
+      adapter === 'data' ? null : virtualItems,
       orderedItems,
       filter === false,
       normalizedSearch,
@@ -2584,7 +2585,7 @@ export class ListboxStore extends ReactStore<
     if (this.#adapter === 'data') {
       const orderedRows = this.#mergeDataRows(this.#dataRows!)
       // The rows shown, the items registered next to them included.
-      const filteredCount = countVisibleItemRows(collection)
+      const filteredCount = collection.visibleItemCount
       const { state } = this
       const orderedRowsChanged = !orderedRowsEqual(
         orderedRows,
@@ -2603,7 +2604,7 @@ export class ListboxStore extends ReactStore<
     // The Collection's scores, every item row's. While browsing, a
     // virtualized list's results are its items.
     let filteredItems = collection.scores as Map<string, number>
-    let filteredCount = countVisibleItemRows(collection)
+    let filteredCount = collection.visibleItemCount
     if (
       this.#adapter === 'virtual' &&
       (!this.state.normalizedSearch || filter === false)
@@ -2646,6 +2647,8 @@ export class ListboxStore extends ReactStore<
       if (!this.#dataRows) return
       this.flushPendingRegistrations()
       this.#dataRows = null
+      // A closed menu holds none of its rows.
+      this.#mergedSnapshot = null
       this.#pendingBoundIds.clear()
       this.#setDataAdapterState(false, { orderedRows: this.#registeredRows })
       this.queueRescore()
@@ -2780,9 +2783,12 @@ export class ListboxStore extends ReactStore<
   }
 
   /** The data rows navigation visits, in the list's order. */
-  #dataNavIds(data: CollectionSnapshot): string[] {
-    const ids: string[] = []
+  #dataNavIds(data: CollectionSnapshot): readonly string[] {
     const { virtualized } = this.state
+    // Virtualized, every visible enabled row is visited (its `navOrder`)
+    // unless a bound row's part says otherwise about its `disabled`.
+    if (virtualized && this.#boundAgrees(data)) return data.navOrder
+    const ids: string[] = []
     for (const id of data.orderedIds) {
       if (!data.visible.has(id)) continue
       const row = data.rows.get(id)
@@ -2792,6 +2798,22 @@ export class ListboxStore extends ReactStore<
       if (!(bound ? bound.disabled : row.disabled)) ids.push(id)
     }
     return ids
+  }
+
+  /** Whether every bound row that shows is as disabled as its data row. */
+  #boundAgrees(data: CollectionSnapshot): boolean {
+    for (const [id, bound] of this.#boundRows) {
+      const row = data.rows.get(id)
+      if (
+        row &&
+        isItemRow(row) &&
+        row.disabled !== bound.disabled &&
+        data.visible.has(id)
+      ) {
+        return false
+      }
+    }
+    return true
   }
 
   /**
@@ -2846,17 +2868,19 @@ export class ListboxStore extends ReactStore<
     const rows = new Map<string, RowMeta>()
     const orderedIds: string[] = []
     const visible = new Set<string>()
+    let { visibleItemCount } = data
     for (const [id, registration] of extras) {
       rows.set(id, registeredRow(id, registration))
       orderedIds.push(id)
       if (this.context.refs.itemRefs.get(id)?.current?.isConnected) {
         visible.add(id)
+        visibleItemCount += 1
       }
     }
     for (const [id, row] of data.rows) rows.set(id, row)
     orderedIds.push(...data.orderedIds)
     for (const id of data.visible) visible.add(id)
-    return { ...data, rows, orderedIds, visible }
+    return { ...data, rows, orderedIds, visible, visibleItemCount }
   }
 
   #itemElement(id: string): HTMLElement | null | undefined {
@@ -2893,10 +2917,34 @@ export class ListboxStore extends ReactStore<
    */
   #mergeDataRows(data: CollectionSnapshot): ListboxOrderedRow[] {
     const items: ListboxOrderedRow[] = []
-    for (const id of data.orderedIds) {
-      const bound = this.#boundRows.get(id)
-      if (!bound || !data.visible.has(id)) continue
-      items.push({ id, kind: 'item', groupId: bound.groupId })
+    if (this.#mergedSnapshot === data) {
+      // Published again (a virtualized list's window moved): order the bound
+      // rows by their place in the list, worked out once per snapshot.
+      const index = rowIndexOf(data)
+      const bound: [number, ListboxOrderedRow][] = []
+      for (const [id, row] of this.#boundRows) {
+        const at = index.get(id)
+        if (at !== undefined && data.visible.has(id)) {
+          bound.push([at, { id, kind: 'item', groupId: row.groupId }])
+        }
+      }
+      bound.sort((a, b) => a[0] - b[0])
+      for (const [, row] of bound) items.push(row)
+    } else {
+      this.#mergedSnapshot = data
+      // In list order, stopping at the last bound row (a new search binds
+      // the rows at the top).
+      let left = 0
+      for (const id of this.#boundRows.keys()) {
+        if (data.rows.has(id) && data.visible.has(id)) left += 1
+      }
+      for (let at = 0; left > 0 && at < data.orderedIds.length; at += 1) {
+        const id = data.orderedIds[at]!
+        const bound = this.#boundRows.get(id)
+        if (!bound || !data.visible.has(id)) continue
+        items.push({ id, kind: 'item', groupId: bound.groupId })
+        left -= 1
+      }
     }
     // Registered rows sort again here: they're few, and a search can move
     // them (a `Group` part that `sortGroups` reorders) without registering

@@ -7,7 +7,5 @@ export {
   getMinForceOrderFromDisplayRows,
   getNodeForceOrder,
   getRowKindSortRank,
-  partitionByKind,
   sortByForceOrderThenKindThenScore,
-  sortByScore,
 } from '@bazza-ui/menu-core'

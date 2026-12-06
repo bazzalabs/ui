@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultFilter } from '../utils/command-score.js'
 import type { ListboxContext, ListboxState } from './ListboxStore.js'
 import {
+  bindDataRow,
   getCloseCause,
   getRequestReason,
   ListboxStore,
@@ -1828,6 +1829,74 @@ describe('ListboxStore', () => {
       publishDataRows(store, null)
       store.flushPendingRegistrations()
       expect(store.select('isItemVisible', 'x')).toBe(false)
+    })
+
+    it('navigates every virtualized row but those whose part disables them', () => {
+      const store = createStore({ open: true })
+      store.setVirtualized(true)
+      const rows = ['a', 'b', 'c', 'd'].map(dataRow)
+      rows[3] = { ...rows[3]!, disabled: true }
+      publishDataRows(store, buildSnapshot({ rows }))
+      store.flushPendingRegistrations()
+      // Bound or not, as its row says.
+      expect(store.getVisibleItemIds()).toEqual(['a', 'b', 'c'])
+
+      const bind = (id: string, disabled: boolean) =>
+        bindDataRow(store, id, {
+          elementRef: { current: null },
+          groupId: undefined,
+          disabled,
+          closeOnClick: true,
+          activatable: true,
+          isSubmenuTrigger: false,
+          shortcut: undefined,
+        })
+      const unbindA = bind('a', false)
+      const unbindB = bind('b', true)
+      store.flushPendingRegistrations()
+      expect(store.getVisibleItemIds()).toEqual(['a', 'c'])
+
+      unbindB()
+      bind('d', false)
+      store.flushPendingRegistrations()
+      expect(store.getVisibleItemIds()).toEqual(['a', 'b', 'c', 'd'])
+      unbindA()
+    })
+
+    it('orders its bound rows by their place in the list as they bind and publish', () => {
+      const store = createStore({ open: true })
+      store.setVirtualized(true)
+      const ids = Array.from({ length: 100 }, (_, at) => `r${at}`)
+      const bind = (id: string) =>
+        bindDataRow(store, id, {
+          elementRef: { current: null },
+          groupId: undefined,
+          disabled: false,
+          closeOnClick: true,
+          activatable: true,
+          isSubmenuTrigger: false,
+          shortcut: undefined,
+        })
+      const positioned = () => store.state.orderedRows.map((row) => row.id)
+      publishDataRows(store, buildSnapshot({ rows: ids.map(dataRow) }))
+      const unbinds = ['r5', 'r2', 'r9'].map(bind)
+      store.flushPendingRegistrations()
+      expect(positioned()).toEqual(['r2', 'r5', 'r9'])
+
+      // The window moves over the same rows.
+      for (const unbind of unbinds) unbind()
+      const moved = ['r61', 'r60', 'r3'].map(bind)
+      store.flushPendingRegistrations()
+      expect(positioned()).toEqual(['r3', 'r60', 'r61'])
+
+      // New rows (a search): one bound row is gone, the others reorder.
+      publishDataRows(
+        store,
+        buildSnapshot({ rows: ['r61', 'r0', 'r3'].map(dataRow) }),
+      )
+      store.flushPendingRegistrations()
+      expect(positioned()).toEqual(['r61', 'r3'])
+      for (const unbind of moved) unbind()
     })
   })
 

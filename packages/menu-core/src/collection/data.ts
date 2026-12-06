@@ -79,9 +79,12 @@ export function dataSnapshotInput<N extends PipelineMenuNode<N> = AnyMenuNode>(
 
   appendRows(displayNodes, rows, scores, seen)
   const hidden = new Set<RowId>()
-  const start = rows.length
-  appendRows(browseNodes, rows, null, seen)
-  for (let i = start; i < rows.length; i++) hidden.add(rows[i]!.id)
+  // While browsing (the same nodes), every row is shown already.
+  if (browseNodes !== displayNodes) {
+    const start = rows.length
+    appendRows(browseNodes, rows, null, seen)
+    for (let i = start; i < rows.length; i++) hidden.add(rows[i]!.id)
+  }
   return { rows, hidden, scores }
 }
 

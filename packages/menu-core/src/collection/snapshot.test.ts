@@ -124,6 +124,18 @@ describe('buildSnapshot', () => {
     )
   })
 
+  it('counts its visible item rows, disabled ones included', () => {
+    expect(buildSnapshot({ rows: rows() }).visibleItemCount).toBe(3)
+    expect(
+      buildSnapshot({ rows: rows(), hidden: new Set(['size', 'home']) })
+        .visibleItemCount,
+    ).toBe(0)
+    expect(
+      buildSnapshot({ rows: rows(), hidden: new Set(['small']) })
+        .visibleItemCount,
+    ).toBe(2)
+  })
+
   it('keeps the first of two rows with one id', () => {
     const snapshot = buildSnapshot({
       rows: [item('a'), item('a', { disabled: true })],

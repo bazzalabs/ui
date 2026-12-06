@@ -22,15 +22,11 @@ import { flattenNodes } from './flatten.js'
 import { scoreNodes } from './score.js'
 import { dropSearchIndex, scoreIndexed } from './search-index.js'
 import {
+  compareKeyToRow,
   compareScoredNodesByForceOrderAndScore,
   deduplicateNodes,
-  getDisplayRowForceOrder,
-  getDisplayRowScore,
   getMinForceOrderFromDisplayRows,
-  getRowKindSortRank,
-  partitionByKind,
   sortByForceOrderThenKindThenScore,
-  sortByScore,
 } from './sort.js'
 import type {
   BreadcrumbNode,
@@ -40,7 +36,6 @@ import type {
   FlattenedNode,
   GroupBehavior,
   PipelineDisplayNode,
-  PipelineDisplayRowNode,
   PipelineDisplayTypes,
   PipelineMenuNode,
   RadioGroupBehavior,
@@ -271,38 +266,53 @@ function filterNodesSearch<N extends PipelineMenuNode<N>>(
       }
     })
 
-  // Build display nodes for loose rows
-  const looseDisplayNodes: PipelineDisplayRowNode<N>[] =
-    groupSearchBehavior === 'flatten'
-      ? buildDisplayRowNodes(
-          deduplicateNodes(partitionByKind(sortByScore(looseRows))),
-          query,
-          highlightedId,
-        )
-      : looseRows
-          .sort(compareScoredNodesByForceOrderAndScore)
-          .map((item) => buildDisplayRowNode(item, query, highlightedId))
-  const looseSortable = looseDisplayNodes.map((row) => ({
-    node: row as PipelineDisplayNode<N>,
-    score: getDisplayRowScore(row),
-    forceOrder: getDisplayRowForceOrder(row),
-    kindRank: getRowKindSortRank(row.node.kind),
-  }))
+  // Loose rows, sorted once: by forced order, then score; with `sortGroups`
+  // (or flattened), by kind between the two, as the merge below orders
+  // everything. Flattened rows also lose repeats.
+  const sortsAll = groupSearchBehavior === 'flatten' || sortGroups
+  looseRows.sort((a, b) =>
+    compareScoredNodesByForceOrderAndScore(a, b, sortsAll),
+  )
+  const looseDisplayNodes = buildDisplayRowNodes(
+    groupSearchBehavior === 'flatten' ? deduplicateNodes(looseRows) : looseRows,
+    query,
+    highlightedId,
+  )
 
-  // Merge Containers and loose rows, sorted by forced order, kind, then score.
-  const allNodes =
-    groupSearchBehavior === 'flatten'
-      ? [...looseSortable, ...containerDisplayNodes]
-      : [...containerDisplayNodes, ...looseSortable]
-
-  if (groupSearchBehavior === 'flatten' || sortGroups) {
-    allNodes.sort(sortByForceOrderThenKindThenScore)
+  if (!sortsAll || containerDisplayNodes.length === 0) {
+    return {
+      displayNodes: [
+        ...containerDisplayNodes.map((entry) => entry.node),
+        ...looseDisplayNodes,
+      ],
+      isDeepSearching: shouldDeepSearch,
+    }
   }
 
-  return {
-    displayNodes: allNodes.map((n) => n.node),
-    isDeepSearching: shouldDeepSearch,
+  // Merge the few Containers into the sorted loose rows: what one stable sort
+  // of both gave, Containers first on a tie (loose rows first, flattened).
+  containerDisplayNodes.sort(sortByForceOrderThenKindThenScore)
+  const containersFirst = groupSearchBehavior !== 'flatten'
+  const displayNodes: PipelineDisplayNode<N>[] = []
+  let next = 0
+  let at = 0
+  for (; at < looseDisplayNodes.length; at += 1) {
+    const row = looseDisplayNodes[at]!
+    while (next < containerDisplayNodes.length) {
+      const order = compareKeyToRow(containerDisplayNodes[next]!, row)
+      if (containersFirst ? order > 0 : order >= 0) break
+      displayNodes.push(containerDisplayNodes[next++]!.node)
+    }
+    if (next === containerDisplayNodes.length) break
+    displayNodes.push(row)
   }
+  for (; at < looseDisplayNodes.length; at += 1) {
+    displayNodes.push(looseDisplayNodes[at]!)
+  }
+  for (; next < containerDisplayNodes.length; next += 1) {
+    displayNodes.push(containerDisplayNodes[next]!.node)
+  }
+  return { displayNodes, isDeepSearching: shouldDeepSearch }
 }
 
 /**

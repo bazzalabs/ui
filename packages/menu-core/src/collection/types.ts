@@ -130,6 +130,8 @@ export interface CollectionSnapshot {
    * rows score 0.
    */
   readonly scores: ReadonlyMap<RowId, number>
+  /** How many visible item rows there are, disabled ones included. */
+  readonly visibleItemCount: number
 }
 
 /** What a Collection Adapter hands `buildSnapshot`. */
