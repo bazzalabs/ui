@@ -17,6 +17,7 @@ export const emptyCollection: CollectionSnapshot = {
   visible: /* @__PURE__ */ new Set(),
   visibleContainers: /* @__PURE__ */ new Set(),
   scores: /* @__PURE__ */ new Map(),
+  visibleItemCount: 0,
 }
 
 /**
@@ -40,8 +41,11 @@ export function buildSnapshot(
   const orderedIds: RowId[] = []
   const visible = new Set<RowId>()
   const scores = new Map<RowId, number>()
-  // Whether each Container shows, recorded as its row goes by.
-  const containerShows = new Map<string, boolean>()
+  const navOrder: RowId[] = []
+  const visibleContainers = new Set<string>()
+  let visibleItemCount = 0
+  // A Container's row comes before its rows; one with no row hides nothing.
+  const hiddenContainers = new Set<string>()
 
   for (const row of input.rows) {
     if (rows.has(row.id)) continue
@@ -49,25 +53,22 @@ export function buildSnapshot(
     orderedIds.push(row.id)
     const shows =
       !hidden?.has(row.id) &&
-      (row.containerId === undefined ||
-        containerShows.get(row.containerId) !== false)
-    if (row.kind === 'container') containerShows.set(row.id, shows)
-    if (shows) visible.add(row.id)
-    if (isItemRow(row)) {
-      scores.set(row.id, shows ? (inputScores?.get(row.id) ?? 1) : 0)
+      (row.containerId === undefined || !hiddenContainers.has(row.containerId))
+    if (!shows) {
+      if (row.kind === 'container') hiddenContainers.add(row.id)
+      else if (isItemRow(row)) scores.set(row.id, 0)
+      continue
+    }
+    visible.add(row.id)
+    if (row.kind === 'container') visibleContainers.add(row.id)
+    else if (isItemRow(row)) {
+      scores.set(row.id, inputScores?.get(row.id) ?? 1)
+      visibleItemCount += 1
+      if (!row.disabled) navOrder.push(row.id)
     }
   }
 
   if (isUnchanged(previous, rows, orderedIds, visible, scores)) return previous
-
-  const navOrder: RowId[] = []
-  const visibleContainers = new Set<string>()
-  for (const id of orderedIds) {
-    if (!visible.has(id)) continue
-    const row = rows.get(id)!
-    if (row.kind === 'container') visibleContainers.add(id)
-    else if (isItemRow(row) && !row.disabled) navOrder.push(id)
-  }
 
   return {
     version: previous.version + 1,
@@ -77,6 +78,7 @@ export function buildSnapshot(
     visible,
     visibleContainers,
     scores,
+    visibleItemCount,
   }
 }
 

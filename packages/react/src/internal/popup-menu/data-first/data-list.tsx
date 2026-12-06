@@ -229,6 +229,10 @@ function rowDependencies(displayNode: DisplayRowNode): unknown[] {
   return deps
 }
 
+/** A deep-search result (with breadcrumbs), or a tree row (flat while searching). */
+const isSearchRow = (row: DisplayRowNode) =>
+  row.context.isDeepSearchResult || row.node.def.kind === 'tree-item'
+
 /**
  * Whether a branch, or any branch under it, loads its rows. Cached per Menu
  * Node in `cache`, which the list replaces when its tree changes (a graft
@@ -448,10 +452,21 @@ function isAppendOnlyOrderedItemsUpdate(
   return true
 }
 
+// The rows a search finds under one branch share its breadcrumbs array.
+const breadcrumbStreamKeys = /* @__PURE__ */ new WeakMap<
+  BreadcrumbNode[],
+  string
+>()
+
 function getBreadcrumbStreamKey(breadcrumbs: BreadcrumbNode[]): string {
-  return breadcrumbs
-    .map((breadcrumb) => breadcrumb.id ?? breadcrumb.value)
-    .join('>')
+  let key = breadcrumbStreamKeys.get(breadcrumbs)
+  if (key === undefined) {
+    key = breadcrumbs
+      .map((breadcrumb) => breadcrumb.id ?? breadcrumb.value)
+      .join('>')
+    breadcrumbStreamKeys.set(breadcrumbs, key)
+  }
+  return key
 }
 
 function getDisplayNodeStreamKey(displayNode: DisplayNode): string {
@@ -481,21 +496,26 @@ function orderDisplayNodesForStreaming(
   orderedNodes: DisplayNode[]
   nextOrder: string[]
 } {
-  const currentEntries = displayNodes.map(
-    (node) => [getDisplayNodeStreamKey(node), node] as const,
-  )
+  const currentByKey = new Map<string, DisplayNode>()
+  const currentOrder: string[] = []
+  for (const node of displayNodes) {
+    const key = getDisplayNodeStreamKey(node)
+    currentByKey.set(key, node)
+    currentOrder.push(key)
+  }
 
-  const currentByKey = new Map(currentEntries)
-  const currentOrder = currentEntries.map(([key]) => key)
-
-  const preservedOrder = previousOrder.filter((key) => currentByKey.has(key))
-  const preservedKeysSet = new Set(preservedOrder)
-  const appendedOrder = currentOrder.filter((key) => !preservedKeysSet.has(key))
-  const nextOrder = [...preservedOrder, ...appendedOrder]
-
-  const orderedNodes = nextOrder
-    .map((key) => currentByKey.get(key))
-    .filter((node): node is DisplayNode => node !== undefined)
+  // The rows still here keep their places; new ones follow, in order.
+  const nextOrder: string[] = []
+  const preserved = new Set<string>()
+  for (const key of previousOrder) {
+    if (!currentByKey.has(key)) continue
+    nextOrder.push(key)
+    preserved.add(key)
+  }
+  for (const key of currentOrder) {
+    if (!preserved.has(key)) nextOrder.push(key)
+  }
+  const orderedNodes = nextOrder.map((key) => currentByKey.get(key)!)
 
   return { orderedNodes, nextOrder }
 }
@@ -1221,15 +1241,9 @@ export const DataListInner = /* @__PURE__ */ React.forwardRef<
     () =>
       isDeepSearching &&
       displayNodes.some((displayNode) =>
-        (displayNode.kind === 'row'
-          ? [displayNode]
-          : 'items' in displayNode
-            ? displayNode.items
-            : []
-        ).some(
-          (row) =>
-            row.context.isDeepSearchResult || row.node.def.kind === 'tree-item',
-        ),
+        displayNode.kind === 'row'
+          ? isSearchRow(displayNode)
+          : 'items' in displayNode && displayNode.items.some(isSearchRow),
       ),
     [isDeepSearching, displayNodes],
   )

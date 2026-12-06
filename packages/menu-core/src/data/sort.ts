@@ -42,22 +42,48 @@ export function getDisplayRowForceOrder<
   return getNodeForceOrder(row.node.def, getDisplayRowScore(row))
 }
 
+/** `a` before `b` (-1), after (1) or neither: `±Infinity` order too. */
+const ascending = (a: number, b: number): number => (a < b ? -1 : a > b ? 1 : 0)
+
+/**
+ * The one order of search results: forced order, then (when `kindRank`s are
+ * given) items before branches, then score, highest first.
+ */
+function compareOrder(
+  forceOrderA: number,
+  kindRankA: number,
+  scoreA: number,
+  forceOrderB: number,
+  kindRankB: number,
+  scoreB: number,
+): number {
+  return (
+    ascending(forceOrderA, forceOrderB) ||
+    ascending(kindRankA, kindRankB) ||
+    ascending(scoreB, scoreA)
+  )
+}
+
+/** Scored rows by forced order, then (`byKind`) kind, then score. */
 export function compareScoredNodesByForceOrderAndScore<
   N extends PipelineMenuNode<N> = AnyMenuNode,
 >(
   a: ScoredNode<PipelineDisplayTypes<N>>,
   b: ScoredNode<PipelineDisplayTypes<N>>,
+  /** Items before branches, between forced order and score. */
+  byKind = false,
 ): number {
-  const orderDiff =
-    getNodeForceOrder(a.node.def, a.score) -
-    getNodeForceOrder(b.node.def, b.score)
-  if (orderDiff !== 0) {
-    return orderDiff
-  }
-
-  return b.score - a.score
+  return compareOrder(
+    getNodeForceOrder(a.node.def, a.score),
+    byKind ? getRowKindSortRank(a.node.kind) : 0,
+    a.score,
+    getNodeForceOrder(b.node.def, b.score),
+    byKind ? getRowKindSortRank(b.node.kind) : 0,
+    b.score,
+  )
 }
 
+/** Items (0) sort before branches (1). */
 export function getRowKindSortRank(
   kind:
     | 'item'
@@ -71,102 +97,53 @@ export function getRowKindSortRank(
   return kind === 'submenu' || kind === 'subpage' ? 1 : 0
 }
 
-export function sortByForceOrderThenKindThenScore(
-  a: { forceOrder: number; kindRank: number; score: number },
-  b: { forceOrder: number; kindRank: number; score: number },
-): number {
-  const orderDiff = a.forceOrder - b.forceOrder
-  if (orderDiff !== 0) {
-    return orderDiff
-  }
-
-  const kindDiff = a.kindRank - b.kindRank
-  if (kindDiff !== 0) {
-    return kindDiff
-  }
-
-  return b.score - a.score
+/** What a Container sorts by among the rows it's merged with. */
+export interface SortKey {
+  forceOrder: number
+  kindRank: number
+  score: number
 }
 
+/** Containers (or any sort keys) in the order of search results. */
+export function sortByForceOrderThenKindThenScore(
+  a: SortKey,
+  b: SortKey,
+): number {
+  return compareOrder(
+    a.forceOrder,
+    a.kindRank,
+    a.score,
+    b.forceOrder,
+    b.kindRank,
+    b.score,
+  )
+}
+
+/** A Container against a display row, in the order of search results. */
+export function compareKeyToRow<N extends PipelineMenuNode<N> = AnyMenuNode>(
+  key: SortKey,
+  row: PipelineDisplayRowNode<N>,
+): number {
+  return compareOrder(
+    key.forceOrder,
+    key.kindRank,
+    key.score,
+    getDisplayRowForceOrder(row),
+    getRowKindSortRank(row.node.kind),
+    getDisplayRowScore(row),
+  )
+}
+
+/** The lowest forced order of a Container's rows (0 with none). */
 export function getMinForceOrderFromDisplayRows<
   N extends PipelineMenuNode<N> = AnyMenuNode,
 >(nodes: PipelineDisplayRowNode<N>[]): number {
-  if (nodes.length === 0) {
-    return 0
-  }
-
   let minForceOrder = Number.POSITIVE_INFINITY
-
   for (const item of nodes) {
     const forceOrder = getDisplayRowForceOrder(item)
-    if (forceOrder < minForceOrder) {
-      minForceOrder = forceOrder
-    }
+    if (forceOrder < minForceOrder) minForceOrder = forceOrder
   }
-
-  return minForceOrder === Number.POSITIVE_INFINITY ? 0 : minForceOrder
-}
-
-/**
- * Sorts scored nodes by forced order, then score (descending).
- */
-export function sortByScore<N extends PipelineMenuNode<N> = AnyMenuNode>(
-  nodes: ScoredNode<PipelineDisplayTypes<N>>[],
-): ScoredNode<PipelineDisplayTypes<N>>[] {
-  return [...nodes].sort(compareScoredNodesByForceOrderAndScore)
-}
-
-/**
- * Partitions nodes by forced order bucket, then kind.
- * Within each forceOrder bucket, items are shown before submenu/subpage triggers.
- */
-export function partitionByKind<N extends PipelineMenuNode<N> = AnyMenuNode>(
-  nodes: ScoredNode<PipelineDisplayTypes<N>>[],
-): ScoredNode<PipelineDisplayTypes<N>>[] {
-  const byForceOrder = new Map<
-    number,
-    {
-      items: ScoredNode<PipelineDisplayTypes<N>>[]
-      branches: ScoredNode<PipelineDisplayTypes<N>>[]
-    }
-  >()
-
-  for (const node of nodes) {
-    const forceOrder = getNodeForceOrder(node.node.def, node.score)
-    const bucket = byForceOrder.get(forceOrder) ?? {
-      items: [],
-      branches: [],
-    }
-
-    if (
-      node.node.kind === 'item' ||
-      node.node.kind === 'link-item' ||
-      node.node.kind === 'radio-item' ||
-      node.node.kind === 'checkbox-item' ||
-      node.node.kind === 'tree-item'
-    ) {
-      bucket.items.push(node)
-    } else {
-      bucket.branches.push(node)
-    }
-
-    byForceOrder.set(forceOrder, bucket)
-  }
-
-  const sortedForceOrders = [...byForceOrder.keys()].sort((a, b) => a - b)
-
-  const result: ScoredNode<PipelineDisplayTypes<N>>[] = []
-
-  for (const forceOrder of sortedForceOrders) {
-    const bucket = byForceOrder.get(forceOrder)
-    if (!bucket) {
-      continue
-    }
-
-    result.push(...bucket.items, ...bucket.branches)
-  }
-
-  return result
+  return nodes.length === 0 ? 0 : minForceOrder
 }
 
 /** Deduplicates scored rows by Resolved ID. A row can reach the flat list twice when a loader result repeats a def already present under the same branch. */
