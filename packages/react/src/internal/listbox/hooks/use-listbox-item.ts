@@ -12,11 +12,14 @@ import {
 } from '../contexts/surface-tier-context.js'
 import {
   bindDataRow,
-  isVisible as isVisibleSelector,
+  ITEM_HIGHLIGHTED,
+  ITEM_POSITION_SHIFT,
+  ITEM_VISIBLE,
+  itemRowFlags,
   refreshDataRows,
 } from '../store/ListboxStore.js'
 import { normalizeValue } from '../utils/normalize.js'
-import { useRowPosition } from './use-row-position.js'
+import { useRowPositionOf } from './use-row-position.js'
 
 /**
  * Aim guard refs for submenu navigation.
@@ -265,9 +268,34 @@ export function useListboxItem(
 
   const ref = React.useRef<HTMLDivElement>(null)
 
-  // Positional row registry: stable per-instance row id + mounted element
+  // Positional row registry: stable per-instance row id (its DOM id too)
   const rowId = React.useId()
-  const [rowElement, setRowElement] = React.useState<HTMLElement | null>(null)
+
+  // The mounted row element, in a ref: it's attached before the layout
+  // effects of the commit that mounts it, which read it, so a row with an
+  // `id` or `value` renders once as it mounts. One that attaches later (a lazy `render`) or changes
+  // reaches the row's binding through `attachRow`. A detach the same commit
+  // attaches the same element again (a consumer's callback ref, made anew in
+  // each render, merged with the row's) keeps the row: the binding hears the
+  // detach only if it's still detached once the commit is over.
+  const rowElementRef = React.useRef<HTMLElement | null>(null)
+  const attachRowRef = React.useRef<
+    ((element: HTMLElement | null) => void) | null
+  >(null)
+  const setRowElement = React.useCallback((element: HTMLElement | null) => {
+    if (rowElementRef.current === element) return
+    rowElementRef.current = element
+    if (element) {
+      attachRowRef.current?.(element)
+      return
+    }
+    // A row unmounting has let go of its binding already (its layout
+    // effects' cleanup runs before its element's ref goes)
+    if (!attachRowRef.current) return
+    queueMicrotask(() => {
+      if (rowElementRef.current === null) attachRowRef.current?.(null)
+    })
+  }, [])
 
   const collectionRows = useMaybeCollectionRows()
 
@@ -290,8 +318,7 @@ export function useListboxItem(
   // Generate a stable ID for DOM id attribute (aria-activedescendant, etc.)
   // When id prop is provided (data-first APIs), use it directly for DOM ID
   // This ensures aria-activedescendant works correctly with composite IDs
-  const generatedDomId = React.useId()
-  const domId = idProp ?? `item-${generatedDomId}`
+  const domId = idProp ?? `item-${rowId}`
 
   // A row a data-first list renders from its rows: the store's Data adapter
   // already has it, so it binds its element (and what its part was given)
@@ -373,12 +400,13 @@ export function useListboxItem(
     // oxlint-disable-next-line bazza/stable-callback-props -- the row parts take a consumer's `onSelect` through useStableCallback; the rest pass their own
   }, [registrationId, onSelect, store])
 
-  // Use selectors to get derived state (using registrationId as identifier)
-  const isHighlighted = store.useState('isHighlighted', registrationId)
-  // One bitmask for the row's edges, and a boolean for its visibility, so a
-  // keystroke only re-renders the rows whose answer changes.
-  const storePosition = useRowPosition(store, positionId)
-  const passesFilter = useStore(store, isVisibleSelector, registrationId)
+  // Its state in one number (`itemRowFlags`): whether it's highlighted and
+  // shows, and its row's edges, so a keystroke only re-renders the rows
+  // whose answer changes, through one subscription a row (UI-836)
+  const flags = useStore(store, itemRowFlags, registrationId, positionId)
+  const isHighlighted = (flags & ITEM_HIGHLIGHTED) !== 0
+  const passesFilter = (flags & ITEM_VISIBLE) !== 0
+  const storePosition = useRowPositionOf(flags >> ITEM_POSITION_SHIFT)
 
   // Check if filtering is disabled (consumer handles filtering externally)
   const filterDisabled = store.isFilterDisabled()
@@ -389,49 +417,64 @@ export function useListboxItem(
     !groupContext?.hidden &&
     (forceMount || isCollectionRow || filterDisabled || passesFilter)
 
-  // The row counts for positions while it shows: it leaves the registry in
-  // the commit that hides it, so its neighbours take its edges in that commit
-  // too, not one later when its element goes.
+  // A JSX row's place among the positions, while it shows: it registers its
+  // element (`registerRow`), and leaves the registry in the commit that
+  // hides it, so its neighbours take its edges in that commit too, not one
+  // later when its element goes.
+  const groupId = groupContext?.groupId
   React.useLayoutEffect(() => {
-    if (!rowElement || isCollectionRow || !isVisible) return undefined
-    return store.registerRow(rowId, rowElement, {
-      kind: 'item',
-      groupId: groupContext?.groupId,
-    })
-  }, [
-    rowElement,
-    rowId,
-    isCollectionRow,
-    isVisible,
-    groupContext?.groupId,
-    store,
-  ])
+    if (!isVisible || isCollectionRow) return undefined
+    let registered: HTMLElement | null = null
+    let release: (() => void) | undefined
+    const attach = (element: HTMLElement | null) => {
+      if (element === registered) return
+      release?.()
+      registered = element
+      release = element
+        ? store.registerRow(rowId, element, { kind: 'item', groupId })
+        : undefined
+    }
+    attachRowRef.current = attach
+    attach(rowElementRef.current)
+    return () => {
+      if (attachRowRef.current === attach) attachRowRef.current = null
+      release?.()
+    }
+  }, [isVisible, isCollectionRow, rowId, groupId, store])
 
   // A Collection row binds in the commit that renders it, element or not:
-  // the element is usually attached through `ref` before layout effects run,
-  // so the list's publish in the same commit sees it (`rowElement`, a state,
-  // only arrives next commit). A row whose element attaches later (a lazy or
-  // client-only `render`) or never (a `render` that drops the ref) still
-  // binds, so navigation reaches it; when a late element lands, the store
-  // works positions out again.
-  const boundWithoutElementRef = React.useRef(false)
+  // the element is usually attached before layout effects run, so the list's
+  // publish in the same commit sees it. A row whose element attaches later
+  // (a lazy or client-only `render`) or never (a `render` that drops the
+  // ref) still binds, so navigation reaches it; when a late element lands,
+  // the store works positions out again.
   React.useLayoutEffect(() => {
-    if (!isCollectionRow || !isVisible) return undefined
-    boundWithoutElementRef.current = ref.current === null
-    return bindDataRow(store, registrationId, {
+    if (!isVisible || !isCollectionRow) return undefined
+    let boundWithoutElement = ref.current === null
+    const attach = (element: HTMLElement | null) => {
+      if (!element || !boundWithoutElement) return
+      boundWithoutElement = false
+      refreshDataRows(store)
+    }
+    attachRowRef.current = attach
+    const unbind = bindDataRow(store, registrationId, {
       elementRef: ref,
-      groupId: groupContext?.groupId,
+      groupId,
       disabled,
       closeOnClick,
       activatable,
       isSubmenuTrigger,
       shortcut,
     })
+    return () => {
+      if (attachRowRef.current === attach) attachRowRef.current = null
+      unbind()
+    }
   }, [
-    isCollectionRow,
     isVisible,
+    isCollectionRow,
     registrationId,
-    groupContext?.groupId,
+    groupId,
     disabled,
     closeOnClick,
     activatable,
@@ -439,12 +482,6 @@ export function useListboxItem(
     shortcut,
     store,
   ])
-
-  React.useLayoutEffect(() => {
-    if (!rowElement || !boundWithoutElementRef.current) return
-    boundWithoutElementRef.current = false
-    refreshDataRows(store)
-  }, [rowElement, store])
 
   // Note: Scroll behavior is now handled by the store's setHighlightedId method.
   // It uses the registered DOM refs to call scrollIntoView when the element exists,
@@ -551,17 +588,32 @@ export function useListboxItem(
       ? `${groupDescriptionId} ${describedByProp}`
       : groupDescriptionId || describedByProp || undefined
 
-  return {
-    id: domId,
-    storeId: registrationId,
-    ref,
-    rowRef: setRowElement,
-    positional,
-    isHighlighted,
-    isVisible,
-    describedBy,
-    contextValue,
-    handlers,
-    registerSelect,
-  }
+  // The same object while nothing in it changes, so a part's memo on it holds
+  return React.useMemo(
+    () => ({
+      id: domId,
+      storeId: registrationId,
+      ref,
+      rowRef: setRowElement,
+      positional,
+      isHighlighted,
+      isVisible,
+      describedBy,
+      contextValue,
+      handlers,
+      registerSelect,
+    }),
+    [
+      domId,
+      registrationId,
+      setRowElement,
+      positional,
+      isHighlighted,
+      isVisible,
+      describedBy,
+      contextValue,
+      handlers,
+      registerSelect,
+    ],
+  )
 }

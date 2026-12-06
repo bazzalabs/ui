@@ -540,6 +540,31 @@ export function positionBits(state: ListboxState, rowId: string): number {
 /** Whether an item shows: `isItemVisible`. */
 export const isVisible = selectors.isItemVisible
 
+/** `itemRowFlags`' bit for a highlighted item. */
+export const ITEM_HIGHLIGHTED = 1
+/** `itemRowFlags`' bit for an item that shows (`isVisible`). */
+export const ITEM_VISIBLE = 2
+/** How far `itemRowFlags` shifts the row's `positionBits`. */
+export const ITEM_POSITION_SHIFT = 2
+
+/**
+ * An item row's state in one number, so a row holds one subscription to it
+ * (`useListboxItem`): highlighted (`ITEM_HIGHLIGHTED`), shown
+ * (`ITEM_VISIBLE`, `isVisible`'s rule) and its row's `positionBits` (by
+ * `rowId`, its position id) above them (`ITEM_POSITION_SHIFT`).
+ */
+export function itemRowFlags(
+  state: ListboxState,
+  itemId: string,
+  rowId: string,
+): number {
+  const highlighted = state.highlightedId === itemId ? ITEM_HIGHLIGHTED : 0
+  const visible = isVisible(state, itemId) ? ITEM_VISIBLE : 0
+  return (
+    highlighted | visible | (positionBits(state, rowId) << ITEM_POSITION_SHIFT)
+  )
+}
+
 /** Whether a group shows: `isGroupVisible`. */
 export const containerVisible = selectors.isGroupVisible
 
@@ -2198,7 +2223,6 @@ export class ListboxStore extends ReactStore<
         // (another registration might have replaced it)
         if (this.context.items.get(id) === existing) {
           this.context.items.delete(id)
-          this.context.itemSelects.delete(id)
           if (registration.groupId) {
             this.context.groups.get(registration.groupId)?.delete(id)
           }
@@ -2233,9 +2257,10 @@ export class ListboxStore extends ReactStore<
     this.pendingRegisteredItems.add(id)
     this.queueRescore()
 
+    // Its select handler is `registerItemSelect`'s, which owns it: a
+    // registration that runs again (new keywords) keeps it
     return () => {
       this.context.items.delete(id)
-      this.context.itemSelects.delete(id)
 
       if (registration.groupId) {
         const groupItems = this.context.groups.get(registration.groupId)
@@ -3007,7 +3032,10 @@ export class ListboxStore extends ReactStore<
       this.context.itemSelects.set(id, onSelect)
     }
     return () => {
-      this.context.itemSelects.delete(id)
+      // Only its own: another registration may have taken the id since
+      if (onSelect && this.context.itemSelects.get(id) === onSelect) {
+        this.context.itemSelects.delete(id)
+      }
     }
   }
 

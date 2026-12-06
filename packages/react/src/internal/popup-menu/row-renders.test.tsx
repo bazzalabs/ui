@@ -355,6 +355,52 @@ describe('popup menu row registration', () => {
   })
 })
 
+describe('popup menu rows mounting', () => {
+  // A row with a `value` reads its element from a ref, so it mounts in one
+  // render: only the rows the first flush changes (the first row's
+  // highlight and edge, the last row's edge) render again. (A row whose
+  // value is its text renders again once it reads it, as before.)
+  it('renders each of its rows with a value once as it opens', async () => {
+    const counter = createRenderCounter()
+    const labels = ['One', 'Two', 'Three', 'Four', 'Five']
+    render(
+      <DropdownMenu.Root defaultOpen>
+        <DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup>
+              <DropdownMenu.Surface>
+                <DropdownMenu.List>
+                  {labels.map((label) => (
+                    <DropdownMenu.Item
+                      key={label}
+                      data-testid={label}
+                      value={label}
+                      render={counter.renderAs(label)}
+                    >
+                      {label}
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.List>
+              </DropdownMenu.Surface>
+            </DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>,
+    )
+    await waitFor(() => {
+      expect(screen.getByTestId('One')).toHaveAttribute('data-highlighted')
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    expect(screen.getByTestId('Five')).toHaveAttribute('data-last')
+    for (const label of ['Two', 'Three', 'Four']) {
+      expect(counter.get(label), label).toBe(1)
+    }
+  })
+})
+
 describe('popup menu row re-renders', () => {
   it.each([
     { from: 'the input', input: true },

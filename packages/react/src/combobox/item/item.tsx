@@ -153,7 +153,8 @@ function ComboboxItemImpl<Value = unknown>(
   })
 
   // Register the select handler that updates the value
-  React.useEffect(() => item.registerSelect(select), [item, select])
+  const { registerSelect } = item
+  React.useEffect(() => registerSelect(select), [registerSelect, select])
 
   // Register item text for the input display
   useRegisterItemText(comboboxContext, serializedValue, textValue, children)
