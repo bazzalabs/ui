@@ -100,6 +100,8 @@ export interface CommandMenuRootProps {
    * selection changes rows, for localization. `count` is the number of rows
    * changed and `checked` the state they were set to. Defaults to English
    * ("3 items checked", "1 item unchecked").
+   * Define it outside the component, or memoize it: a new function changes the
+   * menu's settings, which renders its parts again.
    */
   getAriaSelectionText?: (count: number, checked: boolean) => string
 }

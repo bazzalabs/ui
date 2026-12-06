@@ -1,6 +1,7 @@
 'use client'
 
 import { useStore } from '@base-ui/utils/store'
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import type { RadioItemFields } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
@@ -82,7 +83,7 @@ export const PopupMenuRadioItem = /* @__PURE__ */ React.forwardRef(
       value,
       keywords,
       disabled: disabledProp = false,
-      onSelect,
+      onSelect: onSelectProp,
       forceMount = false,
       closeOnClick = false,
       shortcut,
@@ -95,6 +96,7 @@ export const PopupMenuRadioItem = /* @__PURE__ */ React.forwardRef(
       'aria-describedby': ariaDescribedBy,
       ...rest
     } = props
+    const onSelect = useStableCallback(onSelectProp)
 
     const radioGroupContext = useRadioGroupContext()
 

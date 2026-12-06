@@ -1,5 +1,6 @@
 'use client'
 
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import type {
   LayerFinalFocus,
   LayerFocusTarget,
@@ -93,6 +94,21 @@ function layerInitialFocusOf(
     target((openType ?? '') as InteractionType) as LayerFocusTarget<Node>
 }
 
+/**
+ * A focus target as the popup keeps it: a function through one that calls
+ * the latest (the layer calls it as the popup opens or closes, never while
+ * rendering), so an inline one doesn't sync the layer again on every render;
+ * a boolean or a ref as it is.
+ */
+function useStableFocusTarget(
+  target: OverlayFocusTarget | undefined,
+): OverlayFocusTarget | undefined {
+  const latest = useStableCallback(
+    typeof target === 'function' ? target : undefined,
+  )
+  return typeof target === 'function' ? latest : target
+}
+
 /** A popup's own attributes for its state, as Base UI's popups map them. */
 export type PopupStateAttributes = Record<
   string,
@@ -141,11 +157,13 @@ export function OverlayPopupPart<State extends Record<string, unknown>>(
     render,
     className,
     style,
-    initialFocus,
-    finalFocus,
+    initialFocus: initialFocusProp,
+    finalFocus: finalFocusProp,
     children,
     ...rest
   } = props
+  const initialFocus = useStableFocusTarget(initialFocusProp)
+  const finalFocus = useStableFocusTarget(finalFocusProp)
   const store = useOverlayRoot()
   const { layer, popupProps, focusGuards } = useOverlayLayer()
   const open = store.useState('open')

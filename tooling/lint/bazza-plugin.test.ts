@@ -1051,6 +1051,145 @@ export class ListboxStore {
   })
 })
 
+describe('bazza/stable-callback-props', () => {
+  it("reports a callback prop in a hook's dependencies or a context value", async () => {
+    const findings = await lintWith('bazza/stable-callback-props', {
+      'a.tsx': `import * as React from 'react'
+export const Part = React.forwardRef(function Part(props, ref) {
+  const { onValueChange: onChange, value } = props
+  const handle = React.useCallback(() => onChange?.(value), [onChange, value])
+  React.useEffect(() => props.onOpen?.(), [props.onOpen])
+  return <div ref={ref} onClick={handle} />
+})
+export function Root({ onSelect, children }) {
+  const context = React.useMemo(() => ({ onSelect }), [onSelect])
+  return (
+    <Context.Provider value={context}>
+      <Other.Provider value={{ onSelect }}>{children}</Other.Provider>
+    </Context.Provider>
+  )
+}
+export function useThing(store, params) {
+  const p = params
+  const { onHighlightChange } = p
+  return React.useMemo(() => ({ onHighlightChange }), [store, onHighlightChange])
+}
+`,
+    })
+    // Line 9: the `useMemo` deps, and the value it builds for the Provider.
+    expect(lines(findings)).toEqual([4, 5, 9, 9, 12, 19])
+    expect(findings[0]?.message).toContain('`onValueChange`')
+    expect(findings[0]?.message).toContain('"Prop identity"')
+  })
+
+  it('accepts a callback taken through useStableCallback, and what it cannot see', async () => {
+    const findings = await lintWith('bazza/stable-callback-props', {
+      'a.tsx': `import * as React from 'react'
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
+export function Root(props) {
+  const { onValueChange: onValueChangeProp, open, onClick } = props
+  const onValueChange = useStableCallback(onValueChangeProp)
+  const hasHandler = onValueChangeProp !== undefined
+  const value = React.useMemo(() => ({ onValueChange, open }), [onValueChange, open, hasHandler])
+  // Not a prop: a local function, and a helper's parameter.
+  const onLocal = () => {}
+  React.useEffect(() => onLocal(), [onLocal])
+  return <Context.Provider value={value}><button onClick={onClick} /></Context.Provider>
+}
+function helper(options) {
+  const { onDone } = options
+  return React.useMemo(() => onDone, [onDone])
+}
+export const handler = helper
+`,
+    })
+    expect(findings).toEqual([])
+  })
+
+  it('follows rest objects, renamed hooks, memo parts, and Provider values however they are built', async () => {
+    const findings = await lintWith('bazza/stable-callback-props', {
+      'a.tsx': `import * as React from 'react'
+import { useIsoLayoutEffect as useLE } from '@base-ui/utils/useIsoLayoutEffect'
+export function Rest({ value, ...rest }) {
+  return React.useMemo(() => rest.onSelect, [rest.onSelect, value])
+}
+export function Renamed({ onSelect }) {
+  useLE(() => onSelect(), [onSelect])
+  return null
+}
+export const Memo = React.memo(function Memo({ onSelect }) {
+  return React.useMemo(() => onSelect, [onSelect])
+})
+export function Plain({ onSelect, children }) {
+  const value = { onSelect }
+  return <Context.Provider value={value}>{children}</Context.Provider>
+}
+export function Nested({ onSelect, children }) {
+  const value = React.useMemo(() => ({ handlers: { onSelect } }), [])
+  return <Context.Provider value={value}>{children}</Context.Provider>
+}
+export function Block({ onSelect, children }) {
+  const value = React.useMemo(() => {
+    const built = { onSelect }
+    return built
+  }, [])
+  return <Context.Provider value={value}>{children}</Context.Provider>
+}
+`,
+    })
+    expect(lines(findings)).toEqual([4, 7, 11, 14, 18, 23])
+  })
+
+  // Known limits (the rule's header): pinned as not reported, so a change
+  // that starts reporting them updates this test and the header together.
+  it('does not see a copied prop, one passed on, a spread, a React 19 provider or a binding written again', async () => {
+    const findings = await lintWith('bazza/stable-callback-props', {
+      'a.tsx': `import * as React from 'react'
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
+export function Copied(props) {
+  const { onSelect } = props
+  const callback = onSelect
+  return React.useMemo(() => callback, [callback])
+}
+export function PassedOn(props) {
+  const { onSelect } = props
+  return wrap(onSelect)
+}
+function wrap(callback) {
+  return React.useMemo(() => callback, [callback])
+}
+export function Spread(props) {
+  return <Context.Provider value={{ ...props }}>{props.children}</Context.Provider>
+}
+export function OwnProvider({ onSelect, children }) {
+  return <Context value={{ onSelect }}>{children}</Context>
+}
+export function Reassigned(props) {
+  let { onSelect } = props
+  onSelect = useStableCallback(onSelect)
+  return React.useMemo(() => onSelect, [onSelect])
+}
+`,
+    })
+    expect(findings).toEqual([])
+  })
+
+  it('can be disabled for one line with a reason', async () => {
+    const findings = await lintWith('bazza/stable-callback-props', {
+      'a.tsx': `import * as React from 'react'
+export function useTrigger({ onClick }) {
+  return React.useMemo(
+    () => onClick,
+    // oxlint-disable-next-line bazza/stable-callback-props -- an element handler, composed into the element's own
+    [onClick],
+  )
+}
+`,
+    })
+    expect(findings).toEqual([])
+  })
+})
+
 describe('bazza/context-hook-contract', () => {
   it('accepts hooks that throw, fall back, or say Maybe, and non-null contexts', async () => {
     const findings = await lintWith('bazza/context-hook-contract', {
@@ -1747,6 +1886,36 @@ export const a = 1
     expect(pure.map((finding) => finding.file).sort()).toEqual([
       'packages/menu-core/src/b.ts',
       'packages/react/src/a.ts',
+    ])
+  })
+
+  it("checks callback props in the menu family's shipped source only", async () => {
+    const part = `import * as React from 'react'
+export function Part({ onSelect }: { onSelect?: () => void }) {
+  React.useEffect(() => onSelect?.(), [onSelect])
+  return null
+}
+`
+    const findings = await lintWithRepoConfig({
+      'packages/react/src/dropdown-menu/item/part.tsx': part,
+      'packages/react/src/internal/popup-menu/part.tsx': part,
+      'packages/react/src/utils/part.tsx': part,
+      'packages/react/src/loaders/part.tsx': part,
+      'packages/react/src/select/part.test.tsx': part,
+      'packages/react/src/video-player/part.tsx': part,
+      'packages/react/src/kbd/part.tsx': part,
+      'packages/menu-core/src/part.tsx': part,
+    })
+    expect(
+      findings
+        .filter((finding) => finding.rule === 'bazza(stable-callback-props)')
+        .map((finding) => finding.file)
+        .sort(),
+    ).toEqual([
+      'packages/react/src/dropdown-menu/item/part.tsx',
+      'packages/react/src/internal/popup-menu/part.tsx',
+      'packages/react/src/loaders/part.tsx',
+      'packages/react/src/utils/part.tsx',
     ])
   })
 

@@ -15,6 +15,7 @@ import { noSpreadStyle } from './rules/no-spread-style.mjs'
 import { partNamespace } from './rules/part-namespace.mjs'
 import { pureAnnotation } from './rules/pure-annotation.mjs'
 import { resolveStateProps } from './rules/resolve-state-props.mjs'
+import { stableCallbackProps } from './rules/stable-callback-props.mjs'
 import { useClient } from './rules/use-client.mjs'
 
 export {
@@ -36,6 +37,7 @@ export default {
     'part-namespace': partNamespace,
     'pure-annotation': pureAnnotation,
     'resolve-state-props': resolveStateProps,
+    'stable-callback-props': stableCallbackProps,
     'use-client': useClient,
   },
 }

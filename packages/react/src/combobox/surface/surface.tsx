@@ -1,5 +1,6 @@
 'use client'
 
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import * as React from 'react'
 import {
   PopupMenuSurface,
@@ -53,6 +54,7 @@ export const ComboboxSurface = /* @__PURE__ */ React.forwardRef<
     onPointerMove: onPointerMoveProp,
     ...rest
   } = props
+  const onSearchChange = useStableCallback(onSearchChangeProp)
 
   const comboboxContext = useComboboxContext()
 
@@ -123,9 +125,9 @@ export const ComboboxSurface = /* @__PURE__ */ React.forwardRef<
   const handleSearchChange = React.useCallback(
     (value: string) => {
       comboboxContext.onInputValueChange(value)
-      onSearchChangeProp?.(value)
+      onSearchChange(value)
     },
-    [comboboxContext, onSearchChangeProp],
+    [comboboxContext, onSearchChange],
   )
 
   return (

@@ -55,6 +55,7 @@ export function useTriggerPressClose(params: TriggerPressCloseParams): {
         thenAlways(onPointerDown, forgetPress),
         handleOwnPointerDown,
       ),
+    // oxlint-disable-next-line bazza/stable-callback-props -- the consumer's own element handler, composed into the trigger's: only its element takes it, and the trigger renders with its props anyway
     [onPointerDown, forgetPress, handleOwnPointerDown],
   )
 
@@ -72,6 +73,7 @@ export function useTriggerPressClose(params: TriggerPressCloseParams): {
   )
   const handleClick = React.useMemo(
     () => thenAlways(onClick, keepClickFromToggle),
+    // oxlint-disable-next-line bazza/stable-callback-props -- the consumer's own element handler, composed into the trigger's: only its element takes it, and the trigger renders with its props anyway
     [onClick, keepClickFromToggle],
   )
 

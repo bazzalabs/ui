@@ -182,7 +182,7 @@ export function usePopupMenuRoot(
     defaultOpen = false,
     virtualized = false,
     items: itemsProp,
-    onHighlightChange,
+    onHighlightChange: onHighlightChangeProp,
     closeOnOutsidePress = 'pointerdown',
     getDismissExemptElements,
     disabled: disabledProp = false,
@@ -191,6 +191,7 @@ export function usePopupMenuRoot(
     idScope = 'surface',
     inline = false,
   } = params
+  const onHighlightChange = useStableCallback(onHighlightChangeProp)
 
   const menuTreeResolverRef = React.useRef<MenuTreeResolver | null>(null)
   if (menuTreeResolverRef.current === null) {
@@ -517,8 +518,9 @@ export function usePopupMenuRoot(
   closeAllRef.current = closeAll
 
   // Memoize listbox wiring config
+  const hasHighlightHandler = onHighlightChangeProp !== undefined
   const virtualization = React.useMemo(() => {
-    if (!virtualized && !onHighlightChange) {
+    if (!virtualized && !hasHighlightHandler) {
       return undefined
     }
 
@@ -527,7 +529,7 @@ export function usePopupMenuRoot(
       items: itemsProp ?? [],
       onHighlightChange: handleHighlightChange,
     }
-  }, [virtualized, itemsProp, handleHighlightChange, onHighlightChange])
+  }, [virtualized, itemsProp, handleHighlightChange, hasHighlightHandler])
 
   return {
     menuTreeResolver,

@@ -1,6 +1,7 @@
 'use client'
 
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import type { OutsidePressMode } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import type { ListboxStore } from '../../listbox/index.js'
@@ -189,22 +190,19 @@ export function OverlayShell<RootProps = OverlayRootOwnProps>(
     ...rest
   } = props
 
-  const handleOpenChangeComplete = React.useCallback(
-    (nextOpen: boolean) => {
-      if (!nextOpen) {
-        if (store.context.clearSearchOnClose === 'after-exit') {
-          store.clearSearch()
-          store.setInputActive(false)
-        }
-        store.clearHighlight()
-        store.context.onCloseComplete?.()
-        store.context.onPopupCloseComplete?.()
-        onCloseComplete?.()
+  const handleOpenChangeComplete = useStableCallback((nextOpen: boolean) => {
+    if (!nextOpen) {
+      if (store.context.clearSearchOnClose === 'after-exit') {
+        store.clearSearch()
+        store.setInputActive(false)
       }
-      onOpenChangeComplete?.(nextOpen)
-    },
-    [store, onOpenChangeComplete, onCloseComplete],
-  )
+      store.clearHighlight()
+      store.context.onCloseComplete?.()
+      store.context.onPopupCloseComplete?.()
+      onCloseComplete?.()
+    }
+    onOpenChangeComplete?.(nextOpen)
+  })
 
   const ownLayer = kind.ownLayer === true
   useIsoLayoutEffect(() => {

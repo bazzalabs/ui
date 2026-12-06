@@ -1,5 +1,6 @@
 'use client'
 
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import type { LinkItemFields } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
@@ -61,7 +62,7 @@ export const PopupMenuLinkItem = /* @__PURE__ */ React.forwardRef<
     value,
     keywords,
     disabled: disabledProp = false,
-    onSelect,
+    onSelect: onSelectProp,
     forceMount = false,
     closeOnClick = false,
     shortcut,
@@ -75,6 +76,7 @@ export const PopupMenuLinkItem = /* @__PURE__ */ React.forwardRef<
     'aria-describedby': ariaDescribedBy,
     ...rest
   } = props
+  const onSelect = useStableCallback(onSelectProp)
   const { closeAll } = useMenuSurfaceSettings('listbox')
   const anchorRef = React.useRef<HTMLAnchorElement>(null)
   const item = usePopupMenuItem({

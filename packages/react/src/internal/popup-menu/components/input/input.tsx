@@ -1,5 +1,6 @@
 'use client'
 
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import * as React from 'react'
 import { useRender } from '../../../../utils/base-ui-render.js'
 import {
@@ -75,7 +76,7 @@ export const PopupMenuInput = /* @__PURE__ */ React.forwardRef<
 >(function PopupMenuInput(props, forwardedRef) {
   const {
     value: controlledValue,
-    onValueChange,
+    onValueChange: onValueChangeProp,
     hideUntilActive = false,
     backspaceGoesBack = false,
     disabled: disabledProp = false,
@@ -86,6 +87,7 @@ export const PopupMenuInput = /* @__PURE__ */ React.forwardRef<
     onPointerDown,
     ...rest
   } = props
+  const onValueChange = useStableCallback(onValueChangeProp)
 
   const { store, surfaceId } = useMenuEnclosingSurface()
   const levelTier = useMenuSurfaceTier('listbox')

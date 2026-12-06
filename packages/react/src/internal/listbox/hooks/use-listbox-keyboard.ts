@@ -386,6 +386,7 @@ export function useListboxKeyboard(
       submenuContext,
       subpageContext,
       focusOwner,
+      // oxlint-disable-next-line bazza/stable-callback-props -- `usePopupMenuKeyboard`'s own handler, memoised on `closeAll`
       onSelect,
       closeAll,
     ],

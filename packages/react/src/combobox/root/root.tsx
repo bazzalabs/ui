@@ -1,6 +1,7 @@
 'use client'
 
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import * as React from 'react'
 import type { VirtualItem } from '../../internal/listbox/index.js'
 import type {
@@ -131,6 +132,8 @@ export interface ComboboxRootProps<
    * matches the current selected value.
    * Useful when item values are objects without matching referentially.
    * Defaults to Object.is comparison.
+   * Rows call it as they render: define it outside the component, or memoize
+   * it, as a new function renders every row again.
    */
   isItemEqualToValue?: ItemEqualityComparer<Value>
 
@@ -140,6 +143,8 @@ export interface ComboboxRootProps<
    * for display in the input.
    * If the shape of the object is `{ value, label }`, the label will be
    * used automatically without needing to specify this prop.
+   * Rows call it as they render: define it outside the component, or memoize
+   * it, as a new function renders every row again.
    */
   itemToStringLabel?: (itemValue: Value) => string
 
@@ -149,6 +154,8 @@ export interface ComboboxRootProps<
    * for form submission.
    * If the shape of the object is `{ value, label }`, the value will be
    * used automatically without needing to specify this prop.
+   * Rows call it as they render: define it outside the component, or memoize
+   * it, as a new function renders every row again.
    */
   itemToStringValue?: (itemValue: Value) => string
 
@@ -207,6 +214,8 @@ export interface ComboboxRootProps<
    * Can be a record mapping values to labels, or an array of
    * `{ value, label, keywords? }` objects. Only the array form can express
    * `keywords` (extra filter terms) or a `null` (clearable) value.
+   * Keep the same array between renders (define it outside the component, or
+   * memoize it): each array's lookup is built once.
    * @example
    * ```tsx
    * // Record format
@@ -346,7 +355,7 @@ export function ComboboxRoot<
     // Input state
     inputValue: inputValueProp,
     defaultInputValue = '',
-    onInputValueChange,
+    onInputValueChange: onInputValueChangeProp,
     // Form integration
     name,
     form,
@@ -362,7 +371,7 @@ export function ComboboxRoot<
     // Virtualization
     virtualized = false,
     virtualItems,
-    onHighlightChange,
+    onHighlightChange: onHighlightChangeProp,
     // Layout
     layout = 'floating',
     // Animation callback
@@ -370,6 +379,8 @@ export function ComboboxRoot<
     debug,
     children,
   } = props
+  const onHighlightChange = useStableCallback(onHighlightChangeProp)
+  const onInputValueChange = useStableCallback(onInputValueChangeProp)
 
   const handleHighlightChange =
     React.useCallback<PopupMenuHighlightChangeHandler>(
