@@ -149,12 +149,13 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
     closeRootOnEsc = true,
     virtualized = false,
     items: itemsProp,
-    onHighlightChange,
+    onHighlightChange: onHighlightChangeProp,
     onOpenChangeComplete: onOpenChangeCompleteProp,
     disabled: disabledProp = false,
     actionsRef,
     children,
   } = props
+  const onHighlightChange = useStableCallback(onHighlightChangeProp)
 
   // The level the submenu opens from: its tier and settings, which the
   // submenu's own inherit.
@@ -441,8 +442,9 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
   )
 
   // Memoize listbox wiring config for this submenu
+  const hasHighlightHandler = onHighlightChangeProp !== undefined
   const virtualization = React.useMemo(() => {
-    if (!virtualized && !onHighlightChange) {
+    if (!virtualized && !hasHighlightHandler) {
       return undefined
     }
 
@@ -451,7 +453,7 @@ export function PopupMenuSubmenuRoot(props: PopupMenuSubmenuRootProps) {
       items: itemsProp ?? [],
       onHighlightChange: handleHighlightChange,
     }
-  }, [virtualized, itemsProp, handleHighlightChange, onHighlightChange])
+  }, [virtualized, itemsProp, handleHighlightChange, hasHighlightHandler])
 
   // The submenu surface's settings: its parent's, with its own `disabled`
   // (its parent's or its own), its own submenus' registry and virtualization.

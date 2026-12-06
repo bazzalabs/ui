@@ -132,6 +132,8 @@ export interface SelectRootProps<
    * matches the current selected value.
    * Useful when item values are objects without matching referentially.
    * Defaults to Object.is comparison.
+   * Rows call it as they render: define it outside the component, or memoize
+   * it, as a new function renders every row again.
    */
   isItemEqualToValue?: ItemEqualityComparer<Value>
 
@@ -141,6 +143,8 @@ export interface SelectRootProps<
    * for display in the trigger.
    * If the shape of the object is `{ value, label }`, the label will be
    * used automatically without needing to specify this prop.
+   * Rows call it as they render: define it outside the component, or memoize
+   * it, as a new function renders every row again.
    */
   itemToStringLabel?: (itemValue: Value) => string
 
@@ -150,6 +154,8 @@ export interface SelectRootProps<
    * for form submission.
    * If the shape of the object is `{ value, label }`, the value will be
    * used automatically without needing to specify this prop.
+   * Rows call it as they render: define it outside the component, or memoize
+   * it, as a new function renders every row again.
    */
   itemToStringValue?: (itemValue: Value) => string
 
@@ -190,6 +196,8 @@ export interface SelectRootProps<
    * Can be a record mapping values to labels, or an array of
    * `{ value, label, keywords? }` objects. Only the array form can express
    * `keywords` (extra filter terms) or a `null` (clearable) value.
+   * Keep the same array between renders (define it outside the component, or
+   * memoize it): each array's lookup is built once.
    * @example
    * ```tsx
    * // Record format
@@ -314,10 +322,11 @@ export function SelectRoot<
     // Virtualization
     virtualized = false,
     virtualItems,
-    onHighlightChange,
+    onHighlightChange: onHighlightChangeProp,
     debug,
     children,
   } = props
+  const onHighlightChange = useStableCallback(onHighlightChangeProp)
 
   const handleHighlightChange =
     React.useCallback<PopupMenuHighlightChangeHandler>(

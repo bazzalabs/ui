@@ -2,6 +2,7 @@
 
 import { useStore } from '@base-ui/utils/store'
 import * as React from 'react'
+import { useStableValue } from '../../../../utils/use-stable-value.js'
 import {
   GroupContext,
   type GroupContextValue,
@@ -44,7 +45,8 @@ export interface PopupMenuGroupValueProps {
  * hidden node the group's options are described by (ADR-0005).
  */
 export function PopupMenuGroupValue(props: PopupMenuGroupValueProps) {
-  const { groupId, label, positional, children } = props
+  const { groupId, label, positional: positionalProp, children } = props
+  const positional = useStableValue(positionalProp)
   const { store } = useMenuEnclosingSurface()
   const parentGroup = useGroupContext()
   // Rows inside a group a search hides stay hidden, and rows inside a

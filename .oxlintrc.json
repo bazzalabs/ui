@@ -61,6 +61,15 @@
       "rules": { "bazza/no-raw-controlled-state": "error" }
     },
     {
+      // A consumer's callback prop reaches a hook's dependencies or a context
+      // value only through useStableCallback, in the menu family's shipped
+      // source ("Prop identity" in packages/react/AGENTS.md).
+      "files": [
+        "packages/react/src/{dropdown-menu,context-menu,command-menu,suggestion-menu,select,combobox,internal,utils,loaders}/**/*.{ts,tsx}"
+      ],
+      "rules": { "bazza/stable-callback-props": "error" }
+    },
+    {
       // Modules a Server Component can't run: parts, contexts, hooks, and
       // modules whose top level needs React's client build or a
       // 'use client' module's exports (UI-751)
@@ -426,6 +435,7 @@
         "bazza/context-hook-contract": "off",
         "bazza/forward-ref-named": "off",
         "bazza/part-namespace": "off",
+        "bazza/stable-callback-props": "off",
         "bazza/use-client": "off"
       }
     },

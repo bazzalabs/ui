@@ -121,10 +121,10 @@ export function useFieldSelection<Value>(
     multiple,
     value: valueProp,
     defaultValue,
-    onValueChange,
+    onValueChange: onValueChangeProp,
     values: valuesProp,
     defaultValues,
-    onValuesChange,
+    onValuesChange: onValuesChangeProp,
     isItemEqualToValue,
     itemToStringValue,
     name: nameProp,
@@ -134,6 +134,8 @@ export function useFieldSelection<Value>(
     binding,
     controlRef,
   } = params
+  const onValueChange = useStableCallback(onValueChangeProp)
+  const onValuesChange = useStableCallback(onValuesChangeProp)
   const { inField, field, controlId, clearErrors } = binding
   // A Field's `name` wins, as for Base UI's own controls
   const name = field.name ?? nameProp
@@ -403,9 +405,10 @@ export function useFieldSelectionItem<Value>(
     textValue: textValueProp,
     keywords: keywordsProp,
     disabled,
-    onSelect,
+    onSelect: onSelectProp,
     clearIdPrefix,
   } = params
+  const onSelect = useStableCallback(onSelectProp)
 
   // Serialize value for registry key and internal lookups
   const serializedValue = React.useMemo(

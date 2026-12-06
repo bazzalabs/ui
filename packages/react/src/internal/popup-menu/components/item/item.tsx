@@ -1,5 +1,6 @@
 'use client'
 
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import type { ItemFields } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
@@ -66,7 +67,7 @@ export const PopupMenuItem = /* @__PURE__ */ React.forwardRef<
     keywords,
     disabled: disabledProp = false,
     activatable = true,
-    onSelect,
+    onSelect: onSelectProp,
     forceMount = false,
     closeOnClick = true,
     shortcut,
@@ -79,6 +80,9 @@ export const PopupMenuItem = /* @__PURE__ */ React.forwardRef<
     'aria-describedby': ariaDescribedBy,
     ...rest
   } = props
+  const stableOnSelect = useStableCallback(onSelectProp)
+  // A row with no `onSelect` registers none, as before
+  const onSelect = onSelectProp && stableOnSelect
 
   const item = usePopupMenuItem({
     id,

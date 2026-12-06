@@ -2,6 +2,7 @@
 
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import * as React from 'react'
+import { useStableValue } from '../../../utils/use-stable-value.js'
 import type { ListboxContextValue } from '../../listbox/contexts/listbox-context.js'
 import { ListboxContext as ListboxContextProvider } from '../../listbox/contexts/listbox-context.js'
 import type { ListboxStore } from '../../listbox/index.js'
@@ -172,7 +173,7 @@ export function PopupMenuProviders(props: PopupMenuProvidersProps) {
     inline = false,
     registerSurface,
     virtualization,
-    debug,
+    debug: debugProp,
     virtualAnchor,
     menuType = 'dropdown',
     closeOnOutsidePress = 'pointerdown',
@@ -183,6 +184,7 @@ export function PopupMenuProviders(props: PopupMenuProvidersProps) {
     children,
     menuTreeResolver,
   } = props
+  const debug = useStableValue(debugProp)
 
   // The menu tree around the stores this root passes: the one
   // `usePopupMenuRoot` made when they're its own, else one around the stores
@@ -217,11 +219,7 @@ export function PopupMenuProviders(props: PopupMenuProvidersProps) {
             ),
             logAimGuardEvents: debug?.logAimGuardEvents ?? false,
           },
-    [
-      debug?.showSafeTriangleArea,
-      debug?.showSubmenuSafeTriangleArea,
-      debug?.logAimGuardEvents,
-    ],
+    [debug],
   )
   // The root's debug flags live in its tree, synced from a layout effect;
   // the tree tier is made with the ones it has then, which parts read until

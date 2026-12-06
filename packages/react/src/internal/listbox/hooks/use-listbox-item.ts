@@ -370,6 +370,7 @@ export function useListboxItem(
   React.useEffect(() => {
     if (!onSelect || !registrationId) return
     return store.registerItemSelect(registrationId, onSelect)
+    // oxlint-disable-next-line bazza/stable-callback-props -- the row parts take a consumer's `onSelect` through useStableCallback; the rest pass their own
   }, [registrationId, onSelect, store])
 
   // Use selectors to get derived state (using registrationId as identifier)
@@ -466,6 +467,7 @@ export function useListboxItem(
       // Notify consumer that selection occurred (for closing menus, etc.)
       onAfterSelect?.(registrationId)
     },
+    // oxlint-disable-next-line bazza/stable-callback-props -- `usePopupMenuItem`'s own handler, memoised on its settings
     [disabled, activatable, store, registrationId, onAfterSelect],
   )
 

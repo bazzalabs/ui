@@ -42,9 +42,49 @@ function entryKey(value: string | null): string {
   return value == null ? '' : value
 }
 
+/** Each `items` array's first index of each key, built once per array. */
+const indexByKey = /* @__PURE__ */ new WeakMap<
+  ItemsEntry[],
+  Map<string, number>
+>()
+
+function buildIndex(items: ItemsEntry[]): Map<string, number> {
+  const byKey = new Map<string, number>()
+  items.forEach((entry, index) => {
+    const key = entryKey(entry.value)
+    if (!byKey.has(key)) byKey.set(key, index)
+  })
+  indexByKey.set(items, byKey)
+  return byKey
+}
+
+/**
+ * The array form's entry for `valueKey`: the first entry with that key. The
+ * index found for an array is checked before it's trusted, so an array a
+ * consumer changes in place (an entry pushed, replaced or spliced out) is
+ * scanned and indexed again, as a lookup with no index would see it.
+ */
+function findEntry(
+  items: ItemsEntry[],
+  valueKey: string,
+): ItemsEntry | undefined {
+  const index = indexByKey.get(items)?.get(valueKey)
+  if (index !== undefined) {
+    const entry = items[index]
+    if (entry && entryKey(entry.value) === valueKey) return entry
+  }
+  const found = items.findIndex((entry) => entryKey(entry.value) === valueKey)
+  if (found === -1) return undefined
+  buildIndex(items)
+  return items[found]
+}
+
 /**
  * Resolve the full entry (label + keywords) from the `items` prop for a given
- * serialized value key. Returns `undefined` when there is no match.
+ * serialized value key. Returns `undefined` when there is no match. The array
+ * form is looked up through a map built once per array, so a row reading its
+ * entry doesn't scan the list: keep the same array between renders (memoise
+ * it, or define it outside render) and the map is built once.
  */
 export function resolveItemFromItems(
   items: Items | undefined,
@@ -53,7 +93,7 @@ export function resolveItemFromItems(
   if (!items) return undefined
 
   if (Array.isArray(items)) {
-    const entry = items.find((i) => entryKey(i.value) === valueKey)
+    const entry = findEntry(items, valueKey)
     if (!entry) return undefined
     return { label: entry.label, keywords: entry.keywords }
   }
