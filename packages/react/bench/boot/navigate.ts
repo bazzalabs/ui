@@ -6,12 +6,12 @@ import type { Page } from 'playwright'
 import { info, ROWS, step } from './harness.js'
 
 /** ⌘K on a Mac, Ctrl+K elsewhere, as Ship's shortcut takes it. */
-export const OPEN_CMDK = 'ControlOrMeta+k'
+export const OPEN_COMMAND_K = 'ControlOrMeta+k'
 
 /** A popup's first row: what an open shows. */
 export const FIRST_ROW = ROWS
 
-/** The crumb over an open page's search box (`cmdk`'s `SearchBox`). */
+/** The crumb over an open page's search box (`command-k`'s `SearchBox`). */
 export const PAGE_CRUMB = '.well > .crumb'
 
 export async function crumb(page: Page): Promise<string | null> {

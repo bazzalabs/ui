@@ -15,22 +15,23 @@
  *
  * - eval: importing the target's bundle (compile and evaluate every module);
  * - mount 100: 100 closed menus (their triggers) rendered;
- * - open: ⌘K (Ctrl+K off a Mac) for `cmdk`, a click (a right click, `@`
- *   typed) for the rest; open on page: `cmdk` opened straight onto Watch…;
- * - push page / pop page: `cmdk`'s Go to chat… opened (Enter) and left
+ * - open: ⌘K (Ctrl+K off a Mac) for `command-k`, a click (a right click,
+ *   `@` typed) for the rest; open on page: `command-k` opened straight onto
+ *   Watch…;
+ * - push page / pop page: `command-k`'s Go to chat… opened (Enter) and left
  *   (Backspace);
  * - submenu: `filter`'s Repository submenu opened (the pointer onto its row);
  *   submenu search 1–3: each key of "rel" in its own search (its own rows);
  *   tick: a value ticked in it (Enter);
  * - close: Escape;
  * - deep search, each key of a broad query (most leaves match) and a narrow
- *   one ("zul": a handful match), typed at the root (`cmdk`'s first page:
- *   every page; `filter`'s root: every property's values; a scaling tree's
- *   root: every leaf) and in `filter`'s depth-2 submenu Area › Region 1 (its
- *   subtree; 10x and 100x only). `cmdk` and `filter` search inside from the
- *   second letter, as Ship's do; the scaling trees from the first.
+ *   one ("zul": a handful match), typed at the root (`command-k`'s first
+ *   page: every page; `filter`'s root: every property's values; a scaling
+ *   tree's root: every leaf) and in `filter`'s depth-2 submenu Area › Region 1
+ *   (its subtree; 10x and 100x only). `command-k` and `filter` search inside
+ *   from the second letter, as Ship's do; the scaling trees from the first.
  *
- *   bun run bench:boot -- --targets=cmdk,filter --sizes=1x,10x,100x --throttle=1,4 --loops=10 --json=out.json
+ *   bun run bench:boot -- --targets=command-k,filter --sizes=1x,10x,100x --throttle=1,4 --loops=10 --json=out.json
  *
  * Each loop is a fresh page: the bundle compiled anew, every menu mounted
  * anew. One warm-up loop is dropped; a target whose loop takes long is held
@@ -73,7 +74,7 @@ import {
   expectGoToChatHighlighted,
   FIRST_ROW,
   hasArea,
-  OPEN_CMDK,
+  OPEN_COMMAND_K,
   openRegion1,
   PAGE_CRUMB,
   propertyRow,
@@ -128,7 +129,7 @@ const METRICS: readonly Metric[] = [...MAIN, ...DEEP]
 
 /** What each surface's searches type: a broad query, and the narrow "zul". */
 const QUERIES = {
-  // `ere` matches 81–90% of cmdk's rows and 33–41% of filter's values.
+  // `ere` matches 81–90% of command-k's rows and 33–41% of filter's values.
   root: { broad: 'ere', narrow: 'zul' },
   // Every unit of Area's: "Unit …".
   'depth-2': { broad: 'uni', narrow: 'zul' },
@@ -280,10 +281,16 @@ const SCENARIOS: Readonly<
     await clickOpen(page, record, '#root input')
     await escapeClose(page, record)
   },
-  async cmdk(page, record) {
-    await measured(page, record, 'open', () => page.keyboard.press(OPEN_CMDK), {
-      visible: FIRST_ROW,
-    })
+  async 'command-k'(page, record) {
+    await measured(
+      page,
+      record,
+      'open',
+      () => page.keyboard.press(OPEN_COMMAND_K),
+      {
+        visible: FIRST_ROW,
+      },
+    )
     await expectRows(page, true, 'open')
     // From the first page: from the second letter, every page.
     await deepSearch(page, record, 'root', QUERIES.root)
@@ -702,7 +709,7 @@ function withFloors(
 
 const DEEP_LABEL: Readonly<Record<string, Readonly<Record<Surface, string>>>> =
   {
-    cmdk: { root: 'first page → every page', 'depth-2': '' },
+    'command-k': { root: 'first page → every page', 'depth-2': '' },
     filter: {
       root: 'root → every property',
       'depth-2': 'Area › Region 1 → its subtree',
@@ -768,7 +775,7 @@ for (const throttle of throttles) {
       ),
     )
     printTable(
-      `${size}, CPU ${throttle}×: deep search, each key → paint (settled), ${spread} ms. Broad: "ere" at a root, "uni" in Area › Region 1; narrow: "zul". cmdk and filter search inside from the 2nd letter`,
+      `${size}, CPU ${throttle}×: deep search, each key → paint (settled), ${spread} ms. Broad: "ere" at a root, "uni" in Area › Region 1; narrow: "zul". command-k and filter search inside from the 2nd letter`,
       deepHeader,
       targets
         .filter((each) => each.name in DEEP_LABEL)

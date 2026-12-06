@@ -1,19 +1,19 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import {
-  type CmdkOpener,
+  type CommandKOpener,
   firstPageRows,
   useCommandMenuItems,
   WATCH_PAGE,
-} from '../../fixtures/cmdk-items.js'
-import { type CmdkData, cmdkData } from '../../fixtures/data.js'
+} from '../../fixtures/command-k-items.js'
+import { type CommandKData, commandKData } from '../../fixtures/data.js'
 import type { Entry, PageEntry } from '../../fixtures/ship-menu.js'
 import { defineTarget } from '../target.js'
 import { FloorRows, firstRow, nextRow, search as searchRows } from './floor.js'
 
 /**
- * `cmdk`'s floor: the same items, pages and deep search, drawn by hand, its
- * searches matched and ranked as the library's (`floor.tsx`'s `search`).
+ * `command-k`'s floor: the same items, pages and deep search, drawn by hand,
+ * its searches matched and ranked as the library's (`floor.tsx`'s `search`).
  */
 
 /** The pages to `id`, outermost first. */
@@ -34,16 +34,16 @@ function pathTo(
   return undefined
 }
 
-function FloorCmdk({
+function FloorCommandK({
   data,
   hotkey = true,
   trigger = false,
   opener,
 }: {
-  readonly data: CmdkData
+  readonly data: CommandKData
   readonly hotkey?: boolean
   readonly trigger?: boolean
-  readonly opener?: CmdkOpener
+  readonly opener?: CommandKOpener
 }) {
   const { open, setOpen, shown } = useCommandMenuItems(data, hotkey, opener)
   const [stack, setStack] = React.useState<readonly PageEntry[]>([])
@@ -147,8 +147,8 @@ function FloorCmdk({
   )
 }
 
-function Interactive({ data }: { data: CmdkData }) {
-  const [opener] = React.useState<CmdkOpener>(() => ({ current: null }))
+function Interactive({ data }: { data: CommandKData }) {
+  const [opener] = React.useState<CommandKOpener>(() => ({ current: null }))
   return (
     <>
       <button
@@ -158,14 +158,14 @@ function Interactive({ data }: { data: CmdkData }) {
       >
         Watch…
       </button>
-      <FloorCmdk data={data} opener={opener} />
+      <FloorCommandK data={data} opener={opener} />
     </>
   )
 }
 
 defineTarget({
-  prepare: cmdkData,
-  Closed: ({ data }) => <FloorCmdk data={data} hotkey={false} trigger />,
+  prepare: commandKData,
+  Closed: ({ data }) => <FloorCommandK data={data} hotkey={false} trigger />,
   Interactive,
   info: (data) => ({ rows: firstPageRows(data) }),
 })

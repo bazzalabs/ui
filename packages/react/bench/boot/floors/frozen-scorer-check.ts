@@ -10,8 +10,8 @@
 import { commandScore } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import { renderToString } from 'react-dom/server'
-import { build } from '../../fixtures/cmdk-items.js'
-import { cmdkData, filterData, type Size } from '../../fixtures/data.js'
+import { build } from '../../fixtures/command-k-items.js'
+import { commandKData, filterData, type Size } from '../../fixtures/data.js'
 import { useFilterMenu } from '../../fixtures/filter-items.js'
 import { searchTextOf } from '../../fixtures/menu-text.js'
 import type { Entry } from '../../fixtures/ship-menu.js'
@@ -68,7 +68,7 @@ export function checkFrozenScorer(sizes: readonly Size[]): {
 } {
   const texts: Text[] = []
   for (const size of sizes) {
-    textsOf(build(cmdkData(size)), texts)
+    textsOf(build(commandKData(size)), texts)
     const filter = filterEntries(size)
     if (filter.length === 0) throw new Error(`filter ${size} showed no rows`)
     textsOf(filter, texts)
