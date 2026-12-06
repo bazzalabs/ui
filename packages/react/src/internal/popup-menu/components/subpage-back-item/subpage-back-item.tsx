@@ -1,5 +1,6 @@
 'use client'
 
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import * as React from 'react'
 import {
   resolveClassName,
@@ -94,8 +95,8 @@ export const PopupMenuSubpageBackItem = /* @__PURE__ */ React.forwardRef<
     keywords,
     disabled: disabledProp = false,
     forceMount = false,
-    onSelect,
-    onSelectAsync,
+    onSelect: onSelectProp,
+    onSelectAsync: onSelectAsyncProp,
     render,
     className,
     style,
@@ -103,6 +104,9 @@ export const PopupMenuSubpageBackItem = /* @__PURE__ */ React.forwardRef<
     'aria-describedby': ariaDescribedBy,
     ...rest
   } = props
+  const onSelect = useStableCallback(onSelectProp)
+  const onSelectAsync = useStableCallback(onSelectAsyncProp)
+  const isAsync = onSelectAsyncProp !== undefined
 
   const { page } = useTierPage()
   const focusOwnerStore = useFocusOwner()
@@ -121,9 +125,8 @@ export const PopupMenuSubpageBackItem = /* @__PURE__ */ React.forwardRef<
     [page, focusOwnerStore],
   )
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies(PopupMenuSubpageBackItem): only the type-level namespace (`PopupMenuSubpageBackItem.OnSelectAsyncContext`) is referenced — erased at runtime, not a real dependency
   const handleBack = React.useCallback(() => {
-    if (onSelectAsync) {
+    if (isAsync) {
       if (isPending) {
         return
       }
@@ -172,7 +175,7 @@ export const PopupMenuSubpageBackItem = /* @__PURE__ */ React.forwardRef<
     onSelect?.()
 
     goBack()
-  }, [onSelect, onSelectAsync, goBack, isPending])
+  }, [isAsync, onSelect, onSelectAsync, goBack, isPending])
 
   const item = usePopupMenuItem({
     id,

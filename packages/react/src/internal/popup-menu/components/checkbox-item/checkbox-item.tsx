@@ -1,6 +1,7 @@
 'use client'
 
 import { useStore } from '@base-ui/utils/store'
+import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import type { CheckboxItemFields } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
@@ -104,11 +105,11 @@ export const PopupMenuCheckboxItem = /* @__PURE__ */ React.forwardRef<
     id,
     checked: checkedProp,
     defaultChecked = false,
-    onCheckedChange,
+    onCheckedChange: onCheckedChangeProp,
     value,
     keywords,
     disabled: disabledProp = false,
-    onSelect,
+    onSelect: onSelectProp,
     forceMount = false,
     closeOnClick = false,
     shortcut,
@@ -122,6 +123,8 @@ export const PopupMenuCheckboxItem = /* @__PURE__ */ React.forwardRef<
     'aria-describedby': ariaDescribedBy,
     ...rest
   } = props
+  const onCheckedChange = useStableCallback(onCheckedChangeProp)
+  const onSelect = useStableCallback(onSelectProp)
 
   const group = useMaybeCheckboxGroupContext()
   const registerItemValue = group?.registerItemValue

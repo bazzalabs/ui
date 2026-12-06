@@ -13,6 +13,7 @@ import {
   thenAlways,
   usePart,
 } from '../../../../utils/use-part.js'
+import { useStableValue } from '../../../../utils/use-stable-value.js'
 import {
   defaultFilter,
   type FilterFn,
@@ -77,12 +78,16 @@ export interface PopupMenuSurfaceProps
    * Filter function for matching items against search query.
    * Returns a score between 0 and 1 (0 = no match, > 0 = match).
    * Pass `false` to disable filtering entirely.
+   * Called as the list filters: define it outside the component, or memoize it,
+   * as a new function filters the list again.
    * @default commandScore (fuzzy matching)
    */
   filter?: FilterFn | false
 
   /**
    * Transforms search input before filtering and visibility logic.
+   * Called as the list filters: define it outside the component, or memoize it,
+   * as a new function filters the list again.
    * @default trim whitespace (`search.trim()`)
    */
   normalizeSearch?: SearchNormalizer
@@ -208,7 +213,7 @@ export const PopupMenuSurface = /* @__PURE__ */ React.forwardRef<
     asyncContent,
     asyncContentMode = 'replace',
     asyncContentReveal = 'stream',
-    deepSearch,
+    deepSearch: deepSearchProp,
     includeInDeepSearch = true,
     render,
     className,
@@ -216,6 +221,8 @@ export const PopupMenuSurface = /* @__PURE__ */ React.forwardRef<
     children,
     ...rest
   } = props
+
+  const deepSearch = useStableValue(deepSearchProp)
 
   const contentDefs = React.useMemo(
     () => content?.map((entry) => (isPopupMenuNode(entry) ? entry.def : entry)),

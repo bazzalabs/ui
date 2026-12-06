@@ -17,6 +17,7 @@ export const bazzaRuleNames = new Set([
   'part-namespace',
   'pure-annotation',
   'resolve-state-props',
+  'stable-callback-props',
   'use-client',
 ])
 

@@ -14,6 +14,7 @@ import {
   recordRenderArrival,
   thenAlways,
 } from '../../../../utils/use-part.js'
+import { useStableValue } from '../../../../utils/use-stable-value.js'
 import { ItemContext } from '../../../listbox/index.js'
 import {
   getSlotAttribute,
@@ -122,16 +123,18 @@ export const PopupMenuSubmenuTrigger = /* @__PURE__ */ React.forwardRef<
     ...rest
   } = props
 
+  const delayOption = useStableValue(delayProp)
+
   // Normalize delay prop to { pointer, keyboard } format
   const delay = React.useMemo(() => {
-    if (typeof delayProp === 'number') {
-      return { pointer: delayProp, keyboard: delayProp }
+    if (typeof delayOption === 'number') {
+      return { pointer: delayOption, keyboard: delayOption }
     }
     return {
-      pointer: delayProp?.pointer ?? 0,
-      keyboard: delayProp?.keyboard ?? 150,
+      pointer: delayOption?.pointer ?? 0,
+      keyboard: delayOption?.keyboard ?? 150,
     }
-  }, [delayProp])
+  }, [delayOption])
 
   // The trigger is a row of the Surface it's mounted in, the parent's,
   // whose store it registers in.

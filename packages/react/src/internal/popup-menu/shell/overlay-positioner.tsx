@@ -28,6 +28,7 @@ import type {
   ComponentProps,
   WithPreventableBaseHandlers,
 } from '../../../utils/types.js'
+import { useStableValue } from '../../../utils/use-stable-value.js'
 import {
   domAnimations,
   type OverlayRootStore,
@@ -267,9 +268,10 @@ const isRef = (
 
 /**
  * The placement's options, the same object while the props' values are the
- * same, as Base UI's middleware is: an inline object stands for its fields
- * (the collision avoidance's, the padding's sides), and an offset function
- * is read through a ref (a new one each render doesn't place it again).
+ * same, as Base UI's middleware is: an inline object or array stands for its
+ * fields (the collision boundary's, the padding's sides, the collision
+ * avoidance's), and an offset function is read through a ref (a new one each
+ * render doesn't place it again).
  */
 function usePlacementOptions(
   props: OverlayPlacementProps,
@@ -281,31 +283,22 @@ function usePlacementOptions(
     listStartOffset,
     sideOffset,
     alignOffset,
-    collisionBoundary,
-    collisionPadding,
-    collisionAvoidance,
     sticky,
     arrowPadding,
     positionMethod,
     disableAnchorTracking,
     direction,
   } = props
+  const collisionBoundary = useStableValue(props.collisionBoundary)
+  const collisionPadding = useStableValue(props.collisionPadding)
+  const collisionAvoidance = useStableValue(props.collisionAvoidance)
   const offsets = React.useRef({ sideOffset, alignOffset })
   offsets.current = { sideOffset, alignOffset }
   const sideOffsetDep =
     typeof sideOffset === 'function' ? 'function' : sideOffset
   const alignOffsetDep =
     typeof alignOffset === 'function' ? 'function' : alignOffset
-  const padding =
-    typeof collisionPadding === 'object' ? collisionPadding : undefined
-  const paddingDep = padding ? undefined : collisionPadding
-  const { top, right, bottom, left } = padding ?? {}
-  const avoidanceSide = collisionAvoidance?.side
-  const avoidanceAlign = collisionAvoidance?.align
-  const avoidanceFallback = collisionAvoidance?.fallbackAxisSide
-  const hasAvoidance = collisionAvoidance !== undefined
-  const hasPadding = padding !== undefined
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the options stand for these values, an object or a function prop for its fields or its ref
+  // biome-ignore lint/correctness/useExhaustiveDependencies: an offset function is read through its ref, so it stands for its kind
   return React.useMemo<PlacementOptions>(() => {
     const offset = (key: 'sideOffset' | 'alignOffset') => {
       const value = offsets.current[key]
@@ -323,14 +316,8 @@ function usePlacementOptions(
       sideOffset: offset('sideOffset'),
       alignOffset: offset('alignOffset'),
       collisionBoundary,
-      collisionPadding: padding ? { top, right, bottom, left } : paddingDep,
-      collisionAvoidance: hasAvoidance
-        ? ({
-            side: avoidanceSide,
-            align: avoidanceAlign,
-            fallbackAxisSide: avoidanceFallback,
-          } as PlacementCollisionAvoidance)
-        : undefined,
+      collisionPadding,
+      collisionAvoidance,
       sticky,
       arrowPadding,
       positionMethod,
@@ -345,16 +332,8 @@ function usePlacementOptions(
     sideOffsetDep,
     alignOffsetDep,
     collisionBoundary,
-    paddingDep,
-    hasPadding,
-    top,
-    right,
-    bottom,
-    left,
-    hasAvoidance,
-    avoidanceSide,
-    avoidanceAlign,
-    avoidanceFallback,
+    collisionPadding,
+    collisionAvoidance,
     sticky,
     arrowPadding,
     positionMethod,

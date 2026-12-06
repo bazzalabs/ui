@@ -2084,21 +2084,21 @@
             "type": "ItemEqualityComparer<Value> | undefined",
             "formattedType": "ItemEqualityComparer<Value>",
             "required": false,
-            "description": "Custom comparison logic used to determine if a combobox item value\nmatches the current selected value.\nUseful when item values are objects without matching referentially.\nDefaults to Object.is comparison."
+            "description": "Custom comparison logic used to determine if a combobox item value\nmatches the current selected value.\nUseful when item values are objects without matching referentially.\nDefaults to Object.is comparison.\nRows call it as they render: define it outside the component, or memoize\nit, as a new function renders every row again."
           },
           {
             "name": "itemToStringLabel",
             "type": "((itemValue: Value) => string) | undefined",
             "formattedType": "(itemValue: Value) => string",
             "required": false,
-            "description": "When the item values are objects (`<Combobox.Item value={object}>`),\nthis function converts the object value to a string representation\nfor display in the input.\nIf the shape of the object is `{ value, label }`, the label will be\nused automatically without needing to specify this prop."
+            "description": "When the item values are objects (`<Combobox.Item value={object}>`),\nthis function converts the object value to a string representation\nfor display in the input.\nIf the shape of the object is `{ value, label }`, the label will be\nused automatically without needing to specify this prop.\nRows call it as they render: define it outside the component, or memoize\nit, as a new function renders every row again."
           },
           {
             "name": "itemToStringValue",
             "type": "((itemValue: Value) => string) | undefined",
             "formattedType": "(itemValue: Value) => string",
             "required": false,
-            "description": "When the item values are objects (`<Combobox.Item value={object}>`),\nthis function converts the object value to a string representation\nfor form submission.\nIf the shape of the object is `{ value, label }`, the value will be\nused automatically without needing to specify this prop."
+            "description": "When the item values are objects (`<Combobox.Item value={object}>`),\nthis function converts the object value to a string representation\nfor form submission.\nIf the shape of the object is `{ value, label }`, the value will be\nused automatically without needing to specify this prop.\nRows call it as they render: define it outside the component, or memoize\nit, as a new function renders every row again."
           },
           {
             "name": "inputValue",
@@ -2163,7 +2163,7 @@
             "type": "Items | undefined",
             "formattedType": "ItemsEntry[] | Record<string, ReactNode>",
             "required": false,
-            "description": "Data structure of the items rendered in the combobox popup.\nWhen specified, the input shows the label of the selected item\ninstead of the raw value.\n\nCan be a record mapping values to labels, or an array of\n`{ value, label, keywords? }` objects. Only the array form can express\n`keywords` (extra filter terms) or a `null` (clearable) value."
+            "description": "Data structure of the items rendered in the combobox popup.\nWhen specified, the input shows the label of the selected item\ninstead of the raw value.\n\nCan be a record mapping values to labels, or an array of\n`{ value, label, keywords? }` objects. Only the array form can express\n`keywords` (extra filter terms) or a `null` (clearable) value.\nKeep the same array between renders (define it outside the component, or\nmemoize it): each array's lookup is built once."
           },
           {
             "name": "modal",
@@ -2339,7 +2339,7 @@
             "type": "false | FilterFn | undefined",
             "formattedType": "false | FilterFn",
             "required": false,
-            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.",
+            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "commandScore (fuzzy matching)"
           },
           {
@@ -2347,7 +2347,7 @@
             "type": "SearchNormalizer | undefined",
             "formattedType": "SearchNormalizer",
             "required": false,
-            "description": "Transforms search input before filtering and visibility logic.",
+            "description": "Transforms search input before filtering and visibility logic.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "trim whitespace (`search.trim()`)"
           },
           {
@@ -5632,7 +5632,7 @@
             "type": "false | FilterFn | undefined",
             "formattedType": "false | FilterFn",
             "required": false,
-            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.",
+            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "commandScore (fuzzy matching)"
           },
           {
@@ -5640,7 +5640,7 @@
             "type": "SearchNormalizer | undefined",
             "formattedType": "SearchNormalizer",
             "required": false,
-            "description": "Transforms search input before filtering and visibility logic.",
+            "description": "Transforms search input before filtering and visibility logic.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "trim whitespace (`search.trim()`)"
           },
           {
@@ -9664,7 +9664,7 @@
             "type": "((count: number, checked: boolean) => string) | undefined",
             "formattedType": "(\n  count: number,\n  checked: boolean,\n) => string",
             "required": false,
-            "description": "Returns the text announced to screen readers after a range or drag\nselection changes rows, for localization. `count` is the number of rows\nchanged and `checked` the state they were set to. Defaults to English\n(\"3 items checked\", \"1 item unchecked\")."
+            "description": "Returns the text announced to screen readers after a range or drag\nselection changes rows, for localization. `count` is the number of rows\nchanged and `checked` the state they were set to. Defaults to English\n(\"3 items checked\", \"1 item unchecked\").\nDefine it outside the component, or memoize it: a new function changes the\nmenu's settings, which renders its parts again."
           }
         ]
       },
@@ -9894,7 +9894,7 @@
             "type": "((count: number, checked: boolean) => string) | undefined",
             "formattedType": "(\n  count: number,\n  checked: boolean,\n) => string",
             "required": false,
-            "description": "Returns the text announced to screen readers after a range or drag\nselection changes rows, for localization. `count` is the number of rows\nchanged and `checked` the state they were set to. Defaults to English\n(\"3 items checked\", \"1 item unchecked\")."
+            "description": "Returns the text announced to screen readers after a range or drag\nselection changes rows, for localization. `count` is the number of rows\nchanged and `checked` the state they were set to. Defaults to English\n(\"3 items checked\", \"1 item unchecked\").\nDefine it outside the component, or memoize it: a new function changes the\nmenu's settings, which renders its parts again."
           },
           {
             "name": "debug",
@@ -12679,7 +12679,7 @@
             "type": "false | FilterFn | undefined",
             "formattedType": "false | FilterFn",
             "required": false,
-            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.",
+            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "commandScore (fuzzy matching)"
           },
           {
@@ -12687,7 +12687,7 @@
             "type": "SearchNormalizer | undefined",
             "formattedType": "SearchNormalizer",
             "required": false,
-            "description": "Transforms search input before filtering and visibility logic.",
+            "description": "Transforms search input before filtering and visibility logic.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "trim whitespace (`search.trim()`)"
           },
           {
@@ -14445,38 +14445,6 @@
           }
         ]
       },
-      "ContextMenuGroupValueProps": {
-        "name": "ContextMenuGroupValueProps",
-        "kind": "interface",
-        "props": [
-          {
-            "name": "groupId",
-            "type": "string | undefined",
-            "formattedType": "string",
-            "required": false,
-            "description": "Group id items register under. Omit for ungrouped rows that only need positional flags."
-          },
-          {
-            "name": "label",
-            "type": "string | undefined",
-            "formattedType": "string",
-            "required": false,
-            "description": "The name of the group `groupId` names, used as the description of its\noptions (`aria-describedby` on each one) when no `Group` encloses the\nrow. Takes precedence over the text of a `GroupLabel` in the group's\nrows while the row is mounted. Pass it on every row of the group to name\nthe group even when its label row never mounts, as in a windowed list\nopened past it."
-          },
-          {
-            "name": "positional",
-            "type": "GroupPositional | undefined",
-            "formattedType": "GroupPositional",
-            "required": false,
-            "description": "Positional flags for this row; each defined flag overrides the store-derived value."
-          },
-          {
-            "name": "children",
-            "type": "ReactNode",
-            "required": true
-          }
-        ]
-      },
       "ContextMenuRadioGroupValueProps": {
         "name": "ContextMenuRadioGroupValueProps",
         "kind": "interface",
@@ -14948,7 +14916,7 @@
             "type": "((count: number, checked: boolean) => string) | undefined",
             "formattedType": "(\n  count: number,\n  checked: boolean,\n) => string",
             "required": false,
-            "description": "Returns the text announced to screen readers after a range or drag\nselection changes rows, for localization. `count` is the number of rows\nchanged and `checked` the state they were set to. Defaults to English\n(\"3 items checked\", \"1 item unchecked\")."
+            "description": "Returns the text announced to screen readers after a range or drag\nselection changes rows, for localization. `count` is the number of rows\nchanged and `checked` the state they were set to. Defaults to English\n(\"3 items checked\", \"1 item unchecked\").\nDefine it outside the component, or memoize it: a new function changes the\nmenu's settings, which renders its parts again."
           },
           {
             "name": "debug",
@@ -17813,7 +17781,7 @@
             "type": "false | FilterFn | undefined",
             "formattedType": "false | FilterFn",
             "required": false,
-            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.",
+            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "commandScore (fuzzy matching)"
           },
           {
@@ -17821,7 +17789,7 @@
             "type": "SearchNormalizer | undefined",
             "formattedType": "SearchNormalizer",
             "required": false,
-            "description": "Transforms search input before filtering and visibility logic.",
+            "description": "Transforms search input before filtering and visibility logic.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "trim whitespace (`search.trim()`)"
           },
           {
@@ -19170,38 +19138,6 @@
           }
         ]
       },
-      "DropdownMenuGroupValueProps": {
-        "name": "DropdownMenuGroupValueProps",
-        "kind": "interface",
-        "props": [
-          {
-            "name": "groupId",
-            "type": "string | undefined",
-            "formattedType": "string",
-            "required": false,
-            "description": "Group id items register under. Omit for ungrouped rows that only need positional flags."
-          },
-          {
-            "name": "label",
-            "type": "string | undefined",
-            "formattedType": "string",
-            "required": false,
-            "description": "The name of the group `groupId` names, used as the description of its\noptions (`aria-describedby` on each one) when no `Group` encloses the\nrow. Takes precedence over the text of a `GroupLabel` in the group's\nrows while the row is mounted. Pass it on every row of the group to name\nthe group even when its label row never mounts, as in a windowed list\nopened past it."
-          },
-          {
-            "name": "positional",
-            "type": "GroupPositional | undefined",
-            "formattedType": "GroupPositional",
-            "required": false,
-            "description": "Positional flags for this row; each defined flag overrides the store-derived value."
-          },
-          {
-            "name": "children",
-            "type": "ReactNode",
-            "required": true
-          }
-        ]
-      },
       "DropdownMenuRadioGroupValueProps": {
         "name": "DropdownMenuRadioGroupValueProps",
         "kind": "interface",
@@ -20244,21 +20180,21 @@
             "type": "ItemEqualityComparer<Value> | undefined",
             "formattedType": "ItemEqualityComparer<Value>",
             "required": false,
-            "description": "Custom comparison logic used to determine if a select item value\nmatches the current selected value.\nUseful when item values are objects without matching referentially.\nDefaults to Object.is comparison."
+            "description": "Custom comparison logic used to determine if a select item value\nmatches the current selected value.\nUseful when item values are objects without matching referentially.\nDefaults to Object.is comparison.\nRows call it as they render: define it outside the component, or memoize\nit, as a new function renders every row again."
           },
           {
             "name": "itemToStringLabel",
             "type": "((itemValue: Value) => string) | undefined",
             "formattedType": "(itemValue: Value) => string",
             "required": false,
-            "description": "When the item values are objects (`<Select.Item value={object}>`),\nthis function converts the object value to a string representation\nfor display in the trigger.\nIf the shape of the object is `{ value, label }`, the label will be\nused automatically without needing to specify this prop."
+            "description": "When the item values are objects (`<Select.Item value={object}>`),\nthis function converts the object value to a string representation\nfor display in the trigger.\nIf the shape of the object is `{ value, label }`, the label will be\nused automatically without needing to specify this prop.\nRows call it as they render: define it outside the component, or memoize\nit, as a new function renders every row again."
           },
           {
             "name": "itemToStringValue",
             "type": "((itemValue: Value) => string) | undefined",
             "formattedType": "(itemValue: Value) => string",
             "required": false,
-            "description": "When the item values are objects (`<Select.Item value={object}>`),\nthis function converts the object value to a string representation\nfor form submission.\nIf the shape of the object is `{ value, label }`, the value will be\nused automatically without needing to specify this prop."
+            "description": "When the item values are objects (`<Select.Item value={object}>`),\nthis function converts the object value to a string representation\nfor form submission.\nIf the shape of the object is `{ value, label }`, the value will be\nused automatically without needing to specify this prop.\nRows call it as they render: define it outside the component, or memoize\nit, as a new function renders every row again."
           },
           {
             "name": "name",
@@ -20302,7 +20238,7 @@
             "type": "Items | undefined",
             "formattedType": "ItemsEntry[] | Record<string, ReactNode>",
             "required": false,
-            "description": "Data structure of the items rendered in the select popup.\nWhen specified, `<Select.Value>` renders the label of the selected item\ninstead of the raw value.\n\nCan be a record mapping values to labels, or an array of\n`{ value, label, keywords? }` objects. Only the array form can express\n`keywords` (extra filter terms) or a `null` (clearable) value."
+            "description": "Data structure of the items rendered in the select popup.\nWhen specified, `<Select.Value>` renders the label of the selected item\ninstead of the raw value.\n\nCan be a record mapping values to labels, or an array of\n`{ value, label, keywords? }` objects. Only the array form can express\n`keywords` (extra filter terms) or a `null` (clearable) value.\nKeep the same array between renders (define it outside the component, or\nmemoize it): each array's lookup is built once."
           },
           {
             "name": "modal",
@@ -21638,7 +21574,7 @@
             "type": "false | FilterFn | undefined",
             "formattedType": "false | FilterFn",
             "required": false,
-            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.",
+            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "commandScore (fuzzy matching)"
           },
           {
@@ -21646,7 +21582,7 @@
             "type": "SearchNormalizer | undefined",
             "formattedType": "SearchNormalizer",
             "required": false,
-            "description": "Transforms search input before filtering and visibility logic.",
+            "description": "Transforms search input before filtering and visibility logic.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "trim whitespace (`search.trim()`)"
           },
           {
@@ -23023,7 +22959,7 @@
             "type": "false | FilterFn | undefined",
             "formattedType": "false | FilterFn",
             "required": false,
-            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.",
+            "description": "Filter function for matching items against search query.\nReturns a score between 0 and 1 (0 = no match, > 0 = match).\nPass `false` to disable filtering entirely.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "commandScore (fuzzy matching)"
           },
           {
@@ -23031,7 +22967,7 @@
             "type": "SearchNormalizer | undefined",
             "formattedType": "SearchNormalizer",
             "required": false,
-            "description": "Transforms search input before filtering and visibility logic.",
+            "description": "Transforms search input before filtering and visibility logic.\nCalled as the list filters: define it outside the component, or memoize it,\nas a new function filters the list again.",
             "default": "trim whitespace (`search.trim()`)"
           },
           {
@@ -23798,6 +23734,707 @@
             "formattedType": "CSSProperties | (state: PopupMenu.Separator.State) => CSSProperties",
             "required": false,
             "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "ContextMenuGroupValueProps": {
+        "name": "ContextMenuGroupValueProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "groupId",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Group id items register under. Omit for ungrouped rows that only need positional flags."
+          },
+          {
+            "name": "label",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "The name of the group `groupId` names, used as the description of its\noptions (`aria-describedby` on each one) when no `Group` encloses the\nrow. Takes precedence over the text of a `GroupLabel` in the group's\nrows while the row is mounted. Pass it on every row of the group to name\nthe group even when its label row never mounts, as in a windowed list\nopened past it."
+          },
+          {
+            "name": "positional",
+            "type": "GroupPositional | undefined",
+            "formattedType": "GroupPositional",
+            "required": false,
+            "description": "Positional flags for this row; each defined flag overrides the store-derived value."
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": true
+          }
+        ]
+      },
+      "DropdownMenuGroupValueProps": {
+        "name": "DropdownMenuGroupValueProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "groupId",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Group id items register under. Omit for ungrouped rows that only need positional flags."
+          },
+          {
+            "name": "label",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "The name of the group `groupId` names, used as the description of its\noptions (`aria-describedby` on each one) when no `Group` encloses the\nrow. Takes precedence over the text of a `GroupLabel` in the group's\nrows while the row is mounted. Pass it on every row of the group to name\nthe group even when its label row never mounts, as in a windowed list\nopened past it."
+          },
+          {
+            "name": "positional",
+            "type": "GroupPositional | undefined",
+            "formattedType": "GroupPositional",
+            "required": false,
+            "description": "Positional flags for this row; each defined flag overrides the store-derived value."
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": true
+          }
+        ]
+      },
+      "SuggestionMenuGroupValueProps": {
+        "name": "SuggestionMenuGroupValueProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "groupId",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Group id items register under. Omit for ungrouped rows that only need positional flags."
+          },
+          {
+            "name": "label",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "The name of the group `groupId` names, used as the description of its\noptions (`aria-describedby` on each one) when no `Group` encloses the\nrow. Takes precedence over the text of a `GroupLabel` in the group's\nrows while the row is mounted. Pass it on every row of the group to name\nthe group even when its label row never mounts, as in a windowed list\nopened past it."
+          },
+          {
+            "name": "positional",
+            "type": "GroupPositional | undefined",
+            "formattedType": "GroupPositional",
+            "required": false,
+            "description": "Positional flags for this row; each defined flag overrides the store-derived value."
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": true
+          }
+        ]
+      },
+      "ContextMenuTreeProps": {
+        "name": "ContextMenuTreeProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": true
+          },
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuTreeState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenuTreeState) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuTreeState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenuTreeState,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuTreeState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenuTreeState) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "DropdownMenuTreeProps": {
+        "name": "DropdownMenuTreeProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": true
+          },
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuTreeState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenuTreeState) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuTreeState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenuTreeState,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuTreeState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenuTreeState) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "SuggestionMenuTreeProps": {
+        "name": "SuggestionMenuTreeProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": true
+          },
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuTreeState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenuTreeState) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuTreeState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenuTreeState,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuTreeState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenuTreeState) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "ContextMenuTreeConnectorProps": {
+        "name": "ContextMenuTreeConnectorProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "depth",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false
+          },
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuTreeConnectorState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenuTreeConnectorState) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuTreeConnectorState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenuTreeConnectorState,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuTreeConnectorState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenuTreeConnectorState) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "DropdownMenuTreeConnectorProps": {
+        "name": "DropdownMenuTreeConnectorProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "depth",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false
+          },
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuTreeConnectorState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenuTreeConnectorState) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuTreeConnectorState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenuTreeConnectorState,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuTreeConnectorState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenuTreeConnectorState) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "SuggestionMenuTreeConnectorProps": {
+        "name": "SuggestionMenuTreeConnectorProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "depth",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false
+          },
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuTreeConnectorState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenuTreeConnectorState) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuTreeConnectorState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenuTreeConnectorState,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuTreeConnectorState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenuTreeConnectorState) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "ContextMenuTreeItemProps": {
+        "name": "ContextMenuTreeItemProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "selectable",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether this tree item can be activated.",
+            "default": "true"
+          },
+          {
+            "name": "depth",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Explicit tree depth override."
+          },
+          {
+            "name": "value",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Unique value for this item used for filtering.\nIf not provided, will be inferred from textContent."
+          },
+          {
+            "name": "keywords",
+            "type": "string[] | undefined",
+            "formattedType": "string[]",
+            "required": false,
+            "description": "Additional keywords to match against when filtering.\nUseful for aliases or synonyms."
+          },
+          {
+            "name": "disabled",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether this item is disabled.\nDisabled items are not selectable and are skipped during keyboard navigation."
+          },
+          {
+            "name": "onSelect",
+            "type": "(() => void) | undefined",
+            "formattedType": "() => void",
+            "required": false,
+            "description": "Callback when this item is selected (via click or Enter key)."
+          },
+          {
+            "name": "forceMount",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether to force render this item regardless of filter results.",
+            "default": "false"
+          },
+          {
+            "name": "closeOnClick",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether clicking this item should close the menu.",
+            "default": "true"
+          },
+          {
+            "name": "shortcut",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Keyboard shortcut to trigger this item.\nWhen the menu is focused and the user presses this key, the item will be selected.\nShould be a single character (e.g., \"1\", \"a\", etc.)."
+          },
+          {
+            "name": "forceOrder",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Forces this row's relative order during score-based sorting.\nLower values appear earlier.",
+            "default": "0"
+          },
+          {
+            "name": "forceScore",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Overrides this row's computed fuzzy-match score."
+          },
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuItemState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenu.Item.State) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuItemState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenu.Item.State,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuItemState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenu.Item.State) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "DropdownMenuTreeItemProps": {
+        "name": "DropdownMenuTreeItemProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "selectable",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether this tree item can be activated.",
+            "default": "true"
+          },
+          {
+            "name": "depth",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Explicit tree depth override."
+          },
+          {
+            "name": "value",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Unique value for this item used for filtering.\nIf not provided, will be inferred from textContent."
+          },
+          {
+            "name": "keywords",
+            "type": "string[] | undefined",
+            "formattedType": "string[]",
+            "required": false,
+            "description": "Additional keywords to match against when filtering.\nUseful for aliases or synonyms."
+          },
+          {
+            "name": "disabled",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether this item is disabled.\nDisabled items are not selectable and are skipped during keyboard navigation."
+          },
+          {
+            "name": "onSelect",
+            "type": "(() => void) | undefined",
+            "formattedType": "() => void",
+            "required": false,
+            "description": "Callback when this item is selected (via click or Enter key)."
+          },
+          {
+            "name": "forceMount",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether to force render this item regardless of filter results.",
+            "default": "false"
+          },
+          {
+            "name": "closeOnClick",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether clicking this item should close the menu.",
+            "default": "true"
+          },
+          {
+            "name": "shortcut",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Keyboard shortcut to trigger this item.\nWhen the menu is focused and the user presses this key, the item will be selected.\nShould be a single character (e.g., \"1\", \"a\", etc.)."
+          },
+          {
+            "name": "forceOrder",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Forces this row's relative order during score-based sorting.\nLower values appear earlier.",
+            "default": "0"
+          },
+          {
+            "name": "forceScore",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Overrides this row's computed fuzzy-match score."
+          },
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuItemState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenu.Item.State) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuItemState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenu.Item.State,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuItemState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenu.Item.State) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "SuggestionMenuTreeItemProps": {
+        "name": "SuggestionMenuTreeItemProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "selectable",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether this tree item can be activated.",
+            "default": "true"
+          },
+          {
+            "name": "depth",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Explicit tree depth override."
+          },
+          {
+            "name": "value",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Unique value for this item used for filtering.\nIf not provided, will be inferred from textContent."
+          },
+          {
+            "name": "keywords",
+            "type": "string[] | undefined",
+            "formattedType": "string[]",
+            "required": false,
+            "description": "Additional keywords to match against when filtering.\nUseful for aliases or synonyms."
+          },
+          {
+            "name": "disabled",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether this item is disabled.\nDisabled items are not selectable and are skipped during keyboard navigation."
+          },
+          {
+            "name": "onSelect",
+            "type": "(() => void) | undefined",
+            "formattedType": "() => void",
+            "required": false,
+            "description": "Callback when this item is selected (via click or Enter key)."
+          },
+          {
+            "name": "forceMount",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether to force render this item regardless of filter results.",
+            "default": "false"
+          },
+          {
+            "name": "closeOnClick",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether clicking this item should close the menu.",
+            "default": "true"
+          },
+          {
+            "name": "shortcut",
+            "type": "string | undefined",
+            "formattedType": "string",
+            "required": false,
+            "description": "Keyboard shortcut to trigger this item.\nWhen the menu is focused and the user presses this key, the item will be selected.\nShould be a single character (e.g., \"1\", \"a\", etc.)."
+          },
+          {
+            "name": "forceOrder",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Forces this row's relative order during score-based sorting.\nLower values appear earlier.",
+            "default": "0"
+          },
+          {
+            "name": "forceScore",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Overrides this row's computed fuzzy-match score."
+          },
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuItemState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenu.Item.State) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuItemState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenu.Item.State,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuItemState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenu.Item.State) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          }
+        ]
+      },
+      "SuggestionMenuScrollDownArrowProps": {
+        "name": "SuggestionMenuScrollDownArrowProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuScrollArrowState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenu.ScrollArrow.State) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuScrollArrowState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenu.ScrollArrow.State,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuScrollArrowState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenu.ScrollArrow.State) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          },
+          {
+            "name": "keepMounted",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether to keep the element mounted when there's nothing to scroll.\nWhen false (default), the element is not rendered.\nWhen true, the element is rendered but can be styled via `data-visible=\"false\"`.",
+            "default": "false"
+          },
+          {
+            "name": "scrollSpeed",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Scroll speed in pixels per frame.",
+            "default": "10"
+          }
+        ]
+      },
+      "SuggestionMenuScrollUpArrowProps": {
+        "name": "SuggestionMenuScrollUpArrowProps",
+        "kind": "interface",
+        "props": [
+          {
+            "name": "className",
+            "type": "string | ((state: PopupMenuScrollArrowState) => string | undefined) | undefined",
+            "formattedType": "string | (state: PopupMenu.ScrollArrow.State) => string",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+          },
+          {
+            "name": "render",
+            "type": "ComponentRenderFn<HTMLProps<any>, PopupMenuScrollArrowState> | ReactElement<unknown, string | JSXElementConstructor<any>> | undefined",
+            "formattedType": "| ((\n      props: HTMLProps,\n      state: PopupMenu.ScrollArrow.State,\n    ) => ReactElement)\n  | ReactElement",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties | ((state: PopupMenuScrollArrowState) => CSSProperties | undefined) | undefined",
+            "formattedType": "CSSProperties | (state: PopupMenu.ScrollArrow.State) => CSSProperties",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+          },
+          {
+            "name": "keepMounted",
+            "type": "boolean | undefined",
+            "formattedType": "false | true",
+            "required": false,
+            "description": "Whether to keep the element mounted when there's nothing to scroll.\nWhen false (default), the element is not rendered.\nWhen true, the element is rendered but can be styled via `data-visible=\"false\"`.",
+            "default": "false"
+          },
+          {
+            "name": "scrollSpeed",
+            "type": "number | undefined",
+            "formattedType": "number",
+            "required": false,
+            "description": "Scroll speed in pixels per frame.",
+            "default": "10"
           }
         ]
       }
