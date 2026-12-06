@@ -36,20 +36,30 @@ export function isMenuNode<N extends MenuNode<AnyNodeDef, N> = AnyMenuNode>(
   )
 }
 
-function encodeDefinitionPathEntry(entry: string): string {
-  let encoded = ''
-  for (let index = 0; index < entry.length; index += 1) {
+const isSafeCodeUnit = (codeUnit: number): boolean =>
+  (codeUnit >= 0x41 && codeUnit <= 0x5a) ||
+  (codeUnit >= 0x61 && codeUnit <= 0x7a) ||
+  (codeUnit >= 0x30 && codeUnit <= 0x39) ||
+  codeUnit === 0x2e ||
+  codeUnit === 0x5f ||
+  codeUnit === 0x7e ||
+  codeUnit === 0x2d
+
+/**
+ * One Definition Path entry as it appears in a surface-scoped Resolved ID.
+ * An entry with nothing to encode (the usual slug) is returned as it is.
+ */
+export function encodeDefinitionPathEntry(entry: string): string {
+  let index = 0
+  while (index < entry.length && isSafeCodeUnit(entry.charCodeAt(index))) {
+    index += 1
+  }
+  if (index === entry.length) return entry
+  let encoded = entry.slice(0, index)
+  for (; index < entry.length; index += 1) {
     const codeUnit = entry.charCodeAt(index)
-    const isSafe =
-      (codeUnit >= 0x41 && codeUnit <= 0x5a) ||
-      (codeUnit >= 0x61 && codeUnit <= 0x7a) ||
-      (codeUnit >= 0x30 && codeUnit <= 0x39) ||
-      codeUnit === 0x2e ||
-      codeUnit === 0x5f ||
-      codeUnit === 0x7e ||
-      codeUnit === 0x2d
-    encoded += isSafe
-      ? String.fromCharCode(codeUnit)
+    encoded += isSafeCodeUnit(codeUnit)
+      ? entry[index]
       : `%${codeUnit.toString(16).padStart(4, '0')}`
   }
   return encoded
@@ -61,7 +71,19 @@ export function defaultGetResolvedId(
   idScope: MenuIdScope = 'surface',
 ): string {
   if (idScope === 'menu') return node.definitionKey
-  return node.definitionPath.map(encodeDefinitionPathEntry).join('/')
+  let id: string | null = null
+  for (const entry of node.definitionPath) id = surfaceResolvedId(id, entry)
+  return id ?? ''
+}
+
+/**
+ * The default surface-scoped Resolved ID of a node with Definition Key `key`
+ * under the branch whose Resolved ID is `baseId` (`null` at the root): the
+ * branch's id, a `/` and the encoded key.
+ */
+export function surfaceResolvedId(baseId: string | null, key: string): string {
+  const encoded = encodeDefinitionPathEntry(key)
+  return baseId === null ? encoded : `${baseId}/${encoded}`
 }
 
 /** Definition Key for a def: explicit `id` verbatim, else slugified `value`. */
@@ -69,6 +91,8 @@ export function definitionKeyForDef(def: AnyNodeDef): string {
   if (isContainerDef(def) || def.kind === 'separator') return def.id
   return def.id ?? slugify(def.value)
 }
+
+const NO_CHILDREN: readonly never[] = []
 
 /** Child defs of a def, in def order; empty for leaf kinds. */
 export function childDefsOf<D extends AnyNodeDef>(
@@ -81,9 +105,9 @@ export function childDefsOf<D extends AnyNodeDef>(
     case 'submenu':
     case 'subpage':
     case 'tree-item':
-      return (def.nodes ?? []) as unknown as Children
+      return (def.nodes ?? NO_CHILDREN) as unknown as Children
     default:
-      return []
+      return NO_CHILDREN as Children
   }
 }
 
@@ -145,6 +169,14 @@ export function staticChildrenOf<
 >(branch: N): N[] {
   const authored = (branch.def as { nodes?: readonly AnyNodeDef[] }).nodes
   if (!authored || authored.length === 0) return []
+  const { children } = branch
+  // Nothing grafted: the children are the authored ones, in order.
+  if (
+    children.length === authored.length &&
+    children.every((child, index) => child.def === authored[index])
+  ) {
+    return children.slice()
+  }
   const authoredSet = new Set<AnyNodeDef>(authored)
-  return branch.children.filter((child) => authoredSet.has(child.def))
+  return children.filter((child) => authoredSet.has(child.def))
 }

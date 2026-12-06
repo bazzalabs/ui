@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AnyNodeDef as NodeDef } from './node-def-map.js'
+import { defaultGetResolvedId, resolveNodeDefs } from './resolve.js'
 import { createMenuTreeResolver } from './resolver.js'
 
 const item = (value: string, id?: string): NodeDef =>
@@ -10,6 +11,20 @@ const submenu = (value: string, nodes: NodeDef[], id?: string): NodeDef =>
 
 const group = (id: string, nodes: NodeDef[]): NodeDef =>
   ({ kind: 'group', id, nodes }) as NodeDef
+
+/** An item def that counts reads of its `value` (resolution reads it). */
+const counted = (value: string) => {
+  const counter = { reads: 0 }
+  const def = {
+    kind: 'item',
+    render: () => null,
+    get value() {
+      counter.reads += 1
+      return value
+    },
+  } as unknown as NodeDef
+  return { def, counter }
+}
 
 describe('createMenuTreeResolver', () => {
   it('initially resolves nested content and supports both lookups', () => {
@@ -609,5 +624,318 @@ describe('getResolvedId seam', () => {
 
     expect(resolver.rootNodes[0]!).toBe(before[0]!)
     expect(resolver.rootNodes[1]!).toBe(before[1]!)
+  })
+})
+
+describe('lazy branches', () => {
+  it("resolves a branch's children when they're first read", () => {
+    const { def: child, counter } = counted('Backlog')
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([submenu('Status', [child]), item('Other')])
+    const status = resolver.rootNodes[0]!
+    const before = counter.reads
+
+    const children = status.children
+
+    expect(counter.reads).toBeGreaterThan(before)
+    expect(children.map((node) => node.def)).toEqual([child])
+    expect(children[0]!.id).toBe('status/backlog')
+    const resolved = counter.reads
+    expect(status.children).toBe(children)
+    expect(counter.reads).toBe(resolved)
+  })
+
+  it('resolves an unread branch from the defs it has when read', () => {
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([submenu('Status', [item('Backlog')])])
+    const status = resolver.rootNodes[0]!
+    const backlog = status.children[0]!
+
+    resolver.setContent([submenu('Status', [item('Backlog')])])
+    const latest = item('Backlog')
+    resolver.setContent([submenu('Status', [latest, item('Done')])])
+
+    expect(resolver.rootNodes[0]).toBe(status)
+    expect(status.children[0]).toBe(backlog)
+    expect(backlog.def).toBe(latest)
+    expect(status.children.map((node) => node.id)).toEqual([
+      'status/backlog',
+      'status/done',
+    ])
+  })
+
+  it("resolves only the branches on an id's path", () => {
+    const { def: x, counter: xReads } = counted('X')
+    const { def: y, counter: yReads } = counted('Y')
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([
+      submenu('A', [submenu('Inner', [x])]),
+      group('g', [submenu('B', [y])]),
+    ])
+    const before = { x: xReads.reads, y: yReads.reads }
+
+    expect(resolver.getNodeById('a/inner/x')?.def).toBe(x)
+    expect(xReads.reads).toBeGreaterThan(before.x)
+    expect(yReads.reads).toBe(before.y)
+    expect(resolver.getNodeById('b/y')?.def).toBe(y)
+    expect(resolver.getNodeById('a/missing')).toBeUndefined()
+  })
+
+  it('finds the node for a def under an unread branch', () => {
+    const child = item('Child')
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([submenu('Outer', [submenu('Inner', [child])])])
+
+    const node = resolver.getNodeForDef(child)
+
+    expect(node?.id).toBe('outer/inner/child')
+    expect(node?.parent?.parent).toBe(resolver.rootNodes[0])
+  })
+
+  it("leaves an unread branch unresolved when it's grafted its own defs", () => {
+    const { def: child, counter } = counted('Child')
+    const nodes = [child]
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([submenu('Branch', nodes)])
+    const before = counter.reads
+
+    resolver.graft(resolver.rootNodes[0]!, nodes)
+
+    expect(counter.reads).toBe(before)
+    expect(resolver.rootNodes[0]!.children[0]!.def).toBe(child)
+  })
+
+  it('grafts under a branch that has not resolved yet', () => {
+    const backlog = item('Backlog')
+    const extra = item('Extra')
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([submenu('Status', [backlog])])
+    const status = resolver.rootNodes[0]!
+
+    resolver.graft(status, [backlog, extra])
+
+    expect(status.children.map((node) => node.def)).toEqual([backlog, extra])
+    expect(status.children[1]!.id).toBe('status/extra')
+    expect(resolver.getNodeById('status/extra')).toBe(status.children[1])
+  })
+
+  it("copies a branch's children when the node is spread", () => {
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([submenu('Status', [item('Backlog')])])
+    const status = resolver.rootNodes[0]!
+
+    const copy = { ...status }
+
+    expect(Object.keys(status)).toContain('children')
+    expect(copy.children).toBe(status.children)
+    expect(copy.children[0]!.def.kind).toBe('item')
+  })
+
+  it('warns about duplicates in an unread branch without resolving it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { def: first, counter } = counted('Shared')
+    const resolver = createMenuTreeResolver()
+
+    resolver.setContent([submenu('A', [first, item('Shared')])])
+    const before = counter.reads
+
+    expect(
+      warn.mock.calls.filter(([message]) =>
+        String(message).startsWith('[PopupMenu] Duplicate Definition Key'),
+      ),
+    ).toHaveLength(1)
+    expect(
+      warn.mock.calls.filter(([message]) =>
+        String(message).startsWith(
+          '[PopupMenu] Duplicate Resolved ID "a/shared"',
+        ),
+      ),
+    ).toHaveLength(1)
+    void resolver.rootNodes[0]!.children
+    expect(counter.reads).toBeGreaterThan(before)
+    warn.mockRestore()
+  })
+
+  it.each([
+    [
+      'a custom getResolvedId',
+      {
+        getResolvedId: (node: { definitionPath: string[] }) =>
+          node.definitionPath.join('.'),
+      },
+    ],
+    ['menu-scoped ids', { idScope: 'menu' as const }],
+  ])('resolves the whole tree eagerly with %s', (_, options) => {
+    const { def: child, counter } = counted('Backlog')
+    const resolver = createMenuTreeResolver(options)
+    resolver.setContent([submenu('Status', [child])])
+    const before = counter.reads
+
+    expect(resolver.rootNodes[0]!.children[0]!.def).toBe(child)
+    expect(counter.reads).toBe(before)
+  })
+
+  it('gives every node the id `defaultGetResolvedId` gives it', () => {
+    const content = [
+      submenu('⚙️', [item('X'), submenu('Deep / er', [item('100%')])]),
+      group('g', [submenu('Né', [group('inner', [item('Y')])])]),
+      item('Top', 'Top ID!'),
+    ]
+    const resolver = createMenuTreeResolver()
+    resolver.setContent(content)
+    const ids = (
+      nodes: readonly { id: string; children: readonly unknown[] }[],
+    ): unknown[] =>
+      nodes.map((node) => [node.id, ids(node.children as typeof nodes)])
+
+    expect(ids(resolver.rootNodes)).toEqual(
+      ids(resolveNodeDefs(content, null, [], defaultGetResolvedId)),
+    )
+
+    const eager = resolveNodeDefs(content, null, [], defaultGetResolvedId)
+    const deepest = eager[0]!.children[1]!.children[0]!
+    const fresh = createMenuTreeResolver()
+    fresh.setContent(content)
+    expect(fresh.getNodeById(deepest.id)?.def).toBe(deepest.def)
+  })
+
+  it('looks up a def no node has without resolving a branch, in one pass', () => {
+    const counters: { reads: number }[] = []
+    const build = () =>
+      Array.from({ length: 1000 }, (_, b) =>
+        submenu(
+          `B${b}`,
+          Array.from({ length: 20 }, (_, l) => {
+            const { def, counter } = counted(`L${b}-${l}`)
+            counters.push(counter)
+            return def
+          }),
+        ),
+      )
+    const reads = () => counters.reduce((sum, { reads }) => sum + reads, 0)
+    const resolver = createMenuTreeResolver()
+    resolver.setContent(build())
+    const fresh = build()
+    const before = reads()
+
+    let misses = 0
+    const lookUp = (defs: readonly NodeDef[]) => {
+      for (const def of defs) {
+        if (!resolver.getNodeForDef(def)) misses += 1
+        lookUp((def as { nodes?: NodeDef[] }).nodes ?? [])
+      }
+    }
+    lookUp(fresh)
+
+    expect(misses).toBe(1000 * 21)
+    expect(reads()).toBe(before)
+  })
+
+  it("resolves only the branches on a def's way when it's under unread ones", () => {
+    const leaf = item('Leaf')
+    const { def: other, counter } = counted('Other')
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([
+      submenu('A', [submenu('B', [leaf])]),
+      submenu('C', [other]),
+    ])
+    const before = counter.reads
+
+    expect(resolver.getNodeForDef(leaf)?.id).toBe('a/b/leaf')
+    expect(resolver.getNodeForDef(leaf)?.id).toBe('a/b/leaf')
+    expect(counter.reads).toBe(before)
+    expect(resolver.getNodeForDef(other)?.id).toBe('c/other')
+  })
+
+  it("checks again only the grafted surface's rows in development", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { def: elsewhere, counter } = counted('Elsewhere')
+    const first = item('Row')
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([submenu('A', [first]), submenu('B', [elsewhere])])
+    const before = counter.reads
+    const a = resolver.rootNodes[0]!
+
+    resolver.graft(a, [first, item('Late')])
+    resolver.graft(a, [first, item('Row')])
+    resolver.graft(a, [first, item('Late')])
+    resolver.graft(a, [first, item('Row')])
+
+    expect(counter.reads).toBe(before)
+    expect(
+      warn.mock.calls.filter(([message]) =>
+        String(message).startsWith(
+          '[PopupMenu] Duplicate Definition Key "row" in surface "a"',
+        ),
+      ),
+    ).toHaveLength(1)
+    expect(
+      warn.mock.calls.filter(([message]) =>
+        String(message).startsWith('[PopupMenu] Duplicate Resolved ID "a/row"'),
+      ),
+    ).toHaveLength(1)
+    warn.mockRestore()
+  })
+
+  it("finds a row grafted under a branch whose ancestor's defs changed", () => {
+    const leaf = item('Leaf')
+    const loaded = item('Loaded')
+    const inner = submenu('Inner', [leaf])
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([submenu('Outer', [inner])])
+    const innerNode = resolver.rootNodes[0]!.children[0]!
+    resolver.graft(innerNode, [leaf, loaded])
+
+    resolver.setContent([submenu('Outer', [inner])])
+
+    expect(resolver.getNodeForDef(loaded)?.id).toBe('outer/inner/loaded')
+    expect(resolver.getNodeForDef(loaded)?.parent).toBe(innerNode)
+  })
+
+  it("doesn't warn when a branch's loaded rows are withdrawn and it comes back", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const x = item('X')
+    const branch = {
+      kind: 'submenu',
+      value: 'S',
+      nodes: [x],
+      asyncNodes: {},
+      render: () => null,
+    } as unknown as NodeDef
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([branch, item('A')])
+    const node = resolver.rootNodes[0]!
+    void node.children
+    resolver.setContent([branch, item('B')])
+    resolver.graft(node, [x, item('Loaded')])
+    // Filtered out, its loader's rows withdrawn from the node that left, and
+    // back again.
+    resolver.setContent([item('B')])
+    resolver.graft(node, [x])
+    resolver.setContent([branch, item('B')])
+
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it("doesn't warn when a graft lands under a branch checked from its parent's defs", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const x = item('X')
+    const y = item('Y')
+    const inner = submenu('B', [x, y])
+    const outer = submenu('A', [inner])
+    const resolver = createMenuTreeResolver()
+    resolver.setContent([outer])
+    void resolver.rootNodes[0]!.children
+    resolver.setContent([outer, item('Other')])
+    resolver.setContent([submenu('A', [inner]), item('Other 2')])
+    const innerNode = resolver.rootNodes[0]!.children[0]!
+
+    resolver.graft(innerNode, [x, y, item('Loaded')])
+    resolver.graft(innerNode, [x, y])
+    resolver.setContent([submenu('A', [inner])])
+
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
   })
 })

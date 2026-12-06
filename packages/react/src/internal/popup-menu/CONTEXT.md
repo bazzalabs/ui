@@ -90,7 +90,7 @@ A selector a row or part reads by its own id, returning a primitive, so a store 
 _Avoid_: row selector, per-row subscription
 
 **Resolution**:
-The phase that turns node defs into Menu Nodes in the Menu Tree: static content synchronously when the content is supplied (with the results the surface's loaders already hold); loader results by grafting, in the Menu Tree Store update that records them. The only phase permitted to mutate the Menu Tree.
+The phase that turns node defs into Menu Nodes in the Menu Tree: static content synchronously when the content is supplied (with the results the surface's loaders already hold); loader results by grafting, in the Menu Tree Store update that records them. The only phase permitted to mutate the Menu Tree. With the default Resolved IDs and `idScope="surface"`, a Branch's children resolve when they are first read after its defs change (the branch opens, a deep search reaches it, a render reads its `nodes`), the same in development and production; a custom `getResolvedId` or `idScope="menu"` resolves the whole tree when the content is supplied. Walks looking for an async branch or a subpage read the defs first (`mayHold`), so they leave a branch with none below it unresolved.
 _Avoid_: resolving (as a noun), reconciliation (reconcile is one operation inside resolution)
 
 **Element Registry** (`ElementRegistry`):

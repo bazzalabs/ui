@@ -1,5 +1,6 @@
 'use client'
 
+import { HOLDS_SUBPAGE, mayHold } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import { PopupMenuCheckboxGroupValue } from '../components/checkbox-group/checkbox-group-value.js'
 import {
@@ -8,7 +9,7 @@ import {
 } from '../contexts/graft-point-context.js'
 import { useMenuTree } from '../contexts/menu-tree-context.js'
 import { useMaybeMenuSurfaceTier } from '../contexts/surface-tier-context.js'
-import { staticChildrenOf } from '../menu-tree/resolve.js'
+import { withStaticChildren } from '../menu-tree/resolve.js'
 import type { PopupMenuNode } from '../menu-tree/types.js'
 import type { PopupData } from '../store/MenuTreeStore.js'
 import { useAsyncMenuCoordinator } from './async-coordinator.js'
@@ -48,6 +49,11 @@ function collectDisplaySubpages(
     if (def.kind === 'separator') {
       continue
     }
+
+    // A node whose defs hold no subpage, and with nothing grafted under it,
+    // is skipped without reading its children: a closed branch stays
+    // unresolved.
+    if (!mayHold(node, HOLDS_SUBPAGE) && def.kind !== 'subpage') continue
 
     if (def.kind === 'group') {
       result.push(
@@ -92,7 +98,7 @@ function collectDisplaySubpages(
         })
       }
 
-      if (node.children.length) {
+      if (mayHold(node, HOLDS_SUBPAGE) && node.children.length) {
         const breadcrumb: BreadcrumbNode = {
           node: def,
           menuNode: node as PopupMenuNode<SubmenuDef | SubpageDef>,
@@ -390,7 +396,6 @@ export function SubpageOutlet(props: SubpageOutletProps) {
             searchQuery,
             coordinator,
           )
-          const staticChildren = staticChildrenOf(rowMenuNode)
           const submenuBreadcrumb: BreadcrumbNode = {
             node: rowNode,
             menuNode: rowMenuNode as PopupMenuNode<SubmenuDef>,
@@ -403,23 +408,27 @@ export function SubpageOutlet(props: SubpageOutletProps) {
 
           return (
             <React.Fragment key={rowId}>
-              {rowNode.render({
-                node: rowMenuNode,
-                props: {
-                  id: rowId,
-                  value: rowNode.value,
-                  disabled: rowNode.disabled ?? false,
-                },
-                context: {
-                  ...rowContext,
-                  value: rowNode.value,
-                  disabled: rowNode.disabled ?? false,
-                  async: submenuAsyncState,
-                },
-                nodes: staticChildren,
-                asyncContent: rowNode.asyncNodes,
-                renderNode: submenuRenderNode,
-              })}
+              {rowNode.render(
+                withStaticChildren(
+                  {
+                    node: rowMenuNode,
+                    props: {
+                      id: rowId,
+                      value: rowNode.value,
+                      disabled: rowNode.disabled ?? false,
+                    },
+                    context: {
+                      ...rowContext,
+                      value: rowNode.value,
+                      disabled: rowNode.disabled ?? false,
+                      async: submenuAsyncState,
+                    },
+                    asyncContent: rowNode.asyncNodes,
+                    renderNode: submenuRenderNode,
+                  },
+                  rowMenuNode,
+                ),
+              )}
             </React.Fragment>
           )
         }
@@ -502,27 +511,31 @@ export function SubpageOutlet(props: SubpageOutletProps) {
       return (
         <React.Fragment key={pageId}>
           <GraftPointContext.Provider value={resolved}>
-            {node.renderContent({
-              node: resolved,
-              pageId,
-              context: {
-                ...context,
-                value: node.value,
-                disabled: node.disabled ?? false,
-                async: getBranchAsyncState(
-                  resolved as PopupMenuNode<SubpageDef>,
-                  searchQuery,
-                  coordinator,
-                ),
-              },
-              nodes: staticChildrenOf(resolved),
-              asyncContent: node.asyncNodes,
-              renderNode: (arg: PopupMenuNode) =>
-                renderChildNode(arg, [
-                  ...context.breadcrumbs,
-                  subpageBreadcrumb,
-                ]),
-            })}
+            {node.renderContent(
+              withStaticChildren(
+                {
+                  node: resolved,
+                  pageId,
+                  context: {
+                    ...context,
+                    value: node.value,
+                    disabled: node.disabled ?? false,
+                    async: getBranchAsyncState(
+                      resolved as PopupMenuNode<SubpageDef>,
+                      searchQuery,
+                      coordinator,
+                    ),
+                  },
+                  asyncContent: node.asyncNodes,
+                  renderNode: (arg: PopupMenuNode) =>
+                    renderChildNode(arg, [
+                      ...context.breadcrumbs,
+                      subpageBreadcrumb,
+                    ]),
+                },
+                resolved,
+              ),
+            )}
           </GraftPointContext.Provider>
         </React.Fragment>
       )

@@ -49,3 +49,36 @@ export const resolveNodeDefs: (
  */
 export const staticChildrenOf: (branch: PopupMenuNode) => PopupMenuNode[] =
   coreStaticChildrenOf<PopupMenuNode>
+
+/**
+ * A branch's render params with `nodes`, its static children, worked out
+ * when first read, so a render that never reads them (a closed submenu's
+ * trigger) leaves the branch's children unresolved. The getter is the
+ * params' own, so a spread reads it, and once read `nodes` is a plain own
+ * property.
+ */
+export function withStaticChildren<P extends object>(
+  params: P,
+  branch: PopupMenuNode,
+): P & { nodes: PopupMenuNode[] } {
+  const settle = (nodes: PopupMenuNode[]) =>
+    Object.defineProperty(params, 'nodes', {
+      value: nodes,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+  Object.defineProperty(params, 'nodes', {
+    enumerable: true,
+    configurable: true,
+    get() {
+      const nodes = staticChildrenOf(branch)
+      settle(nodes)
+      return nodes
+    },
+    set(nodes: PopupMenuNode[]) {
+      settle(nodes)
+    },
+  })
+  return params as P & { nodes: PopupMenuNode[] }
+}
