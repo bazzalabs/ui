@@ -2,6 +2,7 @@
 // Full Pipeline
 // ============================================================================
 
+import { commandScore } from '../text/command-score.js'
 import type { FilterFn } from '../text/filter.js'
 import type { IncludeInDeepSearch } from '../tree/branch-config.js'
 import { type ContainerSelection, selectionOf } from '../tree/container.js'
@@ -19,6 +20,7 @@ import {
 } from './display.js'
 import { flattenNodes } from './flatten.js'
 import { scoreNodes } from './score.js'
+import { dropSearchIndex, scoreIndexed } from './search-index.js'
 import {
   compareScoredNodesByForceOrderAndScore,
   deduplicateNodes,
@@ -189,8 +191,11 @@ function filterNodesSearch<N extends PipelineMenuNode<N>>(
     else allContainerRows.set(key, [flatNode])
   }
 
-  // Score nodes
-  const scored = scoreNodes(flattened, query, filter)
+  // Score nodes. The built-in filter keeps an index between searches.
+  const scored =
+    filter === undefined || filter === commandScore
+      ? scoreIndexed(nodes, flattened, query)
+      : scoreNodes(flattened, query, filter)
 
   // Partition into Containers and loose rows
   const containers = new Map<string, ContainerMatches<N>>()
@@ -316,6 +321,7 @@ export function filterNodes<N extends PipelineMenuNode<N> = AnyMenuNode>(
   // Browse mode - no query, or filtering turned off
   // Always preserve groups in browse mode (groupSearchBehavior only affects search)
   if (!query || filter === false) {
+    dropSearchIndex(nodes)
     return {
       displayNodes: getBrowseNodesPreserve(nodes, highlightedId),
       isDeepSearching: false,

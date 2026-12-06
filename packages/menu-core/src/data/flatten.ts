@@ -72,6 +72,17 @@ export function flattenNodes<N extends PipelineMenuNode<N> = AnyMenuNode>(
   nodes: readonly N[],
   options: FlattenOptions<N> = {},
 ): FlattenedNode<PipelineDisplayTypes<N>>[] {
+  const result: FlattenedNode<PipelineDisplayTypes<N>>[] = []
+  flattenInto(nodes, options, result)
+  return result
+}
+
+/** `flattenNodes`, appending to `result` (one array for the whole walk). */
+function flattenInto<N extends PipelineMenuNode<N>>(
+  nodes: readonly N[],
+  options: FlattenOptions<N>,
+  result: FlattenedNode<PipelineDisplayTypes<N>>[],
+): void {
   const {
     deep = false,
     includeInDeepSearch = true,
@@ -81,7 +92,6 @@ export function flattenNodes<N extends PipelineMenuNode<N> = AnyMenuNode>(
     container = NO_CONTAINER,
     inheritedKeywords = [],
   } = options
-  const result: FlattenedNode<PipelineDisplayTypes<N>>[] = []
 
   for (const node of nodes) {
     if (isMenuNodeOfKind(node, 'separator')) {
@@ -93,8 +103,9 @@ export function flattenNodes<N extends PipelineMenuNode<N> = AnyMenuNode>(
       // Containers recurse into their rows, which carry the Container's
       // membership. Nested Containers are not supported: the inner one wins.
       if (containerOf(node.def)?.hidden) continue
-      result.push(
-        ...flattenNodes(node.children, {
+      flattenInto(
+        node.children,
+        {
           deep,
           includeInDeepSearch,
           disabledBranchBehavior,
@@ -102,7 +113,8 @@ export function flattenNodes<N extends PipelineMenuNode<N> = AnyMenuNode>(
           breadcrumbs,
           container: containerMembership(node),
           inheritedKeywords,
-        }),
+        },
+        result,
       )
       continue
     }
@@ -145,8 +157,9 @@ export function flattenNodes<N extends PipelineMenuNode<N> = AnyMenuNode>(
           value: node.def.value,
           id: node.def.id,
         }
-        result.push(
-          ...flattenNodes(getSupportedTreeChildren(node.children), {
+        flattenInto(
+          getSupportedTreeChildren(node.children),
+          {
             deep,
             includeInDeepSearch,
             disabledBranchBehavior,
@@ -154,7 +167,8 @@ export function flattenNodes<N extends PipelineMenuNode<N> = AnyMenuNode>(
             breadcrumbs: [...breadcrumbs, treeBreadcrumb],
             container,
             inheritedKeywords: [...inheritedKeywords, node.def.value],
-          }),
+          },
+          result,
         )
       }
       continue
@@ -203,34 +217,36 @@ export function flattenNodes<N extends PipelineMenuNode<N> = AnyMenuNode>(
           branchBreadcrumb,
         ]
 
-        result.push(
-          ...flattenNodes(
-            node.children.filter((child) => {
-              if (child.kind === 'tree-item') {
-                if (process.env.NODE_ENV !== 'production') {
-                  console.warn(
-                    'Unsupported tree-item child skipped inside submenu/subpage.',
-                  )
+        // Tree items aren't supported in a branch: copy the children without
+        // them only when there are some.
+        const { children } = node
+        flattenInto(
+          children.some((child) => child.kind === 'tree-item')
+            ? children.filter((child) => {
+                if (child.kind === 'tree-item') {
+                  if (process.env.NODE_ENV !== 'production') {
+                    console.warn(
+                      'Unsupported tree-item child skipped inside submenu/subpage.',
+                    )
+                  }
+                  return false
                 }
-                return false
-              }
-              return true
-            }),
-            {
-              deep,
-              includeInDeepSearch,
-              disabledBranchBehavior,
-              descendantsIncluded: true,
-              breadcrumbs: childBreadcrumbs,
-              // A branch's rows are outside the Container its trigger is in.
-              container: NO_CONTAINER,
-              inheritedKeywords,
-            },
-          ),
+                return true
+              })
+            : children,
+          {
+            deep,
+            includeInDeepSearch,
+            disabledBranchBehavior,
+            descendantsIncluded: true,
+            breadcrumbs: childBreadcrumbs,
+            // A branch's rows are outside the Container its trigger is in.
+            container: NO_CONTAINER,
+            inheritedKeywords,
+          },
+          result,
         )
       }
     }
   }
-
-  return result
 }
