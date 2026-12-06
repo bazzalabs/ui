@@ -8,7 +8,9 @@ import type {
 } from '../tree/branch-config.js'
 import { containerOf } from '../tree/container.js'
 import type { AnyMenuNode } from '../tree/menu-node.js'
+import type { AnyNodeDef } from '../tree/node-def-map.js'
 import { staticChildrenOf } from '../tree/resolve.js'
+import { HOLDS_ASYNC, heldUnder } from '../tree/subtree.js'
 import type {
   BranchMenuNode,
   DisabledBranchBehavior,
@@ -36,6 +38,14 @@ export type AsyncNodesOf<D> = D extends { asyncNodes?: infer A }
   : never
 
 /**
+ * Whether `node`'s authored children hold an async branch at any depth: the
+ * walk below reads static children only, so it skips (and never resolves)
+ * the ones that don't.
+ */
+const authorsAsync = (node: { def: AnyNodeDef }): boolean =>
+  (heldUnder(node.def) & HOLDS_ASYNC) !== 0
+
+/**
  * Collects all async branch nodes from a node tree.
  * Recursively traverses groups and branches to find all async configurations.
  */
@@ -54,7 +64,7 @@ function collectAsyncSubmenusRaw<N extends PipelineMenuNode<N>>(
 
     const container = containerOf(node.def)
     if (container) {
-      if (container.hidden) continue
+      if (container.hidden || !authorsAsync(node)) continue
       result.push(
         ...collectAsyncSubmenusRaw(
           staticChildrenOf(node),
@@ -91,7 +101,7 @@ function collectAsyncSubmenusRaw<N extends PipelineMenuNode<N>>(
       }
 
       // Recurse into branch node's static nodes
-      if (shouldIncludeBranchDescendants) {
+      if (shouldIncludeBranchDescendants && authorsAsync(node)) {
         result.push(
           ...collectAsyncSubmenusRaw(
             staticChildrenOf(node),

@@ -7,8 +7,10 @@ import {
   dataSnapshotInput,
   decideSettled,
   EMPTY_SETTLE_MEMO,
+  HOLDS_ASYNC,
   type LoaderTarget,
   loaderTarget,
+  mayHold,
   type SettleMemo,
   tokenQuery,
 } from '@bazza-ui/menu-core'
@@ -37,7 +39,7 @@ import { useMenuTree } from '../contexts/menu-tree-context.js'
 import { SubpageHostContext } from '../contexts/subpage-host-context.js'
 import { useMenuSurfaceTier } from '../contexts/surface-tier-context.js'
 import { useResolution } from '../hooks/use-resolution.js'
-import { staticChildrenOf } from '../menu-tree/resolve.js'
+import { withStaticChildren } from '../menu-tree/resolve.js'
 import type { PopupMenuNode } from '../menu-tree/types.js'
 import { isPageOfPopup } from '../store/subpage-stack.js'
 import {
@@ -239,7 +241,10 @@ function hasAsyncBranch(
   if (cached !== undefined) return cached
   const value =
     Boolean('asyncNodes' in node.def && node.def.asyncNodes) ||
-    node.children.some((child) => hasAsyncBranch(child, cache))
+    // Read the children only where the defs, or a graft, may hold one, so a
+    // branch that doesn't stays unresolved.
+    (mayHold(node, HOLDS_ASYNC) &&
+      node.children.some((child) => hasAsyncBranch(child, cache)))
   cache.set(node, value)
   return value
 }
@@ -1383,9 +1388,6 @@ export const DataListInner = /* @__PURE__ */ React.forwardRef<
             coordinator,
           )
 
-          // Static nodes only - async content is handled by the submenu's own DataSurface
-          const staticChildren = staticChildrenOf(resolved)
-
           // Create breadcrumb node for current submenu (used in child contexts)
           const submenuBreadcrumb: BreadcrumbNode = {
             node,
@@ -1406,27 +1408,33 @@ export const DataListInner = /* @__PURE__ */ React.forwardRef<
           return (
             <React.Fragment key={id}>
               <GraftPointContext.Provider value={resolved}>
-                {node.render({
-                  node: resolved,
-                  props: {
-                    id,
-                    value: node.value,
-                    disabled: context.disabled,
-                    forceOrder: node.forceOrder,
-                    forceScore: node.forceScore,
-                  },
-                  context: trackSearchReads(
+                {node.render(
+                  // Static nodes only (async content is handled by the
+                  // submenu's own DataSurface), resolved when read.
+                  withStaticChildren(
                     {
-                      ...context,
-                      value: node.value,
-                      async: submenuAsyncState,
+                      node: resolved,
+                      props: {
+                        id,
+                        value: node.value,
+                        disabled: context.disabled,
+                        forceOrder: node.forceOrder,
+                        forceScore: node.forceScore,
+                      },
+                      context: trackSearchReads(
+                        {
+                          ...context,
+                          value: node.value,
+                          async: submenuAsyncState,
+                        },
+                        reads,
+                      ),
+                      asyncContent: node.asyncNodes,
+                      renderNode: submenuRenderNode,
                     },
-                    reads,
+                    resolved,
                   ),
-                  nodes: staticChildren,
-                  asyncContent: node.asyncNodes,
-                  renderNode: submenuRenderNode,
-                })}
+                )}
               </GraftPointContext.Provider>
             </React.Fragment>
           )

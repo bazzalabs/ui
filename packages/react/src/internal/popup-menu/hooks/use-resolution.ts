@@ -1,5 +1,6 @@
 'use client'
 
+import { hasGraftUnder } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
   type AppendLoadedResult,
@@ -222,15 +223,16 @@ function resolveList(
     // rather than created. The branch is the graft point, or the parent of
     // the first static child for callers without one. The subpage's own
     // loader (`asyncContent`) grafts under it with the same rule as a root.
-    const staticNodes = content
-      .map((def) => resolver.getNodeForDef(def))
-      .filter((node): node is PopupMenuNode => node !== undefined)
-    const branch = graftParent ?? staticNodes[0]?.parent ?? null
+    const staticNodes = () =>
+      content
+        .map((def) => resolver.getNodeForDef(def))
+        .filter((node): node is PopupMenuNode => node !== undefined)
+    const branch = graftParent ?? staticNodes()[0]?.parent ?? null
     if (branch) {
       local = branchDefs(branch)
       graft(branch, withRoot(local, branch))
     }
-    nodes = branch?.children ?? staticNodes
+    nodes = branch ? branch.children : staticNodes()
   } else if (graftParent) {
     graft(graftParent, withRoot(content, graftParent))
     nodes = graftParent.children
@@ -397,6 +399,9 @@ function loadedRowsUnder(nodes: readonly PopupMenuNode[]): LoadedRows[] {
   const found: LoadedRows[] = []
   const walk = (list: readonly PopupMenuNode[]) => {
     for (const node of list) {
+      // Only a graft adds rows a def doesn't author: a node with none under
+      // it is skipped, and a branch under it stays unresolved.
+      if (!hasGraftUnder(node)) continue
       const authored = new Set(childDefsOf(node.def))
       const rows = node.children
         .filter((child) => !authored.has(child.def))

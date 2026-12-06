@@ -11,8 +11,10 @@ import {
   contributesDefinitionPath,
   defaultGetResolvedId,
   definitionKeyForDef,
-  resolveNodeDefs,
+  surfaceResolvedId,
 } from './resolve.js'
+import { createTreeValidation } from './resolver-validation.js'
+import { hasGraftUnder, markGrafted } from './subtree.js'
 
 /**
  * Owns the single resolved node tree for one menu root. Content may be
@@ -20,6 +22,13 @@ import {
  * an already-resolved parent (`graft`); both reconcile by id with a
  * reference fast path, so node instances are stable and repeat calls with
  * identical arguments are no-ops.
+ *
+ * With the default Resolved IDs and `idScope: 'surface'`, a branch's
+ * (submenu's or subpage's) children resolve when `children` is first read
+ * after its defs change, so a menu pays for the branches it shows, and
+ * `getNodeById` follows the id's Definition Path. A custom `getResolvedId`,
+ * or `idScope: 'menu'`, resolves the whole tree eagerly: their ids don't
+ * say which branch holds a node.
  */
 export interface MenuTreeResolver<
   N extends MenuNode<AnyNodeDef, N> = AnyMenuNode,
@@ -55,6 +64,21 @@ export interface MenuTreeResolverOptions<
   idScope?: MenuIdScope
 }
 
+/** A lazily resolved branch's children: `pending` until they're read. */
+interface BranchState<N extends MenuNode<AnyNodeDef, N>> {
+  /** The children as last resolved (stale while `pending` is set). */
+  children: N[]
+  /** Defs to reconcile `children` against when they're next read. */
+  pending: readonly N['def'][] | null
+}
+
+interface DefIndex<N extends MenuNode<AnyNodeDef, N>> {
+  nodes: Map<N['def'], N>
+  pending: Map<N['def'], N>
+}
+
+const NO_PATH: readonly string[] = []
+
 function prospectiveIdentity<N extends MenuNode<AnyNodeDef, N>>(
   def: N['def'],
   parent: N | null,
@@ -77,138 +101,281 @@ function prospectiveIdentity<N extends MenuNode<AnyNodeDef, N>>(
   return { definitionKey, definitionPath, id: getResolvedId(probe) }
 }
 
+/** `null` is a lazy id's path, the same as the matched node's. */
+const samePath = (left: readonly string[], right: readonly string[] | null) =>
+  right === null ||
+  (left.length === right.length &&
+    left.every((part, index) => part === right[index]))
+
+const sameMembers = (
+  defs: readonly unknown[],
+  authored: readonly unknown[],
+) => {
+  if (defs === authored) return true
+  const set = new Set(authored)
+  return defs.every((def) => set.has(def))
+}
+
 export function createMenuTreeResolver<
   N extends MenuNode<AnyNodeDef, N> = AnyMenuNode,
 >(options: MenuTreeResolverOptions<N> = {}): MenuTreeResolver<N> {
   const idScope = options.idScope ?? 'surface'
   const getResolvedId: GetResolvedIdFn<N> =
     options.getResolvedId ?? ((node) => defaultGetResolvedId(node, idScope))
+  // Default surface-scoped ids are the encoded Definition Path, worked out
+  // from the branch above (`baseId`) without calling the seam, and they say
+  // which branch holds a node: only then do branches resolve lazily.
+  const lazy = options.getResolvedId === undefined && idScope === 'surface'
+
   let rootNodes: N[] = []
   let lastRootDefs: readonly N['def'][] | null = null
-  const defToNode = new Map<N['def'], N>()
-  const idToNode = new Map<string, N>()
   const lastGraftDefs = new WeakMap<N, readonly N['def'][]>()
-  const warnedDuplicateIds = new Set<string>()
-  let warnedEmptyKey = false
-  const warnedDuplicateKeys = new WeakMap<object, Set<string>>()
-  let warnedEmptyId = false
-  const keyHolders = new WeakMap<object, Map<string, Set<N>>>()
-  const menuScope = {}
+  const branches = new WeakMap<N, BranchState<N>>()
+  // Built when first asked for after the tree changes, in def order, first
+  // registration winning: each def's node in the resolved part of the tree,
+  // and each def under an unresolved branch's defs to that branch.
+  let defIndex: DefIndex<N> | null = null
+  // Ids that don't follow the Definition Path (eager trees only).
+  let idToNode: Map<string, N> | null = null
+  const invalidate = (): void => {
+    defIndex = null
+    idToNode = null
+  }
 
-  const scopeOf = (node: N): object => {
-    if (idScope === 'menu') return menuScope
-    let current: N | null = node.parent
-    while (current) {
-      if (contributesDefinitionPath(current.def)) return current
-      current = current.parent
+  const pendingOf = (node: N): readonly N['def'][] | null =>
+    branches.get(node)?.pending ?? null
+  const validate =
+    process.env.NODE_ENV !== 'production'
+      ? createTreeValidation<N>(idScope, pendingOf)
+      : null
+
+  /** A node's children as resolved so far, never resolving a branch's. */
+  const resolvedChildren = (node: N): readonly N[] | null => {
+    const state = branches.get(node)
+    if (!state) return node.children
+    return state.pending ? null : state.children
+  }
+
+  const resolveBranch = (node: N, state: BranchState<N>): N[] => {
+    const defs = state.pending
+    if (defs) {
+      state.pending = null
+      state.children = reconcile(
+        state.children,
+        defs,
+        node,
+        node.definitionPath,
+        node.id,
+      )
+      invalidate()
     }
-    return menuScope
+    return state.children
   }
 
-  const warn = (message: string): void => {
-    if (process.env.NODE_ENV !== 'production') console.warn(message)
-  }
-
-  const scopeLabel = (scope: object): string => {
-    if (idScope === 'menu') return 'menu'
-    if (scope === menuScope) return 'root surface'
-    const surface = scope as N
-    return `surface "${surface.definitionPath.join('/')}"`
-  }
-
-  const warnDuplicateId = (node: N): void => {
-    if (process.env.NODE_ENV === 'production') return
-    if (node.id === '') {
-      if (!warnedEmptyId) {
-        warnedEmptyId = true
-        warn(`[PopupMenu] Empty Resolved ID for ${node.kind} definition.`)
+  const create = (
+    def: N['def'],
+    parent: N | null,
+    basePath: readonly string[],
+    baseId: string | null,
+    index: number,
+    definitionKey: string,
+    knownPath: string[] | null,
+    id: string,
+  ): N => {
+    const definitionPath = knownPath ?? [...basePath, definitionKey]
+    const childDefs = childDefsOf(def) as readonly N['def'][]
+    const branch = contributesDefinitionPath(def)
+    const depth = parent ? parent.depth + 1 : 0
+    let node: N
+    if (lazy && branch) {
+      const state: BranchState<N> = {
+        children: [],
+        pending: childDefs.length > 0 ? childDefs : null,
+      }
+      // An own accessor, so a spread of the node reads its children too.
+      node = {
+        def,
+        kind: def.kind,
+        definitionKey,
+        definitionPath,
+        parent,
+        get children(): N[] {
+          return state.pending ? resolveBranch(node, state) : state.children
+        },
+        depth,
+        index,
+        id,
+      } as unknown as N
+      branches.set(node, state)
+    } else {
+      node = {
+        def,
+        kind: def.kind,
+        definitionKey,
+        definitionPath,
+        parent,
+        children: [],
+        depth,
+        index,
+        id,
+      } as unknown as N
+      if (childDefs.length > 0) {
+        node.children = reconcile(
+          [],
+          childDefs,
+          node,
+          branch ? definitionPath : basePath,
+          branch ? id : baseId,
+        )
       }
     }
-    const holder = idToNode.get(node.id)
-    if (!holder || holder === node) return
-    if (warnedDuplicateIds.has(node.id)) return
-    warnedDuplicateIds.add(node.id)
-    warn(
-      `[PopupMenu] Duplicate Resolved ID "${node.id}" in menu scope; ${holder.kind} and ${node.kind} definitions conflict.`,
+    if (childDefs.length > 0) lastGraftDefs.set(node, childDefs)
+    return node
+  }
+
+  /** Swaps a matched node's def in place, and its children's after it. */
+  const update = (
+    node: N,
+    def: N['def'],
+    index: number,
+    basePath: readonly string[],
+    baseId: string | null,
+    definitionKey: string,
+    knownPath: string[] | null,
+    id: string,
+  ): void => {
+    const definitionPath = knownPath ?? node.definitionPath
+    node.def = def
+    node.definitionKey = definitionKey
+    node.definitionPath = definitionPath
+    node.index = index
+    node.id = id
+    const childDefs = childDefsOf(def) as readonly N['def'][]
+    const state = branches.get(node)
+    if (state) {
+      // Resolved when they're next read.
+      state.pending = childDefs
+      lastGraftDefs.set(node, childDefs)
+      return
+    }
+    if (childDefs.length === 0 && node.children.length === 0) return
+    const branch = contributesDefinitionPath(def)
+    node.children = reconcile(
+      node.children,
+      childDefs,
+      node,
+      branch ? definitionPath : basePath,
+      branch ? id : baseId,
     )
+    lastGraftDefs.set(node, childDefs)
   }
 
-  const register = (node: N, scope: object = menuScope): void => {
-    if (node.definitionKey === '') {
-      if (!warnedEmptyKey) {
-        warnedEmptyKey = true
-        warn(
-          `[PopupMenu] Empty Definition Key in ${node.kind} definition (${scopeLabel(scope)}).`,
-        )
+  /**
+   * A def's identity under `parent`. With lazy ids the path is left out
+   * (`null`): a node matched by id already has it, and `create` builds it.
+   */
+  const identify = (
+    def: N['def'],
+    parent: N | null,
+    basePath: readonly string[],
+    baseId: string | null,
+    index: number,
+  ): { definitionKey: string; definitionPath: string[] | null; id: string } => {
+    if (lazy) {
+      const definitionKey = definitionKeyForDef(def)
+      return {
+        definitionKey,
+        definitionPath: null,
+        id: surfaceResolvedId(baseId, definitionKey),
       }
     }
-    let holdersByKey = keyHolders.get(scope)
-    if (!holdersByKey) {
-      holdersByKey = new Map()
-      keyHolders.set(scope, holdersByKey)
-    }
-    let holders = holdersByKey.get(node.definitionKey)
-    if (!holders) {
-      holders = new Set()
-      holdersByKey.set(node.definitionKey, holders)
-    }
-    const holder = [...holders].find((candidate) => candidate !== node)
-    if (holder) {
-      let warnedKeys = warnedDuplicateKeys.get(scope)
-      if (!warnedKeys) {
-        warnedKeys = new Set()
-        warnedDuplicateKeys.set(scope, warnedKeys)
-      }
-      if (!warnedKeys.has(node.definitionKey)) {
-        warnedKeys.add(node.definitionKey)
-        warn(
-          `[PopupMenu] Duplicate Definition Key "${node.definitionKey}" in ${scopeLabel(scope)}; ${holder.kind} and ${node.kind} definitions conflict.`,
-        )
-      }
-    }
-    holders.add(node)
-    if (!defToNode.has(node.def)) defToNode.set(node.def, node)
-    warnDuplicateId(node)
-    if (!idToNode.has(node.id)) idToNode.set(node.id, node)
-    const childScope =
-      idScope === 'surface' && contributesDefinitionPath(node.def)
-        ? node
-        : scope
-    for (const child of node.children) register(child, childScope)
+    return prospectiveIdentity(def, parent, basePath, index, getResolvedId)
   }
 
-  const retire = (node: N): void => {
-    const scope = scopeOf(node)
-    const holdersByKey = keyHolders.get(scope)
-    const holders = holdersByKey?.get(node.definitionKey)
-    if (holders) {
-      holders.delete(node)
-      if (holders.size === 0) holdersByKey?.delete(node.definitionKey)
-      if (holdersByKey?.size === 0) keyHolders.delete(scope)
-    }
-    if (defToNode.get(node.def) === node) defToNode.delete(node.def)
-    if (idToNode.get(node.id) === node) idToNode.delete(node.id)
-    lastGraftDefs.delete(node)
-    for (const child of node.children) retire(child)
-  }
-
-  const samePath = (left: readonly string[], right: readonly string[]) =>
-    left.length === right.length &&
-    left.every((part, index) => part === right[index])
-
-  const baseOf = (node: N): readonly string[] =>
-    contributesDefinitionPath(node.def)
-      ? node.definitionPath
-      : node.parent
-        ? baseOf(node.parent)
-        : []
-
+  /**
+   * Reconciles `existing` against `defs` under `parent`, whose descendants'
+   * paths start with `basePath` and, with lazy ids, their ids with `baseId`.
+   * Returns `existing` itself when nothing changed.
+   */
   const reconcile = (
     existing: N[],
     defs: readonly N['def'][],
     parent: N | null,
     basePath: readonly string[],
+    baseId: string | null,
   ): N[] => {
+    const count = defs.length
+    if (existing.length === 0) {
+      if (count === 0) return existing
+      invalidate()
+      return defs.map((def, index) => {
+        const { definitionKey, definitionPath, id } = identify(
+          def,
+          parent,
+          basePath,
+          baseId,
+          index,
+        )
+        return create(
+          def,
+          parent,
+          basePath,
+          baseId,
+          index,
+          definitionKey,
+          definitionPath,
+          id,
+        )
+      })
+    }
+
+    // Positional pass: content re-supplied in the same order (fresh defs of
+    // the same rows) matches each node at its own index, with no buckets.
+    // It stops at the first index that doesn't match; nodes it updated
+    // before that read as matched below.
+    let changed = false
+    if (existing.length === count) {
+      let index = 0
+      for (; index < count; index += 1) {
+        const def = defs[index]!
+        const node = existing[index]!
+        // A lazy id is the branch above's and the key: the same def is the
+        // same node.
+        if (!lazy || node.def !== def) {
+          if (node.kind !== def.kind) break
+          const identity = identify(def, parent, basePath, baseId, index)
+          if (identity.id !== node.id) break
+          if (
+            node.def !== def ||
+            !samePath(node.definitionPath, identity.definitionPath)
+          ) {
+            update(
+              node,
+              def,
+              index,
+              basePath,
+              baseId,
+              identity.definitionKey,
+              identity.definitionPath,
+              identity.id,
+            )
+            changed = true
+            continue
+          }
+        }
+        if (node.index !== index) {
+          node.index = index
+          changed = true
+        }
+      }
+      if (index === count) {
+        if (!changed) return existing
+        invalidate()
+        return existing.slice()
+      }
+    }
+
+    invalidate()
     const buckets = new Map<string, N[]>()
     for (const node of existing) {
       const bucket = buckets.get(node.id)
@@ -216,107 +383,187 @@ export function createMenuTreeResolver<
       else buckets.set(node.id, [node])
     }
 
+    const identities = defs.map((def, index) =>
+      identify(def, parent, basePath, baseId, index),
+    )
     const matches: Array<N | undefined> = []
     const matched = new Set<N>()
     for (const [index, def] of defs.entries()) {
-      const { id } = prospectiveIdentity(
-        def,
-        parent,
-        basePath,
-        index,
-        getResolvedId,
-      )
-      const bucket = buckets.get(id)
       // Kind participates in matching (not just id): a kind mismatch must
       // not consume the candidate, so a later same-kind def can still match.
-      const node = bucket?.find(
-        (candidate) => !matched.has(candidate) && candidate.kind === def.kind,
-      )
-      if (node) {
-        matched.add(node)
-        matches.push(node)
-      } else matches.push(undefined)
+      const node = buckets
+        .get(identities[index]!.id)
+        ?.find(
+          (candidate) => !matched.has(candidate) && candidate.kind === def.kind,
+        )
+      if (node) matched.add(node)
+      matches.push(node)
     }
 
-    let unchanged = existing.length === defs.length
-    for (const node of existing) {
-      if (!matched.has(node)) {
-        unchanged = false
-        retire(node)
-      }
-    }
-
+    let unchanged = existing.length === count && matched.size === count
     const result = defs.map((def, index) => {
       const node = matches[index]
-      const { definitionKey, definitionPath, id } = prospectiveIdentity(
-        def,
-        parent,
-        basePath,
-        index,
-        getResolvedId,
-      )
-
+      const { definitionKey, definitionPath, id } = identities[index]!
       if (!node) {
-        unchanged = false
-        const created = resolveNodeDefs<N>(
-          [def],
-          parent,
-          basePath,
-          getResolvedId,
-        )[0]!
-        created.index = index
-        created.id = prospectiveIdentity(
+        return create(
           def,
           parent,
           basePath,
+          baseId,
           index,
-          getResolvedId,
-        ).id
-        register(created, scopeOf(created))
-        return created
+          definitionKey,
+          definitionPath,
+          id,
+        )
       }
-
       if (node.def === def && samePath(node.definitionPath, definitionPath)) {
         if (existing[index] !== node || node.index !== index) unchanged = false
         node.index = index
         return node
       }
-
       unchanged = false
-      if (defToNode.get(node.def) === node) defToNode.delete(node.def)
-      const oldScope = scopeOf(node)
-      const oldHoldersByKey = keyHolders.get(oldScope)
-      const oldHolders = oldHoldersByKey?.get(node.definitionKey)
-      if (oldHolders) {
-        oldHolders.delete(node)
-        if (oldHolders.size === 0) {
-          oldHoldersByKey?.delete(node.definitionKey)
-        }
-        if (oldHoldersByKey?.size === 0) keyHolders.delete(oldScope)
-      }
-      node.def = def
-      node.definitionKey = definitionKey
-      node.definitionPath = definitionPath
-      node.index = index
-      if (node.id !== id) {
-        if (idToNode.get(node.id) === node) idToNode.delete(node.id)
-        node.id = id
-        warnDuplicateId(node)
-        if (!idToNode.has(id)) idToNode.set(id, node)
-      }
-      if (!defToNode.has(def)) defToNode.set(def, node)
-
-      lastGraftDefs.delete(node)
-      node.children = reconcile(
-        node.children,
-        childDefsOf(def) as readonly N['def'][],
+      update(
         node,
-        contributesDefinitionPath(def) ? node.definitionPath : basePath,
+        def,
+        index,
+        basePath,
+        baseId,
+        definitionKey,
+        definitionPath,
+        id,
       )
-      register(node, scopeOf(node))
       return node
     })
     return unchanged ? existing : result
+  }
+
+  const baseOf = (node: N): readonly string[] =>
+    contributesDefinitionPath(node.def)
+      ? node.definitionPath
+      : node.parent
+        ? baseOf(node.parent)
+        : NO_PATH
+
+  const baseIdOf = (node: N): string | null =>
+    contributesDefinitionPath(node.def)
+      ? node.id
+      : node.parent
+        ? baseIdOf(node.parent)
+        : null
+
+  /** Every resolved node, parents first, skipping unresolved branches. */
+  const eachResolved = (nodes: readonly N[], visit: (node: N) => void) => {
+    for (const node of nodes) {
+      visit(node)
+      const children = resolvedChildren(node)
+      if (children && children.length > 0) eachResolved(children, visit)
+    }
+  }
+
+  /** The first node with `id`, by its Definition Path (lazy ids only). */
+  const findById = (nodes: readonly N[], id: string): N | undefined => {
+    for (const node of nodes) {
+      if (node.id === id) return node
+      if (contributesDefinitionPath(node.def)) {
+        // A branch's descendants' ids are its own, a `/` and more.
+        if (
+          id.length <= node.id.length ||
+          id.charCodeAt(node.id.length) !== 0x2f ||
+          !id.startsWith(node.id)
+        ) {
+          continue
+        }
+      }
+      // Containers and tree items share their parent's base.
+      const found = node.children.length > 0 && findById(node.children, id)
+      if (found) return found
+    }
+    return undefined
+  }
+
+  /** Indexes `defs`, under the unresolved `branch`, to it. */
+  const indexPending = (
+    defs: readonly AnyNodeDef[],
+    branch: N,
+    index: DefIndex<N>,
+    replacing: N | null,
+  ): void => {
+    for (const def of defs) {
+      const holder = index.pending.get(def)
+      if (holder === undefined || holder === replacing) {
+        index.pending.set(def, branch)
+      }
+      const children = childDefsOf(def)
+      if (children.length > 0) indexPending(children, branch, index, replacing)
+    }
+  }
+
+  /**
+   * Indexes the rows grafted under `nodes`, the children an unresolved
+   * `branch` last resolved, to it: a graft under a child whose def stays
+   * survives the branch's read.
+   */
+  const indexGrafted = (
+    nodes: readonly N[],
+    branch: N,
+    index: DefIndex<N>,
+    replacing: N | null,
+  ): void => {
+    for (const node of nodes) {
+      if (!hasGraftUnder(node)) continue
+      const children = branches.get(node)?.children ?? node.children
+      for (const child of children) {
+        const holder = index.pending.get(child.def)
+        if (holder === undefined || holder === replacing) {
+          index.pending.set(child.def, branch)
+        }
+      }
+      indexGrafted(children, branch, index, replacing)
+    }
+  }
+
+  /** Indexes resolved `nodes` and their children, never resolving one. */
+  const indexResolved = (
+    nodes: readonly N[],
+    index: DefIndex<N>,
+    replacing: N | null,
+  ): void => {
+    for (const node of nodes) {
+      if (!index.nodes.has(node.def)) index.nodes.set(node.def, node)
+      const pending = pendingOf(node)
+      if (pending) {
+        indexPending(pending, node, index, replacing)
+        indexGrafted(branches.get(node)!.children, node, index, replacing)
+      } else if (node.children.length > 0) {
+        indexResolved(node.children, index, replacing)
+      }
+    }
+  }
+
+  /**
+   * The node for `def`: from the index, resolving only the branches on the
+   * way to it when it's under one that hasn't resolved. A miss resolves
+   * nothing.
+   */
+  const lookupDef = (def: N['def']): N | undefined => {
+    let index = defIndex
+    if (!index) {
+      index = { nodes: new Map(), pending: new Map() }
+      indexResolved(rootNodes, index, null)
+      defIndex = index
+    }
+    for (;;) {
+      const node = index.nodes.get(def)
+      if (node) return node
+      const branch = index.pending.get(def)
+      if (!branch) return undefined
+      // Resolving it changes the tree; index what it resolved instead of
+      // building the index again.
+      index.pending.delete(def)
+      const children = branch.children
+      defIndex = index
+      indexResolved(children, index, branch)
+    }
   }
 
   return {
@@ -327,19 +574,49 @@ export function createMenuTreeResolver<
     },
     setContent(defs) {
       if (defs === lastRootDefs) return
-      rootNodes = reconcile(rootNodes, defs, null, [])
+      const before = rootNodes
+      rootNodes = reconcile(rootNodes, defs, null, NO_PATH, null)
       lastRootDefs = defs
+      if (validate && rootNodes !== before) validate.content(rootNodes)
     },
     graft(parent, defs) {
       if (defs === lastGraftDefs.get(parent)) return
-      parent.children = reconcile(parent.children, defs, parent, baseOf(parent))
+      const state = branches.get(parent)
+      // An unresolved branch reconciles from the children it last resolved.
+      const existing = state ? state.children : parent.children
+      const next = reconcile(
+        existing,
+        defs,
+        parent,
+        baseOf(parent),
+        baseIdOf(parent),
+      )
+      let changed = next !== existing
+      if (state) {
+        if (state.pending) {
+          changed = true
+          invalidate()
+        }
+        state.children = next
+        state.pending = null
+      } else parent.children = next
       lastGraftDefs.set(parent, defs)
+      if (!sameMembers(defs, childDefsOf(parent.def))) markGrafted(parent)
+      if (validate && changed) validate.graft(parent, rootNodes)
     },
     getNodeForDef<D extends N['def']>(def: D) {
       // node was built from (or cached under) this exact def; def === node.def
-      return defToNode.get(def) as (N & { def: D; kind: D['kind'] }) | undefined
+      return lookupDef(def) as (N & { def: D; kind: D['kind'] }) | undefined
     },
     getNodeById(id) {
+      if (lazy) return findById(rootNodes, id)
+      if (!idToNode) {
+        const map = new Map<string, N>()
+        eachResolved(rootNodes, (node) => {
+          if (!map.has(node.id)) map.set(node.id, node)
+        })
+        idToNode = map
+      }
       return idToNode.get(id)
     },
   }
