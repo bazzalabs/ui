@@ -400,3 +400,4 @@ Because `bench:size` bundles from `src`, it can't see what tsdown leaves out of 
   - After each step it compares three records with `bench/fixtures/snapshots/`: the DOM, the accessibility tree, and the focused list's rows (count, a hash of all of them in order, the first and last 25).
   - It leaves out `style` and a live region's words, numbers generated ids by order of appearance, compares steps by their place, and fails on a duplicate step name.
   - It exits non-zero and prints the first differences. A change that makes a menu faster keeps these identical. `-- --write` records them again, only for a change of behaviour you mean and say in the pull request.
+  - CI runs it in the test job on every pull request, so a change to what a menu renders records the snapshots again in the same pull request.

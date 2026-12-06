@@ -119,6 +119,14 @@ jobs:
       - name: Run tests
         run: bun run test
 
+      # The boot bench's fixtures (Ship's ⌘K and Filter menus) must render the
+      # same DOM, accessibility tree and rows as their recorded snapshots. A
+      # second run only covers the harness's rare hover-timing race: a real
+      # change fails both.
+      - name: Check the boot bench's fixture snapshots
+        working-directory: packages/react
+        run: bun run bench:fixtures-snapshot || bun run bench:fixtures-snapshot
+
   bundle-size:
     runs-on: ubuntu-latest
     timeout-minutes: 10
