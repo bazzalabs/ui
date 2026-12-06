@@ -22,6 +22,12 @@ export function normalizeValue(value: string | undefined | null): string {
  * @returns The value with combining diacritical marks removed
  */
 export function deburr(value: string): string {
+  // ASCII has nothing to fold: the accents it has (`^`, `` ` ``) are kept.
+  let ascii = true
+  for (let index = 0; index < value.length && ascii; index += 1) {
+    ascii = value.charCodeAt(index) < 0x80
+  }
+  if (ascii) return value
   return value.normalize('NFD').replace(/(?![ -~])\p{Diacritic}/gu, '')
 }
 

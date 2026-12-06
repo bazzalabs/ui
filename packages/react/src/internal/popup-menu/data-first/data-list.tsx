@@ -6,6 +6,7 @@ import {
   type CollectionSnapshot,
   dataSnapshotInput,
   decideSettled,
+  dropSearchIndex,
   EMPTY_SETTLE_MEMO,
   HOLDS_ASYNC,
   type LoaderTarget,
@@ -1095,6 +1096,17 @@ export const DataListInner = /* @__PURE__ */ React.forwardRef<
     query: string
     order: string[]
   } | null>(null)
+
+  // The built-in filter keeps an index of the rows it searched while the
+  // list searches them: let it go once the search clears, the list's nodes
+  // change or the list unmounts (its popup closed), so a closed menu holds
+  // none of it.
+  const searching = normalizedSearch !== ''
+  const searchedNodes = slice.nodes
+  React.useEffect(() => {
+    if (!searching) return undefined
+    return () => dropSearchIndex(searchedNodes)
+  }, [searching, searchedNodes])
 
   // Compute filtered display nodes
   const { displayNodes, isDeepSearching } = React.useMemo(() => {

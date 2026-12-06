@@ -17,6 +17,26 @@ import type {
 // ============================================================================
 
 /**
+ * A row's keywords for its filter, normalized as cmdk does (trimmed, empty
+ * ones left out): its own, then those inherited from tree ancestors.
+ * `undefined` when it has none, with nothing allocated for the usual row.
+ */
+export function rowKeywords(
+  own: readonly string[] | null | undefined,
+  inherited: readonly string[],
+): string[] | undefined {
+  // `null` reads as none, and anything else spreads as it did (a string by
+  // its characters).
+  if ((own == null || own.length === 0) && inherited.length === 0) {
+    return undefined
+  }
+  const normalized = [...(own ?? []), ...inherited]
+    .map((keyword) => normalizeValue(keyword))
+    .filter(Boolean)
+  return normalized.length > 0 ? normalized : undefined
+}
+
+/**
  * Scores nodes against a search query with `filter` (`commandScore` by
  * default). A node's `forceScore` replaces its computed score.
  * Returns only nodes with a score > 0.
@@ -57,18 +77,10 @@ export function scoreNodes<N extends PipelineMenuNode<N> = AnyMenuNode>(
     inheritedKeywords,
   } of flattenedNodes) {
     // Normalize value and keywords to match cmdk's behavior
-    const normalizedValue = normalizeValue(node.def.value)
-    const normalizedKeywords = [
-      ...(node.def.keywords ?? []),
-      ...inheritedKeywords,
-    ]
-      .map((k) => normalizeValue(k))
-      .filter(Boolean)
-
     const fuzzyScore = filter(
-      normalizedValue,
+      normalizeValue(node.def.value),
       query,
-      normalizedKeywords.length > 0 ? normalizedKeywords : undefined,
+      rowKeywords(node.def.keywords, inheritedKeywords),
     )
     const score = node.def.forceScore ?? fuzzyScore
 
