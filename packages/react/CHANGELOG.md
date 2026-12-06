@@ -1,5 +1,13 @@
 # @bazza-ui/react
 
+## 0.1.0-canary.22
+
+### Patch Changes
+
+- [#724](https://github.com/bazzalabs/ui/pull/724) [`de59ea9`](https://github.com/bazzalabs/ui/commit/de59ea96424097b1dfcf435de13a801145a5bf41) Thanks [@kianbazza](https://github.com/kianbazza)! - Escape in a menu portaled into a Base UI popup now closes only the menu, and focus returns to its trigger. A `DropdownMenu`, `ContextMenu`, `Select` or `Combobox` whose `Portal` was given a `container` inside a Base UI portal (the `Dialog`, `Drawer` or `Popover` it's opened from, to keep a scoped theme, say) took itself for a Base UI popover open inside its own popup and left the key alone. The Base UI popup closed on it, with reason `escape-key`, and the menu unmounted with it. A menu portaled anywhere else, the page's body included, wasn't affected. Escape still goes to a consumer's Base UI `Popover` open inside the menu.
+
+- [#726](https://github.com/bazzalabs/ui/pull/726) [`f987078`](https://github.com/bazzalabs/ui/commit/f987078408708df0a59e0767c60940344ab10916) Thanks [@kianbazza](https://github.com/kianbazza)! - Name the groups of virtualized menus built from `GroupValue` rows. Rows that share a `groupId` with no `Group` around them, as a virtualizer's flat heading and item rows are, now have their options described (`aria-describedby`) by the group's `GroupLabel` text, which stays after the heading row scrolls out of view. `GroupValue` takes a new `label` prop: pass the group's name on each of its rows to name the group even while its heading row isn't rendered.
+
 ## 0.1.0-canary.21
 
 ### Patch Changes
