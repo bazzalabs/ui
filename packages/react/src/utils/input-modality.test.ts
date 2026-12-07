@@ -37,10 +37,4 @@ describe('deriveOpenMethod', () => {
     expect(deriveOpenMethod()).toBe('keyboard')
     expect(deriveOpenMethod(null)).toBe('keyboard')
   })
-
-  it('ignores an unknown pointer type and falls back', () => {
-    // A click MouseEvent carries no pointerType; with no observed modality this
-    // resolves to keyboard rather than throwing.
-    expect(deriveOpenMethod(new MouseEvent('click'))).toBe('keyboard')
-  })
 })

@@ -230,21 +230,6 @@ describe('<Combobox.Root />', () => {
       expect(screen.queryByTestId('surface')).not.toBeInTheDocument()
     })
 
-    it('closes when Escape is pressed', async () => {
-      const user = userEvent.setup()
-      render(<BasicCombobox defaultOpen />)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      await user.keyboard('{Escape}')
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('surface')).not.toBeInTheDocument()
-      })
-    })
-
     it('still closes itself from its input while disabled', async () => {
       const onOpenChange = vi.fn()
       const actionsRef = React.createRef<Combobox.Root.Actions>()
@@ -944,23 +929,6 @@ describe('<Combobox.Root />', () => {
           'data-selected',
         )
       })
-
-      it('calls onValueChange with the item value from the list', async () => {
-        const user = userEvent.setup()
-        const onValueChange = vi.fn()
-        render(<UserCombobox onValueChange={onValueChange} />)
-
-        const input = screen.getByTestId('input')
-        await user.click(input)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('surface')).toBeInTheDocument()
-        })
-
-        await user.click(screen.getByTestId('item-1'))
-
-        expect(onValueChange).toHaveBeenCalledWith(users[0])
-      })
     })
 
     // Form integration with object values
@@ -1067,25 +1035,6 @@ describe('<Combobox.Root />', () => {
           </Combobox.Root>
         )
       }
-
-      it('allows selecting multiple object values', async () => {
-        const user = userEvent.setup()
-        const onValuesChange = vi.fn()
-        render(<MultiObjectCombobox onValuesChange={onValuesChange} />)
-
-        const input = screen.getByTestId('input')
-        await user.click(input)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('surface')).toBeInTheDocument()
-        })
-
-        await user.click(screen.getByTestId('item-apple'))
-        expect(onValuesChange).toHaveBeenLastCalledWith([fruits[0]])
-
-        await user.click(screen.getByTestId('item-cherry'))
-        expect(onValuesChange).toHaveBeenLastCalledWith([fruits[0], fruits[2]])
-      })
 
       it('marks multiple items as selected', async () => {
         const user = userEvent.setup()

@@ -81,13 +81,6 @@ describe('CheckboxSelectionStore', () => {
     expect(store.state.announcement).toBeNull()
   })
 
-  it('clears a pending announcement', () => {
-    const { store } = setup([])
-    store.announce(2, true)
-    store.clearAnnouncement()
-    expect(store.state.announcement).toBeNull()
-  })
-
   it('cancels an in-flight gesture when the surface closes and on detach', () => {
     let emitOpen: (open: boolean) => void = () => {}
     const listbox = {

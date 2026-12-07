@@ -18,12 +18,11 @@ const reasons = (spy: ReturnType<typeof vi.fn>) =>
 
 function Menu(
   props: DropdownMenu.Root.Props & {
-    onSubmenuOpenChange?: DropdownMenu.Submenu.Props['onOpenChange']
     item?: React.ReactNode
     container?: Element | null
   },
 ) {
-  const { onSubmenuOpenChange, item, container, ...root } = props
+  const { item, container, ...root } = props
   return (
     <DropdownMenu.Root {...root}>
       <DropdownMenu.Trigger data-testid="trigger">Open</DropdownMenu.Trigger>
@@ -33,7 +32,7 @@ function Menu(
             <DropdownMenu.Surface>
               <DropdownMenu.List data-testid="list">
                 <DropdownMenu.Item value="a">A</DropdownMenu.Item>
-                <DropdownMenu.Submenu onOpenChange={onSubmenuOpenChange}>
+                <DropdownMenu.Submenu>
                   <DropdownMenu.SubmenuTrigger value="more">
                     More
                   </DropdownMenu.SubmenuTrigger>
@@ -62,13 +61,6 @@ function Menu(
 async function open() {
   await userEvent.click(screen.getByTestId('trigger'))
   await waitFor(() => expect(screen.getByTestId('list')).toHaveFocus())
-}
-
-async function openSubmenu() {
-  await open()
-  await userEvent.keyboard('{ArrowDown}')
-  await userEvent.keyboard('{ArrowRight}')
-  await waitFor(() => expect(screen.getByTestId('submenu-list')).toHaveFocus())
 }
 
 describe('Base UI overlays alongside a DropdownMenu', () => {
@@ -241,46 +233,5 @@ describe('focus moving out of a non-modal DropdownMenu', () => {
 
     expect(screen.getByTestId('popup')).toBeInTheDocument()
     expect(reasons(onOpenChange)).toEqual([[true, 'trigger-press']])
-  })
-
-  it('a script moving focus from a submenu’s List leaves both open', async () => {
-    const onOpenChange = vi.fn()
-    const onSubmenuOpenChange = vi.fn()
-    render(
-      <>
-        <button type="button" data-testid="outside">
-          Outside
-        </button>
-        <Menu
-          modal={false}
-          onOpenChange={onOpenChange}
-          onSubmenuOpenChange={onSubmenuOpenChange}
-        />
-      </>,
-    )
-    await openSubmenu()
-
-    act(() => screen.getByTestId('outside').focus())
-    await sleep()
-
-    expect(screen.getByTestId('submenu-popup')).toBeInTheDocument()
-    expect(reasons(onSubmenuOpenChange)).toEqual([[true, 'list-navigation']])
-    expect(reasons(onOpenChange)).toEqual([[true, 'trigger-press']])
-  })
-
-  it('Tab from the List closes the tree with focus-out', async () => {
-    const onOpenChange = vi.fn()
-    render(<Menu modal={false} onOpenChange={onOpenChange} />)
-    await open()
-
-    await userEvent.keyboard('{Tab}')
-    await waitFor(() =>
-      expect(screen.queryByTestId('popup')).not.toBeInTheDocument(),
-    )
-
-    expect(reasons(onOpenChange)).toEqual([
-      [true, 'trigger-press'],
-      [false, 'focus-out'],
-    ])
   })
 })

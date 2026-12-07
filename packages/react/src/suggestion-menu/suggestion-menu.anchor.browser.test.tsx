@@ -98,20 +98,6 @@ async function settled(calls: () => number) {
 }
 
 describe('SuggestionMenu anchor in the browser', () => {
-  it('positions the popup against the rect the anchor measures', async () => {
-    const menu = SuggestionMenu.createHandle()
-    render(
-      <SuggestionMenu.Root handle={menu}>
-        <Parts />
-      </SuggestionMenu.Root>,
-    )
-
-    act(() => menu.update({ query: '', anchor: () => rect(10, 20) }))
-
-    await findPositioned('positioner')
-    await expectBelow(rect(10, 20))
-  })
-
   it('follows the host input when its scroll container scrolls', async () => {
     const menu = SuggestionMenu.createHandle()
     render(

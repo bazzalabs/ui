@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import * as React from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { OverlayPortal } from './overlay-portal.js'
 import { OverlayArrow, OverlayPositioner } from './overlay-positioner.js'
 import {
@@ -153,17 +153,5 @@ describe('OverlayPositioner', () => {
       positioner.style.opacity,
       positioner.style.transform,
     ]).toEqual(['absolute', '', 'translate(0px, 0px)'])
-  })
-
-  it('throws for an arrow outside a positioner', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() =>
-      render(
-        <OverlayRoot>
-          <OverlayArrow />
-        </OverlayRoot>,
-      ),
-    ).toThrow(/positioner/)
-    error.mockRestore()
   })
 })

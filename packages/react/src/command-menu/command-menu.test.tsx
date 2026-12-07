@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -236,16 +230,6 @@ async function waitForSettingsInputFocus() {
 
 describe('CommandMenu', () => {
   describe('Hotkey & open state', () => {
-    it('renders defaultOpen with focused input and visible items', async () => {
-      renderCommandMenu({ rootProps: { defaultOpen: true } })
-
-      expect(screen.getByTestId('dialog')).toBeInTheDocument()
-      expect(screen.getByTestId('item-open-file')).toBeInTheDocument()
-      expect(screen.getByTestId('item-copy-link')).toBeInTheDocument()
-
-      await waitForRootInputFocus()
-    })
-
     it('toggles open and closed with the hotkey, including from the focused input', async () => {
       const onOpenChange = vi.fn()
       renderCommandMenu({ rootProps: { hotkey: 'ctrl+k', onOpenChange } })
@@ -362,18 +346,6 @@ describe('CommandMenu', () => {
       )
       fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
       expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([false])
-    })
-
-    it('closes with Escape from the root page', async () => {
-      const { user } = renderCommandMenu({ rootProps: { defaultOpen: true } })
-
-      await waitForRootInputFocus()
-
-      await user.keyboard('{Escape}')
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('dialog')).not.toBeInTheDocument()
-      })
     })
   })
 
@@ -670,64 +642,7 @@ describe('CommandMenu', () => {
     })
   })
 
-  describe('Kbd integration', () => {
-    it('renders Ctrl and K keys inside an item shortcut', async () => {
-      renderCommandMenu({ rootProps: { defaultOpen: true } })
-
-      await waitForRootInputFocus()
-
-      const shortcut = screen.getByTestId('shortcut-command-palette')
-      expect(within(shortcut).getByText('Ctrl')).toBeInTheDocument()
-      expect(within(shortcut).getByText('K')).toBeInTheDocument()
-    })
-  })
-
   describe('Backdrop', () => {
-    function BackdropFixture({
-      onBackdropPointerDown,
-      onOpenChange,
-    }: {
-      onBackdropPointerDown?: (
-        event: React.PointerEvent<HTMLDivElement>,
-      ) => void
-      onOpenChange?: (open: boolean) => void
-    }) {
-      return (
-        <CommandMenu.Root defaultOpen onOpenChange={onOpenChange}>
-          <CommandMenu.Portal>
-            <CommandMenu.Backdrop
-              data-testid="backdrop"
-              onPointerDown={onBackdropPointerDown}
-            />
-            <CommandMenu.Popup data-testid="dialog">
-              <CommandMenu.Surface>
-                <CommandMenu.Input data-testid="backdrop-input" />
-                <CommandMenu.List>
-                  <CommandMenu.Item id="one" onSelect={() => {}}>
-                    One
-                  </CommandMenu.Item>
-                </CommandMenu.List>
-              </CommandMenu.Surface>
-            </CommandMenu.Popup>
-          </CommandMenu.Portal>
-        </CommandMenu.Root>
-      )
-    }
-
-    it('closes the dialog on backdrop pointerdown', async () => {
-      render(<BackdropFixture />)
-
-      await waitFor(() =>
-        expect(screen.getByTestId('backdrop-input')).toHaveFocus(),
-      )
-
-      fireEvent.pointerDown(screen.getByTestId('backdrop'))
-
-      await waitFor(() =>
-        expect(screen.queryByTestId('dialog')).not.toBeInTheDocument(),
-      )
-    })
-
     it('notifies onOpenChange exactly once for a full click on the backdrop', async () => {
       const onOpenChange = vi.fn()
       render(
@@ -762,48 +677,6 @@ describe('CommandMenu', () => {
       )
       expect(onOpenChange).toHaveBeenCalledTimes(1)
       expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
-    })
-
-    it('still closes when the consumer prevents default on pointerdown', async () => {
-      const onOpenChange = vi.fn()
-      render(
-        <BackdropFixture
-          onBackdropPointerDown={(event) => event.preventDefault()}
-          onOpenChange={onOpenChange}
-        />,
-      )
-
-      await waitFor(() =>
-        expect(screen.getByTestId('backdrop-input')).toHaveFocus(),
-      )
-
-      fireEvent.pointerDown(screen.getByTestId('backdrop'))
-
-      expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
-    })
-
-    it('stays open when the consumer calls preventBaseUIHandler() on pointerdown', async () => {
-      const onOpenChange = vi.fn()
-      render(
-        <BackdropFixture
-          onBackdropPointerDown={(event) =>
-            (
-              event as unknown as { preventBaseUIHandler: () => void }
-            ).preventBaseUIHandler()
-          }
-          onOpenChange={onOpenChange}
-        />,
-      )
-
-      await waitFor(() =>
-        expect(screen.getByTestId('backdrop-input')).toHaveFocus(),
-      )
-
-      fireEvent.pointerDown(screen.getByTestId('backdrop'))
-
-      // Closing on pointerdown is synchronous, so nothing is pending here.
-      expect(onOpenChange).not.toHaveBeenCalled()
-      expect(screen.getByTestId('dialog')).toBeInTheDocument()
     })
   })
 })

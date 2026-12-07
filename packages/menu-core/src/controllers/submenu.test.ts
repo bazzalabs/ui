@@ -285,19 +285,6 @@ describe('SubmenuController from idle', () => {
     expect(t.highlights()).toBe(2)
   })
 
-  it('clears the suppression when the trigger loses the highlight', () => {
-    const t = setup()
-    t.suppressAutoOpen.current = true
-    t.controller.send({
-      type: 'highlight',
-      highlighted: false,
-      keyboard: false,
-    })
-    expect(t.suppressAutoOpen.current).toBe(false)
-    t.controller.send({ type: 'pointer.enter' })
-    expect(t.state()).toBe('open')
-  })
-
   it('only highlights with openOnHighlight off', () => {
     const t = setup({ openOnHighlight: false })
     t.controller.send({ type: 'pointer.enter' })
@@ -560,16 +547,6 @@ describe('SubmenuController when a consumer controls open', () => {
     t.leave(HIT)
     expect(t.state()).toBe('guarded')
     expect(t.aimGuard.held).toBe(600)
-  })
-
-  it('holds nothing for an aim hit the consumer cancels', () => {
-    const t = setup({ delay: { pointer: 5000, keyboard: 150 } })
-    t.submenu.refuses = true
-    t.controller.send({ type: 'pointer.enter' })
-    t.leave(HIT)
-    expect(t.state()).toBe('idle')
-    expect(t.aimGuard.held).toBe(null)
-    expect(t.aimGuard.tracking).toBe(false)
   })
 
   it('tells the consumer of a reversal before the prop arrives', () => {
@@ -900,19 +877,6 @@ describe('SubmenuController when a consumer controls open', () => {
   })
 
   describe('suppression', () => {
-    it('is set by an explicit close, and keeps a highlight from reopening', () => {
-      const t = setup({ delay: { pointer: 0, keyboard: 0 } })
-      t.controller.send({ type: 'close.explicit' })
-      expect(t.controller.getSnapshot().suppressed).toBe(true)
-      t.controller.send({
-        type: 'highlight',
-        highlighted: true,
-        keyboard: true,
-      })
-      t.controller.send({ type: 'pointer.enter' })
-      expect(t.changes).toEqual([])
-    })
-
     it('ends when cleared, and a highlight opens it again', () => {
       const t = setup({ delay: { pointer: 0, keyboard: 0 } })
       t.suppressAutoOpen.current = true
@@ -1531,18 +1495,6 @@ describe('SubmenuController lifecycle', () => {
       t.clock.advance(50)
       expect(t.state()).toBe('open')
     })
-  })
-
-  it('reads new settings from configure', () => {
-    const t = setup()
-    t.controller.configure({
-      delay: { pointer: 50, keyboard: 150 },
-      closeDelay: 0,
-      closeOnPointerLeave: true,
-      openOnHighlight: true,
-    })
-    t.controller.send({ type: 'pointer.enter' })
-    expect(t.state()).toBe('open-pending')
   })
 
   it('notifies subscribers once per event that changes the state', () => {

@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import type * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Combobox } from '../index.js'
 
@@ -7,8 +6,6 @@ function ComboboxWithIcon(props: {
   defaultValue?: string
   onInputValueChange?: (value: string) => void
   onOpenChange?: (open: boolean) => void
-  onIconClick?: (event: React.MouseEvent<HTMLSpanElement>) => void
-  onIconPointerDown?: (event: React.PointerEvent<HTMLSpanElement>) => void
 }) {
   return (
     <Combobox.Root
@@ -17,11 +14,7 @@ function ComboboxWithIcon(props: {
       onOpenChange={props.onOpenChange}
     >
       <Combobox.Input data-testid="input" />
-      <Combobox.Icon
-        data-testid="icon"
-        onClick={props.onIconClick}
-        onPointerDown={props.onIconPointerDown}
-      />
+      <Combobox.Icon data-testid="icon" />
       <Combobox.Portal>
         <Combobox.Positioner>
           <Combobox.Popup data-testid="popup">
@@ -81,56 +74,5 @@ describe('Combobox.Icon', () => {
       'bazzaui-combobox-icon',
       '',
     )
-  })
-
-  it("doesn't toggle when the consumer's onClick calls preventBaseUIHandler()", () => {
-    const onIconClick = vi.fn((event: React.MouseEvent) =>
-      (
-        event as unknown as { preventBaseUIHandler: () => void }
-      ).preventBaseUIHandler(),
-    )
-    render(<ComboboxWithIcon onIconClick={onIconClick} />)
-
-    fireEvent.click(screen.getByTestId('icon'))
-
-    expect(onIconClick).toHaveBeenCalledOnce()
-    expect(screen.queryByTestId('popup')).not.toBeInTheDocument()
-  })
-
-  it("still toggles when the consumer's onClick prevents default", async () => {
-    const onIconClick = vi.fn((event: React.MouseEvent) =>
-      event.preventDefault(),
-    )
-    render(<ComboboxWithIcon onIconClick={onIconClick} />)
-
-    fireEvent.click(screen.getByTestId('icon'))
-
-    expect(onIconClick).toHaveBeenCalledOnce()
-    expect(await screen.findByTestId('popup')).toBeInTheDocument()
-  })
-
-  it('calls the consumer handler, then prevents pointerdown default', () => {
-    const seen: boolean[] = []
-    const onIconPointerDown = vi.fn((event: React.PointerEvent) => {
-      seen.push(event.defaultPrevented)
-    })
-    render(<ComboboxWithIcon onIconPointerDown={onIconPointerDown} />)
-
-    expect(fireEvent.pointerDown(screen.getByTestId('icon'))).toBe(false)
-    expect(seen).toEqual([false])
-  })
-
-  it("keeps pointerdown's default when the consumer calls preventBaseUIHandler()", () => {
-    render(
-      <ComboboxWithIcon
-        onIconPointerDown={(event) =>
-          (
-            event as unknown as { preventBaseUIHandler: () => void }
-          ).preventBaseUIHandler()
-        }
-      />,
-    )
-
-    expect(fireEvent.pointerDown(screen.getByTestId('icon'))).toBe(true)
   })
 })

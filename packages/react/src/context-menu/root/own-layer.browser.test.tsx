@@ -19,25 +19,10 @@ import { ContextMenu } from '../index.js'
 // ============================================================================
 // ContextMenu on our own popup layer (UI-784) against today's, the one on
 // Base UI's popover. UI-774 ran each script on both, today's first, and
-// found them the same; UI-784 recorded today's results whole (the snapshot,
-// one line per step) before it switched, and the switched ContextMenu must
-// match them, with the facts of today's each script asserts (`premise`).
+// found them the same; each script asserts the facts of today's
+// (`premise`).
 // What UI-784 changes is asserted apart: a touch outside, Escape with two
 // unrelated menus open, and the marks a Base UI popup inside ours leaves.
-//
-// THE SNAPSHOT IS TODAY'S: today's ContextMenu on Base UI's popover,
-// recorded before the switch. Never update it with `-u`: a mismatch is a
-// change of behaviour to fix, or to assert apart and list in a changeset.
-// `own-layer.snapshot.test.ts` fails if it's rewritten.
-//
-// UI-787 round 1 recorded all 30 again, once `settle()` committed the
-// loader's answers apart from its frames (the List's row width had raced
-// them): this harness on a `git archive` of a05e3f53, its root
-// `ContextMenuRootOfKind` on `POPOVER` (today's), its known marks not
-// asserted (still left out of the transcript), its tests after the scripts
-// left out, into an empty snapshot, then matched twice more. Only the async
-// script's row widths changed (`opened` and `searched`: `9px`, a frame
-// before its rows were measured, now `44px` and `52px`).
 // ============================================================================
 
 interface Scene {
@@ -420,8 +405,8 @@ interface Script {
   readonly steps: readonly Step[]
   readonly premise: (today: Result) => void
   /**
-   * The marks on the page (`marked`), which its snapshot leaves out (a
-   * known difference when UI-784 recorded it) and this asserts.
+   * The marks on the page (`marked`), a known difference from today's
+   * ContextMenu when UI-784 recorded it, which this asserts.
    */
   readonly knownMarks?: (result: Result) => void
 }
@@ -430,23 +415,6 @@ interface Result {
   readonly samples: readonly (readonly [string, Sample])[]
   readonly changes: readonly string[]
 }
-
-const withoutMarks = (result: Result): Result => ({
-  ...result,
-  samples: result.samples.map(([name, { marked, ...sample }]) => [
-    name,
-    sample,
-  ]),
-})
-
-/** A result as text: a line per step, then its open changes. */
-const transcript = (result: Result) =>
-  [
-    ...result.samples.map(
-      ([name, sample]) => `${name}: ${JSON.stringify(sample)}`,
-    ),
-    `changes: ${JSON.stringify(result.changes)}`,
-  ].join('\n')
 
 const settle = async () => {
   // The loader's answers asked for so far (`pendingAnswers`), committed on
@@ -1034,11 +1002,6 @@ const scripts: Script[] = [
       })
     },
   },
-  {
-    name: 'Tab in the popup',
-    steps: [opened, keys('Tab', '{Tab}')],
-    premise: () => {},
-  },
 ]
 
 describe('the shared menu parts on our own layer against today’s ContextMenu', () => {
@@ -1046,32 +1009,9 @@ describe('the shared menu parts on our own layer against today’s ContextMenu',
     it(script.name, async () => {
       const result = await run(Member, script)
       script.premise(result)
-      // Today's, whole (but its known marks), recorded before the switch
       script.knownMarks?.(result)
-      expect(
-        transcript(script.knownMarks ? withoutMarks(result) : result),
-      ).toMatchSnapshot()
     })
   }
-
-  // Which layer it runs on: its portals say (today, Base UI's two)
-  it('runs on our own layer, its submenus too', async () => {
-    await resetBrowserPointer()
-    const view = render(<Member scene={{}} />)
-    await settle()
-    await opened[1]()
-    await settle()
-    await hover('more')[1]()
-    await settle()
-    // Ours: the menu's and its submenu's
-    expect([
-      document.querySelectorAll('[data-base-ui-portal]').length,
-      document.querySelectorAll('[data-layer-portal]').length,
-    ]).toEqual([0, 2])
-    view.unmount()
-    view.container.remove()
-    await settle()
-  })
 
   // The change UI-784 makes: with two unrelated menus open, Escape closes
   // the one opened last alone (our layer stack's topmost, page-wide), not

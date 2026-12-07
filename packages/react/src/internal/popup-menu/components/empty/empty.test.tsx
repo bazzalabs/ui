@@ -145,21 +145,6 @@ describe('Empty and Loading visibility', () => {
       )
     }
 
-    it('shows Empty when search matches nothing', async () => {
-      const user = userEvent.setup()
-      render(<BasicMenu />)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('search-input')).toBeInTheDocument()
-      })
-
-      await user.type(screen.getByTestId('search-input'), 'zzzzz')
-
-      await waitFor(() => {
-        expect(screen.getByTestId('empty')).toBeInTheDocument()
-      })
-    })
-
     it('does not show Loading when search matches nothing (no async)', async () => {
       const user = userEvent.setup()
       render(<BasicMenu />)

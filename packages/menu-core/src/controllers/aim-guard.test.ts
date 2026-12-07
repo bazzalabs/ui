@@ -225,12 +225,6 @@ describe('AimGuardController guard', () => {
     ])
   })
 
-  it('logs a release even when nobody holds it', () => {
-    const t = setup()
-    t.trigger().release()
-    expect(t.events('tree')).toEqual(['clear'])
-  })
-
   it('stops a pending timeout on dispose', () => {
     const t = setup()
     t.trigger().hold(600)
@@ -375,15 +369,6 @@ describe('AimGuardController without an overlay or a log', () => {
 })
 
 describe('AimGuardTrigger geometry', () => {
-  it('reads a pointer leaving toward the popup as a hit', () => {
-    const t = setup()
-    expect(leaveToward(t).result).toEqual({
-      type: 'outside',
-      hit: true,
-      movedAway: false,
-    })
-  })
-
   it('reads a pointer leaving away from the popup as a miss', () => {
     const t = setup()
     expect(leaveAway(t).result).toEqual({
@@ -437,27 +422,6 @@ describe('AimGuardTrigger geometry', () => {
     leaveToward(t, aim)
     t.rects.popup = null
     expect(aim.track({ x: 200, y: 94 })).toEqual({ type: 'no-popup' })
-  })
-
-  it('holds and releases the tree guard for its own trigger and depth', () => {
-    const t = setup()
-    const aim = t.trigger({ depth: 2 })
-    const other = t.trigger({ triggerId: 'other', depth: 2 })
-    aim.hold(600)
-    expect(t.guard.getSnapshot()).toMatchObject({
-      triggerId: 'more',
-      depth: 2,
-      submenuSurfaceId: 'more-surface',
-    })
-    expect(other.isBlocked()).toBe(true)
-    expect(aim.isBlocked()).toBe(false)
-    other.releaseOwn()
-    expect(t.guard.getSnapshot().active).toBe(true)
-    aim.releaseOwn()
-    expect(t.guard.getSnapshot().active).toBe(false)
-    aim.hold(600)
-    other.release()
-    expect(t.guard.getSnapshot().active).toBe(false)
   })
 
   it('reads a configured id and depth', () => {

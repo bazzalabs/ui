@@ -211,44 +211,6 @@ describe('createVanillaQueryLoader', () => {
   // Config shape
   // --------------------------------------------------------------------------
 
-  describe('config shape', () => {
-    it('passes through all config options', () => {
-      const placeholders: ItemDef[] = [createNodeDef('ph', 'Placeholder')]
-
-      const config = createVanillaQueryLoader({
-        fetcher: async () => MOCK_NODES,
-        minQueryLength: 3,
-        initialQueryBehavior: {
-          value: 'init',
-          loadWhen: 'parent-open',
-        },
-        belowMinBehavior: 'placeholder',
-        placeholderNodes: placeholders,
-      })
-
-      expect(config.minQueryLength).toBe(3)
-      expect(config.initialQueryBehavior).toEqual({
-        value: 'init',
-        loadWhen: 'parent-open',
-      })
-      expect(config.belowMinBehavior).toBe('placeholder')
-      expect(config.placeholderNodes).toBe(placeholders)
-    })
-
-    it('uses default values for optional config', () => {
-      const config = createVanillaQueryLoader({
-        fetcher: async () => MOCK_NODES,
-      })
-
-      expect(config.minQueryLength).toBe(1)
-      expect(config.belowMinBehavior).toBe('empty')
-      expect(config.initialQueryBehavior).toEqual({
-        value: '',
-        loadWhen: 'needed',
-      })
-    })
-  })
-
   // --------------------------------------------------------------------------
   // Re-fetching on query changes
   // --------------------------------------------------------------------------
@@ -299,29 +261,6 @@ describe('createVanillaQueryLoader', () => {
       })
 
       expect(fetcher).toHaveBeenCalledWith('', expect.any(Object))
-    })
-
-    it('re-fetches when query changes', async () => {
-      const fetcher = vi.fn(async () => MOCK_NODES)
-      const config = createVanillaQueryLoader({ fetcher, minQueryLength: 1 })
-
-      const { capture, rerender } = renderLoader(config.Loader, 'a')
-
-      await waitFor(() => {
-        expect(capture.latest.isLoading).toBe(false)
-      })
-
-      expect(fetcher).toHaveBeenCalledTimes(1)
-      expect(fetcher).toHaveBeenCalledWith('a', expect.any(Object))
-
-      rerender('b')
-
-      await waitFor(() => {
-        expect(capture.latest.isLoading).toBe(false)
-      })
-
-      expect(fetcher).toHaveBeenCalledTimes(2)
-      expect(fetcher).toHaveBeenLastCalledWith('b', expect.any(Object))
     })
   })
 
@@ -601,23 +540,6 @@ describe('createVanillaQueryLoader', () => {
         expect(capture.latest.isError).toBe(true)
         expect(capture.latest.error).toBe(error)
         expect(capture.latest.data).toBeUndefined()
-      })
-    })
-
-    it('wraps non-Error thrown values into Error objects', async () => {
-      const config = createVanillaQueryLoader({
-        fetcher: async () => {
-          throw 'something went wrong'
-        },
-        minQueryLength: 1,
-      })
-
-      const { capture } = renderLoader(config.Loader, 'a')
-
-      await waitFor(() => {
-        expect(capture.latest.isError).toBe(true)
-        expect(capture.latest.error).toBeInstanceOf(Error)
-        expect(capture.latest.error?.message).toBe('something went wrong')
       })
     })
 

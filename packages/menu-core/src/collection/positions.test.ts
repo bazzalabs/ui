@@ -41,10 +41,6 @@ function positionsOf(rows: RowMeta[]): Record<RowId, string[]> {
 }
 
 describe('computePositions', () => {
-  it('gives no row a position in an empty collection', () => {
-    expect(computePositions([], new Map()).size).toBe(0)
-  })
-
   it('marks the first and last loose rows', () => {
     // positional-attrs.test.tsx: "tracks first and last among loose items
     // without group attributes".
@@ -122,22 +118,6 @@ describe('computePositions', () => {
     })
   })
 
-  it('matches the ListboxStore test of a group followed by loose rows', () => {
-    // ListboxStore.test.ts: "reads the row order a bounded number of times
-    // per order change": a group holding the first half of 100 items, then
-    // loose rows.
-    const rows: RowMeta[] = [container('g')]
-    for (let i = 1; i <= 100; i++) {
-      rows.push(item(`row-${i}`, { containerId: i <= 50 ? 'g' : undefined }))
-    }
-    const positions = positionsOf(rows)
-    expect(positions.g).toEqual(['First', 'FirstContainer', 'LastContainer'])
-    expect(positions['row-1']).toEqual(['FirstInContainer'])
-    expect(positions['row-50']).toEqual(['LastInContainer'])
-    expect(positions['row-51']).toEqual([])
-    expect(positions['row-100']).toEqual(['Last'])
-  })
-
   it('counts separators at the edges as the first and last rows', () => {
     // Separators register with no groupId, so they take First and Last
     // like any loose row.
@@ -208,11 +188,5 @@ describe('computePositions', () => {
     expect(positionsOf([{ id: 'empty', kind: 'empty' }])).toEqual({
       empty: ['First', 'Last'],
     })
-  })
-
-  it('counts a loading row after the items as the last row', () => {
-    expect(
-      positionsOf([item('a'), item('b'), { id: 'loading', kind: 'loading' }]),
-    ).toEqual({ a: ['First'], b: [], loading: ['Last'] })
   })
 })

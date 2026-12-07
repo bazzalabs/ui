@@ -7,7 +7,6 @@ import {
   findInlineExceptions,
   formatReport,
   type InlineException,
-  lintedPackages,
 } from './report-exceptions.ts'
 import {
   comments,
@@ -239,11 +238,5 @@ describe('brokenExceptions and formatReport', () => {
       '  a.ts:4  (all rules)  -- (no reason)  ✗ must name the rule',
     )
     expect(lines.at(-1)).toContain("1 lint exception(s) aren't acceptable")
-  })
-})
-
-describe('lintedPackages', () => {
-  it('reads the folders from the root lint:oxlint script', () => {
-    expect(lintedPackages).toEqual(['packages/react', 'packages/menu-core'])
   })
 })

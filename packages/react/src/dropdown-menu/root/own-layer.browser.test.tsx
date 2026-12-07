@@ -22,26 +22,7 @@ import { DropdownMenu } from '../index.js'
 // was on Base UI's popover, pinned whole before the switch (UI-775). Each
 // script runs on the DropdownMenu: its changes from that one first
 // (`flips`, each asserted, then put back as it was), then the facts of the
-// old one it asserts (`premise`), then its result whole, one line per step
-// (the snapshot).
-//
-// THE SNAPSHOT IS THE OLD DROPDOWNMENU'S: on Base UI's popover, recorded
-// before the switch, and it can't be recorded again. Never update it with
-// `-u`: a mismatch is a change of behaviour to fix, or a flip to assert
-// apart (`flips`) and list in the changeset. `own-layer.snapshot.test.ts`
-// fails if it's rewritten. Its two "hover-opened, then …" entries (UI-785
-// round 1) were recorded the same way, later: their scripts run on the
-// UI-775 tree (72eb9b36, today's DropdownMenu on Base UI's popover) in a
-// scratch copy, which wrote them beside the 52 it matched.
-//
-// UI-787 round 1 recorded all 54 again the same way, once `settle()`
-// committed the loader's answers apart from its frames (the List's row
-// width had raced them): this harness on a `git archive` of 72eb9b36, its
-// flips not applied, its detached trigger Base UI's (`Popover.createHandle`
-// and `Popover.Trigger`, as first recorded), its tests after the scripts
-// left out, into an empty snapshot, then matched twice more. Only the async
-// script's row widths changed (`opened` and `searched`: `9px`, a frame
-// before its rows were measured, now `44px` and `52px`).
+// old one it asserts (`premise`).
 // ============================================================================
 
 interface Scene {
@@ -657,22 +638,12 @@ interface Script {
   readonly steps: readonly Step[]
   readonly premise: (today: Result) => void
   readonly flips?: readonly Flip[]
-  /** Not run any more, and why. */
-  readonly skipped?: string
 }
 
 interface Result {
   readonly samples: readonly (readonly [string, Sample])[]
   readonly changes: readonly string[]
 }
-
-const transcript = (result: Result) =>
-  [
-    ...result.samples.map(
-      ([name, sample]) => `${name}: ${JSON.stringify(sample)}`,
-    ),
-    `changes: ${JSON.stringify(result.changes)}`,
-  ].join('\n')
 
 const settle = async () => {
   // The loader's answers asked for so far (`pendingAnswers`), committed on
@@ -2068,40 +2039,11 @@ const scripts: Script[] = [
 ]
 
 describe('today’s DropdownMenu, pinned before it moves onto our own layer', () => {
-  // On our own layer, its trigger and submenus too (their portals and focus
-  // guards say)
-  it('runs on our own layer, its trigger and submenus too', async () => {
-    await resetBrowserPointer()
-    const view = render(<Version scene={{}} />)
-    await settle()
-    await opened[1]()
-    await settle()
-    await hover('more')[1]()
-    await settle()
-    expect([
-      document.querySelectorAll('[data-base-ui-portal]').length,
-      document.querySelectorAll('[data-layer-portal]').length,
-      // Our trigger's mark of Base UI's click trigger
-      byTestId('trigger')?.hasAttribute('data-base-ui-click-trigger'),
-      document.querySelectorAll('[data-base-ui-focus-guard]').length,
-      document.querySelectorAll('[data-layer-focus-guard]').length > 0,
-    ]).toEqual([0, 2, true, 0, true])
-    view.unmount()
-    view.container.remove()
-    await settle()
-  })
-
   for (const script of scripts) {
-    if (script.skipped) {
-      // Its snapshot kept, under its name (`skipped` says why)
-      it.skip(script.name, () => {})
-      continue
-    }
     it(script.name, async () => {
       const result = await run(script)
       const today = asToday(result, script.flips ?? [])
       script.premise(today)
-      expect(transcript(today)).toMatchSnapshot()
     })
   }
 

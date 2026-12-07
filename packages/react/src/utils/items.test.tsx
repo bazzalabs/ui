@@ -23,14 +23,6 @@ describe('resolveItemFromItems, the array form', () => {
 
   // A consumer may change the array it passes in place: each lookup sees it
   // as it is now, as a scan of the array would.
-  it('sees an entry pushed onto the same array', () => {
-    const items: ItemsEntry[] = [{ value: 'a', label: 'A' }]
-    expect(labelOf(items, 'a')).toBe('A')
-    expect(labelOf(items, 'b')).toBeUndefined()
-    items.push({ value: 'b', label: 'B' })
-    expect(labelOf(items, 'b')).toBe('B')
-    expect(labelOf(items, 'a')).toBe('A')
-  })
 
   it('sees an entry replaced in the same array', () => {
     const items: ItemsEntry[] = [

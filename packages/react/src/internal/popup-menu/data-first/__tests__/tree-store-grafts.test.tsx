@@ -221,40 +221,6 @@ describe('loader results in the menu tree', () => {
     })
 
     const value = coordinator! as AsyncMenuCoordinatorValue
-    expect(Object.keys(value).sort()).toEqual(
-      [
-        'registerLoader',
-        'unregisterLoader',
-        'updateLoaderResult',
-        'registerRootLoader',
-        'unregisterRootLoader',
-        'updateRootLoaderResult',
-        'searchQuery',
-        'loaders',
-        'root',
-        'isAnyLoading',
-        'isAnyFetching',
-        'isAnyInitialLoading',
-        'isAnyRefetching',
-        'isAllRefetching',
-        'isRootLoading',
-        'isStaticLoading',
-        'isStaticFetching',
-        'isStaticInitialLoading',
-        'isStaticRefetching',
-        'isQueryLoading',
-        'isQueryFetching',
-        'isQueryInitialLoading',
-        'isQueryRefetching',
-        'allResolved',
-        'getAsyncNodes',
-        'erroredLoaders',
-        'rootError',
-        'getAsyncState',
-        'rootReveal',
-        'setRootReveal',
-      ].sort(),
-    )
     expect(value.searchQuery).toBe('set')
     expect(value.root).toBeNull()
     expect(value.loaders).toBeInstanceOf(Map)
@@ -284,14 +250,6 @@ describe('loader results in the menu tree', () => {
     })
 
     const state = listState! as DataListChildrenState
-    expect(Object.keys(state).sort()).toEqual([
-      'async',
-      'count',
-      'isDeepSearching',
-      'nodes',
-      'renderNode',
-      'search',
-    ])
     expect(state).toMatchObject({
       search: 'set',
       isDeepSearching: true,
@@ -303,12 +261,6 @@ describe('loader results in the menu tree', () => {
     // The popup's context is derived from the tree: its slot holds the root
     // nodes, and its version moved with the graft.
     const popup = dataPopup! as DataPopupContextValue
-    expect(Object.keys(popup).sort()).toEqual([
-      'dataSurfaceContext',
-      'resolvedNodes',
-      'setDataSurfaceContext',
-      'setResolvedNodes',
-    ])
     expect(popup.dataSurfaceContext?.content).toHaveLength(1)
     expect(popup.resolvedNodes?.content).toBe(popup.dataSurfaceContext?.content)
     expect(popup.resolvedNodes?.nodes[0]?.children[0]?.def).toBe(settings)

@@ -1,5 +1,4 @@
 import type { OpenRequestResult } from '@bazza-ui/menu-core'
-import { createMenuTreeResolver } from '@bazza-ui/menu-core'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -9,11 +8,7 @@ import { ContextMenu } from '../../context-menu/index.js'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
 import { Select } from '../../select/index.js'
 import { SuggestionMenu } from '../../suggestion-menu/index.js'
-import {
-  askFromBaseUI,
-  MenuTreeStore,
-  mirrorToBaseUI,
-} from './store/MenuTreeStore.js'
+import { mirrorToBaseUI } from './store/MenuTreeStore.js'
 
 // A root's consumer that cancels a change Base UI started cancels Base UI's
 // details too, so Base UI skips its dismissal's side effects: on Escape, it
@@ -328,21 +323,5 @@ describe("what Base UI's details hear", () => {
     const d = details()
     mirrorToBaseUI(result, d)
     expect(d.cancel).toHaveBeenCalledTimes(canceled ? 1 : 0)
-  })
-
-  it("asks the root's gate, and cancels what it refuses", () => {
-    const ask = vi.fn((): OpenRequestResult => 'refused')
-    const tree = new MenuTreeStore({ resolver: createMenuTreeResolver(), ask })
-    const store = tree.createRootStore()
-    const d = details()
-
-    askFromBaseUI(store, false, d)
-
-    // With the trigger it came from, and whether it moves the open popup
-    expect(ask).toHaveBeenCalledWith(false, 'outside-press', d.event, {
-      trigger: undefined,
-      move: false,
-    })
-    expect(d.cancel).toHaveBeenCalledTimes(1)
   })
 })

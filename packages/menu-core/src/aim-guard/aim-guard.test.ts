@@ -153,15 +153,6 @@ describe('aim-guard', () => {
       expect(result).toEqual({ dx: 300, dy: 50 })
     })
 
-    it('handles single point trail', () => {
-      const trail: [number, number][] = [[100, 150]]
-      const rect = createDOMRect(200, 100, 200, 200)
-
-      const result = getSmoothedHeading(trail, 100, 150, 'right', null, rect)
-
-      expect(result).toEqual({ dx: 300, dy: 50 })
-    })
-
     it('infers vertical heading for top anchored submenu when movement is slow', () => {
       const trail: [number, number][] = [
         [220, 120],

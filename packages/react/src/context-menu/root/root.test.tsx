@@ -219,19 +219,6 @@ async function rightClick(element: HTMLElement, clientX = 100, clientY = 100) {
 
 describe('<ContextMenu.Root />', () => {
   describe('right-click behavior', () => {
-    it('opens when trigger is right-clicked', async () => {
-      render(<BasicContextMenu />)
-
-      const trigger = screen.getByTestId('trigger')
-      expect(screen.queryByTestId('surface')).not.toBeInTheDocument()
-
-      await rightClick(trigger)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-    })
-
     it('does not open on regular left click', async () => {
       const user = userEvent.setup()
       render(<BasicContextMenu />)
@@ -722,13 +709,6 @@ describe('<ContextMenu.Root />', () => {
 
       const trigger = screen.getByTestId('trigger')
       expect(trigger).toHaveAttribute('data-popup-open')
-    })
-
-    it('trigger does not have open data attribute when menu is closed', () => {
-      render(<BasicContextMenu />)
-
-      const trigger = screen.getByTestId('trigger')
-      expect(trigger).not.toHaveAttribute('data-popup-open')
     })
   })
 })

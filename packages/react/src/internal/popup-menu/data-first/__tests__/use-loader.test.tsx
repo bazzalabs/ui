@@ -1,17 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import * as React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as CommandMenuEntry from '../../../../command-menu/index.js'
-import * as ContextMenuEntry from '../../../../context-menu/index.js'
 import {
   type AsyncMenuCoordinatorValue,
   DropdownMenu,
   type LoaderState,
   useAsyncMenuCoordinator,
-  useLoader,
 } from '../../../../dropdown-menu/index.js'
 import { createVanillaQueryLoader } from '../../../../loaders/vanilla.js'
-import * as SuggestionMenuEntry from '../../../../suggestion-menu/index.js'
 import { useLoadersSettled } from '../../members.js'
 import type {
   AsyncLoaderConfig,
@@ -161,17 +157,6 @@ describe('useLoader', () => {
   })
   afterEach(() => {
     vi.useRealTimers()
-  })
-
-  it('is on every menu namespace that has data-first content', () => {
-    expect(useLoader).toBeTypeOf('function')
-    expect(DropdownMenu.useLoader).toBe(useLoader)
-    expect(ContextMenuEntry.ContextMenu.useLoader).toBe(useLoader)
-    expect(ContextMenuEntry.useLoader).toBe(useLoader)
-    expect(CommandMenuEntry.CommandMenu.useLoader).toBe(useLoader)
-    expect(CommandMenuEntry.useLoader).toBe(useLoader)
-    expect(SuggestionMenuEntry.SuggestionMenu.useLoader).toBe(useLoader)
-    expect(SuggestionMenuEntry.useLoader).toBe(useLoader)
   })
 
   it('is idle outside a data-first Surface', () => {

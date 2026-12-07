@@ -49,7 +49,7 @@ const isSafeCodeUnit = (codeUnit: number): boolean =>
  * One Definition Path entry as it appears in a surface-scoped Resolved ID.
  * An entry with nothing to encode (the usual slug) is returned as it is.
  */
-export function encodeDefinitionPathEntry(entry: string): string {
+function encodeDefinitionPathEntry(entry: string): string {
   let index = 0
   while (index < entry.length && isSafeCodeUnit(entry.charCodeAt(index))) {
     index += 1

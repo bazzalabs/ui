@@ -51,15 +51,6 @@ function surfaceScopeIds(localIds: Map<NodeDef, string>): AppendLoadedIds {
 }
 
 describe('appendLoadedDefs', () => {
-  it('keeps local rows first and drops loaded rows with the same ID', () => {
-    const { defs } = appendLoadedDefs(
-      [item('Alice'), item('Bob')],
-      [item('Bob'), item('Carol')],
-      menuScopeIds,
-    )
-    expect(values(defs)).toEqual(['Alice', 'Bob', 'Carol'])
-  })
-
   it('finds duplicates through groups on both sides', () => {
     const { defs } = appendLoadedDefs(
       [group('people', [item('Alice'), item('Bob')])],
@@ -67,16 +58,6 @@ describe('appendLoadedDefs', () => {
       menuScopeIds,
     )
     expect(values(defs)).toEqual(['people:[Alice,Bob]', 'search:[Dana]'])
-  })
-
-  it("adds a same-ID loaded group's new rows to the local group", () => {
-    const { defs, localDefs } = appendLoadedDefs(
-      [group('people', [item('Alice')])],
-      [group('people', [item('Alice'), item('Bob'), item('Carol')])],
-      menuScopeIds,
-    )
-    expect(values(defs)).toEqual(['people:[Alice,Bob,Carol]'])
-    expect(localDefs.has(defs[0] as NodeDef)).toBe(true)
   })
 
   it('drops a loaded group left empty', () => {

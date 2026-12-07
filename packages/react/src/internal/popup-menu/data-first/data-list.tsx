@@ -5,15 +5,11 @@ import {
   buildSnapshot,
   type CollectionSnapshot,
   dataSnapshotInput,
-  decideSettled,
   dropSearchIndex,
-  EMPTY_SETTLE_MEMO,
   HOLDS_ASYNC,
   type LoaderTarget,
   loaderTarget,
   mayHold,
-  type SettleMemo,
-  tokenQuery,
 } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
@@ -58,7 +54,6 @@ import { useSurfaceData } from './surface-data-context.js'
 import { isRowMenuNode } from './type-guards.js'
 import type {
   AsyncContentMode,
-  AsyncLoaderConfig,
   AsyncLoaderResult,
   AsyncRenderState,
   AsyncResultBehavior,
@@ -757,31 +752,6 @@ function localFirst<T extends DisplayNode>(
   if (local.length === 0 || loaded.length === 0) return nodes
   const ordered = [...local, ...loaded]
   return ordered.every((node, index) => node === nodes[index]) ? nodes : ordered
-}
-
-/**
- * Whether the root `asyncContent` loader has settled for the current search:
- * the settle policy (`decideSettled`) the menu tree's `LoaderManager` applies
- * to every loader, run in render over one stream of results. A root loader
- * that is not rendered, or a query loader disabled below `minQueryLength`, has
- * nothing pending, and tracking starts over when it becomes active again.
- */
-export function useRootAsyncSettled(
-  asyncContent: AsyncLoaderConfig | undefined,
-  query: string,
-  result: AsyncLoaderResult<NodeDef[]> | undefined,
-  loaderRendered: boolean,
-): { settled: boolean; settledOnce: boolean } {
-  const memoRef = React.useRef<SettleMemo<NodeDef[]>>(EMPTY_SETTLE_MEMO)
-  const target = asyncContent ? loaderTarget(asyncContent, query) : null
-  const decision = decideSettled(memoRef.current, {
-    active: loaderRendered && (target?.enabled ?? false),
-    key: asyncContent && target ? tokenQuery(asyncContent, target) : '',
-    result,
-    waiting: false,
-  })
-  memoRef.current = decision.memo
-  return { settled: decision.settled, settledOnce: decision.settledOnce }
 }
 
 /**

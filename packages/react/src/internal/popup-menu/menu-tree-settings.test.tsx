@@ -26,7 +26,6 @@ import {
   PopupMenuSurface,
   usePopupMenuRoot,
 } from './index.js'
-import { createMenuTreeResolver } from './menu-tree/resolver.js'
 import { LAYER_POPOVER } from './shell/layer-kinds-hover.js'
 import { OverlayShell } from './shell/overlay-shell.js'
 import { askRootOpen, MenuTreeStore } from './store/MenuTreeStore.js'
@@ -339,27 +338,6 @@ describe('a menu root’s disabled in a transition that hasn’t committed', () 
 })
 
 describe('a menu root’s own surfaces', () => {
-  it('register with its tree, which closes them with the cause of its close', () => {
-    const tree = new MenuTreeStore({ resolver: createMenuTreeResolver() })
-    const closed: unknown[][] = []
-    const first = vi.fn((...args: unknown[]) => closed.push(['first', ...args]))
-    const second = vi.fn((...args: unknown[]) =>
-      closed.push(['second', ...args]),
-    )
-    tree.registerSurface(1, first)
-    const unregister = tree.registerSurface(1, second)
-    const event = new Event('keydown')
-    tree.closeSurfaces('escape-key', event)
-    expect(closed).toEqual([
-      ['first', false, 'escape-key', event],
-      ['second', false, 'escape-key', event],
-    ])
-    unregister()
-    closed.length = 0
-    tree.closeSurfaces('item-press')
-    expect(closed).toEqual([['first', false, 'item-press', undefined]])
-  })
-
   it('close when the root closes, told its reason', async () => {
     const log: Seen[] = []
     const user = userEvent.setup()

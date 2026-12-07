@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import * as React from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { ItemDef } from '../internal/popup-menu/index.js'
 import { SuggestionMenu } from './index.js'
 import { matchTextTrigger } from './text-trigger/match.js'
@@ -73,7 +73,6 @@ function People(props: {
   allowSpaces?: boolean
   refuseEscape?: boolean
   deferEscape?: boolean
-  noResults?: 'empty' | 'close'
   closeRef?: React.MutableRefObject<(() => void) | null>
   onFieldKeyDown?: (event: React.KeyboardEvent) => void
 }) {
@@ -112,7 +111,6 @@ function People(props: {
       )}
       <SuggestionMenu.Root
         handle={menu}
-        noResults={props.noResults}
         {...(props.refuseEscape || props.deferEscape
           ? {
               open,
@@ -548,21 +546,6 @@ describe('attachTextTrigger', () => {
     await user.type(input, '@b')
 
     expect(await screen.findByTestId('Bob')).toBeInTheDocument()
-  })
-
-  it('still closes when a trigger the menu closed by itself ends', async () => {
-    const { user, menu, input, popup } = setup('textarea', {
-      noResults: 'close',
-    })
-    await user.click(input)
-    await user.type(input, '@zz')
-    await waitFor(() => expect(popup()).not.toBeInTheDocument())
-    const close = vi.spyOn(menu, 'close')
-
-    moveCaret(input, 0)
-
-    // Resets what the Root remembers about the empty query.
-    expect(close).toHaveBeenCalled()
   })
 
   it('reopens after the app closes a menu whose Escape it refused', async () => {

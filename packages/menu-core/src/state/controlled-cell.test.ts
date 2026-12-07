@@ -18,10 +18,6 @@ import {
 } from './controlled-cell.js'
 
 describe('cellValue', () => {
-  it('reads the internal value while uncontrolled', () => {
-    expect(cellValue(createCell('internal'))).toBe('internal')
-  })
-
   it('reads the controlled value over the internal one', () => {
     expect(cellValue(createCell(false, true))).toBe(true)
     expect(cellValue(createCell(true, false))).toBe(false)

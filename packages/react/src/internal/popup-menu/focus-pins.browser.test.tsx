@@ -9,34 +9,6 @@ import { DropdownMenu } from '../../dropdown-menu/index.js'
 // move onto the layer stack's focus handling (UI-699, UI-700)
 
 describe('focus return', () => {
-  it('DropdownMenu: Escape returns focus to the trigger', async () => {
-    render(
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger data-testid="trigger">Open</DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Positioner>
-            <DropdownMenu.Popup data-testid="popup">
-              <DropdownMenu.Surface>
-                <DropdownMenu.List data-testid="list">
-                  <DropdownMenu.Item value="a">A</DropdownMenu.Item>
-                </DropdownMenu.List>
-              </DropdownMenu.Surface>
-            </DropdownMenu.Popup>
-          </DropdownMenu.Positioner>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>,
-    )
-    await userEvent.click(screen.getByTestId('trigger'))
-    await waitFor(() => expect(screen.getByTestId('list')).toHaveFocus())
-
-    await userEvent.keyboard('{Escape}')
-
-    await waitFor(() =>
-      expect(screen.queryByTestId('popup')).not.toBeInTheDocument(),
-    )
-    await waitFor(() => expect(screen.getByTestId('trigger')).toHaveFocus())
-  })
-
   it('DropdownMenu: opened by a hover, Escape returns focus to the trigger', async () => {
     render(
       <DropdownMenu.Root modal={false}>

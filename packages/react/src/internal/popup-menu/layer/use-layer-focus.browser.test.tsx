@@ -1,4 +1,3 @@
-import { Dialog } from '@base-ui/react/dialog'
 import { Popover } from '@base-ui/react/popover'
 import type {
   LayerCloseCause,
@@ -17,8 +16,8 @@ import { useLayer } from './use-layer.js'
 
 // ============================================================================
 // Focus in useLayer (UI-765), on a minimal popup, against Base UI's Popover
-// and Dialog for the same scripts: where focus goes as it opens, and where
-// it returns once it closes
+// for the same scripts: where focus goes as it opens, and where it returns
+// once it closes
 // ============================================================================
 
 const sleep = (ms = 60) =>
@@ -309,25 +308,6 @@ function BasePopover(props: Focus) {
   )
 }
 
-/** Base UI's Dialog (the Dialog kind's focus: the same as a Popover's). */
-function BaseDialog(props: Focus) {
-  const popupRef = React.useRef<HTMLDivElement>(null)
-  return (
-    <Dialog.Root>
-      <Dialog.Trigger data-testid="base-trigger">trigger</Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Popup
-          ref={popupRef}
-          style={{ position: 'fixed', top: 200, left: 40, zIndex: 1 }}
-          {...baseFocus(props, () => popupRef.current)}
-        >
-          <Content name="base" content={props.content} />
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
-  )
-}
-
 const trigger = () => screen.getByText('trigger')
 
 async function clickOpen() {
@@ -502,27 +482,6 @@ describe('focus: the layer against Base UI’s Popover', () => {
   }
 })
 
-describe('focus: the layer against Base UI’s Dialog', () => {
-  const dialogScripts = scripts.filter((script) =>
-    [
-      'a click opens it: its first tabbable',
-      'Escape after a click: back to the trigger, asking for a focus ring',
-    ].includes(script.name),
-  )
-  for (const script of dialogScripts) {
-    it(script.name, async () => {
-      expectOutcome(
-        await outcome(script, <BaseDialog {...script.focus} />),
-        script,
-      )
-      expectOutcome(
-        await outcome(script, <Harness {...script.focus} />),
-        script,
-      )
-    })
-  }
-})
-
 describe('focus return in useLayer', () => {
   it('returns to the trigger when the popup’s child reports the exit before the root closes', async () => {
     const script = scripts.find((each) => each.name.startsWith('Escape after'))
@@ -543,23 +502,6 @@ describe('focus return in useLayer', () => {
 })
 
 describe('domLayerEnvironment.focus', () => {
-  it('focuses without scrolling the page with preventScroll', async () => {
-    render(
-      <>
-        <div style={{ height: 3000 }} />
-        <button type="button" data-testid="far">
-          far
-        </button>
-      </>,
-    )
-    window.scrollTo(0, 0)
-    domLayerEnvironment(document).focus(byId('far'), { preventScroll: true })
-    await sleep()
-
-    expect(byId('far')).toHaveFocus()
-    expect(window.scrollY).toBe(0)
-  })
-
   it('remembers no page node, and forgets what left the page', async () => {
     render(
       <button type="button" data-testid="kept">

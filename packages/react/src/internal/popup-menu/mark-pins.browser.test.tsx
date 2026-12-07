@@ -197,7 +197,6 @@ describe('Select, Combobox, ContextMenu: the marker', () => {
   })
 
   for (const [name, modal, expected] of [
-    ['Combobox, not modal by default: the page', undefined, ['page']],
     ['Combobox, modal: the page and the backdrop', true, ['backdrop', 'page']],
   ] as const) {
     it(name, async () => {

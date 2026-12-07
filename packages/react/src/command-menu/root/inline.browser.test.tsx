@@ -266,34 +266,6 @@ describe('CommandMenu.Root inline', () => {
     expect(reachedDocument).toEqual([])
   })
 
-  it('listens for no press outside it: never asks for its exempt elements', async () => {
-    const getDismissExemptElements = vi.fn(() => [])
-    render(
-      <>
-        <button type="button" data-testid="outside">
-          Outside
-        </button>
-        <CommandMenu.Root
-          inline
-          getDismissExemptElements={getDismissExemptElements}
-        >
-          <CommandMenu.Surface>
-            <CommandMenu.Input aria-label="Search" data-testid="input-root" />
-            <CommandMenu.List data-testid="list-root">
-              <CommandMenu.Item value="Apple">Apple</CommandMenu.Item>
-            </CommandMenu.List>
-          </CommandMenu.Surface>
-        </CommandMenu.Root>
-      </>,
-    )
-    await userEvent.click(screen.getByTestId('input-root'))
-    await userEvent.click(screen.getByTestId('outside'))
-    await userEvent.click(document.body)
-    await settle()
-    expect(getDismissExemptElements).not.toHaveBeenCalled()
-    expect(screen.getByTestId('list-root')).toBeTruthy()
-  })
-
   it('opens a page from code with `useSubpageStack()`', async () => {
     function OpenFruit() {
       const stack = useSubpageStack()

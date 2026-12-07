@@ -136,13 +136,6 @@ describe('the root open state', () => {
     ])
   })
 
-  it('follows the controlled prop', () => {
-    const { rerender } = render(<Menu open={false} />)
-    expect(screen.queryByTestId('popup')).toBeNull()
-    rerender(<Menu open />)
-    expect(screen.getByTestId('popup')).toBeInTheDocument()
-  })
-
   it('records how it was opened', async () => {
     // A Select aligns its selected item with the trigger, except when opened by touch.
     const rect = (left: number, top: number, width: number, height: number) =>

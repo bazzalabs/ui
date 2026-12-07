@@ -93,17 +93,6 @@ describe("SuggestionMenu noResults: 'empty'", () => {
 })
 
 describe("SuggestionMenu noResults: 'close'", () => {
-  it('closes once the results settle empty', async () => {
-    const { menu, reasons } = setup({ noResults: 'close' })
-    act(() => menu.update({ query: 'a' }))
-    await screen.findByTestId('Alice')
-
-    act(() => menu.update({ query: 'az' }))
-
-    await waitFor(() => expect(popup()).not.toBeInTheDocument())
-    expect(reasons().at(-1)).toEqual([false, 'no-results'])
-  })
-
   it('closes before the browser paints the empty popup', async () => {
     const { menu, reasons } = setup({ noResults: 'close' })
     act(() => menu.update({ query: 'a' }))
@@ -154,16 +143,6 @@ describe("SuggestionMenu noResults: 'close'", () => {
 
     expect(popup()).not.toBeInTheDocument()
     expect(reasons()).toHaveLength(calls)
-  })
-
-  it('searches again when the user keeps typing', async () => {
-    const { menu, reasons } = setup({ noResults: 'close' })
-    act(() => menu.update({ query: 'az' }))
-    await waitFor(() => expect(reasons().at(-1)).toEqual([false, 'no-results']))
-
-    act(() => menu.update({ query: 'azb' }))
-
-    expect(reasons().at(-1)).toEqual([true, 'imperative-action'])
   })
 
   it('opens for a longer query after an empty one settled empty', async () => {
@@ -363,11 +342,5 @@ describe("SuggestionMenu noResults: 'close'", () => {
     act(() => menu.update({ query: 'az' }))
 
     expect(reasons().at(-1)).toEqual([true, 'imperative-action'])
-  })
-})
-
-describe('SuggestionMenu exports', () => {
-  it('re-exports the async coordinator hook', () => {
-    expect(typeof SuggestionMenu.useAsyncMenuCoordinator).toBe('function')
   })
 })

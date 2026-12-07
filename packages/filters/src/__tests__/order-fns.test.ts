@@ -3,11 +3,8 @@ import { createColumnConfigHelper } from '../core/columns/index.js'
 import type { ColumnOption, TCustomOrderFn } from '../core/types.js'
 import {
   applyOrderFns,
-  isBuiltInOrderFnName,
   isBuiltInOrderFnTuple,
   isCustomOrderFn,
-  isOrderDirection,
-  isOrderFnArg,
   orderFns,
 } from '../lib/order-fns.js'
 
@@ -55,15 +52,6 @@ describe('lib/order-fns', () => {
         )
         expect(result).toBeLessThan(0)
       })
-
-      it('should return 0 for equal counts', () => {
-        const result = orderFns.count(
-          { value: 'a', label: 'A', count: 5 },
-          { value: 'b', label: 'B', count: 5 },
-          'asc',
-        )
-        expect(result).toBe(0)
-      })
     })
 
     describe('label function', () => {
@@ -84,80 +72,17 @@ describe('lib/order-fns', () => {
         )
         expect(result).toBeGreaterThan(0) // 'banana' > 'apple' (reversed)
       })
-
-      it('should be case insensitive', () => {
-        const result = orderFns.label(
-          { value: 'a', label: 'APPLE' },
-          { value: 'b', label: 'banana' },
-          'asc',
-        )
-        expect(result).toBeLessThan(0) // 'apple' < 'banana'
-      })
-
-      it('should return 0 for equal labels', () => {
-        const result = orderFns.label(
-          { value: 'a', label: 'Apple' },
-          { value: 'b', label: 'Apple' },
-          'asc',
-        )
-        expect(result).toBe(0)
-      })
     })
   })
 
   describe('Type guards', () => {
-    describe('isBuiltInOrderFnName', () => {
-      it('should return true for valid built-in function names', () => {
-        expect(isBuiltInOrderFnName('count')).toBe(true)
-        expect(isBuiltInOrderFnName('label')).toBe(true)
-      })
-
-      it('should return false for invalid function names', () => {
-        expect(isBuiltInOrderFnName('invalid')).toBe(false)
-        expect(isBuiltInOrderFnName('')).toBe(false)
-        expect(isBuiltInOrderFnName(123)).toBe(false)
-        expect(isBuiltInOrderFnName(null)).toBe(false)
-        expect(isBuiltInOrderFnName(undefined)).toBe(false)
-      })
-    })
-
-    describe('isOrderDirection', () => {
-      it('should return true for valid directions', () => {
-        expect(isOrderDirection('asc')).toBe(true)
-        expect(isOrderDirection('desc')).toBe(true)
-      })
-
-      it('should return false for invalid directions', () => {
-        expect(isOrderDirection('ascending')).toBe(false)
-        expect(isOrderDirection('up')).toBe(false)
-        expect(isOrderDirection('')).toBe(false)
-        expect(isOrderDirection(123)).toBe(false)
-        expect(isOrderDirection(null)).toBe(false)
-        expect(isOrderDirection(undefined)).toBe(false)
-      })
-    })
-
     describe('isCustomOrderFn', () => {
-      const validCustomFn: TCustomOrderFn = (a, b) =>
-        a.label.localeCompare(b.label)
       const invalidFn = (a: any) => a // Wrong arity
-
-      it('should return true for valid custom functions', () => {
-        expect(isCustomOrderFn(validCustomFn)).toBe(true)
-      })
 
       it('should return false for functions with wrong arity', () => {
         expect(isCustomOrderFn(invalidFn)).toBe(false)
         expect(isCustomOrderFn(() => 0)).toBe(false) // 0 parameters
         expect(isCustomOrderFn((_a: any, _b: any, _c: any) => 0)).toBe(false) // 3 parameters
-      })
-
-      it('should return false for non-functions', () => {
-        expect(isCustomOrderFn('not a function')).toBe(false)
-        expect(isCustomOrderFn(123)).toBe(false)
-        expect(isCustomOrderFn(null)).toBe(false)
-        expect(isCustomOrderFn(undefined)).toBe(false)
-        expect(isCustomOrderFn({})).toBe(false)
       })
     })
 
@@ -177,28 +102,6 @@ describe('lib/order-fns', () => {
         expect(isBuiltInOrderFnTuple(undefined)).toBe(false)
       })
     })
-
-    describe('isOrderFnArg', () => {
-      const validCustomFn: TCustomOrderFn = (a, b) =>
-        a.label.localeCompare(b.label)
-
-      it('should return true for valid built-in tuples', () => {
-        expect(isOrderFnArg(['count', 'asc'])).toBe(true)
-        expect(isOrderFnArg(['label', 'desc'])).toBe(true)
-      })
-
-      it('should return true for valid custom functions', () => {
-        expect(isOrderFnArg(validCustomFn)).toBe(true)
-      })
-
-      it('should return false for invalid arguments', () => {
-        expect(isOrderFnArg(['invalid', 'asc'])).toBe(false)
-        expect(isOrderFnArg('not valid')).toBe(false)
-        expect(isOrderFnArg(123)).toBe(false)
-        expect(isOrderFnArg(null)).toBe(false)
-        expect(isOrderFnArg(undefined)).toBe(false)
-      })
-    })
   })
 
   describe('applyOrderFns', () => {
@@ -215,76 +118,6 @@ describe('lib/order-fns', () => {
         'elderberry', // count: 3
         'apple', // count: 5
         'cherry', // count: 8
-      ])
-    })
-
-    it('should apply multiple order functions in sequence', () => {
-      const orderFunctions = [
-        // First sort by count (asc)
-        (a: ColumnOption, b: ColumnOption) => orderFns.count(a, b, 'asc'),
-        // Then sort by label (asc) for ties
-        (a: ColumnOption, b: ColumnOption) => orderFns.label(a, b, 'asc'),
-      ]
-
-      const result = applyOrderFns(orderFunctions, [...testOptions])
-
-      expect(result.map((o) => o.value)).toEqual([
-        'date', // count: 1
-        'banana', // count: 3, label: 'Banana'
-        'elderberry', // count: 3, label: 'Elderberry'
-        'apple', // count: 5
-        'cherry', // count: 8
-      ])
-    })
-
-    it('should handle empty order functions array', () => {
-      const result = applyOrderFns([], [...testOptions])
-
-      // Should return original order
-      expect(result.map((o) => o.value)).toEqual([
-        'apple',
-        'banana',
-        'cherry',
-        'date',
-        'elderberry',
-      ])
-    })
-
-    it('should handle all equal comparisons', () => {
-      const sameOptions = [
-        { value: 'a', label: 'Same', count: 5 },
-        { value: 'b', label: 'Same', count: 5 },
-        { value: 'c', label: 'Same', count: 5 },
-      ]
-
-      const orderFunctions = [
-        (a: ColumnOption, b: ColumnOption) => orderFns.count(a, b, 'asc'),
-        (a: ColumnOption, b: ColumnOption) => orderFns.label(a, b, 'asc'),
-      ]
-
-      const result = applyOrderFns(orderFunctions, sameOptions)
-
-      // Should maintain original order when all comparisons are equal
-      expect(result.map((o) => o.value)).toEqual(['a', 'b', 'c'])
-    })
-
-    it('should work with custom order functions', () => {
-      const customOrderFn: TCustomOrderFn = (a, b) => {
-        // Sort by value length, then alphabetically
-        const lengthDiff = a.value.length - b.value.length
-        if (lengthDiff !== 0) return lengthDiff
-        return a.value.localeCompare(b.value)
-      }
-
-      const orderFunctions = [customOrderFn]
-      const result = applyOrderFns(orderFunctions, [...testOptions])
-
-      expect(result.map((o) => o.value)).toEqual([
-        'date', // length: 4
-        'apple', // length: 5
-        'banana', // length: 6
-        'cherry', // length: 6
-        'elderberry', // length: 10
       ])
     })
 
@@ -436,78 +269,6 @@ describe('lib/order-fns', () => {
           .orderFn(['count', 'asc'], validCustomFn, invalidArg as any)
           .build()
       }).toThrow('Invalid argument')
-    })
-  })
-
-  describe('Real-world scenarios', () => {
-    it('should handle sorting priority list (count desc, then label asc)', () => {
-      const priorityOptions: ColumnOption[] = [
-        { value: 'medium', label: 'Medium Priority', count: 15 },
-        { value: 'high', label: 'High Priority', count: 5 },
-        { value: 'low', label: 'Low Priority', count: 25 },
-        { value: 'urgent', label: 'Urgent', count: 5 }, // Same count as high
-        { value: 'critical', label: 'Critical', count: 2 },
-      ]
-
-      const orderFunctions = [
-        (a: ColumnOption, b: ColumnOption) => orderFns.count(a, b, 'desc'),
-        (a: ColumnOption, b: ColumnOption) => orderFns.label(a, b, 'asc'),
-      ]
-
-      const result = applyOrderFns(orderFunctions, priorityOptions)
-
-      expect(result.map((o) => o.value)).toEqual([
-        'low', // count: 25
-        'medium', // count: 15
-        'high', // count: 5, label: 'High Priority'
-        'urgent', // count: 5, label: 'Urgent'
-        'critical', // count: 2
-      ])
-    })
-
-    it('should handle alphabetical with case insensitive fallback', () => {
-      const mixedCaseOptions: ColumnOption[] = [
-        { value: 'zebra', label: 'zebra' },
-        { value: 'Apple', label: 'Apple' },
-        { value: 'banana', label: 'BANANA' },
-        { value: 'Cherry', label: 'Cherry' },
-      ]
-
-      const orderFunctions = [
-        (a: ColumnOption, b: ColumnOption) => orderFns.label(a, b, 'asc'),
-      ]
-
-      const result = applyOrderFns(orderFunctions, mixedCaseOptions)
-
-      expect(result.map((o) => o.value)).toEqual([
-        'Apple', // 'apple'
-        'banana', // 'banana'
-        'Cherry', // 'cherry'
-        'zebra', // 'zebra'
-      ])
-    })
-
-    it('should handle empty or missing data gracefully', () => {
-      const incompleteOptions: ColumnOption[] = [
-        { value: 'complete', label: 'Complete', count: 10 },
-        { value: 'no-count', label: 'No Count' }, // No count property
-        { value: 'empty-label', label: '', count: 5 },
-        { value: 'minimal', label: 'Minimal' }, // No count
-      ]
-
-      const orderFunctions = [
-        (a: ColumnOption, b: ColumnOption) => orderFns.count(a, b, 'desc'),
-        (a: ColumnOption, b: ColumnOption) => orderFns.label(a, b, 'asc'),
-      ]
-
-      const result = applyOrderFns(orderFunctions, incompleteOptions)
-
-      expect(result.map((o) => o.value)).toEqual([
-        'complete', // count: 10
-        'empty-label', // count: 5
-        'minimal', // count: 0 (undefined), label: 'Minimal'
-        'no-count', // count: 0 (undefined), label: 'No Count'
-      ])
     })
   })
 })

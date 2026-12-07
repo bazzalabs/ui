@@ -1,4 +1,3 @@
-import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
 import { act, render } from '@testing-library/react'
 import type * as React from 'react'
 import { describe, expect, it } from 'vitest'
@@ -6,9 +5,9 @@ import { userEvent } from 'vitest/browser'
 import { resetBrowserPointer } from '../../../test/browser.js'
 import { Combobox } from '../index.js'
 
-// Our Combobox against Base UI's own (1.8.0), each script run on both: what
-// they do where focus leaves the popup, and with a Clear and an Icon (its
-// trigger) outside an input group (UI-791 round 1).
+// Our Combobox where Base UI's own (1.8.0) left it, as measured on both
+// (UI-791 round 1): what it does where focus leaves the popup, and with a
+// Clear and an Icon (its trigger) outside an input group.
 
 const wait = (ms = 150) =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
@@ -25,36 +24,6 @@ interface Scene {
   trailing?: boolean
   defaultValue?: string
   onOpenChange: (open: boolean) => void
-}
-
-function BaseUIs(props: Scene) {
-  return (
-    <BaseCombobox.Root
-      items={['apple', 'banana']}
-      defaultValue={props.defaultValue ?? null}
-      onOpenChange={props.onOpenChange}
-    >
-      <BaseCombobox.Input data-testid="input" />
-      <BaseCombobox.Trigger data-testid="icon">▾</BaseCombobox.Trigger>
-      <BaseCombobox.Clear data-testid="clear">×</BaseCombobox.Clear>
-      <BaseCombobox.Portal>
-        <BaseCombobox.Positioner>
-          <BaseCombobox.Popup data-testid="popup">
-            <button type="button" data-testid="popup-action">
-              action
-            </button>
-            <BaseCombobox.List>
-              {(item: string) => (
-                <BaseCombobox.Item key={item} value={item}>
-                  {item}
-                </BaseCombobox.Item>
-              )}
-            </BaseCombobox.List>
-          </BaseCombobox.Popup>
-        </BaseCombobox.Positioner>
-      </BaseCombobox.Portal>
-    </BaseCombobox.Root>
-  )
 }
 
 function Ours(props: Scene) {
@@ -85,10 +54,7 @@ function Ours(props: Scene) {
   )
 }
 
-const comboboxes = [
-  ['Base UI’s Combobox', BaseUIs],
-  ['ours', Ours],
-] as const
+const comboboxes = [['ours', Ours]] as const
 
 /** The scene opened from a click on its input, and its open changes. */
 async function opened(

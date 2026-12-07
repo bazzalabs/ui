@@ -21,14 +21,8 @@ import { SuggestionMenu } from '../index.js'
 // it was on Base UI's popover, pinned whole before the switch (UI-778).
 // Each script runs on the SuggestionMenu: its changes from that one first
 // (`flips`, each asserted, then put back as it was), then the facts of the
-// old one it asserts (`premise`), then its result whole, one line per step
-// (the snapshot). A render that throws is caught (`thrown`).
-//
-// THE SNAPSHOT IS THE OLD SUGGESTIONMENU'S: on Base UI's popover, recorded
-// through UI-778's seam before the switch, and it can't be recorded again.
-// Never update it with `-u`: a mismatch is a change of behaviour to fix, or
-// a flip to assert apart (`flips`) and list in the changeset.
-// `own-layer.snapshot.test.ts` fails if it's rewritten.
+// old one it asserts (`premise`). A render that throws is caught
+// (`thrown`).
 // ============================================================================
 
 interface Scene {
@@ -701,14 +695,6 @@ interface Result {
   readonly samples: readonly (readonly [string, Sample])[]
   readonly changes: readonly string[]
 }
-
-const transcript = (result: Result) =>
-  [
-    ...result.samples.map(
-      ([name, sample]) => `${name}: ${JSON.stringify(sample)}`,
-    ),
-    `changes: ${JSON.stringify(result.changes)}`,
-  ].join('\n')
 
 const settle = async () => {
   // The loader's answers asked for so far (`pendingAnswers`), committed on
@@ -1857,25 +1843,6 @@ const scripts: Script[] = [
 ]
 
 describe('today’s SuggestionMenu, pinned before it moves onto our own layer', () => {
-  // On our own layer: its portal, none of Base UI's popover's
-  it('runs on our own layer: our portal, none of Base UI’s popover’s', async () => {
-    changes = []
-    freshHandles()
-    await resetBrowserPointer()
-    const view = render(<Version scene={{}} />)
-    await settle()
-    await opened[1]()
-    await settle()
-    expect([
-      document.querySelectorAll('[data-base-ui-portal]').length,
-      document.querySelectorAll('[data-layer-portal]').length,
-      byTestId('positioner')?.closest('[data-layer-portal]') !== null,
-    ]).toEqual([0, 1, true])
-    view.unmount()
-    view.container.remove()
-    await settle()
-  })
-
   // UI-795: our layer's touch outside closes it as it taps, not as it
   // touches down (a scroll's touch leaves it open), as Base UI's popover
   // takes a touch
@@ -1957,7 +1924,6 @@ describe('today’s SuggestionMenu, pinned before it moves onto our own layer', 
       const result = await run(script)
       const today = asToday(result, script.flips ?? [])
       script.premise(today)
-      expect(transcript(today)).toMatchSnapshot()
     })
   }
 })

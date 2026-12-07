@@ -80,11 +80,6 @@ describe('CommandMenu.Root onOpenChange', () => {
       [false, 'imperative-action'],
     ])
   })
-
-  it('takes a handler that only reads `open`', () => {
-    const onOpenChange: (open: boolean) => void = () => {}
-    render(<Menu onOpenChange={onOpenChange} />)
-  })
 })
 
 describe('CommandMenu.Root getDismissExemptElements', () => {

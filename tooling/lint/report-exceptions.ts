@@ -17,7 +17,7 @@ import { directiveProblem, parseDirective } from './bazza-plugin.mjs'
 import { comments, readOxlintConfig, repoRoot } from './source-text.ts'
 
 /** The folders the root `lint:oxlint` script lints: its non-flag arguments. */
-export const lintedPackages: readonly string[] = JSON.parse(
+const lintedPackages: readonly string[] = JSON.parse(
   readFileSync(join(repoRoot, 'package.json'), 'utf8'),
 )
   .scripts['lint:oxlint'].split(/\s+/)
