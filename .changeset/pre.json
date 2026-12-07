@@ -63,7 +63,9 @@
     "dropdown-menu-own-layer",
     "duplicate-row-id-warning",
     "escape-at-window-dev",
+    "escape-in-base-ui-portal",
     "family-node-aliases",
+    "fast-fuzzy-matching",
     "field-selection-same-value",
     "fix-combobox-clear-pointerdown",
     "fix-input-pointer-focus",
@@ -81,10 +83,12 @@
     "highlight-carries-node",
     "huge-plants-kick",
     "indicator-toggle-anchor",
+    "inline-props-redo-no-work",
     "keep-highlight-async-results",
     "keep-highlight-on-new-callbacks",
     "keep-open-page-on-new-content",
     "keyboard-span-selection",
+    "lazy-menu-branches",
     "link-item-part",
     "listbox-diacritics-search",
     "listbox-navigation-order",
@@ -107,6 +111,7 @@
     "menu-row-position-flags",
     "menu-row-width-batching",
     "menu-tree-resolver",
+    "name-virtualized-group-value-groups",
     "narrow-internal-popup-menu-barrel",
     "native-listeners-after-consumer",
     "overlay-shell",
@@ -185,6 +190,7 @@
     "unify-data-first-menu-api",
     "use-loader",
     "vanilla-keep-previous-data",
-    "video-player-slider-render-props"
+    "video-player-slider-render-props",
+    "visible-only-search-work"
   ]
 }

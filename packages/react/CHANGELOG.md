@@ -1,5 +1,29 @@
 # @bazza-ui/react
 
+## 0.1.0-canary.22
+
+### Patch Changes
+
+- [#724](https://github.com/bazzalabs/ui/pull/724) [`de59ea9`](https://github.com/bazzalabs/ui/commit/de59ea96424097b1dfcf435de13a801145a5bf41) Thanks [@kianbazza](https://github.com/kianbazza)! - Escape in a menu portaled into a Base UI popup now closes only the menu, and focus returns to its trigger. A `DropdownMenu`, `ContextMenu`, `Select` or `Combobox` whose `Portal` was given a `container` inside a Base UI portal (the `Dialog`, `Drawer` or `Popover` it's opened from, to keep a scoped theme, say) took itself for a Base UI popover open inside its own popup and left the key alone. The Base UI popup closed on it, with reason `escape-key`, and the menu unmounted with it. A menu portaled anywhere else, the page's body included, wasn't affected. Escape still goes to a consumer's Base UI `Popover` open inside the menu.
+
+- [#731](https://github.com/bazzalabs/ui/pull/731) [`c49a36d`](https://github.com/bazzalabs/ui/commit/c49a36db372f98623e2e9c801c6324d4d363f0c2) Thanks [@kianbazza](https://github.com/kianbazza)! - Searching menus with thousands of rows is faster: `commandScore` (the default `filter`) rules out most rows without formatting them and matches the rest without regular expressions, and a data-first surface searching with the built-in filter keeps each row's prepared text between keys and, while the query only grows, scores only the rows the previous key matched. Every score, and so the order of results, is exactly what it was.
+
+- [#730](https://github.com/bazzalabs/ui/pull/730) [`1540363`](https://github.com/bazzalabs/ui/commit/1540363e2d895bd11ad391255af75e49467a7059) Thanks [@kianbazza](https://github.com/kianbazza)! - Props written inline no longer redo work on every render. An inline `deepSearch={{ … }}` no longer runs the deep search again on each render (it ran twice per keystroke), and an inline `onHighlightChange`, `onValueChange`, `onValuesChange` or `onInputValueChange` no longer renders every row again. The same goes for an inline `debug`, `collisionPadding`, `collisionAvoidance`, `collisionBoundary`, `SubmenuTrigger` `delay` or `GroupValue` `positional` (an equal object is the same value; one changed in place is still seen), for an inline `initialFocus` or `finalFocus` function on a `Popup`, and for an inline `onSelect` (on `Item`, `TreeItem` and the other rows), `onCheckedChange`, `onSelectAsync`, an `Input`'s `onValueChange` or `Combobox.Surface`'s `onSearchChange`. A row of a Select or Combobox with `items` finds its label through a lookup built once per `items` array instead of searching the array; an array changed in place is still read as it is.
+
+  A callback that changes between renders is now always called in its latest version, as `onOpenChange` already was.
+
+  Functions called while rendering (`filter`, `normalizeSearch`, `isItemEqualToValue`, `itemToStringLabel`, `itemToStringValue`) and `getAriaSelectionText` keep their identity: define them outside the component, or memoize them.
+
+- [#728](https://github.com/bazzalabs/ui/pull/728) [`13a7927`](https://github.com/bazzalabs/ui/commit/13a7927f03c65dc63b06aaeadf4a71a8f9d03559) Thanks [@kianbazza](https://github.com/kianbazza)! - Data-first menus get faster with large content: a submenu's or subpage's children are resolved only once something reads them (the branch opens, a deep search reaches it, or a render reads its `nodes`), and content re-supplied in the same order (fresh defs of the same rows) updates the existing nodes without re-resolving the branches no one shows. Opening, searching and toggling items in menus with thousands of rows does a fraction of the work it did. What menus render, their default Resolved IDs and their events don't change. A custom `getResolvedId`, or `idScope: 'menu'`, still resolves the whole menu up front.
+
+  Fixes a custom `getResolvedId` that reads `node.parent.id`: a node added by new content now sees its parent's final Resolved ID. Before, it saw the id its parent had at sibling index 0, so a function that also read the parent's `index` could give the node an id that didn't match its parent's.
+
+- [#726](https://github.com/bazzalabs/ui/pull/726) [`f987078`](https://github.com/bazzalabs/ui/commit/f987078408708df0a59e0767c60940344ab10916) Thanks [@kianbazza](https://github.com/kianbazza)! - Name the groups of virtualized menus built from `GroupValue` rows. Rows that share a `groupId` with no `Group` around them, as a virtualizer's flat heading and item rows are, now have their options described (`aria-describedby`) by the group's `GroupLabel` text, which stays after the heading row scrolls out of view. `GroupValue` takes a new `label` prop: pass the group's name on each of its rows to name the group even while its heading row isn't rendered.
+
+- [#733](https://github.com/bazzalabs/ui/pull/733) [`7c2c738`](https://github.com/bazzalabs/ui/commit/7c2c7381b8a8b2a12b99e747cff89a525d05bda0) Thanks [@kianbazza](https://github.com/kianbazza)! - Searching a data-first menu with thousands of results does less work after matching: results are sorted once instead of twice, the list's rows are collected in one pass, and keeping results in place between searches costs less. In a virtualized data-first list, keyboard order comes straight from the list's rows while no row's part changes its `disabled` (JSX rows next to them are still placed by document position), new virtualized items no longer rebuild the list's rows, and positions are worked out over the rows that render rather than every row. What shows, its order and what render functions receive are unchanged.
+
+  Fixes results with an infinite `forceOrder` or `forceScore` (`Infinity`, `-Infinity`) sorting in an arbitrary order: they now sort as any other value, and rows that tie on an infinite forced order still sort by kind, then score.
+
 ## 0.1.0-canary.21
 
 ### Patch Changes
