@@ -55,6 +55,17 @@ export function useSubpageStackState(
   const tree = menuTree ?? (ownTreeRef.current as MenuTreeStore)
 
   const subpages = tree.useState('subpages', surfaceId)
+  // Its pages' entries are read as it renders (`getSurfaceId`, and through
+  // it what its content renders): render again when they change.
+  const subscribePages = React.useCallback(
+    (listener: () => void) => tree.subscribePages(surfaceId, listener),
+    [tree, surfaceId],
+  )
+  const getPagesVersion = React.useCallback(
+    () => tree.pagesVersion(surfaceId),
+    [tree, surfaceId],
+  )
+  React.useSyncExternalStore(subscribePages, getPagesVersion, getPagesVersion)
 
   // Navigating: for a moment after each navigation, marked as it happens
   // (in the update that navigates).
@@ -132,7 +143,7 @@ export function useSubpageStackState(
       openPage: (pageId: string) => tree.openPage(surfaceId, pageId),
       goBack: () => tree.goBack(surfaceId),
       getSurfaceId: (pageId: string) =>
-        tree.select('pageSurfaceId', surfaceId, pageId),
+        tree.pageEntry(surfaceId, pageId)?.surfaceId ?? null,
     }),
     [tree, surfaceId],
   )

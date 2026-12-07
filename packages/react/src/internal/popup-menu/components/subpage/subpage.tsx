@@ -7,7 +7,10 @@ import { PopupMenuContext } from '../../contexts/popup-menu-context.js'
 import { PopupSurfaceIdContext } from '../../contexts/popup-surface-id-context.js'
 import { SubpageContext } from '../../contexts/subpage-context.js'
 import { SubpageHostContext } from '../../contexts/subpage-host-context.js'
-import { useMaybeMenuSurfaceSettings } from '../../contexts/surface-settings-context.js'
+import {
+  type MenuSurfaceSettings,
+  useMaybeMenuSurfaceSettings,
+} from '../../contexts/surface-settings-context.js'
 import {
   MenuSurfaceTier,
   SurfaceTierContext,
@@ -53,11 +56,82 @@ export function PopupMenuSubpage(props: PopupMenuSubpageProps) {
     throw new Error('PopupMenu.Subpage must be used within PopupMenu.Popup')
   }
 
-  // Create an isolated store for this page.
-  const store = ListboxStore.useStore(undefined, { open: false })
-
   // Surface ID used by this page's Surface/List/Input.
   const surfaceId = React.useId()
+
+  // Where the page is: a page of its parent's popup, whose subpages are in
+  // the menu tree.
+  const { tree, popupId } = parentTier
+  const page = React.useMemo(
+    (): SubpagePlace => ({ tree, popupId, pageId, surfaceId }),
+    [tree, popupId, pageId, surfaceId],
+  )
+
+  const isActive = tree.useState('pageActive', page)
+
+  // The page's store, made as it first opens and kept from then on (its
+  // search, its highlight). A page that never opens renders nothing, and
+  // nothing renders inside a closed page, so until then it needs none.
+  const storeRef = React.useRef<ListboxStore | null>(null)
+  if (isActive && !storeRef.current) {
+    storeRef.current = new ListboxStore({ open: false })
+  }
+  const store = storeRef.current
+
+  // Register this page in the popup's page registry. Duplicate IDs: the
+  // first registration wins (warned once in development); if it unmounts a
+  // surviving duplicate is promoted by the registry.
+  React.useEffect(
+    () => tree.registerPage(popupId, pageId, { surfaceId, closeRootOnEsc }),
+    [tree, popupId, pageId, surfaceId, closeRootOnEsc],
+  )
+
+  // Register with root closeAll tracking (a page with no store yet is
+  // closed already).
+  const parentDepth = parentTier.depth
+  const { registerSurface } = parentSettings
+  React.useEffect(() => {
+    return registerSurface(parentDepth, (nextOpen) =>
+      storeRef.current?.setOpen(nextOpen),
+    )
+  }, [registerSurface, parentDepth])
+
+  if (!store) return null
+
+  return (
+    <OpenedSubpage
+      store={store}
+      page={page}
+      parentTier={parentTier}
+      parentSettings={parentSettings}
+      isActive={isActive}
+      closeRootOnEsc={closeRootOnEsc}
+    >
+      {children}
+    </OpenedSubpage>
+  )
+}
+
+/** A page that has opened: its level, and its children while it's open. */
+function OpenedSubpage(props: {
+  store: ListboxStore
+  page: SubpagePlace
+  parentTier: MenuSurfaceTier
+  parentSettings: MenuSurfaceSettings
+  isActive: boolean
+  closeRootOnEsc: boolean
+  children: React.ReactNode
+}) {
+  const {
+    store,
+    page,
+    parentTier,
+    parentSettings,
+    isActive,
+    closeRootOnEsc,
+    children,
+  } = props
+  const { tree, popupId, pageId, surfaceId } = page
 
   // Parent popup open state.
   const parentOpen = parentTier.store.useState('open')
@@ -72,30 +146,11 @@ export function PopupMenuSubpage(props: PopupMenuSubpageProps) {
       }),
     [store, parentTier, surfaceId, pageId],
   )
-  const page = surfaceTier.page as SubpagePlace
-  const { tree, popupId } = page
-
-  const isActive = tree.useState('pageActive', page)
-
-  // Register this page in the popup's page registry. Duplicate IDs: the
-  // first registration wins (warned once in development); if it unmounts a
-  // surviving duplicate is promoted by the registry.
-  React.useEffect(
-    () => tree.registerPage(popupId, pageId, { surfaceId, closeRootOnEsc }),
-    [tree, popupId, pageId, surfaceId, closeRootOnEsc],
-  )
 
   // Sync this page's store open state with popup open + page activity.
   React.useEffect(() => {
     store.setOpen(parentOpen && isActive)
   }, [store, parentOpen, isActive])
-
-  // Register with root closeAll tracking.
-  const parentDepth = parentTier.depth
-  const { registerSurface } = parentSettings
-  React.useEffect(() => {
-    return registerSurface(parentDepth, (nextOpen) => store.setOpen(nextOpen))
-  }, [registerSurface, parentDepth, store])
 
   const parentSurfaceId = tree.useState('pageParentSurfaceId', page)
   const goBack = React.useCallback(() => tree.goBack(popupId), [tree, popupId])
@@ -114,7 +169,8 @@ export function PopupMenuSubpage(props: PopupMenuSubpageProps) {
   )
 
   // The published contexts: the popup's level, with the page's store.
-  const { closeAll, virtualization } = parentSettings
+  const parentDepth = parentTier.depth
+  const { closeAll, registerSurface, virtualization } = parentSettings
   const listboxContextValue = React.useMemo(
     () => ({
       store,
@@ -131,15 +187,13 @@ export function PopupMenuSubpage(props: PopupMenuSubpageProps) {
     [store, parentDepth, parentSettings],
   )
 
-  const shouldRenderChildren = isActive
-
   return (
     <SubpageContext.Provider value={subpageContextValue}>
       <PopupSurfaceIdContext.Provider value={surfaceId}>
         <PopupMenuContext.Provider value={popupMenuContextValue}>
           <ListboxContextProvider.Provider value={listboxContextValue}>
             <SurfaceTierContext.Provider value={surfaceTier}>
-              {shouldRenderChildren ? children : null}
+              {isActive ? children : null}
             </SurfaceTierContext.Provider>
           </ListboxContextProvider.Provider>
         </PopupMenuContext.Provider>

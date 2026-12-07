@@ -1,0 +1,1352 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a page a component inside the popup mounts on its own > in StrictMode: the data-first content sees it, and renders, in the commit that registers it 1`] = `
+{
+  "counts": {
+    "mount": {
+      "nested-wrapper": 4,
+      "other-wrapper": 4,
+      "outer-wrapper": 4,
+      "popupClassName": 6,
+    },
+    "the late page goes": {
+      "nested-wrapper": 2,
+      "other-wrapper": 2,
+      "outer-wrapper": 2,
+      "popupClassName": 2,
+    },
+    "the late page mounts": {
+      "nested-wrapper": 2,
+      "other-wrapper": 2,
+      "outer-wrapper": 2,
+      "popupClassName": 2,
+    },
+    "the late page mounts again": {
+      "nested-wrapper": 2,
+      "other-wrapper": 2,
+      "outer-wrapper": 2,
+      "popupClassName": 2,
+    },
+    "unmount": {},
+  },
+  "steps": [
+    {
+      "inputs": [
+        "root-input=""",
+      ],
+      "log": [
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "outer-wrapper mount",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "nested-wrapper mount",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "other-wrapper mount",
+        "outer-wrapper unmount",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "outer-wrapper mount",
+        "nested-wrapper unmount",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "nested-wrapper mount",
+        "other-wrapper unmount",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "other-wrapper mount",
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+      ],
+      "step": "mount",
+    },
+    {
+      "inputs": [
+        "root-input=""",
+      ],
+      "log": [
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+      ],
+      "step": "the late page mounts",
+    },
+    {
+      "inputs": [
+        "root-input=""",
+      ],
+      "log": [
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+      ],
+      "step": "the late page goes",
+    },
+    {
+      "inputs": [
+        "root-input=""",
+      ],
+      "log": [
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+      ],
+      "step": "the late page mounts again",
+    },
+    {
+      "inputs": [],
+      "log": [
+        "outer-wrapper unmount",
+        "nested-wrapper unmount",
+        "other-wrapper unmount",
+      ],
+      "step": "unmount",
+    },
+  ],
+}
+`;
+
+exports[`a page a component inside the popup mounts on its own > plain: the data-first content sees it, and renders, in the commit that registers it 1`] = `
+{
+  "counts": {
+    "mount": {
+      "nested-wrapper": 2,
+      "other-wrapper": 2,
+      "outer-wrapper": 2,
+      "popupClassName": 3,
+    },
+    "the late page goes": {
+      "nested-wrapper": 1,
+      "other-wrapper": 1,
+      "outer-wrapper": 1,
+      "popupClassName": 1,
+    },
+    "the late page mounts": {
+      "nested-wrapper": 1,
+      "other-wrapper": 1,
+      "outer-wrapper": 1,
+      "popupClassName": 1,
+    },
+    "the late page mounts again": {
+      "nested-wrapper": 1,
+      "other-wrapper": 1,
+      "outer-wrapper": 1,
+      "popupClassName": 1,
+    },
+    "unmount": {},
+  },
+  "steps": [
+    {
+      "inputs": [
+        "root-input=""",
+      ],
+      "log": [
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "outer-wrapper mount",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "nested-wrapper mount",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null,late=null}",
+        "other-wrapper mount",
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+      ],
+      "step": "mount",
+    },
+    {
+      "inputs": [
+        "root-input=""",
+      ],
+      "log": [
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id5}",
+      ],
+      "step": "the late page mounts",
+    },
+    {
+      "inputs": [
+        "root-input=""",
+      ],
+      "log": [
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=null}",
+      ],
+      "step": "the late page goes",
+    },
+    {
+      "inputs": [
+        "root-input=""",
+      ],
+      "log": [
+        "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+        "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4,late=id6}",
+      ],
+      "step": "the late page mounts again",
+    },
+    {
+      "inputs": [],
+      "log": [
+        "outer-wrapper unmount",
+        "nested-wrapper unmount",
+        "other-wrapper unmount",
+      ],
+      "step": "unmount",
+    },
+  ],
+}
+`;
+
+exports[`a page inside a boundary that hides and shows it again > in a Suspense boundary that suspends again: what reads the pages sees every later change, after a reopen too 1`] = `
+[
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id1,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id1,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id1,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id1,late=null}",
+      "outer-wrapper mount",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id1,late=null}",
+      "nested-wrapper mount",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id1,late=null}",
+      "other-wrapper mount",
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+    ],
+    "step": "mount",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [],
+    "step": "the boundary suspends again",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [],
+    "step": "it shows again",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id6}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id6}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id6}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id6}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id6}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id6}",
+    ],
+    "step": "a late page mounts",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=null}",
+    ],
+    "step": "it goes",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id7}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id7}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id7}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id7}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id7}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,suspended=id1,late=id7}",
+    ],
+    "step": "it mounts again",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "outer-wrapper unmount",
+      "nested-wrapper unmount",
+      "other-wrapper unmount",
+    ],
+    "step": "the menu closes",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id8,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id8,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id8,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id8,late=null}",
+      "outer-wrapper mount",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id8,late=null}",
+      "nested-wrapper mount",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,suspended=id8,late=null}",
+      "other-wrapper mount",
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id9,outer/nested=id10,other=id11,suspended=id8,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id9,outer/nested=id10,other=id11,suspended=id8,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id9,outer/nested=id10,other=id11,suspended=id8,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id9,outer/nested=id10,other=id11,suspended=id8,late=null}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id9,outer/nested=id10,other=id11,suspended=id8,late=null}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id9,outer/nested=id10,other=id11,suspended=id8,late=null}",
+    ],
+    "step": "the menu opens again",
+  },
+]
+`;
+
+exports[`a page inside a boundary that hides and shows it again > in an Activity hidden and shown: what reads the pages sees every later change 1`] = `
+[
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,kept=id1,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,kept=id1,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,kept=id1,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,kept=id1,late=null}",
+      "outer-wrapper mount",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,kept=id1,late=null}",
+      "nested-wrapper mount",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=null,outer/nested=null,other=null,kept=id1,late=null}",
+      "other-wrapper mount",
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+    ],
+    "step": "mount",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=null,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=null,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=null,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=null,late=null}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=null,late=null}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=null,late=null}",
+    ],
+    "step": "hidden",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+    ],
+    "step": "shown",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=id6}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=id6}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=id6}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=id6}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=id6}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=id6}",
+    ],
+    "step": "a late page mounts",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "nested-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "other-wrapper render no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "outer-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "nested-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+      "other-wrapper effect no page top=root activeSurface=id2 closesRoot=true pages{outer=id3,outer/nested=id4,other=id5,kept=id1,late=null}",
+    ],
+    "step": "it goes",
+  },
+]
+`;
+
+exports[`consumer components in JSX subpages > in StrictMode: none while closed, mounted while open, gone after 1`] = `
+[
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+      "beside unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+    ],
+    "step": "mount",
+  },
+  {
+    "inputs": [
+      "settings-input=""",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+      "settings unmount",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "push settings",
+  },
+  {
+    "inputs": [
+      "settings-input="acc"",
+    ],
+    "log": [],
+    "step": "type in settings",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+    ],
+    "step": "back to the root",
+  },
+  {
+    "inputs": [
+      "settings-input="acc"",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+      "settings unmount",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "push settings again",
+  },
+  {
+    "inputs": [
+      "deep-input=""",
+    ],
+    "log": [
+      "beside render no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep render deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+      "deep unmount",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+    ],
+    "step": "push deep, a page opened from a page",
+  },
+  {
+    "inputs": [
+      "settings-input=""",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep unmount",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+      "settings unmount",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "back to settings",
+  },
+  {
+    "inputs": [
+      "deep-input=""",
+    ],
+    "log": [
+      "beside render no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep render deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+      "deep unmount",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+    ],
+    "step": "push deep again",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "root onOpenChange false",
+      "beside unmount",
+      "deep unmount",
+    ],
+    "step": "Escape: closes the menu",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+      "beside unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+    ],
+    "step": "open again",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id6,deep=id7,dup=id8,never=id9}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id6,deep=id7,dup=id8,never=id9}",
+    ],
+    "step": "the first page of a duplicate id goes while closed",
+  },
+  {
+    "inputs": [
+      "dup-input=""",
+    ],
+    "log": [
+      "beside render no page top=dup activeSurface=id10 closesRoot=true pages{settings=id6,deep=id7,dup=id10,never=id9}",
+      "dup-second render dup:active surface=id10 parent=id1 closesRoot=true top=dup activeSurface=id10 closesRoot=true pages{settings=id6,deep=id7,dup=id10,never=id9}",
+      "beside effect no page top=dup activeSurface=id10 closesRoot=true pages{settings=id6,deep=id7,dup=id10,never=id9}",
+      "dup-second effect dup:active surface=id10 parent=id1 closesRoot=true top=dup activeSurface=id10 closesRoot=true pages{settings=id6,deep=id7,dup=id10,never=id9}",
+      "dup-second mount",
+      "dup-second unmount",
+      "dup-second effect dup:active surface=id10 parent=id1 closesRoot=true top=dup activeSurface=id10 closesRoot=true pages{settings=id6,deep=id7,dup=id10,never=id9}",
+      "dup-second mount",
+    ],
+    "step": "push the duplicate id: its second page",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "root onOpenChange false",
+      "beside unmount",
+      "dup-second unmount",
+    ],
+    "step": "choose an item: closes the menu",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+      "beside unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+    ],
+    "step": "open again",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "beside unmount",
+    ],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`consumer components in JSX subpages > plain: none while closed, mounted while open, gone after 1`] = `
+[
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+    ],
+    "step": "mount",
+  },
+  {
+    "inputs": [
+      "settings-input=""",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "push settings",
+  },
+  {
+    "inputs": [
+      "settings-input="acc"",
+    ],
+    "log": [],
+    "step": "type in settings",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+    ],
+    "step": "back to the root",
+  },
+  {
+    "inputs": [
+      "settings-input="acc"",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "push settings again",
+  },
+  {
+    "inputs": [
+      "deep-input=""",
+    ],
+    "log": [
+      "beside render no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep render deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+    ],
+    "step": "push deep, a page opened from a page",
+  },
+  {
+    "inputs": [
+      "settings-input=""",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep unmount",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "back to settings",
+  },
+  {
+    "inputs": [
+      "deep-input=""",
+    ],
+    "log": [
+      "beside render no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep render deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+    ],
+    "step": "push deep again",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "root onOpenChange false",
+      "beside unmount",
+      "deep unmount",
+    ],
+    "step": "Escape: closes the menu",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+    ],
+    "step": "open again",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id6,deep=id7,dup=id8,never=id9}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id6,deep=id7,dup=id8,never=id9}",
+    ],
+    "step": "the first page of a duplicate id goes while closed",
+  },
+  {
+    "inputs": [
+      "dup-input=""",
+    ],
+    "log": [
+      "beside render no page top=dup activeSurface=id10 closesRoot=true pages{settings=id6,deep=id7,dup=id10,never=id9}",
+      "dup-second render dup:active surface=id10 parent=id1 closesRoot=true top=dup activeSurface=id10 closesRoot=true pages{settings=id6,deep=id7,dup=id10,never=id9}",
+      "beside effect no page top=dup activeSurface=id10 closesRoot=true pages{settings=id6,deep=id7,dup=id10,never=id9}",
+      "dup-second effect dup:active surface=id10 parent=id1 closesRoot=true top=dup activeSurface=id10 closesRoot=true pages{settings=id6,deep=id7,dup=id10,never=id9}",
+      "dup-second mount",
+    ],
+    "step": "push the duplicate id: its second page",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "root onOpenChange false",
+      "beside unmount",
+      "dup-second unmount",
+    ],
+    "step": "choose an item: closes the menu",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+    ],
+    "step": "open again",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "beside unmount",
+    ],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`consumer components in JSX subpages > with a kept-mounted popup, in StrictMode: none while closed, mounted while open, gone after 1`] = `
+[
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+      "beside unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+    ],
+    "step": "mount",
+  },
+  {
+    "inputs": [
+      "settings-input=""",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+      "settings unmount",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "push settings",
+  },
+  {
+    "inputs": [
+      "settings-input="acc"",
+    ],
+    "log": [],
+    "step": "type in settings",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+    ],
+    "step": "back to the root",
+  },
+  {
+    "inputs": [
+      "settings-input="acc"",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+      "settings unmount",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "push settings again",
+  },
+  {
+    "inputs": [
+      "deep-input=""",
+    ],
+    "log": [
+      "beside render no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep render deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+      "deep unmount",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+    ],
+    "step": "push deep, a page opened from a page",
+  },
+  {
+    "inputs": [
+      "settings-input=""",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep unmount",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+      "settings unmount",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "back to settings",
+  },
+  {
+    "inputs": [
+      "deep-input=""",
+    ],
+    "log": [
+      "beside render no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep render deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+      "deep unmount",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+    ],
+    "step": "push deep again",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "root onOpenChange false",
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+    ],
+    "step": "Escape: closes the menu",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [],
+    "step": "open again",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [],
+    "step": "the first page of a duplicate id goes while closed",
+  },
+  {
+    "inputs": [
+      "dup-input=""",
+    ],
+    "log": [
+      "beside render no page top=dup activeSurface=id6 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "dup-second render dup:active surface=id6 parent=id1 closesRoot=true top=dup activeSurface=id6 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "beside effect no page top=dup activeSurface=id6 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "dup-second effect dup:active surface=id6 parent=id1 closesRoot=true top=dup activeSurface=id6 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "dup-second mount",
+      "dup-second unmount",
+      "dup-second effect dup:active surface=id6 parent=id1 closesRoot=true top=dup activeSurface=id6 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "dup-second mount",
+    ],
+    "step": "push the duplicate id: its second page",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "root onOpenChange false",
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "dup-second unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+    ],
+    "step": "choose an item: closes the menu",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [],
+    "step": "open again",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "beside unmount",
+    ],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`consumer components in JSX subpages > with a kept-mounted popup: none while closed, mounted while open, gone after 1`] = `
+[
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+      "beside mount",
+    ],
+    "step": "mount",
+  },
+  {
+    "inputs": [
+      "settings-input=""",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "push settings",
+  },
+  {
+    "inputs": [
+      "settings-input="acc"",
+    ],
+    "log": [],
+    "step": "type in settings",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+    ],
+    "step": "back to the root",
+  },
+  {
+    "inputs": [
+      "settings-input="acc"",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "push settings again",
+  },
+  {
+    "inputs": [
+      "deep-input=""",
+    ],
+    "log": [
+      "beside render no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep render deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+    ],
+    "step": "push deep, a page opened from a page",
+  },
+  {
+    "inputs": [
+      "settings-input=""",
+    ],
+    "log": [
+      "beside render no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings render settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep unmount",
+      "beside effect no page top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings effect settings:active surface=id2 parent=id1 closesRoot=false top=settings activeSurface=id2 closesRoot=false pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings mount",
+    ],
+    "step": "back to settings",
+  },
+  {
+    "inputs": [
+      "deep-input=""",
+    ],
+    "log": [
+      "beside render no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep render deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "settings unmount",
+      "beside effect no page top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep effect deep:active surface=id3 parent=id2 closesRoot=true top=deep activeSurface=id3 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep mount",
+    ],
+    "step": "push deep again",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "root onOpenChange false",
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+      "deep unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id4,never=id5}",
+    ],
+    "step": "Escape: closes the menu",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [],
+    "step": "open again",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [],
+    "step": "the first page of a duplicate id goes while closed",
+  },
+  {
+    "inputs": [
+      "dup-input=""",
+    ],
+    "log": [
+      "beside render no page top=dup activeSurface=id6 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "dup-second render dup:active surface=id6 parent=id1 closesRoot=true top=dup activeSurface=id6 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "beside effect no page top=dup activeSurface=id6 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "dup-second effect dup:active surface=id6 parent=id1 closesRoot=true top=dup activeSurface=id6 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "dup-second mount",
+    ],
+    "step": "push the duplicate id: its second page",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "root onOpenChange false",
+      "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+      "dup-second unmount",
+      "beside effect no page top=root activeSurface=id1 closesRoot=true pages{settings=id2,deep=id3,dup=id6,never=id5}",
+    ],
+    "step": "choose an item: closes the menu",
+  },
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [],
+    "step": "open again",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "beside unmount",
+    ],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`consumer components in data-first subpages > in StrictMode: the component around each page mounts with the menu 1`] = `
+{
+  "nested-wrapper": 4,
+  "other-wrapper": 4,
+  "outer-wrapper": 4,
+  "popupClassName": 6,
+}
+`;
+
+exports[`consumer components in data-first subpages > in StrictMode: the component around each page mounts with the menu 2`] = `
+[
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "outer-wrapper mount",
+      "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "nested-wrapper mount",
+      "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "other-wrapper mount",
+      "outer-wrapper unmount",
+      "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "outer-wrapper mount",
+      "nested-wrapper unmount",
+      "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "nested-wrapper mount",
+      "other-wrapper unmount",
+      "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "other-wrapper mount",
+      "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+    ],
+    "step": "mount",
+  },
+  {
+    "inputs": [
+      "outer-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner render outer:active surface=id2 parent=id1 closesRoot=true top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper render no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper render no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-wrapper effect no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner effect outer:active surface=id2 parent=id1 closesRoot=true top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner mount",
+      "nested-wrapper effect no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper effect no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner unmount",
+      "outer-inner effect outer:active surface=id2 parent=id1 closesRoot=true top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner mount",
+    ],
+    "step": "push outer",
+  },
+  {
+    "inputs": [
+      "nested-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper render no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-inner render outer/nested:active surface=id3 parent=id2 closesRoot=true top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper render no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner unmount",
+      "outer-wrapper effect no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper effect no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-inner effect outer/nested:active surface=id3 parent=id2 closesRoot=true top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-inner mount",
+      "other-wrapper effect no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-inner unmount",
+      "nested-inner effect outer/nested:active surface=id3 parent=id2 closesRoot=true top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-inner mount",
+    ],
+    "step": "push nested",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "outer-wrapper unmount",
+      "nested-wrapper unmount",
+      "nested-inner unmount",
+      "other-wrapper unmount",
+    ],
+    "step": "Escape: closes the menu",
+  },
+  {
+    "inputs": [],
+    "log": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`consumer components in data-first subpages > plain: the component around each page mounts with the menu 1`] = `
+{
+  "nested-wrapper": 2,
+  "other-wrapper": 2,
+  "outer-wrapper": 2,
+  "popupClassName": 3,
+}
+`;
+
+exports[`consumer components in data-first subpages > plain: the component around each page mounts with the menu 2`] = `
+[
+  {
+    "inputs": [
+      "root-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "outer-wrapper mount",
+      "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "nested-wrapper mount",
+      "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=null,outer/nested=null,other=null}",
+      "other-wrapper mount",
+      "outer-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper render no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper effect no page top=root activeSurface=id1 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+    ],
+    "step": "mount",
+  },
+  {
+    "inputs": [
+      "outer-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner render outer:active surface=id2 parent=id1 closesRoot=true top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper render no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper render no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-wrapper effect no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner effect outer:active surface=id2 parent=id1 closesRoot=true top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner mount",
+      "nested-wrapper effect no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper effect no page top=outer activeSurface=id2 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+    ],
+    "step": "push outer",
+  },
+  {
+    "inputs": [
+      "nested-input=""",
+    ],
+    "log": [
+      "outer-wrapper render no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper render no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-inner render outer/nested:active surface=id3 parent=id2 closesRoot=true top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "other-wrapper render no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "outer-inner unmount",
+      "outer-wrapper effect no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-wrapper effect no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-inner effect outer/nested:active surface=id3 parent=id2 closesRoot=true top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+      "nested-inner mount",
+      "other-wrapper effect no page top=outer/nested activeSurface=id3 closesRoot=true pages{outer=id2,outer/nested=id3,other=id4}",
+    ],
+    "step": "push nested",
+  },
+  {
+    "inputs": [],
+    "log": [
+      "outer-wrapper unmount",
+      "nested-wrapper unmount",
+      "nested-inner unmount",
+      "other-wrapper unmount",
+    ],
+    "step": "Escape: closes the menu",
+  },
+  {
+    "inputs": [],
+    "log": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`subpages rendered on the server, in an inline root > render what they rendered, and run no effect 1`] = `
+{
+  "data": "<div bazzaui-command-menu-surface=""><div role="status" aria-live="polite" aria-atomic="true" style="clip-path:inset(50%);overflow:hidden;white-space:nowrap;border:0;padding:0;width:1px;height:1px;margin:-1px;position:fixed;top:0;left:0"></div><input data-testid="root-input" bazzaui-command-menu-input="" id="" type="text" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="" autoComplete="off" autoCorrect="off" spellCheck="false" value=""/><div bazzaui-command-menu-list="" id="" role="listbox" aria-label="Menu" tabindex="0" data-popup-menu-list=""><div data-subpage-trigger="" data-testid="open-outer" bazzaui-command-menu-subpage-trigger="" id="outer" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">outer</div><div data-subpage-trigger="" data-testid="open-other" bazzaui-command-menu-subpage-trigger="" id="other" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">other</div></div></div>",
+  "dataLog": [],
+  "jsx": "<div bazzaui-command-menu-surface=""><div role="status" aria-live="polite" aria-atomic="true" style="clip-path:inset(50%);overflow:hidden;white-space:nowrap;border:0;padding:0;width:1px;height:1px;margin:-1px;position:fixed;top:0;left:0"></div><input data-testid="root-input" bazzaui-command-menu-input="" id="" type="text" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="" autoComplete="off" autoCorrect="off" spellCheck="false" value=""/><div bazzaui-command-menu-list="" id="" role="listbox" aria-label="Suggestions" tabindex="0" data-popup-menu-list=""><div data-subpage-trigger="" bazzaui-command-menu-subpage-trigger="" id="item-_R_1dab_" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Settings</div><div data-subpage-trigger="" bazzaui-command-menu-subpage-trigger="" id="item-_R_2dab_" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Duplicate</div></div></div>",
+  "jsxLog": [
+    "beside render no page top=root activeSurface=id1 closesRoot=true pages{settings=null,deep=null,dup=null,never=null}",
+  ],
+}
+`;
