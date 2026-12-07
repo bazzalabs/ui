@@ -574,6 +574,78 @@ export function hasResults(state: ListboxState): boolean {
 }
 
 // ============================================================================
+// Row subscriptions
+//
+// What a row reads, it reads through one subscription (`subscribeRow`)
+// instead of the store's own: the store tells every row of a change, except
+// a highlight move, which it tells only the rows it moves from and to
+// (UI-837). Exported from this module only, off the published type.
+// ============================================================================
+
+/** A row's subscription: its listener, and the highlight it reads. */
+export interface RowSubscription {
+  readonly listener: () => void
+  /** Its `highlightKey`: change it with `rekeyRow`, never by hand. */
+  key: string | null
+}
+
+let rowAccess: {
+  subscribe: (store: ListboxStore, row: RowSubscription) => () => void
+  rekey: (store: ListboxStore, row: RowSubscription, key: string | null) => void
+}
+
+/**
+ * Subscribes a row's listener to the store. It hears every change but a
+ * highlight move (`highlightedId` and `highlightSource` changing alone),
+ * which it hears only when the highlight moves from or to its `key`: a
+ * row's selectors may read the highlight only by comparing it with its own
+ * id, its key (`null` when they don't read it).
+ */
+export function subscribeRow(
+  store: ListboxStore,
+  row: RowSubscription,
+): () => void {
+  return rowAccess.subscribe(store, row)
+}
+
+/**
+ * Moves a row's subscription to another highlight `key` (a row whose value
+ * it infers from its text has none until it reads it), without subscribing
+ * it again.
+ */
+export function rekeyRow(
+  store: ListboxStore,
+  row: RowSubscription,
+  key: string | null,
+): void {
+  rowAccess.rekey(store, row, key)
+}
+
+/** State fields a highlight move changes, and nothing else does alone. */
+const HIGHLIGHT_FIELDS: ReadonlySet<PropertyKey> =
+  /* @__PURE__ */ new Set<PropertyKey>(['highlightedId', 'highlightSource'])
+
+/** Whether `next` differs from `prev` in its highlight fields alone. */
+function onlyHighlightChanged(prev: ListboxState, next: ListboxState): boolean {
+  for (const key of Reflect.ownKeys(next)) {
+    if (HIGHLIGHT_FIELDS.has(key)) continue
+    if (
+      !Object.is(
+        (prev as unknown as Record<PropertyKey, unknown>)[key],
+        (next as unknown as Record<PropertyKey, unknown>)[key],
+      )
+    ) {
+      return false
+    }
+  }
+  // A field `next` dropped
+  for (const key of Reflect.ownKeys(prev)) {
+    if (!HIGHLIGHT_FIELDS.has(key) && !(key in next)) return false
+  }
+  return true
+}
+
+// ============================================================================
 // Selection preview
 //
 // The rows a range or drag selection would change, which show the opposite
@@ -594,7 +666,7 @@ const NO_PENDING: ReadonlySet<string> = /* @__PURE__ */ new Set()
 /**
  * Whether a range or drag selection would change a row's checked state (and
  * shows the opposite of it). A key selector: read it with
- * `useStore(store, isPending, id)`.
+ * `useRowState(store, null, isPending, id, undefined)`.
  */
 export function isPending(state: ListboxState, rowId: string): boolean {
   return (state as StateWithPending)[pendingKey]?.has(rowId) ?? false
@@ -1500,6 +1572,19 @@ export class ListboxStore extends ReactStore<
         ),
     }
     popupActionsAccess = (store) => store.#popupActions
+    rowAccess = {
+      subscribe: (store, row) => store.#subscribeRow(row),
+      rekey: (store, row, key) => {
+        if (row.key === key) return
+        if (!store.#rowListeners.has(row.listener)) {
+          row.key = key
+          return
+        }
+        store.#unkeyRow(row)
+        row.key = key
+        store.#keyRow(row)
+      },
+    }
   }
 
   constructor(
@@ -1584,6 +1669,8 @@ export class ListboxStore extends ReactStore<
         }
       } else {
         this.#pendingAutoHighlight = null
+        // Its rows' order isn't read while it's closed
+        this.#unwatchNavOrder()
         // Clear search and highlight on close
         // When 'after-exit', search is cleared by Root after animation completes
         if (this.context.clearSearchOnClose === true) {
@@ -1623,6 +1710,82 @@ export class ListboxStore extends ReactStore<
         }
       }
     })
+
+    // The rows' subscriptions (`subscribeRow`), after the observers above,
+    // as the rows' own subscriptions came after them
+    this.#rowState = this.state
+    this.subscribe(this.#notifyRows)
+  }
+
+  /** Every row's listener (`subscribeRow`). */
+  #rowListeners = new Set<() => void>()
+  /**
+   * Row listeners by the highlight they read (`subscribeRow`'s key): one
+   * listener, or a set of them for rows that share a value.
+   */
+  #highlightListeners = new Map<string, (() => void) | Set<() => void>>()
+  /** The state the rows last heard of. */
+  #rowState!: ListboxState
+
+  #subscribeRow(row: RowSubscription) {
+    this.#rowListeners.add(row.listener)
+    this.#keyRow(row)
+    return () => {
+      this.#rowListeners.delete(row.listener)
+      this.#unkeyRow(row)
+    }
+  }
+
+  /** Files a row's listener under its highlight key. */
+  #keyRow({ key, listener }: RowSubscription) {
+    if (key === null) return
+    const keyed = this.#highlightListeners
+    const current = keyed.get(key)
+    if (current === undefined) keyed.set(key, listener)
+    else if (typeof current === 'function') {
+      keyed.set(key, new Set([current, listener]))
+    } else current.add(listener)
+  }
+
+  /** Takes a row's listener out from under its highlight key. */
+  #unkeyRow({ key, listener }: RowSubscription) {
+    if (key === null) return
+    const keyed = this.#highlightListeners
+    const current = keyed.get(key)
+    if (current === listener) keyed.delete(key)
+    else if (current !== undefined && typeof current !== 'function') {
+      current.delete(listener)
+      if (current.size === 0) keyed.delete(key)
+    }
+  }
+
+  /** Calls the row listeners keyed on `highlightKey`. */
+  #notifyHighlight(highlightKey: string) {
+    const keyed = this.#highlightListeners.get(highlightKey)
+    if (keyed === undefined) return
+    if (typeof keyed === 'function') keyed()
+    else for (const listener of keyed) listener()
+  }
+
+  /**
+   * Tells the rows of a change: all of them, or for a highlight move, the
+   * ones it moves from and to. Compared with what they last heard of, so a
+   * change made from inside another listener (which the store then tells
+   * only of the latest state) reaches them whole.
+   */
+  #notifyRows = (state: ListboxState) => {
+    const prev = this.#rowState
+    if (prev === state) return
+    this.#rowState = state
+    if (!onlyHighlightChanged(prev, state)) {
+      for (const listener of this.#rowListeners) listener()
+      return
+    }
+    const from = prev.highlightedId
+    const to = state.highlightedId
+    if (from === to) return
+    if (from !== null) this.#notifyHighlight(from)
+    if (to !== null) this.#notifyHighlight(to)
   }
 
   // The controlled values. `open`, `openProp`, `search` and `searchProp` in
@@ -2149,8 +2312,10 @@ export class ListboxStore extends ReactStore<
     ref: React.RefObject<HTMLElement | null>,
   ): () => void {
     this.context.refs.itemRefs.set(id, ref)
+    this.#itemRefsVersion++
     return () => {
       this.context.refs.itemRefs.delete(id)
+      this.#itemRefsVersion++
     }
   }
 
@@ -2446,6 +2611,20 @@ export class ListboxStore extends ReactStore<
    * rows without registering them again.
    */
   #navCache: { source: readonly string[]; ids: readonly string[] } | null = null
+  /**
+   * Once `#navCache` is checked right, the tree its elements are in, watched
+   * for the elements added or removed in it (`MutationObserver`), which is
+   * how rows move: while nothing was, and no item's ref changed
+   * (`#itemRefsVersion`), the order is still right, without checking it
+   * again (UI-837).
+   */
+  #navWatch: {
+    observer: MutationObserver
+    dirty: boolean
+    refs: number
+  } | null = null
+  /** Counts item ref registrations and removals (`registerItemRef`). */
+  #itemRefsVersion = 0
 
   /** The rows a data-first list published (the Data adapter), or `null`. */
   #dataRows: CollectionSnapshot | null = null
@@ -3084,7 +3263,7 @@ export class ListboxStore extends ReactStore<
   // ============================================================================
 
   highlightNext() {
-    const visibleIds = this.getVisibleItemIds()
+    const visibleIds = this.#visibleNavIds()
 
     if (visibleIds.length === 0) return
 
@@ -3105,7 +3284,7 @@ export class ListboxStore extends ReactStore<
   }
 
   highlightPrev() {
-    const visibleIds = this.getVisibleItemIds()
+    const visibleIds = this.#visibleNavIds()
 
     if (visibleIds.length === 0) return
 
@@ -3306,10 +3485,15 @@ export class ListboxStore extends ReactStore<
   }
 
   getVisibleItemIds(): string[] {
+    return [...this.#visibleNavIds()]
+  }
+
+  /** `getVisibleItemIds()`, without copying it. */
+  #visibleNavIds(): readonly string[] {
     this.flushPendingRegistrations()
     const ids = this.#navIds()
     if (this.#ordered) this.#warnUnregisteredOrderedItems(ids)
-    return [...ids]
+    return ids
   }
 
   /**
@@ -3329,6 +3513,7 @@ export class ListboxStore extends ReactStore<
     const cached = this.#validNavCache(navOrder)
     if (cached) return cached
     const ids = sortByDocument(navOrder, this.#itemElementOf)
+    this.#unwatchNavOrder()
     this.#navCache = { source: navOrder, ids }
     return ids
   }
@@ -3336,10 +3521,65 @@ export class ListboxStore extends ReactStore<
   /** The sorted navigation order kept for `navOrder`, while it's still right. */
   #validNavCache(navOrder: readonly string[]): readonly string[] | null {
     const cached = this.#navCache
-    return cached?.source === navOrder &&
-      inDocumentOrder(cached.ids, this.#itemElementOf)
-      ? cached.ids
-      : null
+    if (cached?.source !== navOrder) return null
+    if (this.#navOrderUnchanged()) return cached.ids
+    if (!inDocumentOrder(cached.ids, this.#itemElementOf)) return null
+    this.#watchNavOrder(cached.ids)
+    return cached.ids
+  }
+
+  /**
+   * Whether no element was added or removed in the watched tree, and no
+   * item's ref changed, since `#navCache` was checked right.
+   */
+  #navOrderUnchanged(): boolean {
+    const watch = this.#navWatch
+    if (!watch || watch.dirty || watch.refs !== this.#itemRefsVersion) {
+      return false
+    }
+    // What happened in this task, before the observer hears of it
+    if (watch.observer.takeRecords().length > 0) {
+      this.#unwatchNavOrder()
+      return false
+    }
+    return true
+  }
+
+  /**
+   * Watches what `ids`' elements are in, once their order is checked right:
+   * the List, when it holds them all, else their tree (a document, or a
+   * shadow root). Elements in more than one tree aren't watched: their order
+   * is checked on every read, as before.
+   */
+  #watchNavOrder(ids: readonly string[]) {
+    this.#unwatchNavOrder()
+    const first = ids.length > 0 ? this.#itemElementOf(ids[0]!) : null
+    const Observer = first?.ownerDocument.defaultView?.MutationObserver
+    if (!first || !Observer) return
+    const list = this.context.refs.listRef.current
+    let root: Node | null = list
+    const tree = first.getRootNode()
+    for (const id of ids) {
+      const element = this.#itemElementOf(id)
+      if (element?.getRootNode() !== tree) return
+      if (root !== null && !root.contains(element)) root = null
+    }
+    root ??= tree
+    const watch = {
+      observer: new Observer(() => {
+        watch.dirty = true
+        watch.observer.disconnect()
+      }),
+      dirty: false,
+      refs: this.#itemRefsVersion,
+    }
+    watch.observer.observe(root, { childList: true, subtree: true })
+    this.#navWatch = watch
+  }
+
+  #unwatchNavOrder() {
+    this.#navWatch?.observer.disconnect()
+    this.#navWatch = null
   }
 
   /** A registered item's element, by its id. */
@@ -3369,7 +3609,7 @@ export class ListboxStore extends ReactStore<
    * Returns -1 if the item is not found or not visible.
    */
   getVisibleItemIndex(id: string): number {
-    return this.getVisibleItemIds().indexOf(id)
+    return this.#visibleNavIds().indexOf(id)
   }
 
   /**

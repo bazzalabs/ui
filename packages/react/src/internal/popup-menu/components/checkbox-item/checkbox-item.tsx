@@ -1,6 +1,5 @@
 'use client'
 
-import { useStore } from '@base-ui/utils/store'
 import { useStableCallback } from '@base-ui/utils/useStableCallback'
 import type { CheckboxItemFields } from '@bazza-ui/menu-core'
 import * as React from 'react'
@@ -18,6 +17,7 @@ import {
   useComposedHandler,
   usePart,
 } from '../../../../utils/use-part.js'
+import { useRowState } from '../../../listbox/hooks/use-row-state.js'
 import { ItemContext } from '../../../listbox/index.js'
 import { isPending } from '../../../listbox/store/ListboxStore.js'
 import {
@@ -227,7 +227,7 @@ export const PopupMenuCheckboxItem = /* @__PURE__ */ React.forwardRef<
   // A range or drag selection previews the opposite of the committed state
   // for each item it would change, in the surface's store.
   const { store } = useMenuEnclosingSurface()
-  const pending = useStore(store, isPending, item.storeId)
+  const pending = useRowState(store, null, isPending, item.storeId, undefined)
   const displayChecked = pending ? !checked : checked
 
   const commitOwn = React.useCallback(

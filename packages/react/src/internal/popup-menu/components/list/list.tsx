@@ -21,6 +21,7 @@ import {
 import {
   groupNames,
   groupNameText,
+  type ListboxState,
 } from '../../../listbox/store/ListboxStore.js'
 import {
   getSlotAttribute,
@@ -56,6 +57,14 @@ export interface PopupMenuListChildrenState {
 
 // List doesn't expose data attributes - using empty state
 export interface PopupMenuListState extends Record<string, unknown> {}
+
+/**
+ * The highlight, while the List shows it as its `aria-activedescendant`
+ * (`shows`): else `null`, so a highlight move doesn't render the List.
+ */
+function activeDescendant(state: ListboxState, shows: boolean): string | null {
+  return shows ? state.highlightedId : null
+}
 
 export interface PopupMenuListProps
   extends Omit<
@@ -286,12 +295,12 @@ export const PopupMenuListPrimitive = /* @__PURE__ */ React.forwardRef<
   const search = store.useState('search')
   const filteredCount = store.useState('filteredCount')
   const hasInput = store.useState('hasInput')
-  const highlightedId = store.useState('highlightedId')
   const listId = store.context.listId
 
   // When there's no Input, the List should receive focus and handle keyboard nav
   // Note: Auto-focus is handled by Surface when it becomes the focus owner
   const shouldHandleKeyboard = !hasInput && !popupMenuDisabled
+  const highlightedId = useStore(store, activeDescendant, shouldHandleKeyboard)
 
   // Use centralized keyboard navigation hook
   const { handleKeyDown } = usePopupMenuKeyboard({

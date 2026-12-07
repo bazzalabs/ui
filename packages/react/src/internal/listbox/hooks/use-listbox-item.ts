@@ -1,6 +1,5 @@
 'use client'
 
-import { useStore } from '@base-ui/utils/store'
 import * as React from 'react'
 import { preventedBeforePart } from '../../../utils/use-part.js'
 import { useMaybeCollectionRows } from '../contexts/collection-row-context.js'
@@ -20,6 +19,7 @@ import {
 } from '../store/ListboxStore.js'
 import { normalizeValue } from '../utils/normalize.js'
 import { useRowPositionOf } from './use-row-position.js'
+import { useRowState } from './use-row-state.js'
 
 /**
  * Aim guard refs for submenu navigation.
@@ -402,8 +402,15 @@ export function useListboxItem(
 
   // Its state in one number (`itemRowFlags`): whether it's highlighted and
   // shows, and its row's edges, so a keystroke only re-renders the rows
-  // whose answer changes, through one subscription a row (UI-836)
-  const flags = useStore(store, itemRowFlags, registrationId, positionId)
+  // whose answer changes, through one subscription a row (UI-836), which a
+  // highlight move reaches only if it moves from or to this row (UI-837)
+  const flags = useRowState(
+    store,
+    registrationId,
+    itemRowFlags,
+    registrationId,
+    positionId,
+  )
   const isHighlighted = (flags & ITEM_HIGHLIGHTED) !== 0
   const passesFilter = (flags & ITEM_VISIBLE) !== 0
   const storePosition = useRowPositionOf(flags >> ITEM_POSITION_SHIFT)
