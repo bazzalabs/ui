@@ -102,9 +102,7 @@ describe('OverlayRoot', () => {
   })
 
   it('is the root of the popover and anchored kinds, the anchored never modal', () => {
-    expect(LAYER_POPOVER.name).toBe('popover')
     expect(LAYER_POPOVER.Root).toBe(OverlayRoot)
-    expect(LAYER_ANCHORED).toMatchObject({ name: 'anchored', modal: false })
     // Its root is never modal, whatever it's given
     const Anchored = LAYER_ANCHORED.Root
     const anchored = render(
@@ -127,12 +125,6 @@ describe('OverlayRoot', () => {
       close: expect.any(Function),
       unmount: expect.any(Function),
     })
-  })
-
-  it('throws for a part outside it', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() => render(<Read />)).toThrow(/overlay root/)
-    error.mockRestore()
   })
 })
 

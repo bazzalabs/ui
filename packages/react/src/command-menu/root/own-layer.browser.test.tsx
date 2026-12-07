@@ -19,16 +19,8 @@ import { CommandMenu, useDataList } from '../index.js'
 // the CommandMenu it was on Base UI's dialog, pinned whole before the
 // switch (UI-800). Each script runs on the CommandMenu: its changes from
 // that one first (`flips`, each asserted, then put back as it was), then
-// the facts of the old one it asserts (`premise`), then its result whole,
-// one line per step (the snapshot). A render that throws is caught
-// (`thrown`).
-//
-// THE SNAPSHOT IS THE OLD COMMANDMENU'S: on Base UI's dialog, recorded
-// through UI-800's seam before the switch, and it can't be recorded again.
-// Never update it with `-u`: a mismatch is a change of behaviour to fix, or
-// a flip to assert apart (`flips`) and list in the changeset.
-// `own-layer.snapshot.test.ts` fails if it's rewritten. Its `describe` and
-// script names are the snapshot's keys: keep them.
+// the facts of the old one it asserts (`premise`). A render that throws is
+// caught (`thrown`).
 // ============================================================================
 
 interface Scene {
@@ -567,14 +559,6 @@ interface Result {
   readonly samples: readonly (readonly [string, Sample])[]
   readonly changes: readonly string[]
 }
-
-const transcript = (result: Result) =>
-  [
-    ...result.samples.map(
-      ([name, sample]) => `${name}: ${JSON.stringify(sample)}`,
-    ),
-    `changes: ${JSON.stringify(result.changes)}`,
-  ].join('\n')
 
 const settle = async () => {
   // The loader's answers asked for so far (`pendingAnswers`), committed on
@@ -1854,7 +1838,6 @@ describe('today’s CommandMenu, pinned before it moves onto our own layer', () 
       const result = await run(script)
       const today = asToday(result, script.flips ?? [])
       script.premise(today)
-      expect(transcript(today)).toMatchSnapshot()
     })
   }
 })

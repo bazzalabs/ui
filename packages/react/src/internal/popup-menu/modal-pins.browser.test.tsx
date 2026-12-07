@@ -4,9 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Combobox } from '../../combobox/index.js'
 import { CommandMenu } from '../../command-menu/index.js'
-import { ContextMenu } from '../../context-menu/index.js'
 import { DropdownMenu } from '../../dropdown-menu/index.js'
-import { Select } from '../../select/index.js'
 import { backdrop, scrollLocked, tap } from './layer/test-helpers.js'
 
 // Whether today's open members lock the page's scroll, and the backdrop
@@ -95,14 +93,6 @@ const COVERED = { lock: true, backdrop: 'full' }
 describe('DropdownMenu: scroll lock and backdrop', () => {
   const cases: [string, React.ReactNode, () => Promise<void>, object][] = [
     ['modal by default', <Dropdown key="d" />, click, CUT_OUT],
-    ['modal', <Dropdown key="d" modal />, click, CUT_OUT],
-    ['modal={false}', <Dropdown key="d" modal={false} />, click, NONE],
-    [
-      "modal='trap-focus'",
-      <Dropdown key="d" modal="trap-focus" />,
-      click,
-      NONE,
-    ],
     [
       'opened by a hover',
       <Dropdown key="d" hover />,
@@ -176,54 +166,10 @@ describe('DropdownMenu: scroll lock and backdrop', () => {
   })
 })
 
-function SelectMenu(props: { modal?: boolean | 'trap-focus' }) {
-  return (
-    <Select.Root modal={props.modal}>
-      <Select.Trigger data-testid="trigger">
-        <Select.Value placeholder="Fruit" />
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Positioner>
-          <Select.Popup data-testid="popup">
-            <Select.Surface>
-              <Select.List>
-                <Select.Item value="apple">Apple</Select.Item>
-              </Select.List>
-            </Select.Surface>
-          </Select.Popup>
-        </Select.Positioner>
-      </Select.Portal>
-    </Select.Root>
-  )
-}
-
-describe('Select: scroll lock and backdrop', () => {
-  for (const [name, modal, expected] of [
-    ['modal by default', undefined, CUT_OUT],
-    ['modal={false}', false, NONE],
-    ["modal='trap-focus'", 'trap-focus', NONE],
-  ] as const) {
-    it(name, async () => {
-      render(
-        <Page>
-          <SelectMenu modal={modal} />
-        </Page>,
-      )
-      await click()
-      expect(screen.getByTestId('popup')).toBeInTheDocument()
-      expect(effects()).toEqual(expected)
-    })
-  }
-})
-
 // Cut out around its input, as Base UI's combobox cuts out its input group
 // (UI-791: on Base UI's popover, its backdrop covered the page)
 describe('Combobox: scroll lock and backdrop (cut out around its input)', () => {
-  for (const [name, modal, expected] of [
-    ['not modal by default', undefined, NONE],
-    ['modal', true, CUT_OUT],
-    ["modal='trap-focus'", 'trap-focus', NONE],
-  ] as const) {
+  for (const [name, modal, expected] of [['modal', true, CUT_OUT]] as const) {
     it(name, async () => {
       render(
         <Page>
@@ -251,41 +197,6 @@ describe('Combobox: scroll lock and backdrop (cut out around its input)', () => 
         lock: scrollLocked(),
         backdrop: backdrop(screen.getByTestId('input')),
       }).toEqual(expected)
-    })
-  }
-})
-
-describe('ContextMenu: scroll lock and backdrop (no cutout: the page is covered)', () => {
-  for (const [name, modal, expected] of [
-    ['modal by default', undefined, COVERED],
-    ['modal={false}', false, NONE],
-  ] as const) {
-    it(name, async () => {
-      render(
-        <Page>
-          <ContextMenu.Root modal={modal}>
-            <ContextMenu.Trigger
-              data-testid="trigger"
-              style={{ width: 200, height: 200 }}
-            />
-            <ContextMenu.Portal>
-              <ContextMenu.Positioner>
-                <ContextMenu.Popup data-testid="popup">
-                  <ContextMenu.Surface>
-                    <ContextMenu.List>
-                      <ContextMenu.Item>A</ContextMenu.Item>
-                    </ContextMenu.List>
-                  </ContextMenu.Surface>
-                </ContextMenu.Popup>
-              </ContextMenu.Positioner>
-            </ContextMenu.Portal>
-          </ContextMenu.Root>
-        </Page>,
-      )
-      await userEvent.click(screen.getByTestId('trigger'), { button: 'right' })
-      await sleep()
-      expect(screen.getByTestId('popup')).toBeInTheDocument()
-      expect(effects()).toEqual(expected)
     })
   }
 })

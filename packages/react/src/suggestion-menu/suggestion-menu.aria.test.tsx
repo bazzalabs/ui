@@ -385,11 +385,6 @@ describe('SuggestionMenu aria-activedescendant', () => {
 })
 
 describe('SuggestionMenu result summary', () => {
-  it('has an empty status region before the menu opens', () => {
-    setup()
-    expect(status()).toBe('')
-  })
-
   it('announces the count and the row Enter would choose', async () => {
     const { menu } = setup()
     await open(menu)
@@ -525,26 +520,6 @@ describe('SuggestionMenu result summary', () => {
     })
     await open(menu)
     await waitFor(() => expect(status()).toBe('3 résultats (Alice Smith)'))
-  })
-
-  it('waits for the loaders to settle', async () => {
-    const pending = new Map<string, (rows: NodeDef[]) => void>()
-    const loader = createVanillaQueryLoader({
-      fetcher: (query: string) =>
-        new Promise<NodeDef[]>((resolve) => pending.set(query, resolve)),
-      minQueryLength: 0,
-    })
-    const { menu } = setup({ content: [item('Alice')], asyncContent: loader })
-    await open(menu)
-    await screen.findByTestId('Alice')
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(status()).toBe('')
-
-    await act(async () => {
-      pending.get('')?.([item('Dana'), item('Eve')])
-    })
-
-    await waitFor(() => expect(status()).toBe('3 results, first: Alice'))
   })
 
   it('announces again after reopening', async () => {

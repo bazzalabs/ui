@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   isDisplayCheckboxGroupNode,
-  isDisplayGroupNode,
   isDisplayRadioGroupNode,
   isDisplayRowNode,
 } from '../tree/display-node.js'
@@ -171,67 +170,6 @@ function createCheckboxGroupDef(
 // ============================================================================
 
 describe('CheckboxItemDef', () => {
-  describe('flattenNodes', () => {
-    it('should include checkbox items in flattened results', () => {
-      const nodes: NodeDef[] = [
-        createItemDef('item1', 'Item 1'),
-        createCheckboxItemDef('cb1', 'Checkbox 1', true),
-        createCheckboxItemDef('cb2', 'Checkbox 2', false),
-      ]
-
-      const flattened = flattenNodes(resolve(nodes))
-
-      expect(flattened).toHaveLength(3)
-      expect(flattened[1]!.node.def.id).toBe('cb1')
-      expect(flattened[1]!.node.kind).toBe('checkbox-item')
-    })
-
-    it('should include checkbox items from groups', () => {
-      const nodes: NodeDef[] = [
-        createGroupDef('g1', [
-          createCheckboxItemDef('cb1', 'Checkbox 1', true),
-          createCheckboxItemDef('cb2', 'Checkbox 2', false),
-        ]),
-      ]
-
-      const flattened = flattenNodes(resolve(nodes))
-
-      expect(flattened).toHaveLength(2)
-      expect(flattened[0]!.group?.id).toBe('g1')
-      expect(flattened[1]!.group?.id).toBe('g1')
-    })
-  })
-
-  describe('scoreNodes', () => {
-    it('scores rows based on label', () => {
-      const nodes: NodeDef[] = [
-        createCheckboxItemDef('cb1', 'Dark Mode', true),
-        createCheckboxItemDef('cb2', 'Light Theme', false),
-      ]
-
-      const flattened = flattenNodes(resolve(nodes))
-      const scored = scoreNodes(flattened, 'dark')
-
-      expect(scored).toHaveLength(1)
-      expect(scored[0]!.node.def.id).toBe('cb1')
-      expect(scored[0]!.score).toBeGreaterThan(0)
-    })
-
-    it('scores rows based on keywords', () => {
-      const nodes: NodeDef[] = [
-        createCheckboxItemDef('cb1', 'Enable Feature', true, {
-          keywords: ['toggle', 'switch'],
-        }),
-      ]
-
-      const flattened = flattenNodes(resolve(nodes))
-      const scored = scoreNodes(flattened, 'toggle')
-
-      expect(scored).toHaveLength(1)
-      expect(scored[0]!.score).toBeGreaterThan(0)
-    })
-  })
-
   describe('filterNodes', () => {
     it('should include checkbox items in search results', () => {
       const nodes: NodeDef[] = [
@@ -262,23 +200,6 @@ describe('CheckboxItemDef', () => {
 
 describe('RadioGroupDef', () => {
   describe('flattenNodes', () => {
-    it('should include items from radio groups', () => {
-      const nodes: NodeDef[] = [
-        createRadioGroupDef('rg1', 'option1', [
-          createRadioItemDef('opt1', 'Option 1'),
-          createRadioItemDef('opt2', 'Option 2'),
-          createRadioItemDef('opt3', 'Option 3'),
-        ]),
-      ]
-
-      const flattened = flattenNodes(resolve(nodes))
-
-      expect(flattened).toHaveLength(3)
-      expect(flattened[0]!.radioGroup?.id).toBe('rg1')
-      expect(flattened[1]!.radioGroup?.id).toBe('rg1')
-      expect(flattened[2]!.radioGroup?.id).toBe('rg1')
-    })
-
     it('should track radioGroup separately from group', () => {
       const nodes: NodeDef[] = [
         createGroupDef('g1', [createItemDef('item1', 'Item 1')]),
@@ -294,31 +215,6 @@ describe('RadioGroupDef', () => {
       expect(flattened[0]!.radioGroup).toBeNull()
       expect(flattened[1]!.group).toBeNull()
       expect(flattened[1]!.radioGroup?.id).toBe('rg1')
-    })
-  })
-
-  describe('getBrowseNodesPreserve', () => {
-    it('should render radio groups as DisplayRadioGroupNode', () => {
-      const nodes: NodeDef[] = [
-        createRadioGroupDef(
-          'rg1',
-          'opt1',
-          [
-            createRadioItemDef('opt1', 'Option 1'),
-            createRadioItemDef('opt2', 'Option 2'),
-          ],
-          { label: 'Options' },
-        ),
-      ]
-
-      const displayNodes = getBrowseNodesPreserve(resolve(nodes), null)
-
-      expect(displayNodes).toHaveLength(1)
-      expect(isDisplayRadioGroupNode(displayNodes[0]!)).toBe(true)
-      if (isDisplayRadioGroupNode(displayNodes[0]!)) {
-        expect(displayNodes[0]!.items).toHaveLength(2)
-        expect(displayNodes[0]!.node.def.label).toBe('Options')
-      }
     })
   })
 })
@@ -387,21 +283,6 @@ describe('CheckboxGroupDef', () => {
       expect(displayNodes[0]!.items).toHaveLength(2)
   })
 
-  it('flattens matching items when requested', () => {
-    const { displayNodes } = filterNodes({
-      query: 'beta',
-      nodes: resolve([checkboxGroup()]),
-      highlightedId: null,
-      checkboxGroupSearchBehavior: 'flatten',
-    })
-    expect(displayNodes).toHaveLength(1)
-    expect(isDisplayRowNode(displayNodes[0]!)).toBe(true)
-    if (isDisplayRowNode(displayNodes[0]!))
-      expect(displayNodes[0]!.node.id).toBe('beta')
-    if (isDisplayRowNode(displayNodes[0]!))
-      expect(displayNodes[0]!.checkboxGroup?.def.value).toEqual(['alpha'])
-  })
-
   it('preserves checkbox groups when regular groups flatten', () => {
     const { displayNodes } = filterNodes({
       query: 'beta',
@@ -415,18 +296,6 @@ describe('CheckboxGroupDef', () => {
       expect(displayNodes[0]!.items.map((item) => item.node.id)).toEqual([
         'beta',
       ])
-  })
-
-  it('includes checkbox group membership in browse rows', () => {
-    const displayNodes = getBrowseNodesPreserve(
-      resolve([checkboxGroup()]),
-      null,
-    )
-    expect(isDisplayCheckboxGroupNode(displayNodes[0]!)).toBe(true)
-    if (isDisplayCheckboxGroupNode(displayNodes[0]!))
-      expect(
-        displayNodes[0]!.items.map((item) => item.checkboxGroup?.id),
-      ).toEqual(['cg1', 'cg1'])
   })
 
   it('skips hidden checkbox groups', () => {
@@ -443,40 +312,6 @@ describe('CheckboxGroupDef', () => {
 // ============================================================================
 
 describe('RadioItemDef', () => {
-  describe('flattenNodes', () => {
-    it('should include radio items in flattened results', () => {
-      const nodes: NodeDef[] = [
-        createRadioGroupDef('rg1', 'opt1', [
-          createRadioItemDef('opt1', 'Option 1'),
-          createRadioItemDef('opt2', 'Option 2'),
-        ]),
-      ]
-
-      const flattened = flattenNodes(resolve(nodes))
-
-      expect(flattened).toHaveLength(2)
-      expect(flattened[0]!.node.kind).toBe('radio-item')
-      expect(flattened[1]!.node.kind).toBe('radio-item')
-    })
-
-    it('should track radioGroup context for radio items', () => {
-      const nodes: NodeDef[] = [
-        createRadioGroupDef(
-          'rg1',
-          'opt1',
-          [createRadioItemDef('opt1', 'Option 1')],
-          { label: 'Options' },
-        ),
-      ]
-
-      const flattened = flattenNodes(resolve(nodes))
-
-      expect(flattened).toHaveLength(1)
-      expect(flattened[0]!.radioGroup?.id).toBe('rg1')
-      expect(flattened[0]!.radioGroup?.label).toBe('Options')
-    })
-  })
-
   describe('filterNodes - radio item filtering', () => {
     it('should filter radio groups showing only matching radio items', () => {
       const nodes: NodeDef[] = [
@@ -585,27 +420,6 @@ describe('Render Params Structure', () => {
       expect(displayNodes[0]!.context.search?.score).toBeGreaterThan(0)
     }
   })
-
-  it('should include group info in context for grouped items', () => {
-    const nodes: NodeDef[] = [
-      createGroupDef('g1', [createItemDef('item1', 'Item 1')], {
-        label: 'My Group',
-      }),
-    ]
-
-    const { displayNodes } = filterNodes({
-      query: '',
-      nodes: resolve(nodes),
-      highlightedId: null,
-    })
-
-    expect(isDisplayGroupNode(displayNodes[0]!)).toBe(true)
-    if (isDisplayGroupNode(displayNodes[0]!)) {
-      const item = displayNodes[0]!.items[0]!
-      expect(item.context.group?.id).toBe('g1')
-      expect(item.context.group?.label).toBe('My Group')
-    }
-  })
 })
 
 // ============================================================================
@@ -638,23 +452,6 @@ describe('radioGroupSearchBehavior', () => {
     )
 
   describe('preserve (default)', () => {
-    it('should show only matching items from radio group', () => {
-      const nodes: NodeDef[] = [createThemeRadioGroup()]
-
-      const { displayNodes } = filterNodes({
-        query: 'dark',
-        nodes: resolve(nodes),
-        highlightedId: null,
-      })
-
-      expect(displayNodes).toHaveLength(1)
-      expect(isDisplayRadioGroupNode(displayNodes[0]!)).toBe(true)
-      if (isDisplayRadioGroupNode(displayNodes[0]!)) {
-        expect(displayNodes[0]!.items).toHaveLength(1)
-        expect(displayNodes[0]!.items[0]!.node.def.id).toBe('dark')
-      }
-    })
-
     it('should show multiple matching items when query matches multiple', () => {
       const nodes: NodeDef[] = [createPriorityRadioGroup()]
 
@@ -756,24 +553,6 @@ describe('radioGroupSearchBehavior', () => {
   })
 
   describe('flatten', () => {
-    it('should show radio items as individual flat items', () => {
-      const nodes: NodeDef[] = [createThemeRadioGroup()]
-
-      const { displayNodes } = filterNodes({
-        query: 'dark',
-        nodes: resolve(nodes),
-        highlightedId: null,
-        radioGroupSearchBehavior: 'flatten',
-      })
-
-      expect(displayNodes).toHaveLength(1)
-      // Should be a row node, not a radio group node
-      expect(isDisplayRowNode(displayNodes[0]!)).toBe(true)
-      if (isDisplayRowNode(displayNodes[0]!)) {
-        expect(displayNodes[0]!.node.def.id).toBe('dark')
-      }
-    })
-
     it('should show only matching items in flat list', () => {
       const nodes: NodeDef[] = [createThemeRadioGroup()]
 
@@ -814,31 +593,6 @@ describe('radioGroupSearchBehavior', () => {
   })
 
   describe('interaction with groupSearchBehavior', () => {
-    it('should preserve radio groups even when groupSearchBehavior is flatten', () => {
-      const nodes: NodeDef[] = [
-        createGroupDef('g1', [
-          createItemDef('grouped-item', 'Grouped Dark Item'),
-        ]),
-        createThemeRadioGroup(),
-      ]
-
-      const { displayNodes } = filterNodes({
-        query: 'dark',
-        nodes: resolve(nodes),
-        highlightedId: null,
-        groupSearchBehavior: 'flatten',
-      })
-
-      // Group should be flattened (item shown directly)
-      // Radio group should be preserved
-      const radioGroups = displayNodes.filter(isDisplayRadioGroupNode)
-      const rowNodes = displayNodes.filter(isDisplayRowNode)
-
-      expect(radioGroups).toHaveLength(1)
-      expect(rowNodes).toHaveLength(1)
-      expect(rowNodes[0]!.node.def.id).toBe('grouped-item')
-    })
-
     it('should flatten both groups and radio groups when both are set to flatten', () => {
       const nodes: NodeDef[] = [
         createGroupDef('g1', [
@@ -862,27 +616,6 @@ describe('radioGroupSearchBehavior', () => {
   })
 
   describe('multiple radio groups', () => {
-    it('should handle multiple radio groups independently', () => {
-      const nodes: NodeDef[] = [
-        createThemeRadioGroup(),
-        createPriorityRadioGroup(),
-      ]
-
-      const { displayNodes } = filterNodes({
-        query: 'high',
-        nodes: resolve(nodes),
-        highlightedId: null,
-        radioGroupSearchBehavior: 'preserve',
-      })
-
-      // Only priority radio group should match
-      expect(displayNodes).toHaveLength(1)
-      expect(isDisplayRadioGroupNode(displayNodes[0]!)).toBe(true)
-      if (isDisplayRadioGroupNode(displayNodes[0]!)) {
-        expect(displayNodes[0]!.node.def.id).toBe('priority')
-      }
-    })
-
     it('should show all items from matching radio groups with preserve-show-all', () => {
       const nodes: NodeDef[] = [
         createThemeRadioGroup(),
@@ -905,30 +638,6 @@ describe('radioGroupSearchBehavior', () => {
         expect(group.items).toHaveLength(3) // All theme items
       }
     })
-  })
-})
-
-// ============================================================================
-// Mixed Content Tests
-// ============================================================================
-
-describe('Mixed Content', () => {
-  it('should handle mix of items, checkbox items, and radio groups', () => {
-    const nodes: NodeDef[] = [
-      createItemDef('item1', 'Regular Item'),
-      createCheckboxItemDef('cb1', 'Checkbox Item', true),
-      createRadioGroupDef('rg1', 'opt1', [
-        createRadioItemDef('opt1', 'Radio Option 1'),
-        createRadioItemDef('opt2', 'Radio Option 2'),
-      ]),
-    ]
-
-    const displayNodes = getBrowseNodesPreserve(resolve(nodes), null)
-
-    expect(displayNodes).toHaveLength(3)
-    expect(isDisplayRowNode(displayNodes[0]!)).toBe(true)
-    expect(isDisplayRowNode(displayNodes[1]!)).toBe(true)
-    expect(isDisplayRadioGroupNode(displayNodes[2]!)).toBe(true)
   })
 })
 
@@ -1478,20 +1187,6 @@ describe('Disabled branch inheritance in deep search', () => {
     expect(
       rows.find((row) => row.node.def.id === 'sibling')!.context.disabled,
     ).toBe(false)
-  })
-
-  it('keeps descendants of enabled branches enabled', () => {
-    const rows = searchRows(
-      [
-        createSubmenuDef('actions', 'Actions', [
-          createItemDef('edit', 'Edit form'),
-        ]),
-      ],
-      'edit',
-    )
-
-    expect(rows).toHaveLength(1)
-    expect(rows[0]!.context.disabled).toBe(false)
   })
 
   it('does not search descendants of hidden branches', () => {

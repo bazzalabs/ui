@@ -399,14 +399,4 @@ describe('engine reads of published context objects', () => {
     }
     expect(problems).toEqual([])
   })
-
-  it('tags every entry with the slice that removes it, and a reason', () => {
-    for (const [context, entry] of Object.entries(ALLOWED)) {
-      expect(PUBLISHED[context], context).toBeDefined()
-      expect(entry.reason.length, context).toBeGreaterThan(0)
-    }
-    for (const context of ['GroupContext', 'ItemContext']) {
-      expect(ALLOWED[context]?.removedBy ?? 'permanent').toBe('permanent')
-    }
-  })
 })

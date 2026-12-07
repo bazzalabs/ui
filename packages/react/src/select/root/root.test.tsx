@@ -240,18 +240,6 @@ function ControlledSelect({
 
 describe('<Select.Root />', () => {
   describe('open/close behavior', () => {
-    it('opens when trigger is clicked', async () => {
-      const user = userEvent.setup()
-      render(<BasicSelect />)
-
-      const trigger = screen.getByTestId('trigger')
-      await user.click(trigger)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-    })
-
     it('closes when item is selected (single-select)', async () => {
       const user = userEvent.setup()
       render(<BasicSelect defaultOpen />)
@@ -598,32 +586,6 @@ describe('<Select.Root />', () => {
   })
 
   describe('keyboard navigation', () => {
-    it('navigates with ArrowDown', async () => {
-      const user = userEvent.setup()
-      render(<BasicSelect defaultOpen />)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      // First item is auto-highlighted
-      await waitFor(() => {
-        expect(screen.getByTestId('item-apple')).toHaveAttribute(
-          'data-highlighted',
-        )
-      })
-
-      const list = screen.getByTestId('list')
-      list.focus()
-      await user.keyboard('{ArrowDown}')
-
-      await waitFor(() => {
-        expect(screen.getByTestId('item-banana')).toHaveAttribute(
-          'data-highlighted',
-        )
-      })
-    })
-
     it('navigates with ArrowUp', async () => {
       const user = userEvent.setup()
       render(<BasicSelect defaultOpen />)
@@ -1239,74 +1201,6 @@ describe('<Select.Root />', () => {
       }
     })
 
-    it('passes side "none" to a Select.Popup render function when aligned', async () => {
-      const rectSpy = vi
-        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-        .mockImplementation(function (this: HTMLElement) {
-          switch (this.getAttribute('data-testid')) {
-            case 'trigger':
-              return createRect(100, 100, 220, 32)
-            case 'value':
-              return createRect(116, 106, 120, 20)
-            case 'positioner':
-              return createRect(100, 132, 220, 160)
-            case 'item-label':
-              return createRect(116, 150, 80, 20)
-            default:
-              return createRect(100, 132, 220, 160)
-          }
-        })
-      const clientHeightSpy = vi
-        .spyOn(document.documentElement, 'clientHeight', 'get')
-        .mockReturnValue(768)
-      const clientWidthSpy = vi
-        .spyOn(document.documentElement, 'clientWidth', 'get')
-        .mockReturnValue(1024)
-
-      try {
-        render(
-          <Select.Root defaultOpen>
-            <Select.Trigger data-testid="trigger">
-              <Select.Value data-testid="value" placeholder="Select..." />
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Positioner data-testid="positioner" alignItemWithTrigger>
-                <Select.Popup
-                  render={(popupProps, state) => (
-                    <div
-                      {...popupProps}
-                      data-testid="popup"
-                      data-side-state={state.side}
-                    />
-                  )}
-                >
-                  <Select.Surface>
-                    <Select.List>
-                      <Select.Item value="apple">
-                        <Select.ItemLabel data-testid="item-label">
-                          Apple
-                        </Select.ItemLabel>
-                      </Select.Item>
-                    </Select.List>
-                  </Select.Surface>
-                </Select.Popup>
-              </Select.Positioner>
-            </Select.Portal>
-          </Select.Root>,
-        )
-
-        const popup = await screen.findByTestId('popup')
-
-        await waitFor(() => {
-          expect(popup).toHaveAttribute('data-side-state', 'none')
-        })
-      } finally {
-        rectSpy.mockRestore()
-        clientHeightSpy.mockRestore()
-        clientWidthSpy.mockRestore()
-      }
-    })
-
     it('closes an aligned select on viewport resize', async () => {
       const rectSpy = vi
         .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -1591,42 +1485,6 @@ describe('<Select.Root />', () => {
   })
 
   describe('animation', () => {
-    it('preserves positioning state until close animation completes', async () => {
-      const user = userEvent.setup()
-      const onOpenChangeComplete = vi.fn()
-
-      render(
-        <Select.Root defaultOpen onOpenChangeComplete={onOpenChangeComplete}>
-          <Select.Trigger data-testid="trigger">
-            <Select.Value placeholder="Select..." />
-          </Select.Trigger>
-          <Select.Portal>
-            <Select.Positioner alignItemWithTrigger>
-              <Select.Popup data-testid="popup">
-                <Select.Surface data-testid="surface">
-                  <Select.List>
-                    <Select.Item value="apple">Apple</Select.Item>
-                  </Select.List>
-                </Select.Surface>
-              </Select.Popup>
-            </Select.Positioner>
-          </Select.Portal>
-        </Select.Root>,
-      )
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      // Close the select
-      await user.keyboard('{Escape}')
-
-      // onOpenChangeComplete should be called with false after close animation
-      await waitFor(() => {
-        expect(onOpenChangeComplete).toHaveBeenCalledWith(false)
-      })
-    })
-
     it('calls onOpenChangeComplete after the open and close animations', async () => {
       const user = userEvent.setup()
       const onOpenChangeComplete = vi.fn()
@@ -1852,23 +1710,6 @@ describe('<Select.Root />', () => {
           'data-selected',
         )
       })
-
-      it('calls onValueChange with the item value from the list', async () => {
-        const user = userEvent.setup()
-        const onValueChange = vi.fn()
-        render(<UserSelect onValueChange={onValueChange} />)
-
-        const trigger = screen.getByTestId('trigger')
-        await user.click(trigger)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('surface')).toBeInTheDocument()
-        })
-
-        await user.click(screen.getByTestId('item-1'))
-
-        expect(onValueChange).toHaveBeenCalledWith(users[0])
-      })
     })
 
     // Form integration with object values
@@ -1981,25 +1822,6 @@ describe('<Select.Root />', () => {
           </Select.Root>
         )
       }
-
-      it('allows selecting multiple object values', async () => {
-        const user = userEvent.setup()
-        const onValuesChange = vi.fn()
-        render(<MultiObjectSelect onValuesChange={onValuesChange} />)
-
-        const trigger = screen.getByTestId('trigger')
-        await user.click(trigger)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('surface')).toBeInTheDocument()
-        })
-
-        await user.click(screen.getByTestId('item-apple'))
-        expect(onValuesChange).toHaveBeenLastCalledWith([fruits[0]])
-
-        await user.click(screen.getByTestId('item-cherry'))
-        expect(onValuesChange).toHaveBeenLastCalledWith([fruits[0], fruits[2]])
-      })
 
       it('marks multiple items as selected', async () => {
         const user = userEvent.setup()

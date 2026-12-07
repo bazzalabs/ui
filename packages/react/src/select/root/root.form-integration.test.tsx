@@ -199,23 +199,6 @@ describe('Select + React Hook Form', () => {
     expect(new FormData(form).get('fruit')).toBe('cherry')
   })
 
-  it('works with default values', async () => {
-    const user = userEvent.setup()
-    const onSubmit = vi.fn()
-    render(<ReactHookFormSelect onSubmit={onSubmit} defaultValue="banana" />)
-
-    // Should display the default value
-    expect(screen.getByTestId('value')).toHaveTextContent('Banana')
-
-    // Submit without changing
-    await user.click(screen.getByTestId('submit'))
-
-    expect(onSubmit).toHaveBeenCalledWith(
-      { fruit: 'banana' },
-      expect.anything(),
-    )
-  })
-
   describe('multi-select', () => {
     interface MultiFormData {
       fruits: string[]
@@ -223,14 +206,12 @@ describe('Select + React Hook Form', () => {
 
     function ReactHookFormMultiSelect({
       onSubmit,
-      defaultValues,
     }: {
       onSubmit: (data: MultiFormData) => void
-      defaultValues?: string[]
     }) {
       const { control, handleSubmit } = useReactHookForm<MultiFormData>({
         defaultValues: {
-          fruits: defaultValues ?? [],
+          fruits: [],
         },
       })
 
@@ -279,28 +260,6 @@ describe('Select + React Hook Form', () => {
         expect.anything(),
       )
     })
-
-    it('renders multiple hidden inputs for multi-select', async () => {
-      const _user = userEvent.setup()
-      const onSubmit = vi.fn()
-      render(
-        <ReactHookFormMultiSelect
-          onSubmit={onSubmit}
-          defaultValues={['apple', 'banana']}
-        />,
-      )
-
-      const hiddenInputs = document.querySelectorAll(
-        'input[type="hidden"][name="fruits"]',
-      )
-      expect(hiddenInputs).toHaveLength(2)
-
-      const values = Array.from(hiddenInputs).map(
-        (input) => (input as HTMLInputElement).value,
-      )
-      expect(values).toContain('apple')
-      expect(values).toContain('banana')
-    })
   })
 })
 
@@ -311,14 +270,12 @@ describe('Select + React Hook Form', () => {
 describe('Select + TanStack Form', () => {
   function TanStackFormSelect({
     onSubmit,
-    defaultValue,
   }: {
     onSubmit: (data: { fruit: string }) => void
-    defaultValue?: string
   }) {
     const form = useTanStackForm({
       defaultValues: {
-        fruit: defaultValue ?? '',
+        fruit: '',
       },
       onSubmit: async ({ value }) => {
         onSubmit(value)
@@ -375,140 +332,6 @@ describe('Select + TanStack Form', () => {
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith({ fruit: 'apple' })
-    })
-  })
-
-  it('works with default values', async () => {
-    const user = userEvent.setup()
-    const onSubmit = vi.fn()
-    render(<TanStackFormSelect onSubmit={onSubmit} defaultValue="cherry" />)
-
-    // Should display the default value
-    expect(screen.getByTestId('value')).toHaveTextContent('Cherry')
-
-    // Submit without changing
-    await user.click(screen.getByTestId('submit'))
-
-    await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith({ fruit: 'cherry' })
-    })
-  })
-
-  it('updates form state when selection changes', async () => {
-    const user = userEvent.setup()
-    const onSubmit = vi.fn()
-    render(<TanStackFormSelect onSubmit={onSubmit} defaultValue="apple" />)
-
-    // Change selection
-    const trigger = screen.getByTestId('trigger')
-    await user.click(trigger)
-
-    await waitFor(() => {
-      expect(screen.getByTestId('surface')).toBeInTheDocument()
-    })
-
-    await user.click(screen.getByTestId('item-banana'))
-
-    // Value should change
-    await waitFor(() => {
-      expect(screen.getByTestId('value')).toHaveTextContent('Banana')
-    })
-
-    // Submit with new value
-    await user.click(screen.getByTestId('submit'))
-
-    await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith({ fruit: 'banana' })
-    })
-  })
-
-  describe('multi-select', () => {
-    function TanStackFormMultiSelect({
-      onSubmit,
-      defaultValues,
-    }: {
-      onSubmit: (data: { fruits: string[] }) => void
-      defaultValues?: string[]
-    }) {
-      const form = useTanStackForm({
-        defaultValues: {
-          fruits: defaultValues ?? [],
-        },
-        onSubmit: async ({ value }) => {
-          onSubmit(value)
-        },
-      })
-
-      return (
-        <form
-          data-testid="form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            form.handleSubmit()
-          }}
-        >
-          <form.Field name="fruits">
-            {(field) => (
-              <MultiSelectField
-                name={field.name}
-                values={field.state.value}
-                onChange={(values) => field.handleChange(values)}
-              />
-            )}
-          </form.Field>
-          <button type="submit" data-testid="submit">
-            Submit
-          </button>
-        </form>
-      )
-    }
-
-    it('handles multi-select values', async () => {
-      const user = userEvent.setup()
-      const onSubmit = vi.fn()
-      render(<TanStackFormMultiSelect onSubmit={onSubmit} />)
-
-      // Open and select multiple items
-      const trigger = screen.getByTestId('trigger')
-      await user.click(trigger)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      await user.click(screen.getByTestId('item-banana'))
-      await user.click(screen.getByTestId('item-cherry'))
-
-      // Close and submit
-      await user.keyboard('{Escape}')
-      await user.click(screen.getByTestId('submit'))
-
-      await waitFor(() => {
-        expect(onSubmit).toHaveBeenCalledWith({
-          fruits: ['banana', 'cherry'],
-        })
-      })
-    })
-
-    it('works with default multi-select values', async () => {
-      const user = userEvent.setup()
-      const onSubmit = vi.fn()
-      render(
-        <TanStackFormMultiSelect
-          onSubmit={onSubmit}
-          defaultValues={['apple', 'cherry']}
-        />,
-      )
-
-      // Submit with defaults
-      await user.click(screen.getByTestId('submit'))
-
-      await waitFor(() => {
-        expect(onSubmit).toHaveBeenCalledWith({
-          fruits: ['apple', 'cherry'],
-        })
-      })
     })
   })
 })

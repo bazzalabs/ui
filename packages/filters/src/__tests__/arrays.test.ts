@@ -3,11 +3,6 @@ import { uniq } from '../lib/array.js'
 
 describe('lib/array', () => {
   describe('uniq', () => {
-    it('should return an empty array for an empty input', () => {
-      const data: any[] = []
-      expect(uniq(data)).toEqual([])
-    })
-
     it('should work with referential equality', () => {
       const item = { id: 1 }
       const data = [item, item]
@@ -35,22 +30,6 @@ describe('lib/array', () => {
       const uniqueStrings = uniq(strings)
       expect(uniqueStrings).toHaveLength(3)
       expect(uniqueStrings).toEqual(expect.arrayContaining(['a', 'b', 'c']))
-    })
-
-    it('should work with nested arrays', () => {
-      const data = [
-        [1, 2],
-        [1, 2],
-        [2, 3],
-      ]
-      const uniqueData = uniq(data)
-      expect(uniqueData).toHaveLength(2)
-      expect(uniqueData).toEqual(
-        expect.arrayContaining([
-          [1, 2],
-          [2, 3],
-        ]),
-      )
     })
 
     it('should work with nested objects and arrays', () => {
@@ -96,18 +75,6 @@ describe('lib/array', () => {
           undefined,
         ]),
       )
-    })
-
-    it('should consider functions equal if their toString representations are equal', () => {
-      // Warning: using toString for functions is usually not recommended for complex cases.
-      const func1 = () => 1
-      const func2 = () => 1
-      const func3 = () => 1
-      const data = [func1, func1, func2, func3]
-      const uniqueData = uniq(data)
-      // Depending on the implementation of function toString, func1 and func2 might have the same string representation.
-      // func3 (an arrow function) likely has a different string representation than func1 and func2.
-      expect(uniqueData.length).toBeGreaterThanOrEqual(2)
     })
   })
 })

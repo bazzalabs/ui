@@ -101,7 +101,7 @@ afterAll(() => {
 // suggestion-menu.anchor.browser.test.tsx.
 describe('SuggestionMenu anchor', () => {
   it("doesn't measure on renders that aren't updates", async () => {
-    const { menu, host } = setup()
+    const { menu } = setup()
     let calls = 0
     const measure = () => {
       calls += 1
@@ -124,7 +124,6 @@ describe('SuggestionMenu anchor', () => {
     })
 
     expect(calls).toBe(afterOpen)
-    expect(host).toBeInTheDocument()
   })
 
   it("doesn't measure on close, when the text may be gone", () => {

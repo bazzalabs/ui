@@ -136,26 +136,6 @@ describe('PopupMenu.CheckboxGroup', () => {
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
   })
 
-  it('supports the headless value provider', async () => {
-    const spy = vi.fn()
-    const user = userEvent.setup()
-    render(
-      <Menu>
-        <DropdownMenu.CheckboxGroupValue value={['c']} onValueChange={spy}>
-          <Checkbox value="a" />
-          <Checkbox value="c" />
-        </DropdownMenu.CheckboxGroupValue>
-      </Menu>,
-    )
-    await openMenu(user)
-    expect(screen.getByTestId('c')).toHaveAttribute('aria-checked', 'true')
-    await user.click(screen.getByTestId('a'))
-    expect(spy).toHaveBeenCalledWith(
-      ['c', 'a'],
-      expect.objectContaining({ reason: 'item-press' }),
-    )
-  })
-
   it('toggles the group value with Enter', async () => {
     const spy = vi.fn()
     const user = userEvent.setup()

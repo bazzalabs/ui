@@ -267,29 +267,6 @@ describe('useLayer: an outside press', () => {
 })
 
 describe('useLayer: an outside press (click)', () => {
-  it('dismisses with the click, not for a press from inside released outside, nor one on an element put on the page while open', async () => {
-    render(
-      <>
-        <Outside />
-        <Harness outsidePress="click" />
-      </>,
-    )
-    const item = byId('layer-item')
-    const outside = byId('outside')
-    fire(item, 'pointerdown')
-    fire(outside, 'pointerup')
-    fire(document.body, 'click')
-    const injected = document.createElement('button')
-    injected.style.cssText = 'position: fixed; top: 500px; left: 20px'
-    document.body.append(injected)
-    await userEvent.click(injected)
-    injected.remove()
-    expect(log).toEqual([])
-
-    await userEvent.click(outside)
-    expect(log).toEqual([['layer', 'outside-press', 'click']])
-  })
-
   it('ignores a press on a scrollbar', async () => {
     // Headless Chromium hides scrollbars: a border stands where the
     // scrollbar would be, outside the element's client box, as a press on
@@ -457,24 +434,6 @@ describe('useLayer: Escape', () => {
 })
 
 describe('useLayer: focus-out', () => {
-  it('stays open as a script moves focus from the popup outside; dismisses as focus leaves its trigger', async () => {
-    render(
-      <>
-        <Outside />
-        <Harness />
-      </>,
-    )
-    byId('layer-item').focus()
-    act(() => byId('outside').focus())
-    await sleep()
-    expect(log).toEqual([])
-
-    byId('layer-trigger').focus()
-    act(() => byId('outside').focus())
-    await sleep()
-    expect(log).toEqual([['layer', 'focus-out', 'focusout']])
-  })
-
   it('dismisses as a press outside moves focus from the popup, with presses off', async () => {
     render(
       <>

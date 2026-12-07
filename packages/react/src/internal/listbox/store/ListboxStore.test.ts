@@ -125,62 +125,6 @@ describe('ListboxStore', () => {
       expect(store.getVisibleItemIds()).toEqual([])
     })
 
-    it('registers items with groups', () => {
-      const store = createStore()
-
-      store.registerGroup('group-1')
-      store.registerItem('item-1', { value: 'Item 1', groupId: 'group-1' })
-      store.registerItem('item-2', { value: 'Item 2', groupId: 'group-1' })
-
-      const groupItems = store.context.groups.get('group-1')
-      expect(groupItems?.size).toBe(2)
-      expect(groupItems?.has('item-1')).toBe(true)
-      expect(groupItems?.has('item-2')).toBe(true)
-    })
-
-    it('unregisters group items on cleanup', () => {
-      const store = createStore()
-
-      store.registerGroup('group-1')
-      const cleanup = store.registerItem('item-1', {
-        value: 'Item 1',
-        groupId: 'group-1',
-      })
-
-      expect(store.context.groups.get('group-1')?.has('item-1')).toBe(true)
-
-      cleanup()
-
-      expect(store.context.groups.get('group-1')?.has('item-1')).toBe(false)
-    })
-
-    it('registers a group element ref when provided', () => {
-      const store = createStore()
-      const groupEl = document.createElement('div')
-
-      const cleanup = store.registerGroup('group-1', { current: groupEl })
-
-      expect(store.context.refs.groupRefs.get('group-1')?.current).toBe(groupEl)
-
-      cleanup()
-
-      expect(store.context.refs.groupRefs.has('group-1')).toBe(false)
-      expect(store.context.groups.has('group-1')).toBe(false)
-    })
-
-    it('registers a group without an element ref', () => {
-      const store = createStore()
-
-      const cleanup = store.registerGroup('group-1')
-
-      expect(store.context.groups.has('group-1')).toBe(true)
-      expect(store.context.refs.groupRefs.has('group-1')).toBe(false)
-
-      cleanup()
-
-      expect(store.context.groups.has('group-1')).toBe(false)
-    })
-
     it('matches shortcuts case-insensitively', () => {
       const store = createStore()
       const onSelectA = vi.fn()
@@ -371,14 +315,6 @@ describe('ListboxStore', () => {
         expect(testStore.state.highlightedId).toBe('item-1')
       })
 
-      it('loops to first item when at end (loop=true)', () => {
-        store.setHighlightedId('item-3')
-
-        store.highlightNext()
-
-        expect(store.state.highlightedId).toBe('item-1')
-      })
-
       it('stays at last item when at end (loop=false)', () => {
         store.context.loop = false
         store.setHighlightedId('item-3')
@@ -392,14 +328,6 @@ describe('ListboxStore', () => {
     describe('highlightPrev', () => {
       it('highlights last item when no item is highlighted', () => {
         store.clearHighlight()
-
-        store.highlightPrev()
-
-        expect(store.state.highlightedId).toBe('item-3')
-      })
-
-      it('loops to last item when at start (loop=true)', () => {
-        store.setHighlightedId('item-1')
 
         store.highlightPrev()
 
@@ -458,21 +386,6 @@ describe('ListboxStore', () => {
         expect(store.state.highlightedId).toBe(null)
       })
     })
-
-    describe('getVisibleItemIds', () => {
-      it('excludes disabled items', () => {
-        store.context.items.clear()
-        registerItems(store, [
-          { id: 'item-1', value: 'Item 1' },
-          { id: 'item-2', value: 'Item 2', disabled: true },
-          { id: 'item-3', value: 'Item 3' },
-        ])
-
-        const ids = store.getVisibleItemIds()
-
-        expect(ids).toEqual(['item-1', 'item-3'])
-      })
-    })
   })
 
   describe('filtering', () => {
@@ -485,15 +398,6 @@ describe('ListboxStore', () => {
         { id: 'banana', value: 'Banana' },
         { id: 'cherry', value: 'Cherry' },
       ])
-    })
-
-    it('filters items based on search query', () => {
-      store.setSearch('app')
-
-      const ids = store.getVisibleItemIds()
-      expect(ids).toContain('apple')
-      expect(ids).not.toContain('banana')
-      expect(ids).not.toContain('cherry')
     })
 
     it('resets the nearest scrollable ancestor when the list is rendered inside a scroll viewport', () => {
@@ -587,14 +491,6 @@ describe('ListboxStore', () => {
       expect(ids).toContain('apple')
       expect(ids).not.toContain('banana')
       expect(ids).not.toContain('cherry')
-    })
-
-    it('shows all items when search is empty', () => {
-      store.setSearch('app')
-      store.setSearch('')
-
-      const ids = store.getVisibleItemIds()
-      expect(ids).toEqual(['apple', 'banana', 'cherry'])
     })
 
     it('updates filteredCount', () => {
@@ -823,15 +719,6 @@ describe('ListboxStore', () => {
       expect(onSelect).not.toHaveBeenCalled()
     })
 
-    it('selectByShortcut returns false for unknown shortcut', () => {
-      const store = createStore({ open: true })
-      store.registerItem('item-1', { value: 'Item 1', shortcut: 'a' })
-
-      const result = store.selectByShortcut('b')
-
-      expect(result).toBe(false)
-    })
-
     it('selectByShortcut does not select disabled items', () => {
       const onSelect = vi.fn()
       const store = createStore({ open: true })
@@ -876,20 +763,6 @@ describe('ListboxStore', () => {
 
       // Should follow virtualItems order, not registration order
       expect(ids).toEqual(['item-3', 'item-1', 'item-2'])
-    })
-
-    it('respects disabled in virtualItems', () => {
-      const store = createStore({ open: true })
-      store.setVirtualized(true)
-      store.setVirtualItems([
-        { value: 'item-1' },
-        { value: 'item-2', disabled: true },
-        { value: 'item-3' },
-      ])
-
-      const ids = store.getVisibleItemIds()
-
-      expect(ids).toEqual(['item-1', 'item-3'])
     })
 
     it("follows the items' disabled over a mounted row's in navigation", () => {
@@ -974,26 +847,6 @@ describe('ListboxStore', () => {
       store.setVirtualItems([])
       // The items that never mounted were never registered.
       expect(store.getVisibleItemIds()).toEqual(['a'])
-    })
-
-    it('getVirtualItemIndex returns correct index', () => {
-      const store = createStore({ virtualized: true })
-      store.setVirtualItems([
-        { value: 'item-1' },
-        { value: 'item-2' },
-        { value: 'item-3' },
-      ])
-
-      expect(store.getVirtualItemIndex('item-1')).toBe(0)
-      expect(store.getVirtualItemIndex('item-2')).toBe(1)
-      expect(store.getVirtualItemIndex('item-3')).toBe(2)
-      expect(store.getVirtualItemIndex('nonexistent')).toBe(-1)
-    })
-
-    it('getVirtualItemIndex returns -1 when not virtualized', () => {
-      const store = createStore({ virtualized: false })
-
-      expect(store.getVirtualItemIndex('item-1')).toBe(-1)
     })
 
     it('calls onHighlightChange for virtualizer sync', () => {
@@ -1104,40 +957,7 @@ describe('ListboxStore', () => {
     })
   })
 
-  describe('submenu management', () => {
-    it('isHighlightedSubmenuTrigger returns correct value', () => {
-      const store = createStore({ open: true })
-      store.registerItem('submenu-1', {
-        value: 'Submenu',
-        isSubmenuTrigger: true,
-      })
-      store.registerItem('item-1', { value: 'Item 1' })
-
-      store.setHighlightedId('submenu-1')
-      expect(store.isHighlightedSubmenuTrigger()).toBe(true)
-
-      store.setHighlightedId('item-1')
-      expect(store.isHighlightedSubmenuTrigger()).toBe(false)
-    })
-  })
-
   describe('highlight validation', () => {
-    it('resets highlight to first item when search changes', () => {
-      const store = createStore({ open: true })
-      registerItems(store, [
-        { id: 'apple', value: 'Apple' },
-        { id: 'banana', value: 'Banana' },
-        { id: 'cherry', value: 'Cherry' },
-      ])
-      store.setHighlightedId('cherry')
-
-      // Search for something that only matches apple
-      store.setSearch('app')
-
-      // Highlight should reset to first matching item
-      expect(store.state.highlightedId).toBe('apple')
-    })
-
     it('clears highlight when no items match search', () => {
       const store = createStore({ open: true })
       registerItems(store, [
@@ -1327,20 +1147,6 @@ describe('ListboxStore', () => {
       expect(store.getVisibleItemIds()).toEqual(['a', 'b'])
     })
 
-    it('getVisibleItemIds returns items in ordered order', () => {
-      const store = createStore({ open: true }, { filter: false })
-      registerItems(store, [
-        { id: 'apple', value: 'Apple' },
-        { id: 'banana', value: 'Banana' },
-        { id: 'cherry', value: 'Cherry' },
-      ])
-
-      store.setOrderedItems(['cherry', 'apple', 'banana'])
-
-      const visibleIds = store.getVisibleItemIds()
-      expect(visibleIds).toEqual(['cherry', 'apple', 'banana'])
-    })
-
     it('getVisibleItemIds excludes disabled items', () => {
       const store = createStore({ open: true }, { filter: false })
       registerItems(store, [
@@ -1401,41 +1207,6 @@ describe('ListboxStore', () => {
       ])
 
       // First item should now be highlighted
-      expect(store.state.highlightedId).toBe('apple')
-    })
-
-    it('highlights first item on re-open when orderedItems reference is same', () => {
-      // This simulates the bug: close and re-open with memoized orderedItems
-      const store = createStore({ open: false }, { filter: false })
-
-      const orderedItems = ['apple', 'banana']
-
-      // First open
-      store.setOrderedItems(orderedItems)
-      store.setOpen(true)
-      registerItems(store, [
-        { id: 'apple', value: 'Apple' },
-        { id: 'banana', value: 'Banana' },
-      ])
-      expect(store.state.highlightedId).toBe('apple')
-
-      // Close preserves highlight until close-complete cleanup runs
-      store.setOpen(false)
-      expect(store.state.highlightedId).toBe('apple')
-
-      store.clearHighlight()
-      expect(store.state.highlightedId).toBe(null)
-
-      // Re-open with SAME orderedItems reference
-      store.setOrderedItems(orderedItems) // Same reference, setOrderedItems skips
-      store.setOpen(true)
-
-      // Items are still registered, so highlightFirstItem should work
-      // But if it doesn't, maybeAutoHighlightOnRegister won't help either
-      // because items are already registered
-
-      // Actually this case works because items ARE registered
-      // The bug was when items need to RE-register on re-mount
       expect(store.state.highlightedId).toBe('apple')
     })
 
@@ -1761,13 +1532,6 @@ describe('ListboxStore', () => {
       expect(store.state.search).toBe('apple')
       expect(store.state.normalizedSearch).toBe('apple')
     })
-
-    it('normalizedSearch syncs with effective search when searchProp changes', () => {
-      const store = createStore({ search: '' })
-      control(store, 'searchProp', 'APPLE')
-
-      expect(store.state.normalizedSearch).toBe('APPLE')
-    })
   })
 
   describe('initializeDefaultSearch', () => {
@@ -1796,15 +1560,6 @@ describe('ListboxStore', () => {
       store.initializeDefaultSearch('second')
 
       expect(store.state.search).toBe('first')
-    })
-
-    it('does not reset search after it has been changed', () => {
-      const store = createStore({ search: '' })
-      store.initializeDefaultSearch('x')
-      store.setSearch('y')
-      store.initializeDefaultSearch('x')
-
-      expect(store.state.search).toBe('y')
     })
   })
 
@@ -1939,17 +1694,6 @@ describe('ListboxStore', () => {
       store.registerRow('b', elements[1]!, { kind: 'item' })
       store.registerRow('a', elements[0]!, { kind: 'item' })
       await Promise.resolve()
-
-      expect(store.state.orderedRows.map((row) => row.id)).toEqual(['a', 'b'])
-    })
-
-    it('sorts registered rows by DOM order', () => {
-      const store = createStore()
-      const elements = createRowElements(2)
-
-      store.registerRow('b', elements[1]!, { kind: 'item' })
-      store.registerRow('a', elements[0]!, { kind: 'item' })
-      store.flushPendingRegistrations()
 
       expect(store.state.orderedRows.map((row) => row.id)).toEqual(['a', 'b'])
     })

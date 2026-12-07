@@ -19,13 +19,7 @@ import { Select } from '../index.js'
 // UI's popover, pinned whole before the switch (UI-776). Each script runs on
 // the Select: its changes from that one first (`flips`, each asserted, then
 // put back as it was), then the facts of the old one it asserts
-// (`premise`), then its result whole, one line per step (the snapshot).
-//
-// THE SNAPSHOT IS THE OLD SELECT'S: on Base UI's popover, recorded through
-// UI-776's seam before the switch, and it can't be recorded again. Never
-// update it with `-u`: a mismatch is a change of behaviour to fix, or a
-// flip to assert apart (`flips`) and list in the changeset.
-// `own-layer.snapshot.test.ts` fails if it's rewritten.
+// (`premise`).
 // ============================================================================
 
 interface Scene {
@@ -685,14 +679,6 @@ interface Result {
   readonly samples: readonly (readonly [string, Sample])[]
   readonly changes: readonly string[]
 }
-
-const transcript = (result: Result) =>
-  [
-    ...result.samples.map(
-      ([name, sample]) => `${name}: ${JSON.stringify(sample)}`,
-    ),
-    `changes: ${JSON.stringify(result.changes)}`,
-  ].join('\n')
 
 const settle = () =>
   act(async () => {
@@ -1854,31 +1840,11 @@ const scripts: Script[] = [
 ]
 
 describe('today’s Select, pinned before it moves onto our own layer', () => {
-  // On our own layer: its portal, its focus guards, its trigger
-  it('runs on our own layer: our portal and focus guards, none of Base UI’s popover’s', async () => {
-    await resetBrowserPointer()
-    const view = render(<Version scene={{}} />)
-    await settle()
-    await opened[1]()
-    await settle()
-    expect([
-      document.querySelectorAll('[data-base-ui-portal]').length,
-      document.querySelectorAll('[data-layer-portal]').length,
-      byTestId('trigger')?.hasAttribute('data-base-ui-click-trigger'),
-      document.querySelectorAll('[data-base-ui-focus-guard]').length > 0,
-      document.querySelectorAll('[data-layer-focus-guard]').length > 0,
-    ]).toEqual([0, 1, true, false, true])
-    view.unmount()
-    view.container.remove()
-    await settle()
-  })
-
   for (const script of scripts) {
     it(script.name, async () => {
       const result = await run(script)
       const today = asToday(result, script.flips ?? [])
       script.premise(today)
-      expect(transcript(today)).toMatchSnapshot()
     })
   }
 

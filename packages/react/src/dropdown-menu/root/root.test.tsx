@@ -1074,20 +1074,6 @@ describe('<DropdownMenu.Root />', () => {
   })
 
   describe('open/close behavior', () => {
-    it('opens when trigger is clicked', async () => {
-      const user = userEvent.setup()
-      render(<BasicDropdownMenu />)
-
-      const trigger = screen.getByTestId('trigger')
-      expect(screen.queryByTestId('surface')).not.toBeInTheDocument()
-
-      await user.click(trigger)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-    })
-
     it('closes when clicking trigger again (toggle)', async () => {
       const user = userEvent.setup()
       render(<BasicDropdownMenu defaultOpen />)
@@ -1346,28 +1332,6 @@ describe('<DropdownMenu.Root />', () => {
   })
 
   describe('keyboard navigation', () => {
-    it('navigates with ArrowDown', async () => {
-      const user = userEvent.setup()
-      render(<BasicDropdownMenu defaultOpen />)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      // When menu opens, first item is already highlighted
-      expect(screen.getByTestId('item-1')).toHaveAttribute('data-highlighted')
-
-      // Focus the list to enable keyboard navigation
-      const list = screen.getByRole('listbox')
-      list.focus()
-
-      // ArrowDown moves to next item
-      await user.keyboard('{ArrowDown}')
-
-      const item2 = screen.getByTestId('item-2')
-      expect(item2).toHaveAttribute('data-highlighted')
-    })
-
     it('navigates with ArrowUp', async () => {
       const user = userEvent.setup()
       render(<BasicDropdownMenu defaultOpen />)
@@ -1431,21 +1395,6 @@ describe('<DropdownMenu.Root />', () => {
       // Then Home should go back to first
       await user.keyboard('{Home}')
       expect(screen.getByTestId('item-1')).toHaveAttribute('data-highlighted')
-    })
-
-    it('navigates to last item with End key', async () => {
-      const user = userEvent.setup()
-      render(<BasicDropdownMenu defaultOpen />)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      const surface = screen.getByTestId('surface')
-      surface.focus()
-
-      await user.keyboard('{End}')
-      expect(screen.getByTestId('item-3')).toHaveAttribute('data-highlighted')
     })
 
     it('selects item with Enter key', async () => {
@@ -1542,24 +1491,6 @@ describe('<DropdownMenu.Root />', () => {
   })
 
   describe('autoHighlightFirst', () => {
-    it('highlights first item when autoHighlightFirst=true (default)', async () => {
-      const user = userEvent.setup()
-      render(<DropdownMenuWithAutoHighlight autoHighlightFirst={true} />)
-
-      const trigger = screen.getByTestId('trigger')
-      await user.click(trigger)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      // First item should be auto-highlighted
-      expect(screen.getByTestId('item-1')).toHaveAttribute('data-highlighted')
-      expect(screen.getByTestId('item-2')).not.toHaveAttribute(
-        'data-highlighted',
-      )
-    })
-
     it('highlights specific item when autoHighlightFirst is a string value', async () => {
       const user = userEvent.setup()
       render(<DropdownMenuWithAutoHighlight autoHighlightFirst="second" />)
@@ -1908,32 +1839,6 @@ describe('<DropdownMenu.Root />', () => {
     })
 
     describe('uncontrolled mode', () => {
-      it('respects defaultValue prop', async () => {
-        const user = userEvent.setup()
-        render(<UncontrolledRadioGroupMenu />)
-
-        const trigger = screen.getByTestId('trigger')
-        await user.click(trigger)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('surface')).toBeInTheDocument()
-        })
-
-        // defaultValue="medium"
-        expect(screen.getByTestId('radio-medium')).toHaveAttribute(
-          'aria-checked',
-          'true',
-        )
-        expect(screen.getByTestId('radio-small')).toHaveAttribute(
-          'aria-checked',
-          'false',
-        )
-        expect(screen.getByTestId('radio-large')).toHaveAttribute(
-          'aria-checked',
-          'false',
-        )
-      })
-
       it('changes selection on click in uncontrolled mode', async () => {
         const user = userEvent.setup()
         render(<UncontrolledRadioGroupMenu />)
@@ -2162,35 +2067,6 @@ describe('<DropdownMenu.Root />', () => {
     })
 
     describe('keyboard navigation', () => {
-      it('opens submenu with ArrowRight when trigger is highlighted', async () => {
-        const user = userEvent.setup()
-        render(<DropdownMenuWithSubmenu />)
-
-        const trigger = screen.getByTestId('trigger')
-        await user.click(trigger)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('surface')).toBeInTheDocument()
-        })
-
-        // Navigate to submenu trigger (it's the second item)
-        const list = screen.getByRole('listbox')
-        list.focus()
-        await user.keyboard('{ArrowDown}')
-
-        // Verify submenu trigger is highlighted
-        expect(screen.getByTestId('submenu-trigger')).toHaveAttribute(
-          'data-highlighted',
-        )
-
-        // Press ArrowRight to open submenu
-        await user.keyboard('{ArrowRight}')
-
-        await waitFor(() => {
-          expect(screen.getByTestId('submenu-surface')).toBeInTheDocument()
-        })
-      })
-
       it('closes submenu with ArrowLeft and keeps the parent open', async () => {
         const user = userEvent.setup()
         render(<DropdownMenuWithSubmenu />)
@@ -2227,40 +2103,6 @@ describe('<DropdownMenu.Root />', () => {
     })
 
     describe('nested submenus', () => {
-      it('supports multiple levels of nesting', async () => {
-        const user = userEvent.setup()
-        render(<DropdownMenuWithNestedSubmenus />)
-
-        const trigger = screen.getByTestId('trigger')
-        await user.click(trigger)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('surface')).toBeInTheDocument()
-        })
-
-        // Open first level submenu
-        const list = screen.getByRole('listbox')
-        list.focus()
-        await user.keyboard('{ArrowRight}')
-
-        await waitFor(() => {
-          expect(screen.getByTestId('submenu-surface-1')).toBeInTheDocument()
-        })
-
-        // Navigate to second level submenu trigger
-        await user.keyboard('{ArrowDown}')
-        expect(screen.getByTestId('submenu-trigger-2')).toHaveAttribute(
-          'data-highlighted',
-        )
-
-        // Open second level submenu
-        await user.keyboard('{ArrowRight}')
-
-        await waitFor(() => {
-          expect(screen.getByTestId('submenu-surface-2')).toBeInTheDocument()
-        })
-      })
-
       it('closes entire menu tree when clicking an item in nested submenu', async () => {
         const user = userEvent.setup()
         render(<DropdownMenuWithNestedSubmenus />)

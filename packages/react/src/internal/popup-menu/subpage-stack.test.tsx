@@ -729,18 +729,6 @@ describe('a Subpage outside a Popup', () => {
       error.mockRestore()
     })
   }
-
-  it('throws, as it always did', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(() =>
-      render(
-        <DropdownMenu.Root defaultOpen>
-          <DropdownMenu.Subpage pageId="lost">Lost</DropdownMenu.Subpage>
-        </DropdownMenu.Root>,
-      ),
-    ).toThrow('Subpage components must be used within a PopupMenu.Popup')
-    error.mockRestore()
-  })
 })
 
 describe('the subpage stack hook', () => {

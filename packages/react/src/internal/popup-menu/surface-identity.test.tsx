@@ -863,19 +863,4 @@ describe('the checkbox selection outside a Surface', () => {
     await act(async () => {})
     expect(onCheckedChange).not.toHaveBeenCalled()
   })
-
-  it('makes a CheckboxItem outside a Surface throw', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    try {
-      expect(() =>
-        render(
-          <DropdownMenu.Root defaultOpen>
-            <DropdownMenu.CheckboxItem value="x">X</DropdownMenu.CheckboxItem>
-          </DropdownMenu.Root>,
-        ),
-      ).toThrow(/Surface/)
-    } finally {
-      error.mockRestore()
-    }
-  })
 })

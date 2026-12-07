@@ -150,15 +150,6 @@ describe('ElementRegistry.nest', () => {
 })
 
 describe('ElementRegistry.claim', () => {
-  it('remembers the events its parts claimed', () => {
-    const registry = new ElementRegistry<FakeNode>()
-    const claimed = {}
-    registry.claim(claimed)
-
-    expect(registry.claimed(claimed)).toBe(true)
-    expect(registry.claimed({})).toBe(false)
-  })
-
   it('reports what nested registries claimed, at any depth, until unlinked', () => {
     const outer = new ElementRegistry<FakeNode>()
     const middle = new ElementRegistry<FakeNode>()

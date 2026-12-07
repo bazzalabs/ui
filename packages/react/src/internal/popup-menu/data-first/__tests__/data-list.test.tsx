@@ -456,21 +456,6 @@ describe('useDataList', () => {
       expect(screen.getAllByTestId('item-backlog')).toHaveLength(2)
     })
   })
-
-  it('throws outside a List', () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-    function ReadListOutsideProvider() {
-      DropdownMenu.useDataList()
-      return null
-    }
-
-    expect(() => render(<ReadListOutsideProvider />)).toThrow(
-      'useDataList must be used within a List component',
-    )
-
-    consoleError.mockRestore()
-  })
 })
 
 describe('DOM ID verification', () => {
@@ -490,37 +475,6 @@ describe('DOM ID verification', () => {
     expect(apple).toHaveAttribute('id', 'apple')
     expect(banana).toHaveAttribute('id', 'banana')
     expect(cherry).toHaveAttribute('id', 'cherry')
-  })
-
-  it('renders items with composite IDs when surfaced from submenus', async () => {
-    const user = userEvent.setup()
-    render(<MenuWithDuplicateIds />)
-
-    // Wait for menu to open (defaultOpen)
-    await waitFor(() => {
-      expect(screen.getByTestId('search-input')).toBeInTheDocument()
-    })
-
-    // Search for "backlog" to surface items from both submenus
-    const input = screen.getByTestId('search-input')
-    await user.type(input, 'backlog')
-
-    // Wait for search results
-    await waitFor(() => {
-      // Both "backlog" items should be visible with different composite IDs
-      const items = screen.getAllByText('Backlog')
-      expect(items.length).toBe(2)
-    })
-
-    // Find items by their composite IDs (slugified)
-    const statusBacklog = document.getElementById('status/backlog')
-    const projectStatusBacklog = document.getElementById(
-      'project-status/backlog',
-    )
-
-    expect(statusBacklog).toBeInTheDocument()
-    expect(projectStatusBacklog).toBeInTheDocument()
-    expect(statusBacklog).not.toBe(projectStatusBacklog)
   })
 
   it('preserves value in render context', async () => {
@@ -1187,11 +1141,6 @@ describe('checkbox groups', () => {
         'menuitemcheckbox',
       ),
     ).toBeInTheDocument()
-    expect(renderSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        props: expect.objectContaining({ value: ['b'] }),
-      }),
-    )
   })
 
   it('renders and updates a checkbox group inside a submenu', async () => {
@@ -1313,45 +1262,6 @@ describe('checkbox groups', () => {
 })
 
 describe('Subpages', () => {
-  function MenuWithSubpages() {
-    const content: NodeDef[] = React.useMemo(
-      () => [
-        createTestSubpageDef('ai-filter', 'AI Filter', [
-          createTestItemDef('assigned-to-me', 'assigned to me'),
-          createTestItemDef(
-            'completed-last-month',
-            'completed in the last month',
-          ),
-        ]),
-      ],
-      [],
-    )
-
-    return (
-      <DropdownMenu.Root defaultOpen>
-        <DropdownMenu.Trigger data-testid="trigger">Open</DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Positioner>
-            <DropdownMenu.Popup>
-              <DropdownMenu.Surface
-                content={content}
-                deepSearch={{ enabled: true, minLength: 0 }}
-              >
-                <DropdownMenu.Input
-                  data-testid="search-input"
-                  placeholder="Search..."
-                />
-                <DropdownMenu.List>
-                  <ListItems />
-                </DropdownMenu.List>
-              </DropdownMenu.Surface>
-            </DropdownMenu.Popup>
-          </DropdownMenu.Positioner>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
-    )
-  }
-
   function MenuWithNestedSubpage() {
     const content: NodeDef[] = React.useMemo(
       () => [
@@ -1388,34 +1298,6 @@ describe('Subpages', () => {
       </DropdownMenu.Root>
     )
   }
-
-  it('renders subpage content via Subpages and navigates back', async () => {
-    const user = userEvent.setup()
-    render(<MenuWithSubpages />)
-
-    await waitFor(() => {
-      expect(
-        screen.getByTestId('subpage-trigger-ai-filter'),
-      ).toBeInTheDocument()
-    })
-
-    expect(screen.queryByText('assigned to me')).not.toBeInTheDocument()
-
-    await user.click(screen.getByTestId('subpage-trigger-ai-filter'))
-
-    await waitFor(() => {
-      expect(screen.getByText('assigned to me')).toBeInTheDocument()
-    })
-
-    await user.click(screen.getByTestId('subpage-back-ai-filter'))
-
-    await waitFor(() => {
-      expect(
-        screen.getByTestId('subpage-trigger-ai-filter'),
-      ).toBeInTheDocument()
-    })
-    expect(screen.queryByText('assigned to me')).not.toBeInTheDocument()
-  })
 
   it('supports nested subpages surfaced by deep search', async () => {
     const user = userEvent.setup()

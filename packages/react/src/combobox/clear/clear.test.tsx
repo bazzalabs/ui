@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import type * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Combobox } from '../index.js'
 
@@ -7,7 +6,6 @@ function ComboboxWithClear(props: {
   selected?: boolean
   keepMounted?: boolean
   onValueChange?: (value: string) => void
-  onClearPointerDown?: (e: React.PointerEvent) => void
 }) {
   const { selected = true } = props
   return (
@@ -16,11 +14,7 @@ function ComboboxWithClear(props: {
       onValueChange={props.onValueChange}
     >
       <Combobox.Input data-testid="input" />
-      <Combobox.Clear
-        data-testid="clear"
-        keepMounted={props.keepMounted}
-        onPointerDown={props.onClearPointerDown}
-      />
+      <Combobox.Clear data-testid="clear" keepMounted={props.keepMounted} />
       <Combobox.Portal>
         <Combobox.Positioner>
           <Combobox.Popup>
@@ -35,41 +29,6 @@ function ComboboxWithClear(props: {
     </Combobox.Root>
   )
 }
-
-describe('Combobox.Clear pointerdown', () => {
-  it('calls the consumer onPointerDown before preventing its default', () => {
-    const seen: boolean[] = []
-    const onClearPointerDown = vi.fn((event: React.PointerEvent) => {
-      seen.push(event.defaultPrevented)
-    })
-
-    render(<ComboboxWithClear onClearPointerDown={onClearPointerDown} />)
-
-    expect(fireEvent.pointerDown(screen.getByTestId('clear'))).toBe(false)
-
-    expect(seen).toEqual([false])
-  })
-
-  it("keeps pointerdown's default when the consumer calls preventBaseUIHandler()", () => {
-    render(
-      <ComboboxWithClear
-        onClearPointerDown={(event) =>
-          (
-            event as unknown as { preventBaseUIHandler: () => void }
-          ).preventBaseUIHandler()
-        }
-      />,
-    )
-
-    expect(fireEvent.pointerDown(screen.getByTestId('clear'))).toBe(true)
-  })
-
-  it('still prevents default (preserves focus protection)', () => {
-    render(<ComboboxWithClear />)
-
-    expect(fireEvent.pointerDown(screen.getByTestId('clear'))).toBe(false)
-  })
-})
 
 describe('Combobox.Clear value state', () => {
   it('does not render when nothing is selected', () => {

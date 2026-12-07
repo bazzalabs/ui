@@ -105,7 +105,7 @@ export function useForwardedKeyDown(
  * events. Everything else reads through to the original event, with methods
  * bound to it.
  */
-export function toForwardedReactEvent(event: ForwardedKeyboardEvent): {
+function toForwardedReactEvent(event: ForwardedKeyboardEvent): {
   event: React.KeyboardEvent
   wasPrevented: () => boolean
 } {

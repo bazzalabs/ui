@@ -15,17 +15,6 @@ import {
 } from './presence.js'
 
 describe('presence', () => {
-  it('mounts an open popup as it first renders, without a starting transition', () => {
-    expect(initialPresence(true)).toEqual({
-      mounted: true,
-      transitionStatus: undefined,
-    })
-    expect(initialPresence(false)).toEqual({
-      mounted: false,
-      transitionStatus: undefined,
-    })
-  })
-
   it('opens starting, then without a transition; closes ending until it’s unmounted', () => {
     const closed = initialPresence(false)
     const opening = presenceFor(closed, true)

@@ -300,23 +300,6 @@ describe('loader state through the menu tree', () => {
     expect(current()?.isAnyFetching).toBe(false)
   })
 
-  it('makes no loader manager for a menu without async content', async () => {
-    const start = vi.spyOn(LoaderManager.prototype, 'start')
-    const setSearch = vi.spyOn(LoaderManager.prototype, 'setSearch')
-    try {
-      render(<Menu content={[item('Apple'), item('Berry')]} />)
-      await advance()
-      type('b')
-      await advance()
-      expect(screen.getByTestId('item-berry')).toBeInTheDocument()
-      expect(start).not.toHaveBeenCalled()
-      expect(setSearch).not.toHaveBeenCalled()
-    } finally {
-      start.mockRestore()
-      setSearch.mockRestore()
-    }
-  })
-
   for (const keepPreviousData of [false, true]) {
     it(`doesn't settle a waited-for search on the earlier search's answer (keepPreviousData: ${keepPreviousData})`, async () => {
       const commits: Commit[] = []

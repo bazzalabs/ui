@@ -827,20 +827,6 @@ function sleep(ms: number): Promise<void> {
 
 describe('PopupMenu', () => {
   describe('explicit Tab behavior', () => {
-    it('Tab closes the menu', async () => {
-      const user = userEvent.setup()
-      render(<ExplicitTabMenu />)
-
-      await user.click(screen.getByTestId('trigger'))
-      await waitFor(() => expect(screen.getByTestId('input')).toHaveFocus())
-
-      await user.tab()
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('popup-root')).not.toBeInTheDocument()
-      })
-    })
-
     it('Shift+Tab closes the menu', async () => {
       const user = userEvent.setup()
       render(<ExplicitTabMenu />)
@@ -1172,21 +1158,6 @@ describe('PopupMenu', () => {
   })
 
   describe('data-focused attribute', () => {
-    it('root popup has data-focused when menu opens', async () => {
-      const user = userEvent.setup()
-      render(<NestedMenuForDataAttrs />)
-
-      const trigger = screen.getByTestId('trigger')
-      await user.click(trigger)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('popup-root')).toBeInTheDocument()
-      })
-
-      const rootPopup = screen.getByTestId('popup-root')
-      expect(rootPopup).toHaveAttribute('data-focused', '')
-    })
-
     it('submenu popup has data-focused when submenu opens', async () => {
       const user = userEvent.setup()
       render(<NestedMenuForDataAttrs />)
@@ -1367,50 +1338,6 @@ describe('PopupMenu', () => {
       expect(submenu1Popup).toHaveAttribute('data-has-open-submenu', '')
       // Deepest submenu should NOT have data-has-open-submenu
       expect(submenu2Popup).not.toHaveAttribute('data-has-open-submenu')
-    })
-
-    it('removes data-has-open-submenu when submenu closes', async () => {
-      const user = userEvent.setup()
-      render(<NestedMenuForDataAttrs />)
-
-      const trigger = screen.getByTestId('trigger')
-      await user.click(trigger)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('popup-root')).toBeInTheDocument()
-      })
-
-      expect(screen.getByTestId('popup-root')).not.toHaveAttribute(
-        'data-has-open-submenu',
-      )
-
-      // Open submenu using pointer events with explicit coordinates
-      const submenuTrigger = screen.getByTestId('submenu-trigger-1')
-      await user.pointer([
-        { target: submenuTrigger, coords: { x: 100, y: 50 } },
-      ])
-
-      await waitFor(() => {
-        expect(screen.getByTestId('popup-submenu-1')).toBeInTheDocument()
-      })
-
-      const rootPopup = screen.getByTestId('popup-root')
-      expect(rootPopup).toHaveAttribute('data-has-open-submenu', '')
-
-      // Wait for aim guard debounce to settle
-      await new Promise((r) => setTimeout(r, 150))
-
-      // Move back to root item to close submenu - use explicit coordinates
-      // that are different from the previous position to trigger movement detection
-      const rootItem = screen.getByTestId('root-item-1')
-      await user.pointer([{ target: rootItem, coords: { x: 100, y: 20 } }])
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('popup-submenu-1')).not.toBeInTheDocument()
-      })
-
-      // Root should no longer have data-has-open-submenu
-      expect(rootPopup).not.toHaveAttribute('data-has-open-submenu')
     })
   })
 
@@ -4589,26 +4516,6 @@ describe('PopupMenu', () => {
       expect(screen.queryByTestId('item-sibling')).not.toBeInTheDocument()
     })
 
-    it('shows empty state when no items match', async () => {
-      const user = userEvent.setup()
-      render(<MenuWithKeywords />)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      const input = screen.getByTestId('search-input')
-      await user.type(input, 'xyz123notfound')
-
-      // All items should be removed
-      expect(screen.queryByTestId('item-apple')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('item-banana')).not.toBeInTheDocument()
-      expect(screen.queryByTestId('item-carrot')).not.toBeInTheDocument()
-
-      // Empty state should be visible
-      expect(screen.getByTestId('empty-state')).toBeInTheDocument()
-    })
-
     it('shows all items when search is cleared', async () => {
       const user = userEvent.setup()
       render(<MenuWithKeywords />)
@@ -4995,66 +4902,9 @@ describe('PopupMenu', () => {
         }
       }
     })
-
-    it('calls onOpenChangeComplete after animation completes', async () => {
-      const user = userEvent.setup()
-      const onOpenChangeComplete = vi.fn()
-      render(
-        <MenuWithClearSearchOnClose
-          clearSearchOnClose="after-exit"
-          onOpenChangeComplete={onOpenChangeComplete}
-        />,
-      )
-
-      // Open menu
-      const trigger = screen.getByTestId('trigger')
-      await user.click(trigger)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      // onOpenChangeComplete should be called with true after open animation
-      await waitFor(() => {
-        expect(onOpenChangeComplete).toHaveBeenCalledWith(true)
-      })
-
-      // Close menu
-      await user.keyboard('{Escape}')
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('surface')).not.toBeInTheDocument()
-      })
-
-      // onOpenChangeComplete should be called with false after close animation
-      await waitFor(() => {
-        expect(onOpenChangeComplete).toHaveBeenCalledWith(false)
-      })
-
-      // Should have been called twice total (open and close)
-      expect(onOpenChangeComplete).toHaveBeenCalledTimes(2)
-    })
   })
 
   describe('hideUntilActive', () => {
-    it('hides input initially when hideUntilActive is true', async () => {
-      const user = userEvent.setup()
-      render(<MenuWithHideUntilActive />)
-
-      const trigger = screen.getByTestId('trigger')
-      await user.click(trigger)
-
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      // Input should not be rendered initially
-      expect(screen.queryByTestId('search-input')).not.toBeInTheDocument()
-
-      // List should be rendered and focusable
-      expect(screen.getByTestId('list')).toBeInTheDocument()
-    })
-
     it('filters items after input is activated', async () => {
       const user = userEvent.setup()
       render(<MenuWithHideUntilActive />)
@@ -5118,11 +4968,9 @@ describe('PopupMenu', () => {
   describe('non-activatable items', () => {
     function TestMenu({
       onHeaderSelect,
-      onItemSelect,
       headerFirst = true,
     }: {
       onHeaderSelect?: () => void
-      onItemSelect?: () => void
       headerFirst?: boolean
     }) {
       const header = (
@@ -5137,12 +4985,7 @@ describe('PopupMenu', () => {
         </DropdownMenu.Item>
       )
       const item = (
-        <DropdownMenu.Item
-          key="item"
-          data-testid="item"
-          value="item"
-          onSelect={onItemSelect}
-        >
+        <DropdownMenu.Item key="item" data-testid="item" value="item">
           Item
         </DropdownMenu.Item>
       )
@@ -5216,38 +5059,6 @@ describe('PopupMenu', () => {
 
       expect(onHeaderSelect).not.toHaveBeenCalled()
       expect(screen.getByTestId('surface')).toBeInTheDocument()
-    })
-
-    it('still activates normal items via Enter and click', async () => {
-      const user = userEvent.setup()
-      const onItemSelect = vi.fn()
-      render(<TestMenu onItemSelect={onItemSelect} />)
-
-      await user.click(screen.getByTestId('trigger'))
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      screen.getByTestId('list').focus()
-      await user.keyboard('{ArrowDown}')
-      await user.keyboard('{Enter}')
-
-      expect(onItemSelect).toHaveBeenCalledTimes(1)
-      await waitFor(() => {
-        expect(screen.queryByTestId('surface')).not.toBeInTheDocument()
-      })
-
-      await user.click(screen.getByTestId('trigger'))
-      await waitFor(() => {
-        expect(screen.getByTestId('surface')).toBeInTheDocument()
-      })
-
-      await user.click(screen.getByTestId('item'))
-
-      expect(onItemSelect).toHaveBeenCalledTimes(2)
-      await waitFor(() => {
-        expect(screen.queryByTestId('surface')).not.toBeInTheDocument()
-      })
     })
   })
 

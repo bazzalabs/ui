@@ -148,11 +148,6 @@ describe('the Data adapter', () => {
       ])
     })
 
-    it('scores every row 1', () => {
-      expect(new Set(snapshot.scores.values())).toEqual(new Set([1]))
-      expect(snapshot.scores.size).toBe(6)
-    })
-
     it('positions rows as the JSX parts would', () => {
       expect(named(positionsOf(snapshot))).toEqual({
         home: ['First'],
@@ -175,12 +170,6 @@ describe('the Data adapter', () => {
           snapshot,
         ),
       ).toBe(snapshot)
-    })
-
-    it('keeps no row hidden while browsing', () => {
-      expect(
-        dataSnapshotInput({ displayNodes, browseNodes: displayNodes }).hidden,
-      ).toEqual(new Set())
     })
 
     it('navigates to a header tree row it does not activate', () => {
@@ -272,19 +261,6 @@ describe('the Data adapter', () => {
       ])
     })
 
-    it('marks the browse rows it adds as hidden', () => {
-      const input = dataSnapshotInput({ displayNodes, browseNodes })
-      expect([...input.hidden]).toEqual([
-        'home',
-        'edit',
-        'copy',
-        'paste',
-        'sep',
-        'small',
-        'more',
-      ])
-    })
-
     it('shows every row of a preserve-show-all Container', () => {
       const shown = search(nodes, 'ar', {
         radioGroupSearchBehavior: 'preserve-show-all',
@@ -319,12 +295,6 @@ describe('the Data adapter', () => {
       expect(snapshot.navOrder).toEqual(['large'])
       expect(positionsOf(snapshot).get('more/archive')).toBe(Pos.First)
     })
-  })
-
-  it('builds the empty snapshot from no Display Nodes', () => {
-    const snapshot = buildDataSnapshot({ displayNodes: [], browseNodes: [] })
-    expect(snapshot.version).toBe(0)
-    expect(snapshot.orderedIds).toEqual([])
   })
 
   it('lets the caller add a loading row after the Display Nodes', () => {

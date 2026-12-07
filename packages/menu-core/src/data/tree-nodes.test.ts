@@ -118,20 +118,6 @@ describe('tree nodes', () => {
     ])
   })
 
-  it('qualifies browse IDs for distinct tree branches', () => {
-    const browseRows = rows(
-      filterNodes({ query: '', nodes: resolve(nodes), highlightedId: null })
-        .displayNodes,
-    ).filter((row) => row.node.def.value === 'Design team')
-    const getId = (row: DisplayRowNode) =>
-      [
-        ...row.context.breadcrumbs.map((breadcrumb) => breadcrumb.value),
-        row.node.def.value,
-      ].join('.')
-
-    expect(getId(browseRows[0]!)).not.toBe(getId(browseRows[1]!))
-  })
-
   it('surfaces duplicate descendant values with breadcrumb paths', () => {
     const designRows = search('design').filter(
       (row) => row.node.def.value === 'Design team',

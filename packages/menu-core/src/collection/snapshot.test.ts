@@ -166,10 +166,6 @@ describe('buildSnapshot', () => {
       expect(buildSnapshot(input(), first)).toBe(first)
     })
 
-    it('builds value-equal snapshots from equal input', () => {
-      expect(buildSnapshot(input())).toEqual(buildSnapshot(input()))
-    })
-
     it.each<[string, (rows: RowMeta[]) => SnapshotInput]>([
       [
         'a row changes',

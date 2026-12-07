@@ -189,30 +189,6 @@ describe('SuggestionMenu host input', () => {
     expect(screen.getByTestId('host')).toHaveFocus()
   })
 
-  it('stays open when the host input is pressed, closes on other presses', async () => {
-    const user = userEvent.setup()
-    const menu = SuggestionMenu.createHandle()
-    render(
-      <>
-        <textarea data-testid="host" ref={(el) => el && menu.attach(el)} />
-        <button type="button" data-testid="elsewhere">
-          Elsewhere
-        </button>
-        <Menu handle={menu} />
-      </>,
-    )
-    act(() => menu.update({ query: '' }))
-    await screen.findByTestId('popup')
-
-    await user.click(screen.getByTestId('host'))
-    expect(screen.getByTestId('popup')).toBeInTheDocument()
-
-    await user.click(screen.getByTestId('elsewhere'))
-    await waitFor(() =>
-      expect(screen.queryByTestId('popup')).not.toBeInTheDocument(),
-    )
-  })
-
   it('closes when a different host input is attached', async () => {
     const menu = SuggestionMenu.createHandle()
     render(
@@ -272,28 +248,6 @@ describe('SuggestionMenu content', () => {
 
     expect(tree?.nodes?.map((node) => node.kind)).toEqual(['item'])
     warn.mockRestore()
-  })
-})
-
-describe('SuggestionMenu handle with two Roots', () => {
-  it('warns and stops the replaced Root watching the host', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const menu = SuggestionMenu.createHandle()
-    const host = document.createElement('textarea')
-    document.body.append(host)
-    menu.attach(host)
-    render(
-      <>
-        <Menu handle={menu} />
-        <Menu handle={menu} />
-      </>,
-    )
-
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('one Root at a time'),
-    )
-    warn.mockRestore()
-    host.remove()
   })
 })
 

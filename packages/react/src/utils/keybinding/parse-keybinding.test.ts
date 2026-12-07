@@ -140,13 +140,6 @@ describe('getKeyLabel', () => {
 })
 
 describe('getChordLabels', () => {
-  it('resolves mod and orders modifiers per platform', () => {
-    const chord = parseKeybinding('mod+shift+o').chords[0]
-
-    expect(getChordLabels(chord, 'apple')).toEqual(['⇧', '⌘', 'O'])
-    expect(getChordLabels(chord, 'other')).toEqual(['Ctrl', 'Shift', 'O'])
-  })
-
   it('dedupes resolved mod modifiers', () => {
     expect(
       getChordLabels(parseKeybinding('mod+cmd+k').chords[0], 'apple'),

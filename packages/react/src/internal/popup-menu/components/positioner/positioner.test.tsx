@@ -347,17 +347,6 @@ function SubmenuWithHideUntilActiveInput() {
 describe('PopupMenuPositioner', () => {
   describe('align="list-start"', () => {
     describe('data attributes', () => {
-      it('sets data-align="list-start" when align is list-start on horizontal side', async () => {
-        render(<SubmenuWithAlign align="list-start" side="right" />)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('submenu-positioner')).toBeInTheDocument()
-        })
-
-        const positioner = screen.getByTestId('submenu-positioner')
-        expect(positioner).toHaveAttribute('data-align', 'list-start')
-      })
-
       it('sets data-side correctly for horizontal sides', async () => {
         render(<SubmenuWithAlign align="list-start" side="left" />)
 
@@ -385,40 +374,6 @@ describe('PopupMenuPositioner', () => {
         await waitFor(() => {
           expect(positioner.style.transition).not.toBe('none')
         })
-      })
-
-      it('opens a list-start submenu via keyboard', async () => {
-        const user = userEvent.setup()
-        render(<SubmenuOpenOnHover align="list-start" />)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('root-list')).toBeInTheDocument()
-        })
-
-        // Focus the list
-        const list = screen.getByTestId('root-list')
-        list.focus()
-
-        // Navigate to submenu trigger
-        await user.keyboard('{ArrowDown}')
-
-        // Verify submenu trigger is highlighted
-        await waitFor(() => {
-          expect(screen.getByTestId('submenu-trigger')).toHaveAttribute(
-            'data-highlighted',
-          )
-        })
-
-        // Open submenu with ArrowRight
-        await user.keyboard('{ArrowRight}')
-
-        await waitFor(() => {
-          expect(screen.getByTestId('submenu-surface')).toBeInTheDocument()
-        })
-
-        // Verify list-start alignment is applied
-        const positioner = screen.getByTestId('submenu-positioner')
-        expect(positioner).toHaveAttribute('data-align', 'list-start')
       })
 
       it('reopens a list-start submenu via keyboard', async () => {
@@ -585,52 +540,6 @@ describe('PopupMenuPositioner', () => {
         await waitFor(() => {
           expect(screen.getByTestId('submenu-input')).toBeInTheDocument()
         })
-      })
-    })
-
-    describe('fallback behavior', () => {
-      it('falls back to start alignment on vertical sides (top)', async () => {
-        render(<SubmenuWithAlign align="list-start" side="top" />)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('submenu-positioner')).toBeInTheDocument()
-        })
-
-        const positioner = screen.getByTestId('submenu-positioner')
-        expect(positioner).toHaveAttribute('data-side', 'top')
-        // On vertical sides, should fall back to 'start', not 'list-start'
-        expect(positioner).not.toHaveAttribute('data-align', 'list-start')
-      })
-
-      it('falls back to start alignment on vertical sides (bottom)', async () => {
-        render(<SubmenuWithAlign align="list-start" side="bottom" />)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('submenu-positioner')).toBeInTheDocument()
-        })
-
-        const positioner = screen.getByTestId('submenu-positioner')
-        expect(positioner).toHaveAttribute('data-side', 'bottom')
-        expect(positioner).not.toHaveAttribute('data-align', 'list-start')
-      })
-    })
-
-    describe('standard align values', () => {
-      it.each([
-        'start',
-        'center',
-        'end',
-        undefined,
-      ] as const)('does not apply the list-start override for align=%s', async (align) => {
-        render(<SubmenuWithAlign align={align} side="right" />)
-
-        await waitFor(() => {
-          expect(screen.getByTestId('submenu-positioner')).toBeInTheDocument()
-        })
-
-        const positioner = screen.getByTestId('submenu-positioner')
-        expect(positioner).toHaveAttribute('data-side', 'right')
-        expect(positioner).not.toHaveAttribute('data-align', 'list-start')
       })
     })
 

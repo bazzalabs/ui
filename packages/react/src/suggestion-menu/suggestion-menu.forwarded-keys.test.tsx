@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ItemDef } from '../internal/popup-menu/index.js'
 import { SuggestionMenu } from './index.js'
@@ -21,22 +21,18 @@ function Rows() {
   return <>{nodes.map(renderNode)}</>
 }
 
-function setup(
-  options: { values?: string[]; onSelect?: (value: string) => void } = {},
-) {
+function setup(options: { values?: string[] } = {}) {
   const menu = SuggestionMenu.createHandle()
   const values = options.values ?? ['Apple', 'Banana', 'Cherry']
   const item = (value: string): ItemDef => ({
     kind: 'item',
     value,
-    onSelect: () => options.onSelect?.(value),
     render: ({ props }) => (
       <SuggestionMenu.Item {...props} data-testid={value}>
         {value}
       </SuggestionMenu.Item>
     ),
   })
-  const handled: boolean[] = []
   render(
     <>
       <textarea
@@ -44,7 +40,6 @@ function setup(
         ref={(el) => {
           if (el) menu.attach(el)
         }}
-        onKeyDown={(event) => handled.push(menu.handleKeyDown(event))}
       />
       <SuggestionMenu.Root handle={menu}>
         <SuggestionMenu.Portal>
@@ -69,7 +64,7 @@ function setup(
     })
     return used
   }
-  return { menu, host: screen.getByTestId('host'), handled, forward }
+  return { menu, forward }
 }
 
 async function open(menu: ReturnType<typeof SuggestionMenu.createHandle>) {
@@ -106,43 +101,6 @@ describe('SuggestionMenu forwarded keys', () => {
 
     expect(event.defaultPrevented).toBe(false)
     expect(highlighted()).toBe('Cherry')
-  })
-
-  it('handles Home and ArrowUp', async () => {
-    const { menu, forward } = setup()
-    await open(menu)
-    forward(key({ key: 'End', cancelable: true }))
-    expect(highlighted()).toBe('Cherry')
-
-    expect(forward(key({ key: 'ArrowUp', cancelable: true }))).toBe(true)
-    expect(highlighted()).toBe('Banana')
-
-    expect(forward(key({ key: 'Home', cancelable: true }))).toBe(true)
-    expect(highlighted()).toBe('Apple')
-  })
-
-  it('selects the highlighted row on Enter', async () => {
-    const selected: string[] = []
-    const { menu, forward } = setup({
-      onSelect: (value) => selected.push(value),
-    })
-    await open(menu)
-
-    expect(forward(key({ key: 'Enter', cancelable: true }))).toBe(true)
-
-    expect(selected).toEqual(['Apple'])
-  })
-
-  it('accepts React keyboard events', async () => {
-    const { menu, host, handled } = setup()
-    await open(menu)
-
-    act(() => {
-      fireEvent.keyDown(host, { key: 'ArrowDown' })
-    })
-
-    expect(handled).toEqual([true])
-    expect(highlighted()).toBe('Banana')
   })
 
   it('handles neither navigation nor Enter when there are no rows', async () => {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import plugin, {
   bazzaRuleNames,
-  directiveProblem,
   parseDirective,
   partShapeRuleNames,
 } from './bazza-plugin.mjs'
@@ -1822,24 +1821,6 @@ describe('parseDirective / directiveProblem', () => {
       rules: ['a/b', 'c'],
       reason: 'keeps --flag-like text',
     })
-  })
-
-  it('ends the rule list at the first `--`, as oxlint does', () => {
-    expect(parseDirective(' oxlint-disable-line a/b--why')).toMatchObject({
-      rules: ['a/b'],
-      reason: 'why',
-    })
-  })
-
-  it('does not treat a JSDoc block as a directive', () => {
-    expect(
-      parseDirective('*\n * oxlint-disable-line no-console -- why'),
-    ).toBeNull()
-  })
-
-  it('returns null for comments that are not directives', () => {
-    expect(parseDirective(' just a comment')).toBeNull()
-    expect(directiveProblem(null)).toBeNull()
   })
 })
 

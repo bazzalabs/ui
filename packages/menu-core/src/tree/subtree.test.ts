@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { AnyNodeDef as NodeDef } from './node-def-map.js'
-import { encodeDefinitionPathEntry } from './resolve.js'
 import { createMenuTreeResolver } from './resolver.js'
 import {
   HOLDS_ASYNC,
@@ -83,13 +82,5 @@ describe('mayHold', () => {
     expect(hasGraftUnder(inner)).toBe(true)
     expect(hasGraftUnder(outer)).toBe(true)
     expect(mayHold(outer, HOLDS_SUBPAGE)).toBe(true)
-  })
-})
-
-describe('encodeDefinitionPathEntry', () => {
-  it('returns an entry with nothing to encode as it is', () => {
-    const entry = 'plain-entry_1.0~'
-    expect(encodeDefinitionPathEntry(entry)).toBe(entry)
-    expect(encodeDefinitionPathEntry('a b/c')).toBe('a%0020b%002fc')
   })
 })

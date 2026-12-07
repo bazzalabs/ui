@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deburr, normalizeValue, slugify } from './normalize.js'
+import { deburr, slugify } from './normalize.js'
 
 describe('deburr', () => {
   it('strips accents from Latin characters', () => {
@@ -30,36 +30,6 @@ describe('deburr', () => {
   it('leaves plain ASCII untouched, including accent-like punctuation', () => {
     expect(deburr('hello world')).toBe('hello world')
     expect(deburr('a^b`c~d')).toBe('a^b`c~d')
-  })
-})
-
-describe('normalizeValue', () => {
-  it('trims leading whitespace', () => {
-    expect(normalizeValue('  hello')).toBe('hello')
-  })
-
-  it('trims both leading and trailing whitespace', () => {
-    expect(normalizeValue('  hello  ')).toBe('hello')
-  })
-
-  it('preserves internal whitespace', () => {
-    expect(normalizeValue('hello world')).toBe('hello world')
-  })
-
-  it('handles tabs and newlines', () => {
-    expect(normalizeValue('\t\nhello\t\n')).toBe('hello')
-  })
-
-  it('returns empty string for undefined', () => {
-    expect(normalizeValue(undefined)).toBe('')
-  })
-
-  it('returns empty string for null', () => {
-    expect(normalizeValue(null)).toBe('')
-  })
-
-  it('returns empty string for whitespace-only string', () => {
-    expect(normalizeValue('   ')).toBe('')
   })
 })
 

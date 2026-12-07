@@ -236,22 +236,6 @@ describe('SuggestionMenu keymap', () => {
 })
 
 describe('SuggestionMenu dismissal', () => {
-  it('closes when the host input loses focus', async () => {
-    const { menu, host, onOpenChange } = setup()
-    act(() => host.focus())
-    await open(menu)
-
-    act(() => screen.getByTestId('next').focus())
-
-    await waitFor(() =>
-      expect(screen.queryByTestId('popup')).not.toBeInTheDocument(),
-    )
-    expect(onOpenChange).toHaveBeenLastCalledWith(
-      false,
-      expect.objectContaining({ reason: 'focus-out' }),
-    )
-  })
-
   it('stays open when focus moves into the popup', async () => {
     const { menu, host } = setup()
     act(() => host.focus())

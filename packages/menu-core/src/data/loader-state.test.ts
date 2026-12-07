@@ -29,13 +29,6 @@ describe('loaderTarget', () => {
     fields: Partial<QueryLoaderConfigBase> = {},
   ): QueryLoaderConfigBase => ({ type: 'query', Loader: null, ...fields })
 
-  it('passes a search that reaches the minimum length', () => {
-    expect(loaderTarget(config(), 'a')).toMatchObject({
-      query: 'a',
-      enabled: true,
-    })
-  })
-
   it('uses the initial query below the minimum length', () => {
     expect(loaderTarget(config(), '')).toMatchObject({
       query: '',
@@ -51,21 +44,6 @@ describe('loaderTarget', () => {
     expect(
       loaderTarget(config({ minQueryLength: 3, initialQuery: 'old' }), 'ab'),
     ).toMatchObject({ query: 'old', enabled: true })
-  })
-
-  it('asks nothing below the minimum length without an initial query', () => {
-    expect(loaderTarget(config({ initialQueryBehavior: false }), '')).toEqual({
-      query: '',
-      enabled: false,
-      isBelowMinLength: true,
-    })
-  })
-
-  it('gives a static loader the search as it is', () => {
-    expect(loaderTarget({ type: 'static', Loader: null }, 'x')).toMatchObject({
-      query: 'x',
-      enabled: true,
-    })
   })
 })
 

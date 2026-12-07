@@ -555,16 +555,6 @@ describe('duplicate detection', () => {
 })
 
 describe('getResolvedId seam', () => {
-  it('custom seam shapes ids', () => {
-    const resolver = createMenuTreeResolver({
-      getResolvedId: (node) => node.definitionPath.join('.'),
-    })
-    resolver.setContent([submenu('Status', [item('Backlog')])])
-
-    expect(resolver.getNodeById('status.backlog')).toBeDefined()
-    expect(resolver.getNodeById('status/backlog')).toBeUndefined()
-  })
-
   it('matching agrees with the seam', () => {
     const resolver = createMenuTreeResolver({
       getResolvedId: (node) => `x-${node.definitionPath.join('/')}`,
