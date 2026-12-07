@@ -28,7 +28,11 @@ export function useRowPosition(
   store: ListboxStore,
   rowId: string,
 ): RowPosition {
-  const bits = useStore(store, positionBits, rowId)
+  return useRowPositionOf(useStore(store, positionBits, rowId))
+}
+
+/** A row's edges from its `Pos` bitmask, the same object while it holds. */
+export function useRowPositionOf(bits: number): RowPosition {
   return React.useMemo(
     () => ({
       first: (bits & Pos.First) !== 0,
