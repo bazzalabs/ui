@@ -15,7 +15,12 @@ export interface SubpageEntry {
 export interface PopupSubpages {
   /** Open page ids, bottom to top; empty while the popup's root surface shows. */
   readonly stack: readonly string[]
-  /** Each page id's page: its first registrant (`MenuTreeStore.registerPage`). */
+  /**
+   * The entries of the pages in the stack: each one's first registrant
+   * (`MenuTreeStore.registerPage`). A page that isn't open has none here:
+   * the tree's registry isn't state (`MenuTreeStore.pageEntry`), so nothing
+   * subscribes to a closed page.
+   */
   readonly pages: ReadonlyMap<string, SubpageEntry>
   /** Counts navigations (`openPage`, `goBack`), which mark the popup navigating. */
   readonly navigations: number
@@ -63,8 +68,11 @@ export const selectActiveSubpage = (
 export const selectCanGoBack = (state: WithSubpages, popupId: string) =>
   selectSubpages(state, popupId).stack.length > 0
 
-/** The Surface id of a popup's page, or `null` while it has none. */
-export const selectPageSurfaceId = (
+/**
+ * The Surface id of a page in a popup's stack, or `null` for one that isn't
+ * there. A page that may be closed is read with `MenuTreeStore.pageEntry`.
+ */
+const selectOpenPageSurfaceId = (
   state: WithSubpages,
   popupId: string,
   pageId: string,
@@ -74,7 +82,7 @@ export const selectPageSurfaceId = (
 /** Whether `page` is its popup's open page, and that page is this one. */
 export const selectPageActive = (state: WithSubpages, page: SubpagePlace) =>
   selectActiveSubpage(state, page.popupId) === page.pageId &&
-  selectPageSurfaceId(state, page.popupId, page.pageId) === page.surfaceId
+  selectOpenPageSurfaceId(state, page.popupId, page.pageId) === page.surfaceId
 
 /**
  * The Surface id of the page below `page` in its stack: its popup's root
@@ -91,10 +99,14 @@ export const selectPageParentSurfaceId = (
   const previous = stack[index - 1]
   return previous === undefined
     ? null
-    : selectPageSurfaceId(state, page.popupId, previous)
+    : selectOpenPageSurfaceId(state, page.popupId, previous)
 }
 
-/** Whether Escape on `page` closes the whole menu tree, as registered. */
+/**
+ * Whether Escape on `page` closes the whole menu tree, as registered, while
+ * the page is in its stack (`false` once it's closed: nothing renders in a
+ * closed page to read it).
+ */
 export const selectPageClosesRoot = (state: WithSubpages, page: SubpagePlace) =>
   selectSubpages(state, page.popupId).pages.get(page.pageId)?.closeRootOnEsc ??
   false

@@ -101,7 +101,8 @@ export const PopupMenuSubpageTrigger = /* @__PURE__ */ React.forwardRef<
       return
     }
 
-    const targetSurfaceId = tree.select('pageSurfaceId', popupId, targetPageId)
+    const targetSurfaceId =
+      tree.pageEntry(popupId, targetPageId)?.surfaceId ?? null
     if (targetSurfaceId) {
       focusOwnerStore.setOwnerId(targetSurfaceId)
     }
@@ -126,7 +127,8 @@ export const PopupMenuSubpageTrigger = /* @__PURE__ */ React.forwardRef<
 
   const isTargetOpen = activePageId === targetPageId
   // Read as it renders, which it does whenever the open page changes.
-  const targetSurfaceId = tree.select('pageSurfaceId', popupId, targetPageId)
+  const targetSurfaceId =
+    tree.pageEntry(popupId, targetPageId)?.surfaceId ?? null
   const isPopupFocused = focusOwnerStore.useState(
     'isOwner',
     targetSurfaceId ?? '',
