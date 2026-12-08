@@ -1,9 +1,9 @@
 import { isContainerDef } from '../tree/container.js'
 import type { AnyNodeDef } from '../tree/node-def-map.js'
 import {
-  childDefsOf,
   contributesDefinitionPath,
   definitionKeyForDef,
+  nodesOf,
 } from '../tree/resolve.js'
 
 // Generic over the framework's def union `D`. A def's `nodes` hold defs of the
@@ -16,6 +16,11 @@ export interface AppendLoadedIds<D extends AnyNodeDef = AnyNodeDef> {
   localId: (def: D) => string | undefined
   /** The Resolved ID a loaded def will get at this position. */
   loadedId: (def: D, basePath: readonly string[], index: number) => string
+  /**
+   * A local def's child defs as the Menu Tree reads them (a `getNodes`
+   * branch's once called, `undefined` before). Its `nodes` when left out.
+   */
+  childDefs?: (def: D) => readonly D[] | undefined
 }
 
 export interface AppendLoadedResult<D extends AnyNodeDef = AnyNodeDef> {
@@ -59,7 +64,7 @@ export function appendLoadedDefs(
       localDefs.add(def)
       const id = ids.localId(def)
       if (id !== undefined) localIds.add(id)
-      collect(childDefsOf(def))
+      collect((ids.childDefs ? ids.childDefs(def) : nodesOf(def)) ?? [])
     }
   }
   collect(local)

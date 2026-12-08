@@ -403,6 +403,39 @@ Defines a submenu trigger with nested content.
 
 <TypeTableAuto type="SubmenuDef" pkg="@bazza-ui/react" />
 
+#### Building a submenu's nodes when it opens
+
+Pass `getNodes` instead of `nodes` to build a submenu's nodes only when they're first needed: when it opens, when a deep search walks into it, or when something reads its node's children. Read `nodes` in the submenu's popup content, which renders only while it's open, not while rendering its trigger. It's called at most once per def object, so it can build new defs each time, and any node type works in what it returns, at any depth. In short:
+
+- It isn't called as the menu opens, except with a custom `getResolvedId` or `idScope="menu"`, which resolve the whole tree then.
+- Pages and loaders under it register once it's called. An `eager` or `parent-open` loader under it starts then, not as the menu opens.
+- The submenu's own `asyncNodes` still load as their mode says; their rows wait and join its nodes once it's read.
+- New content keeps what's under a submenu that was read: open pages stay open and loaders stay mounted. For that, the new def's `getNodes` may be called once when something under it needs it. A submenu that was never read isn't called.
+- With both `nodes` and `getNodes`, `getNodes` wins.
+
+The `getNodes` row below has the details.
+
+```tsx
+{
+  kind: 'submenu',
+  value: 'Status',
+  getNodes: () => statuses.map(toStatusNode),
+  render: (params) => (
+    <DropdownMenu.Submenu>
+      <DropdownMenu.SubmenuTrigger {...params.props}>Status</DropdownMenu.SubmenuTrigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Positioner>
+          <DropdownMenu.Popup>
+            {/* Renders only while open, so `params.nodes` is read then. */}
+            <StatusList params={params} />
+          </DropdownMenu.Popup>
+        </DropdownMenu.Positioner>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Submenu>
+  ),
+}
+```
+
 ### CheckboxItemDef
 
 Defines a toggleable checkbox menu item.

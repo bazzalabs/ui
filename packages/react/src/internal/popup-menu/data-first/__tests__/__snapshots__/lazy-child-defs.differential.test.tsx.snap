@@ -1,0 +1,1034 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a getter on \`nodes\` (recorded on canary) > is read like a plain property: the same calls at each step 1`] = `
+{
+  "close": {},
+  "deep search": {},
+  "open": {
+    "owner": 4,
+    "settings": 5,
+    "status": 4,
+    "team": 2,
+  },
+  "open owner": {
+    "owner": 2,
+    "team": 4,
+  },
+}
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 1: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [
+      "n2 mount",
+    ],
+    "rows": [
+      "n1 |delta 1 *",
+      "n2 |omega 2|-",
+      "n8 |alpha 8",
+      "n9 |kappa 9",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2/n7 omega 2|sigma 7 *",
+    ],
+    "step": "search "si"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2/n7 omega 2|sigma 7 *",
+    ],
+    "step": "search "sigma"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n8 |alpha 8 *",
+    ],
+    "step": "search "alpha 8"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |delta 1 *",
+      "n2 |omega 2|-",
+      "n8 |alpha 8",
+      "n9 |kappa 9",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [
+      "n2 unmount",
+    ],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [
+      "n2 mount",
+    ],
+    "rows": [
+      "n1 |delta 1 *",
+      "n2 |omega 2|-",
+      "n8 |alpha 8",
+      "n9 |kappa 9",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2/n3 |gamma 3|- *",
+      "n6 ",
+      "n2/n7 |sigma 7",
+    ],
+    "step": "push page n2",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2/n7 |sigma 7 *",
+    ],
+    "step": "search the page "sigma"",
+  },
+  {
+    "log": [
+      "n2 unmount",
+    ],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 2: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [],
+    "rows": [
+      "n1 |beta 1 *",
+      "n4 |alpha 4|-",
+      "n6 |kappa 6",
+      "n7 |omega 7",
+      "n8 |omega 8",
+      "n9 |alpha 9",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n7 |omega 7 *",
+      "n8 |omega 8",
+    ],
+    "step": "search "om"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n7 |omega 7 *",
+      "n8 |omega 8",
+    ],
+    "step": "search "omega"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n9 |alpha 9 *",
+    ],
+    "step": "search "alpha 9"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |beta 1 *",
+      "n4 |alpha 4|-",
+      "n6 |kappa 6",
+      "n7 |omega 7",
+      "n8 |omega 8",
+      "n9 |alpha 9",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |beta 1 *",
+      "n4 |alpha 4|-",
+      "n6 |kappa 6",
+      "n7 |omega 7",
+      "n8 |omega 8",
+      "n9 |alpha 9",
+      "n4/n5 |sigma 5 *",
+    ],
+    "step": "open submenu n4",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |beta 1 *",
+      "n4 |alpha 4|-",
+      "n6 |kappa 6",
+      "n7 |omega 7",
+      "n8 |omega 8",
+      "n9 |alpha 9",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 3: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [],
+    "rows": [
+      "n1 |delta 1 *",
+      "n2 |sigma 2",
+      "n3 ",
+      "n4 |beta 4",
+      "n6 |delta 6|-",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n6/n7 delta 6|kappa 7 *",
+      "n6/n8 delta 6|kappa 8",
+      "n6/n13/n16 delta 6>beta 13|kappa 16",
+    ],
+    "step": "search "ka"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n6/n7 delta 6|kappa 7 *",
+      "n6/n8 delta 6|kappa 8",
+      "n6/n13/n16 delta 6>beta 13|kappa 16",
+    ],
+    "step": "search "kappa"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n4 |beta 4 *",
+    ],
+    "step": "search "beta 4"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |delta 1 *",
+      "n2 |sigma 2",
+      "n3 ",
+      "n4 |beta 4",
+      "n6 |delta 6|-",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |delta 1 *",
+      "n2 |sigma 2",
+      "n3 ",
+      "n4 |beta 4",
+      "n6 |delta 6|-",
+      "n6/n7 |kappa 7 *",
+      "n6/n8 |kappa 8",
+      "n6/n10 |omega 10",
+      "n6/n11 |omega 11",
+      "n6/n12 |gamma 12",
+      "n6/n13 |beta 13|-",
+    ],
+    "step": "open submenu n6",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |delta 1 *",
+      "n2 |sigma 2",
+      "n3 ",
+      "n4 |beta 4",
+      "n6 |delta 6|-",
+      "n6/n7 |kappa 7 *",
+      "n6/n8 |kappa 8",
+      "n6/n10 |omega 10",
+      "n6/n11 |omega 11",
+      "n6/n12 |gamma 12",
+      "n6/n13 |beta 13|-",
+      "n6/n13/n14 |alpha 14 *",
+      "n6/n13/n15 |omega 15",
+      "n6/n13/n16 |kappa 16",
+    ],
+    "step": "open submenu n13",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |delta 1 *",
+      "n2 |sigma 2",
+      "n3 ",
+      "n4 |beta 4",
+      "n6 |delta 6|-",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 5: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [
+      "n1/n3 mount",
+      "n14/n25/n27 mount",
+      "n34/n35 mount",
+      "n34/n35/n37 mount",
+    ],
+    "rows": [
+      "n1 |beta 1|- *",
+      "n13 |omega 13",
+      "n14 |omega 14|-",
+      "n34 |gamma 34|success",
+      "n44 |beta 44|-",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n14/n15/n20 omega 14>alpha 15|sigma 20 *",
+      "n1/n7/n11 beta 1>beta 7|sigma 11",
+      "n14/n15/n16 omega 14>alpha 15|sigma 16",
+      "n14/n25/n26 omega 14>delta 25|sigma 26",
+      "n14/n25/n32 omega 14>delta 25|sigma 32",
+      "n34/n35/n36 gamma 34>gamma 35|sigma 36",
+      "n34/n35/n37/n40 gamma 34>gamma 35>kappa 37|sigma 40",
+    ],
+    "step": "search "si"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n14/n15/n20 omega 14>alpha 15|sigma 20 *",
+      "n1/n7/n11 beta 1>beta 7|sigma 11",
+      "n14/n15/n16 omega 14>alpha 15|sigma 16",
+      "n14/n25/n26 omega 14>delta 25|sigma 26",
+      "n14/n25/n32 omega 14>delta 25|sigma 32",
+      "n34/n35/n36 gamma 34>gamma 35|sigma 36",
+      "n34/n35/n37/n40 gamma 34>gamma 35>kappa 37|sigma 40",
+    ],
+    "step": "search "sigma"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n34/n43 gamma 34|gamma 43 *",
+      "n34 |gamma 34|success",
+    ],
+    "step": "search "gamma 43"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |beta 1|- *",
+      "n13 |omega 13",
+      "n14 |omega 14|-",
+      "n34 |gamma 34|success",
+      "n44 |beta 44|-",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [
+      "n1/n3 mount",
+    ],
+    "rows": [
+      "n1 |beta 1|- *",
+      "n13 |omega 13",
+      "n14 |omega 14|-",
+      "n34 |gamma 34|success",
+      "n44 |beta 44|-",
+      "n1/n3 |beta 3|- *",
+      "n1/n7 |beta 7|success",
+    ],
+    "step": "open submenu n1",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |beta 1|- *",
+      "n13 |omega 13",
+      "n14 |omega 14|-",
+      "n34 |gamma 34|success",
+      "n44 |beta 44|-",
+      "n1/n3 |beta 3|- *",
+      "n1/n7 |beta 7|success",
+      "n1/n7/n8 |beta 8 *",
+      "n1/n7/n9 |delta 9",
+      "n1/n7/n10 |beta 10",
+      "n1/n7/n11 |sigma 11",
+    ],
+    "step": "open submenu n7",
+  },
+  {
+    "log": [
+      "n1/n3 unmount",
+      "n1/n3 unmount",
+      "n14/n25/n27 unmount",
+      "n34/n35 unmount",
+      "n34/n35/n37 unmount",
+    ],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [
+      "n1/n3 mount",
+      "n14/n25/n27 mount",
+      "n34/n35 mount",
+      "n34/n35/n37 mount",
+    ],
+    "rows": [
+      "n1 |beta 1|- *",
+      "n13 |omega 13",
+      "n14 |omega 14|-",
+      "n34 |gamma 34|success",
+      "n44 |beta 44|-",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [
+      "n1/n3 unmount",
+      "n14/n25/n27 unmount",
+      "n34/n35 unmount",
+      "n34/n35/n37 unmount",
+    ],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 8: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [],
+    "rows": [
+      "n2 |delta 2|- *",
+      "n4 |delta 4",
+      "n5 |beta 5",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2 |delta 2|- *",
+      "n4 |delta 4",
+    ],
+    "step": "search "de"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2 |delta 2|- *",
+      "n4 |delta 4",
+    ],
+    "step": "search "delta"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2 |delta 2|- *",
+    ],
+    "step": "search "delta 2"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2 |delta 2|- *",
+      "n4 |delta 4",
+      "n5 |beta 5",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2 |delta 2|- *",
+      "n4 |delta 4",
+      "n5 |beta 5",
+      "n3 ",
+    ],
+    "step": "open submenu n2",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2 |delta 2|- *",
+      "n4 |delta 4",
+      "n5 |beta 5",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 13: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1 *",
+      "n2 |alpha 2",
+      "n3 |alpha 3",
+      "n4 |delta 4",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1 *",
+      "n2 |alpha 2",
+      "n3 |alpha 3",
+    ],
+    "step": "search "al"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1 *",
+      "n2 |alpha 2",
+      "n3 |alpha 3",
+    ],
+    "step": "search "alpha"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n4 |delta 4 *",
+    ],
+    "step": "search "delta 4"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1 *",
+      "n2 |alpha 2",
+      "n3 |alpha 3",
+      "n4 |delta 4",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1 *",
+      "n2 |alpha 2",
+      "n3 |alpha 3",
+      "n4 |delta 4",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 21: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [
+      "n3 mount",
+      "n3/n4/n6 mount",
+      "n3/n16 mount",
+    ],
+    "rows": [
+      "n1 |beta 1 *",
+      "n2 |delta 2",
+      "n3 |omega 3|-",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n3/n4/n5 omega 3>beta 4|alpha 5 *",
+      "n3/n4/n6/n9 omega 3>beta 4>beta 6|alpha 9",
+    ],
+    "step": "search "al"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n3/n4/n5 omega 3>beta 4|alpha 5 *",
+      "n3/n4/n6/n9 omega 3>beta 4>beta 6|alpha 9",
+    ],
+    "step": "search "alpha"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n3/n4/n5 omega 3>beta 4|alpha 5 *",
+    ],
+    "step": "search "alpha 5"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |beta 1 *",
+      "n2 |delta 2",
+      "n3 |omega 3|-",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [
+      "n3 unmount",
+      "n3/n4/n6 unmount",
+      "n3/n16 unmount",
+    ],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [
+      "n3 mount",
+      "n3/n4/n6 mount",
+      "n3/n16 mount",
+    ],
+    "rows": [
+      "n1 |beta 1 *",
+      "n2 |delta 2",
+      "n3 |omega 3|-",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n3/n4 |beta 4|- *",
+      "n3/n16 |sigma 16|-",
+    ],
+    "step": "push page n3",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n3/n4/n5 beta 4|alpha 5 *",
+      "n3/n4/n6/n9 beta 4>beta 6|alpha 9",
+    ],
+    "step": "search the page "alpha"",
+  },
+  {
+    "log": [
+      "n3 unmount",
+      "n3/n4/n6 unmount",
+      "n3/n16 unmount",
+    ],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 34: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1|- *",
+      "n4 |alpha 4",
+      "n5 ",
+      "n6 |beta 6",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n6 |beta 6 *",
+    ],
+    "step": "search "be"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n6 |beta 6 *",
+    ],
+    "step": "search "beta"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n4 |alpha 4 *",
+    ],
+    "step": "search "alpha 4"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1|- *",
+      "n4 |alpha 4",
+      "n5 ",
+      "n6 |beta 6",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1|- *",
+      "n4 |alpha 4",
+      "n5 ",
+      "n6 |beta 6",
+      "n1/n2 |delta 2|- *",
+    ],
+    "step": "open submenu n1",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1|- *",
+      "n4 |alpha 4",
+      "n5 ",
+      "n6 |beta 6",
+      "n1/n2 |delta 2|- *",
+      "n1/n2/n3 |omega 3 *",
+    ],
+    "step": "open submenu n2",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |alpha 1|- *",
+      "n4 |alpha 4",
+      "n5 ",
+      "n6 |beta 6",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 55: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [
+      "n1 mount",
+    ],
+    "rows": [
+      "n1 |kappa 1|- *",
+      "n3 ",
+      "n5 |kappa 5",
+      "n6 |gamma 6",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n5 |kappa 5 *",
+      "n1 |kappa 1|-",
+    ],
+    "step": "search "ka"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n5 |kappa 5 *",
+      "n1 |kappa 1|-",
+    ],
+    "step": "search "kappa"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1/n2 kappa 1|delta 2 *",
+    ],
+    "step": "search "delta 2"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |kappa 1|- *",
+      "n3 ",
+      "n5 |kappa 5",
+      "n6 |gamma 6",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [
+      "n1 unmount",
+    ],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [
+      "n1 mount",
+    ],
+    "rows": [
+      "n1 |kappa 1|- *",
+      "n3 ",
+      "n5 |kappa 5",
+      "n6 |gamma 6",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1/n2 |delta 2 *",
+    ],
+    "step": "push page n1",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "search the page "kappa"",
+  },
+  {
+    "log": [
+      "n1 unmount",
+    ],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;
+
+exports[`resolution over random trees (recorded on canary) > seed 89: plain arrays show what canary showed 1`] = `
+[
+  {
+    "log": [
+      "n14/n17 mount",
+    ],
+    "rows": [
+      "n1 |omega 1 *",
+      "n2 |beta 2|success",
+      "n14 |alpha 14|success",
+      "n21 |sigma 21",
+      "n22 |delta 22",
+      "n23 |omega 23",
+    ],
+    "step": "open",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |omega 1 *",
+      "n2/n3/n7 beta 2>omega 3|omega 7",
+      "n2/n8 beta 2|omega 8",
+      "n14/n19 alpha 14|omega 19",
+      "n23 |omega 23",
+      "n2/n3 beta 2|omega 3|-",
+    ],
+    "step": "search "om"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |omega 1 *",
+      "n2/n3/n7 beta 2>omega 3|omega 7",
+      "n2/n8 beta 2|omega 8",
+      "n14/n19 alpha 14|omega 19",
+      "n23 |omega 23",
+      "n2/n3 beta 2|omega 3|-",
+    ],
+    "step": "search "omega"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n2 |beta 2|success *",
+    ],
+    "step": "search "beta 2"",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |omega 1 *",
+      "n2 |beta 2|success",
+      "n14 |alpha 14|success",
+      "n21 |sigma 21",
+      "n22 |delta 22",
+      "n23 |omega 23",
+    ],
+    "step": "clear",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |omega 1 *",
+      "n2 |beta 2|success",
+      "n14 |alpha 14|success",
+      "n21 |sigma 21",
+      "n22 |delta 22",
+      "n23 |omega 23",
+      "n2/n3 |omega 3|- *",
+      "n2/n8 |omega 8",
+      "n2/n9 |kappa 9",
+      "n2/n10 |sigma 10",
+    ],
+    "step": "open submenu n2",
+  },
+  {
+    "log": [],
+    "rows": [
+      "n1 |omega 1 *",
+      "n2 |beta 2|success",
+      "n14 |alpha 14|success",
+      "n21 |sigma 21",
+      "n22 |delta 22",
+      "n23 |omega 23",
+      "n2/n3 |omega 3|- *",
+      "n2/n8 |omega 8",
+      "n2/n9 |kappa 9",
+      "n2/n10 |sigma 10",
+      "n4 ",
+      "n2/n3/n5 |delta 5|- *",
+      "n2/n3/n7 |omega 7",
+    ],
+    "step": "open submenu n3",
+  },
+  {
+    "log": [
+      "n14/n17 unmount",
+    ],
+    "rows": [],
+    "step": "close",
+  },
+  {
+    "log": [
+      "n14/n17 mount",
+    ],
+    "rows": [
+      "n1 |omega 1 *",
+      "n2 |beta 2|success",
+      "n14 |alpha 14|success",
+      "n21 |sigma 21",
+      "n22 |delta 22",
+      "n23 |omega 23",
+    ],
+    "step": "reopen",
+  },
+  {
+    "log": [
+      "n14/n17 unmount",
+    ],
+    "rows": [],
+    "step": "close again",
+  },
+  {
+    "log": [],
+    "rows": [],
+    "step": "unmount",
+  },
+]
+`;

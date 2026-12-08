@@ -1,11 +1,12 @@
 import type { MenuIdScope, MenuNode } from './menu-node.js'
 import type { AnyNodeDef } from './node-def-map.js'
 import {
-  childDefsOf,
   contributesDefinitionPath,
   definitionKeyForDef,
+  nodesOf,
   surfaceResolvedId,
 } from './resolve.js'
+import { isUnread } from './subtree.js'
 
 /** What one surface's rows add to the checks: kept so they can be taken back. */
 interface SurfaceRecord {
@@ -37,7 +38,9 @@ export interface TreeValidation<N> {
  * life. Each surface's rows are kept, so a graft checks again only the
  * surface it changed. Branches whose children haven't resolved yet are read
  * from their defs (`pendingOf`), so checking never resolves them:
- * development and production resolve the same nodes. Only the resolver
+ * development and production resolve the same nodes. A `getNodes` branch
+ * is checked once the resolver calls it, so development calls it when
+ * production does. Only the resolver
  * imports it, behind `process.env.NODE_ENV !== 'production'`, so production
  * bundles drop it.
  */
@@ -152,7 +155,7 @@ export function createTreeValidation<N extends MenuNode<AnyNodeDef, N>>(
       const key = definitionKeyForDef(def)
       const id = surfaceResolvedId(baseId, key)
       add(record, def.kind, key, id, scope)
-      const children = childDefsOf(def)
+      const children = nodesOf(def)
       if (children.length === 0) continue
       if (contributesDefinitionPath(def)) {
         const path = [...basePath, key]
@@ -164,6 +167,8 @@ export function createTreeValidation<N extends MenuNode<AnyNodeDef, N>>(
   /** Checks a branch's children as a surface of its own. */
   const checkSurface = (branch: N, record: SurfaceRecord): void => {
     records.set(branch, record)
+    // A `getNodes` branch not called yet: checked when it is (`graft`).
+    if (isUnread(branch)) return
     const scope = surfaceScope(branch.definitionPath)
     const pending = pendingOf(branch)
     if (pending) {

@@ -7,14 +7,24 @@ import type {
 } from './menu-node.js'
 import type { AnyNodeDef } from './node-def-map.js'
 import {
-  childDefsOf,
   contributesDefinitionPath,
   defaultGetResolvedId,
   definitionKeyForDef,
+  getNodesOf,
+  hasGetNodes,
+  nodesOf,
   surfaceResolvedId,
 } from './resolve.js'
 import { createTreeValidation } from './resolver-validation.js'
-import { hasGraftUnder, markGrafted } from './subtree.js'
+import {
+  authoredDefs,
+  hasGraftUnder,
+  isUnread,
+  markGrafted,
+  markRead,
+  markUnread,
+  readAuthoredDefs,
+} from './subtree.js'
 
 /**
  * Owns the single resolved node tree for one menu root. Content may be
@@ -29,6 +39,14 @@ import { hasGraftUnder, markGrafted } from './subtree.js'
  * `getNodeById` follows the id's Definition Path. A custom `getResolvedId`,
  * or `idScope: 'menu'`, resolves the whole tree eagerly: their ids don't
  * say which branch holds a node.
+ *
+ * A submenu's or subpage's `getNodes` is called when its branch resolves (in
+ * an eager tree, when its node is made), at most once per def for the tree;
+ * every other reader of the branch's defs takes what it gave
+ * (`authoredDefs`). Until then that node holds nothing for walks that look
+ * for subpages or async branches (`mayHold`), and a loader's rows for it
+ * wait (`deferGraft`). A branch that was read and gets a new def keeps
+ * counting what it held, so a walk that needs it calls the new def's.
  */
 export interface MenuTreeResolver<
   N extends MenuNode<AnyNodeDef, N> = AnyMenuNode,
@@ -53,6 +71,27 @@ export interface MenuTreeResolver<
   ): (N & { def: D; kind: D['kind'] }) | undefined
   /** First registration wins; best-effort when ids collide. */
   getNodeById(id: string): N | undefined
+  /**
+   * `def`'s child defs as this tree reads them: a `getNodes` branch's from
+   * its call (`undefined` before it's called), any other def's `nodes`.
+   */
+  readChildDefs(def: N['def']): readonly N['def'][] | undefined
+  /**
+   * Rows a loader brought for `parent`, a branch whose `getNodes` hasn't
+   * been called (`isUnread`), or `null` for none: they're grafted after its
+   * own defs when it's read, and don't read it now.
+   */
+  deferGraft(parent: N, rows: readonly N['def'][] | null): void
+  /**
+   * How many `getNodes` calls have revealed a subpage or an async branch
+   * that walks skipped while their branch was unread.
+   */
+  readonly reveals: number
+  /**
+   * Calls `listener` in a microtask after `reveals` changes, wherever the
+   * call came from (a render, a handler, a lookup). Returns its removal.
+   */
+  subscribeReveals(listener: () => void): () => void
 }
 
 export interface MenuTreeResolverOptions<
@@ -64,7 +103,10 @@ export interface MenuTreeResolverOptions<
   idScope?: MenuIdScope
 }
 
-/** A lazily resolved branch's children: `pending` until they're read. */
+/**
+ * A lazily resolved branch's children: `pending` until they're read, or,
+ * for a `getNodes` branch, until it's read (`isUnread`).
+ */
 interface BranchState<N extends MenuNode<AnyNodeDef, N>> {
   /** The children as last resolved (stale while `pending` is set). */
   children: N[]
@@ -78,6 +120,7 @@ interface DefIndex<N extends MenuNode<AnyNodeDef, N>> {
 }
 
 const NO_PATH: readonly string[] = []
+const NO_DEFS: readonly never[] = []
 
 function prospectiveIdentity<N extends MenuNode<AnyNodeDef, N>>(
   def: N['def'],
@@ -149,8 +192,54 @@ export function createMenuTreeResolver<
       ? createTreeValidation<N>(idScope, pendingOf)
       : null
 
+  let reveals = 0
+  let revealScheduled = false
+  const revealListeners = new Set<() => void>()
+  // What each def's `getNodes` gave this tree: called once per def object.
+  const calledDefs = new WeakMap<N['def'], readonly N['def'][]>()
+  // Loader rows waiting for their unread branch.
+  const deferredRows = new WeakMap<N, readonly N['def'][]>()
+
+  const callGetNodes = (def: N['def']): readonly N['def'][] => {
+    let defs = calledDefs.get(def)
+    if (!defs) {
+      defs = (getNodesOf(def)?.() ?? []) as readonly N['def'][]
+      calledDefs.set(def, defs)
+    }
+    return defs
+  }
+
+  /** Records what `getNodes` gave `node`; a lazy tree publishes a reveal. */
+  const noteRead = (node: N, defs: readonly N['def'][]): void => {
+    if (markRead(node, defs) === 0 || !lazy) return
+    reveals += 1
+    if (revealScheduled || revealListeners.size === 0) return
+    revealScheduled = true
+    queueMicrotask(() => {
+      revealScheduled = false
+      for (const listener of revealListeners) listener()
+    })
+  }
+
+  /**
+   * Reads `node`, an unread branch: its def's `getNodes` defs, with the
+   * loader rows that waited for it after them.
+   */
+  const read = (node: N): readonly N['def'][] => {
+    const own = callGetNodes(node.def)
+    const rows = deferredRows.get(node)
+    deferredRows.delete(node)
+    const defs = rows && rows.length > 0 ? [...own, ...rows] : own
+    if (defs.length > 0) lastGraftDefs.set(node, defs)
+    else lastGraftDefs.delete(node)
+    noteRead(node, own)
+    if (defs !== own) markGrafted(node)
+    return defs
+  }
+
   const resolveBranch = (node: N, state: BranchState<N>): N[] => {
-    const defs = state.pending
+    const unread = isUnread(node)
+    const defs = unread ? read(node) : state.pending
     if (defs) {
       state.pending = null
       state.children = reconcile(
@@ -162,6 +251,8 @@ export function createMenuTreeResolver<
       )
       invalidate()
     }
+    // Checked in development as it's read, as production reads it.
+    if (unread && validate) validate.graft(node, rootNodes)
     return state.children
   }
 
@@ -176,7 +267,11 @@ export function createMenuTreeResolver<
     id: string,
   ): N => {
     const definitionPath = knownPath ?? [...basePath, definitionKey]
-    const childDefs = childDefsOf(def) as readonly N['def'][]
+    const getNodes = hasGetNodes(def)
+    // `getNodes` is called when the branch resolves; an eager tree's now.
+    const childDefs = (
+      getNodes ? (lazy ? [] : callGetNodes(def)) : nodesOf(def)
+    ) as readonly N['def'][]
     const branch = contributesDefinitionPath(def)
     const depth = parent ? parent.depth + 1 : 0
     let node: N
@@ -193,7 +288,9 @@ export function createMenuTreeResolver<
         definitionPath,
         parent,
         get children(): N[] {
-          return state.pending ? resolveBranch(node, state) : state.children
+          return state.pending || isUnread(node)
+            ? resolveBranch(node, state)
+            : state.children
         },
         depth,
         index,
@@ -221,6 +318,7 @@ export function createMenuTreeResolver<
           branch ? id : baseId,
         )
       }
+      if (getNodes) noteRead(node, childDefs)
     }
     if (childDefs.length > 0) lastGraftDefs.set(node, childDefs)
     return node
@@ -238,19 +336,42 @@ export function createMenuTreeResolver<
     id: string,
   ): void => {
     const definitionPath = knownPath ?? node.definitionPath
+    const state = branches.get(node)
+    const getNodes = hasGetNodes(def)
+    // Rows waiting for the branch came from its old def's loader.
+    if (
+      (node.def as { asyncNodes?: unknown }).asyncNodes !==
+      (def as { asyncNodes?: unknown }).asyncNodes
+    ) {
+      deferredRows.delete(node)
+    }
+    if (state && (getNodes || hasGetNodes(node.def))) {
+      // A branch that was read keeps counting what it held until its new
+      // `getNodes` is read; what its old def authored tells what that was
+      // (nothing, for one that wasn't read).
+      markUnread(node, authoredDefs(node) ?? null, state.children)
+    }
     node.def = def
     node.definitionKey = definitionKey
     node.definitionPath = definitionPath
     node.index = index
     node.id = id
-    const childDefs = childDefsOf(def) as readonly N['def'][]
-    const state = branches.get(node)
     if (state) {
-      // Resolved when they're next read.
-      state.pending = childDefs
-      lastGraftDefs.set(node, childDefs)
+      // Resolved when they're next read; `getNodes` is called then.
+      if (getNodes) {
+        state.pending = null
+        lastGraftDefs.delete(node)
+      } else {
+        const childDefs = nodesOf(def) as readonly N['def'][]
+        state.pending = childDefs
+        lastGraftDefs.set(node, childDefs)
+      }
       return
     }
+    const childDefs = (
+      getNodes ? callGetNodes(def) : nodesOf(def)
+    ) as readonly N['def'][]
+    if (getNodes) noteRead(node, childDefs)
     if (childDefs.length === 0 && node.children.length === 0) return
     const branch = contributesDefinitionPath(def)
     node.children = reconcile(
@@ -473,6 +594,12 @@ export function createMenuTreeResolver<
     return undefined
   }
 
+  /** `def`'s child defs as this tree reads them (`readChildDefs`). */
+  const readChildDefs = (def: N['def']): readonly N['def'][] | undefined =>
+    hasGetNodes(def)
+      ? calledDefs.get(def)
+      : (nodesOf(def) as readonly N['def'][])
+
   /** Indexes `defs`, under the unresolved `branch`, to it. */
   const indexPending = (
     defs: readonly AnyNodeDef[],
@@ -485,7 +612,7 @@ export function createMenuTreeResolver<
       if (holder === undefined || holder === replacing) {
         index.pending.set(def, branch)
       }
-      const children = childDefsOf(def)
+      const children = readChildDefs(def) ?? NO_DEFS
       if (children.length > 0) indexPending(children, branch, index, replacing)
     }
   }
@@ -522,6 +649,8 @@ export function createMenuTreeResolver<
   ): void => {
     for (const node of nodes) {
       if (!index.nodes.has(node.def)) index.nodes.set(node.def, node)
+      // A lookup by def never calls `getNodes`.
+      if (isUnread(node)) continue
       const pending = pendingOf(node)
       if (pending) {
         indexPending(pending, node, index, replacing)
@@ -574,6 +703,11 @@ export function createMenuTreeResolver<
     graft(parent, defs) {
       if (defs === lastGraftDefs.get(parent)) return
       const state = branches.get(parent)
+      // The branch's own defs, from `getNodes`, say what was grafted.
+      if (state && isUnread(parent)) {
+        read(parent)
+        if (defs === lastGraftDefs.get(parent)) return
+      }
       // An unresolved branch reconciles from the children it last resolved.
       const existing = state ? state.children : parent.children
       const next = reconcile(
@@ -593,7 +727,7 @@ export function createMenuTreeResolver<
         state.pending = null
       } else parent.children = next
       lastGraftDefs.set(parent, defs)
-      if (!sameMembers(defs, childDefsOf(parent.def))) markGrafted(parent)
+      if (!sameMembers(defs, readAuthoredDefs(parent))) markGrafted(parent)
       if (validate && changed) validate.graft(parent, rootNodes)
     },
     getNodeForDef<D extends N['def']>(def: D) {
@@ -607,6 +741,20 @@ export function createMenuTreeResolver<
         indexIds(rootNodes, idToNode)
       }
       return idToNode.get(id)
+    },
+    readChildDefs,
+    deferGraft(parent, rows) {
+      if (rows && rows.length > 0) deferredRows.set(parent, rows)
+      else deferredRows.delete(parent)
+    },
+    get reveals() {
+      return reveals
+    },
+    subscribeReveals(listener) {
+      revealListeners.add(listener)
+      return () => {
+        revealListeners.delete(listener)
+      }
     },
   }
 }

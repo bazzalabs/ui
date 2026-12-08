@@ -206,6 +206,14 @@ export function PopupMenuProviders(props: PopupMenuProvidersProps) {
     })
   }, [store, openChainStore, focusOwnerStore, menuTreeResolver])
 
+  // A `getNodes` call outside a list's render (a handler, a lookup): no
+  // list's commit publishes it, so it's published once its task ends, to the
+  // tree these providers give, for as long as they give it.
+  React.useLayoutEffect(
+    () => tree.resolver.subscribeReveals(() => tree.publishReveals()),
+    [tree],
+  )
+
   // The debug flags are development tools: a production build ignores the
   // `debug` prop, and drops what reads it.
   const debugValue: PopupMenuDebugContextValue = React.useMemo(

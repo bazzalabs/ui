@@ -153,6 +153,7 @@ expectTypeOf<CheckboxItemDef>().toEqualTypeOf<{
 expectTypeOf<SubmenuDef>().toEqualTypeOf<{
   kind: 'submenu'
   nodes?: NodeDef[]
+  getNodes?: () => NodeDef[]
   asyncNodes?: AsyncNodesConfig
   deepSearch?: boolean
   includeInDeepSearch?: true | 'trigger-only' | false
@@ -170,6 +171,7 @@ expectTypeOf<SubmenuDef>().toEqualTypeOf<{
 expectTypeOf<SubpageDef>().toEqualTypeOf<{
   kind: 'subpage'
   nodes?: NodeDef[]
+  getNodes?: () => NodeDef[]
   asyncNodes?: AsyncNodesConfig
   deepSearch?: boolean
   includeInDeepSearch?: true | 'trigger-only' | false
