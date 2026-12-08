@@ -422,6 +422,7 @@ export const OverlayDialogTrigger = /* @__PURE__ */ React.forwardRef<
     {
       ...props,
       useHover: useNoHover,
+      hoverElement: false,
       outerGuards: false,
       pressedAttribute: false,
     },

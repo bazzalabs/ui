@@ -1,6 +1,8 @@
 'use client'
 
 import { platform } from '@base-ui/utils/platform'
+import { useStore } from '@base-ui/utils/store'
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect'
 import { type LayerOpenType, REASONS } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import { useInBaseUIComposite } from '../../../utils/base-ui-composite.js'
@@ -16,7 +18,11 @@ import {
 import { buttonHandlers } from './overlay-button.js'
 import { useOverlayHandleStore } from './overlay-handle-store.js'
 import type { TriggerHoverProps } from './overlay-hover.js'
-import { type OverlayRootStore, useMaybeOverlayRoot } from './overlay-root.js'
+import {
+  type OverlayRootState,
+  type OverlayRootStore,
+  useMaybeOverlayRoot,
+} from './overlay-root.js'
 import type {
   OverlayTriggerProps,
   OverlayTriggerState,
@@ -50,6 +56,11 @@ export type UseTriggerHover = (
 /** Its keys while no root's layer is there to hear them. */
 const NO_KEYS = () => {}
 
+/** Its layer's focus guards while `on` (its popup mounted from it), else none. */
+function guardsFor(state: OverlayRootState, on: boolean) {
+  return on ? (state.layerParts?.outerGuards ?? null) : null
+}
+
 /** Its attributes while open: `data-pressed` too when a press opened it. */
 const OPEN_ATTRIBUTES = { 'data-popup-open': '' }
 const PRESSED_ATTRIBUTES = { 'data-popup-open': '', 'data-pressed': '' }
@@ -61,6 +72,8 @@ const opened = { open: (value: unknown) => (value ? OPEN_ATTRIBUTES : null) }
 export interface OverlayTriggerPartOwnProps {
   /** Its hover open: a popover's trigger's, or none (a dialog's). */
   useHover: UseTriggerHover
+  /** Whether its hover open is on, so `useHover` reads its element. */
+  hoverElement: boolean
   /** Whether Base UI's focus guards go beside it (a popover's trigger). */
   outerGuards: boolean
   /**
@@ -85,6 +98,7 @@ export function OverlayTriggerPart(
 ): React.ReactElement {
   const {
     useHover,
+    hoverElement,
     outerGuards,
     pressedAttribute,
     render,
@@ -107,19 +121,41 @@ export function OverlayTriggerPart(
       'A popover trigger must be used within its overlay root, or be given its handle',
     )
   }
-  // Its root's layer's, published on the store: a trigger outside the
-  // root's tree has them too; none while no root is attached
   // Its own `disabled`, or, outside its root (a handle's), its root's as
   // that root last committed it: inside, the member passes its root's in
   // the commit that changes it
   const rootDisabled = store.useState('disabled')
   const disabled = disabledProp || (store !== rootStore && rootDisabled)
-  const layerParts = store.useState('layerParts')
-  const layerKeyDown = layerParts?.triggerProps.onKeyDown ?? NO_KEYS
-  const guardsOfLayer = outerGuards ? (layerParts?.outerGuards ?? null) : null
+  // Its root's layer's parts, published on the store: a trigger outside the
+  // root's tree has them too; none while no root is attached. Its keys go
+  // to the layer's latest, read as each key comes, so it doesn't render for
+  // them
+  const layerKeyDown = React.useCallback(
+    (event: React.KeyboardEvent) => {
+      const onKeyDown = store.state.layerParts?.triggerProps.onKeyDown
+      ;(onKeyDown ?? NO_KEYS)(event)
+    },
+    [store],
+  )
   const generatedId = React.useId()
   const id = idProp ?? generatedId
-  const [element, setElement] = React.useState<HTMLElement | null>(null)
+  // Its element, for its hover open alone: kept in state (a render as it
+  // mounts) only while that reads it. The ref callback stays the same
+  // function, so turning the hover open on or off doesn't attach its refs
+  // again; it reads whether it's on as committed
+  const elementRef = React.useRef<HTMLElement | null>(null)
+  const hoverElementRef = React.useRef(hoverElement)
+  React.useInsertionEffect(() => {
+    hoverElementRef.current = hoverElement
+  })
+  const [element, setElementState] = React.useState<HTMLElement | null>(null)
+  const setElement = React.useCallback((node: HTMLElement | null) => {
+    elementRef.current = node
+    if (hoverElementRef.current) setElementState(node)
+  }, [])
+  useIsoLayoutEffect(() => {
+    if (hoverElement) setElementState(elementRef.current)
+  }, [hoverElement])
   const openReason = store.useState('openReason')
   const openedHere = store.useState('isOpenedByTrigger', id)
   const popupId = store.useState('triggerPopupId', id)
@@ -128,7 +164,10 @@ export function OverlayTriggerPart(
   // Base UI's: no other trigger takes it over
   const registration = useTriggerData(store, id, payload)
   const { mountedHere } = registration
-  const hover = useHover(store, element, disabled)
+  // Base UI's guards beside it, rendered only while its popup is mounted
+  // from it: it doesn't render for the layer's parts otherwise
+  const guards = useStore(store, guardsFor, outerGuards && mountedHere)
+  const hover = useHover(store, hoverElement ? element : null, disabled)
   const composite = useInBaseUIComposite()
 
   // How a click was made: Chromium's click is a `PointerEvent`; else the
@@ -235,7 +274,6 @@ export function OverlayTriggerPart(
   })
   // Base UI's guards around the trigger its popup is mounted from: the
   // trigger stays the same element as they come and go
-  const guards = mountedHere ? guardsOfLayer : null
   return (
     <>
       {guards && <span {...guards.beforeTrigger} />}
