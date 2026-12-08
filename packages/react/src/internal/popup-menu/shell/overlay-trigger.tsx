@@ -121,7 +121,13 @@ export const OverlayTrigger = /* @__PURE__ */ React.forwardRef(
       })
     }
     return OverlayTriggerPart(
-      { ...rest, useHover, outerGuards: true, pressedAttribute: true },
+      {
+        ...rest,
+        useHover,
+        hoverElement: openOnHover,
+        outerGuards: true,
+        pressedAttribute: true,
+      },
       forwardedRef,
     )
   },

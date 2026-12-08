@@ -62,6 +62,7 @@ export const OverlayHoverlessTrigger = /* @__PURE__ */ React.forwardRef(
       {
         ...rest,
         useHover: useNoTriggerHover,
+        hoverElement: false,
         outerGuards: true,
         pressedAttribute: true,
       },
