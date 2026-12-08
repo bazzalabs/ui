@@ -149,13 +149,6 @@ export function createMenuTreeResolver<
       ? createTreeValidation<N>(idScope, pendingOf)
       : null
 
-  /** A node's children as resolved so far, never resolving a branch's. */
-  const resolvedChildren = (node: N): readonly N[] | null => {
-    const state = branches.get(node)
-    if (!state) return node.children
-    return state.pending ? null : state.children
-  }
-
   const resolveBranch = (node: N, state: BranchState<N>): N[] => {
     const defs = state.pending
     if (defs) {
@@ -451,12 +444,11 @@ export function createMenuTreeResolver<
         ? baseIdOf(node.parent)
         : null
 
-  /** Every resolved node, parents first, skipping unresolved branches. */
-  const eachResolved = (nodes: readonly N[], visit: (node: N) => void) => {
+  /** Maps each id to its first node, parents first (eager trees only). */
+  const indexIds = (nodes: readonly N[], map: Map<string, N>): void => {
     for (const node of nodes) {
-      visit(node)
-      const children = resolvedChildren(node)
-      if (children && children.length > 0) eachResolved(children, visit)
+      if (!map.has(node.id)) map.set(node.id, node)
+      if (node.children.length > 0) indexIds(node.children, map)
     }
   }
 
@@ -611,11 +603,8 @@ export function createMenuTreeResolver<
     getNodeById(id) {
       if (lazy) return findById(rootNodes, id)
       if (!idToNode) {
-        const map = new Map<string, N>()
-        eachResolved(rootNodes, (node) => {
-          if (!map.has(node.id)) map.set(node.id, node)
-        })
-        idToNode = map
+        idToNode = new Map()
+        indexIds(rootNodes, idToNode)
       }
       return idToNode.get(id)
     },

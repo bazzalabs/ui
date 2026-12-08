@@ -2961,7 +2961,7 @@ export class ListboxStore extends ReactStore<
       // the rows at the top).
       let left = 0
       for (const id of this.#boundRows.keys()) {
-        if (data.rows.has(id) && data.visible.has(id)) left += 1
+        if (data.visible.has(id)) left += 1
       }
       for (let at = 0; left > 0 && at < data.orderedIds.length; at += 1) {
         const id = data.orderedIds[at]!

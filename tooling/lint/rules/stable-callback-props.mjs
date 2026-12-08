@@ -246,11 +246,10 @@ export const stableCallbackProps = {
       }
     }
 
-    /** The object literal an identifier is initialised with, if it is one. */
-    const initialObject = (identifier) => {
+    /** What an identifier is initialised with, if it's a variable. */
+    const initOf = (identifier) => {
       const def = variableOf(context, identifier)?.defs[0]
-      const init = def?.type === 'Variable' ? unwrap(def.node.init) : null
-      return init?.type === 'ObjectExpression' ? init : undefined
+      return def?.type === 'Variable' ? unwrap(def.node.init) : undefined
     }
 
     /**
@@ -265,7 +264,7 @@ export const stableCallbackProps = {
         const returned = body.body.find((s) => s.type === 'ReturnStatement')
         body = unwrap(returned?.argument)
       }
-      if (body?.type === 'Identifier') return initialObject(body)
+      if (body?.type === 'Identifier') body = initOf(body)
       return body?.type === 'ObjectExpression' ? body : undefined
     }
 
@@ -273,8 +272,7 @@ export const stableCallbackProps = {
     const valueObject = (expression) => {
       if (expression?.type === 'ObjectExpression') return expression
       if (expression?.type !== 'Identifier') return undefined
-      const def = variableOf(context, expression)?.defs[0]
-      const init = def?.type === 'Variable' ? unwrap(def.node.init) : null
+      const init = initOf(expression)
       if (init?.type === 'ObjectExpression') return init
       if (
         init?.type === 'CallExpression' &&

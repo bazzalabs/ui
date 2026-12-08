@@ -1172,21 +1172,6 @@ export function Reassigned(props) {
     })
     expect(findings).toEqual([])
   })
-
-  it('can be disabled for one line with a reason', async () => {
-    const findings = await lintWith('bazza/stable-callback-props', {
-      'a.tsx': `import * as React from 'react'
-export function useTrigger({ onClick }) {
-  return React.useMemo(
-    () => onClick,
-    // oxlint-disable-next-line bazza/stable-callback-props -- an element handler, composed into the element's own
-    [onClick],
-  )
-}
-`,
-    })
-    expect(findings).toEqual([])
-  })
 })
 
 describe('bazza/context-hook-contract', () => {

@@ -138,5 +138,3 @@ export const floorFilter: Scorer = frozenCommandScore
 /** Ship's `referenceFilter` over the frozen scorer: the floors'. */
 export const floorReferenceFilter: Scorer =
   referenceFilterOver(frozenCommandScore)
-
-export { defaultFilter }

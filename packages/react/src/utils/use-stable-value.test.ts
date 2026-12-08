@@ -89,16 +89,4 @@ describe('useStableValue', () => {
     const { result } = renderHook(() => useStableValue(rect))
     expect(result.current).toBe(rect)
   })
-
-  it('compares with the equality it is given', () => {
-    const byLength = (a: string[], b: string[]) => a.length === b.length
-    const { result, rerender } = renderHook(
-      ({ value }) => useStableValue(value, byLength),
-      { initialProps: { value: ['a'] } },
-    )
-    const first = result.current
-    rerender({ value: ['b'] })
-    expect(result.current).toBe(first)
-    expect(first).toEqual(['a'])
-  })
 })

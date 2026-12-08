@@ -5,7 +5,7 @@ import { useFilterMenu } from '../../fixtures/filter-items.js'
 import { floorReferenceFilter } from '../../fixtures/menu-text.js'
 import type { Entry, SubmenuEntry } from '../../fixtures/ship-menu.js'
 import { defineTarget } from '../target.js'
-import { FloorRows, nextRow, search as searchRows } from './floor.js'
+import { FloorRows, firstRow, nextRow, search as searchRows } from './floor.js'
 
 /**
  * `filter`'s floor: the same items, submenus (nested ones too) and ticks,
@@ -58,7 +58,7 @@ function FloorSubmenu({
     [entry.items, entry.searchesInside, search],
   )
   React.useLayoutEffect(
-    () => setHighlighted(search === '' ? -1 : nextRow(inside.rows, -1, 1)),
+    () => setHighlighted(search === '' ? -1 : firstRow(inside.rows)),
     [inside, search],
   )
   return (
@@ -151,7 +151,7 @@ function FloorFilter({ data }: { readonly data: FilterData }) {
   )
   // A search highlights its first row, as the library's does.
   React.useLayoutEffect(() => {
-    if (search !== '') setHighlighted(nextRow(root.rows, -1, 1))
+    if (search !== '') setHighlighted(firstRow(root.rows))
   }, [root, search])
   return (
     <>

@@ -391,6 +391,19 @@ export function installTracker() {
     node instanceof Element
       ? `<${node.tagName.toLowerCase()}${node.getAttribute('role') ? ` role="${node.getAttribute('role')}"` : ''}>`
       : node.nodeName
+  const noteChange = (what: string, at: number) => {
+    if (armed) {
+      lastChange = at
+      lastWhat = what
+      changes++
+    } else if (late.length < 20) {
+      late.push(
+        lastRan === null
+          ? what
+          : `${what} (after ${lastRan} the step scheduled ran)`,
+      )
+    }
+  }
   const observer = new MutationObserver((records) => {
     const now = performance.now()
     // An attribute counts once a batch, if it ends unlike it began: React
@@ -422,18 +435,10 @@ export function installTracker() {
           ? record.target
           : record.target.parentElement
       if (target?.closest('[aria-live]')) continue
-      const what = `${record.type}${record.attributeName ? ` ${record.attributeName}` : ''} in ${describe(record.target)}`
-      if (armed) {
-        lastChange = now
-        lastWhat = what
-        changes++
-      } else if (late.length < 20) {
-        late.push(
-          lastRan === null
-            ? what
-            : `${what} (after ${lastRan} the step scheduled ran)`,
-        )
-      }
+      noteChange(
+        `${record.type}${record.attributeName ? ` ${record.attributeName}` : ''} in ${describe(record.target)}`,
+        now,
+      )
     }
   })
   const observe = () =>
@@ -457,19 +462,7 @@ export function installTracker() {
   // A search box's text is a change too, though no DOM node says it.
   window.addEventListener(
     'input',
-    () => {
-      const what = 'input'
-      if (armed) {
-        lastChange = performance.now()
-        lastWhat = what
-        changes++
-      } else if (late.length < 20)
-        late.push(
-          lastRan === null
-            ? what
-            : `${what} (after ${lastRan} the step scheduled ran)`,
-        )
-    },
+    () => noteChange('input', performance.now()),
     true,
   )
   /**
@@ -649,7 +642,8 @@ export const LATE_MS = 600
  */
 export const TIMER_CAP_MS = 3000
 
-async function failOnLateWork(page: Page, what: string) {
+/** Fails if the page changes, with nothing armed, once it's idle and `LATE_MS` more. */
+export async function checkLateWork(page: Page, what: string) {
   const { late, unrun } = await page.evaluate(
     ({ window_, cap }) => window.__track.quiet(window_, cap),
     { window_: LATE_MS, cap: TIMER_CAP_MS },
@@ -696,13 +690,8 @@ export async function step(
     (quiet) => window.__track.settle(quiet),
     QUIET_MS,
   )
-  await failOnLateWork(page, what)
+  await checkLateWork(page, what)
   return timing
-}
-
-/** Fails if the page changes, with nothing armed, once it's idle and `LATE_MS` more. */
-export async function checkLateWork(page: Page, label: string) {
-  await failOnLateWork(page, label)
 }
 
 /** Loads a target's bundle into the page: returns its evaluation time, in ms. */
@@ -751,7 +740,7 @@ export async function mount(page: Page, count?: number): Promise<Timing> {
     (quiet) => window.__track.settle(quiet),
     QUIET_MS,
   )
-  await failOnLateWork(page, count === undefined ? 'mount' : `mount ${count}`)
+  await checkLateWork(page, count === undefined ? 'mount' : `mount ${count}`)
   return timing
 }
 

@@ -48,16 +48,6 @@ const indexByKey = /* @__PURE__ */ new WeakMap<
   Map<string, number>
 >()
 
-function buildIndex(items: ItemsEntry[]): Map<string, number> {
-  const byKey = new Map<string, number>()
-  items.forEach((entry, index) => {
-    const key = entryKey(entry.value)
-    if (!byKey.has(key)) byKey.set(key, index)
-  })
-  indexByKey.set(items, byKey)
-  return byKey
-}
-
 /**
  * The array form's entry for `valueKey`: the first entry with that key. The
  * index found for an array is checked before it's trusted, so an array a
@@ -75,7 +65,12 @@ function findEntry(
   }
   const found = items.findIndex((entry) => entryKey(entry.value) === valueKey)
   if (found === -1) return undefined
-  buildIndex(items)
+  const byKey = new Map<string, number>()
+  items.forEach((entry, index) => {
+    const key = entryKey(entry.value)
+    if (!byKey.has(key)) byKey.set(key, index)
+  })
+  indexByKey.set(items, byKey)
   return items[found]
 }
 
