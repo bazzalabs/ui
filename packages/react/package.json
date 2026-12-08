@@ -1,6 +1,6 @@
 {
   "name": "@bazza-ui/react",
-  "version": "0.1.0-canary.22",
+  "version": "0.1.0-canary.23",
   "private": false,
   "publishConfig": {
     "access": "public"
