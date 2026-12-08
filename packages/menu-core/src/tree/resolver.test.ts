@@ -671,17 +671,6 @@ describe('lazy branches', () => {
     expect(resolver.getNodeById('a/missing')).toBeUndefined()
   })
 
-  it('finds the node for a def under an unread branch', () => {
-    const child = item('Child')
-    const resolver = createMenuTreeResolver()
-    resolver.setContent([submenu('Outer', [submenu('Inner', [child])])])
-
-    const node = resolver.getNodeForDef(child)
-
-    expect(node?.id).toBe('outer/inner/child')
-    expect(node?.parent?.parent).toBe(resolver.rootNodes[0])
-  })
-
   it("leaves an unread branch unresolved when it's grafted its own defs", () => {
     const { def: child, counter } = counted('Child')
     const nodes = [child]
@@ -778,11 +767,9 @@ describe('lazy branches', () => {
     ): unknown[] =>
       nodes.map((node) => [node.id, ids(node.children as typeof nodes)])
 
-    expect(ids(resolver.rootNodes)).toEqual(
-      ids(resolveNodeDefs(content, null, [], defaultGetResolvedId)),
-    )
-
     const eager = resolveNodeDefs(content, null, [], defaultGetResolvedId)
+    expect(ids(resolver.rootNodes)).toEqual(ids(eager))
+
     const deepest = eager[0]!.children[1]!.children[0]!
     const fresh = createMenuTreeResolver()
     fresh.setContent(content)
@@ -833,6 +820,9 @@ describe('lazy branches', () => {
 
     expect(resolver.getNodeForDef(leaf)?.id).toBe('a/b/leaf')
     expect(resolver.getNodeForDef(leaf)?.id).toBe('a/b/leaf')
+    expect(resolver.getNodeForDef(leaf)?.parent?.parent).toBe(
+      resolver.rootNodes[0],
+    )
     expect(counter.reads).toBe(before)
     expect(resolver.getNodeForDef(other)?.id).toBe('c/other')
   })

@@ -72,13 +72,11 @@ import {
   crumb,
   escapeUntilClosed,
   expectGoToChatHighlighted,
-  FIRST_ROW,
   hasArea,
   OPEN_COMMAND_K,
   openRegion1,
   PAGE_CRUMB,
   propertyRow,
-  REPOSITORY_SEARCH,
   submenuSearch,
 } from './navigate.js'
 
@@ -248,7 +246,7 @@ async function clickOpen(
     what: 'the pointer onto the trigger',
   })
   await measured(page, record, 'open', () => trigger.click({ button }), {
-    visible: FIRST_ROW,
+    visible: ROWS,
   })
   await expectRows(page, true, 'open')
 }
@@ -272,7 +270,7 @@ const SCENARIOS: Readonly<
   async mention(page, record) {
     await page.locator('textarea').first().focus()
     await measured(page, record, 'open', () => page.keyboard.type('@'), {
-      visible: FIRST_ROW,
+      visible: ROWS,
     })
     await expectRows(page, true, 'open')
     await escapeClose(page, record)
@@ -288,7 +286,7 @@ const SCENARIOS: Readonly<
       'open',
       () => page.keyboard.press(OPEN_COMMAND_K),
       {
-        visible: FIRST_ROW,
+        visible: ROWS,
       },
     )
     await expectRows(page, true, 'open')
@@ -339,7 +337,7 @@ const SCENARIOS: Readonly<
     // "Filter by…": from the second letter, every property's values.
     await deepSearch(page, record, 'root', QUERIES.root)
     // The pointer onto Repository: its submenu opens at once.
-    const search = submenuSearch(page, REPOSITORY_SEARCH)
+    const search = submenuSearch(page, 'Repository')
     await measured(
       page,
       record,
@@ -729,11 +727,7 @@ function deepRow(
   size: Size | null,
   throttle: number,
 ): string[] | null {
-  const metrics = BREADTHS.flatMap((breadth) =>
-    ([1, 2, 3] as const).map(
-      (key) => `${surface} ${breadth} ${key}` as DeepMetric,
-    ),
-  )
+  const metrics = DEEP.filter((metric) => metric.startsWith(`${surface} `))
   const found = metrics.map((metric) => find(name, size, throttle, metric))
   if (found.every((result) => result === undefined)) return null
   const matches = (breadth: Breadth) =>

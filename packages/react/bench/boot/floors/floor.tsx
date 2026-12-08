@@ -20,12 +20,11 @@ import {
   floorFilter,
   forceOrderOf,
   HEIGHTS,
+  type Scorer,
   searchTextOf,
   slotHeight,
 } from '../../fixtures/menu-text.js'
 import type { BenchList, Entry } from '../../fixtures/ship-menu.js'
-
-export type { Density }
 
 export interface FloorRow {
   readonly key: string
@@ -44,12 +43,6 @@ export interface Listed {
   readonly rows: FloorRow[]
   readonly entries: (Entry | undefined)[]
 }
-
-export type Filter = (
-  value: string,
-  search: string,
-  keywords?: string[],
-) => number
 
 const OVERSCAN = 6
 
@@ -359,7 +352,7 @@ const byOrderThenScore = (a: Scored, b: Scored) =>
 export function rank(
   reached: readonly Reached[],
   typed: string,
-  filter: Filter = floorFilter,
+  filter: Scorer = floorFilter,
 ): Listed {
   const groups = new Map<string, { label?: string; rows: Scored[] }>()
   const loose: Scored[] = []
@@ -481,7 +474,7 @@ export function search(
     deep,
     minLength = 2,
     filter,
-  }: { deep: boolean; minLength?: number; filter?: Filter },
+  }: { deep: boolean; minLength?: number; filter?: Scorer },
 ): Listed {
   if (typed === '') return browse(entries)
   const listed = rank(

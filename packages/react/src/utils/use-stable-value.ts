@@ -59,22 +59,20 @@ function snapshotOf<T>(value: T): T {
 
 /**
  * A plain-data prop as the part keeps it: the same value on every render
- * while the prop's fields are `equal` to the last ones it saw (`shallowEqual`
- * by default), so an inline object or array (`deepSearch={{ minLength: 2 }}`)
- * is the same value until one of its fields changes. The part gets its own
- * copy of a plain object or array, compared with the prop each render: an
- * object the consumer changes in place is seen, as a new value, on the next
- * render. Use it where the prop enters its part, before anything memoised on
- * it (see "Prop identity" in packages/react/AGENTS.md).
+ * while the prop's fields are the same as the last ones it saw
+ * (`shallowEqual`), so an inline object or array
+ * (`deepSearch={{ minLength: 2 }}`) is the same value until one of its fields
+ * changes. The part gets its own copy of a plain object or array, compared
+ * with the prop each render: an object the consumer changes in place is seen,
+ * as a new value, on the next render. Use it where the prop enters its part,
+ * before anything memoised on it (see "Prop identity" in
+ * packages/react/AGENTS.md).
  */
-export function useStableValue<T>(
-  value: T,
-  equal: (previous: T, next: T) => boolean = shallowEqual,
-): T {
+export function useStableValue<T>(value: T): T {
   const kept = React.useRef<{ value: T } | null>(null)
   // Only ever replaced by a value that isn't equal to it, so whatever render
   // wrote it last (one that didn't commit included), it's equal to `value`.
-  if (kept.current === null || !equal(kept.current.value, value)) {
+  if (kept.current === null || !shallowEqual(kept.current.value, value)) {
     kept.current = { value: snapshotOf(value) }
   }
   return kept.current.value

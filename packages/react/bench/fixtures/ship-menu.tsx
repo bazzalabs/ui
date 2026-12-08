@@ -135,9 +135,6 @@ export type Entry =
 
 // ─── Entries → node definitions ──────────────────────────────────────────────
 
-export type { Density }
-export { HEIGHTS, referenceFilter, searchTextOf }
-
 export interface NodeDefOptions {
   readonly density: Density
   /** Renders a `page` entry's own surface: search box and list. */

@@ -69,9 +69,7 @@ function triggerShape(testId: string): string {
         name === 'tabindex',
     )
     .map((name) =>
-      name === 'aria-controls' || name === 'id'
-        ? name
-        : `${name}=${trigger.getAttribute(name)}`,
+      name === 'aria-controls' ? name : `${name}=${trigger.getAttribute(name)}`,
     )
     .sort()
   const beside = (node: Element | null) =>
@@ -637,13 +635,9 @@ describe('a trigger’s hover open and keys', () => {
   for (const scenario of SCENARIOS) {
     it(scenario.name, async () => {
       render(scenario.element)
-      const taken = await run(scenario.steps, scenario.triggers)
-      if (scenario.pinned.length === 0) {
-        console.log(
-          `PIN ${JSON.stringify(scenario.name)} ${JSON.stringify(taken)}`,
-        )
-      }
-      expect(taken).toEqual(scenario.pinned)
+      expect(await run(scenario.steps, scenario.triggers)).toEqual(
+        scenario.pinned,
+      )
     })
   }
 })

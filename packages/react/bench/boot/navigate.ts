@@ -8,9 +8,6 @@ import { info, ROWS, step } from './harness.js'
 /** ⌘K on a Mac, Ctrl+K elsewhere, as Ship's shortcut takes it. */
 export const OPEN_COMMAND_K = 'ControlOrMeta+k'
 
-/** A popup's first row: what an open shows. */
-export const FIRST_ROW = ROWS
-
 /** The crumb over an open page's search box (`command-k`'s `SearchBox`). */
 export const PAGE_CRUMB = '.well > .crumb'
 
@@ -48,8 +45,6 @@ export const propertyRow = (page: Page, name: string) =>
 export const submenuSearch = (page: Page, name: string) =>
   page.locator(`input[placeholder="${name}…"]`)
 
-export const REPOSITORY_SEARCH = 'Repository'
-
 /** Whether this size's filter has Area, the made-up nested property (10x, 100x). */
 export async function hasArea(page: Page) {
   return ((await info(page)).rows ?? []).includes('Area')
@@ -72,8 +67,8 @@ export async function openRegion1(page: Page) {
 }
 
 /** Presses Escape until no menu row shows, and throws if one still does. */
-export async function escapeUntilClosed(page: Page, tries = 4) {
-  for (let at = 0; at < tries && (await page.locator(ROWS).count()) > 0; at++) {
+export async function escapeUntilClosed(page: Page) {
+  for (let at = 0; at < 4 && (await page.locator(ROWS).count()) > 0; at++) {
     await step(page, () => page.keyboard.press('Escape'), {
       what: 'Escape, closing',
     })

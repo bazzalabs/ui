@@ -53,9 +53,6 @@ export type UseTriggerHover = (
   disabled: boolean,
 ) => TriggerHoverProps | null
 
-/** Its keys while no root's layer is there to hear them. */
-const NO_KEYS = () => {}
-
 /** Its layer's focus guards while `on` (its popup mounted from it), else none. */
 function guardsFor(state: OverlayRootState, on: boolean) {
   return on ? (state.layerParts?.outerGuards ?? null) : null
@@ -132,8 +129,7 @@ export function OverlayTriggerPart(
   // them
   const layerKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {
-      const onKeyDown = store.state.layerParts?.triggerProps.onKeyDown
-      ;(onKeyDown ?? NO_KEYS)(event)
+      store.state.layerParts?.triggerProps.onKeyDown(event)
     },
     [store],
   )

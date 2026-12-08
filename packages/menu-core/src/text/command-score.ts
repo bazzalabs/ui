@@ -213,7 +213,8 @@ export function formatInput(value: string): string {
 /**
  * Text ready to match: as given (case and word breaks are read from it) and
  * formatted (lowercase, diacritics folded, spaces as one), with a mask of the
- * formatted text's characters. Make it once per text with `prepareText`.
+ * formatted text's characters. Make it once per text with `prepareText`, or
+ * for a search query with `prepareQuery`.
  */
 export interface PreparedText {
   readonly text: string
@@ -221,9 +222,6 @@ export interface PreparedText {
   readonly maskLo: number
   readonly maskHi: number
 }
-
-/** A search query ready to match, from `prepareQuery`. */
-export interface PreparedQuery extends PreparedText {}
 
 // Each code unit sets one bit of 64 (`code & 63`). A query can only match a
 // text whose formatted characters include every one of its own (a skipped,
@@ -234,19 +232,10 @@ interface Mask {
   hi: number
 }
 
-const withCode = (mask: Mask, code: number): Mask => {
+const withCode = (mask: Mask, code: number): void => {
   const bit = code & 63
   if (bit < 32) mask.lo |= 1 << bit
   else mask.hi |= 1 << (bit - 32)
-  return mask
-}
-
-function maskOf(lower: string): Mask {
-  const mask: Mask = { lo: 0, hi: 0 }
-  for (let index = 0; index < lower.length; index += 1) {
-    withCode(mask, lower.charCodeAt(index))
-  }
-  return mask
 }
 
 /**
@@ -267,20 +256,23 @@ function asciiMaskOf(value: unknown): Mask | null {
 /** Prepares `text` (a row's value, with its keywords joined after it) to match. */
 export function prepareText(text: string): PreparedText {
   const lower = formatInput(text)
-  const { lo, hi } = maskOf(lower)
-  return { text, lower, maskLo: lo, maskHi: hi }
+  const mask: Mask = { lo: 0, hi: 0 }
+  for (let index = 0; index < lower.length; index += 1) {
+    withCode(mask, lower.charCodeAt(index))
+  }
+  return { text, lower, maskLo: mask.lo, maskHi: mask.hi }
 }
 
-let lastQuery: PreparedQuery | null = null
+let lastQuery: PreparedText | null = null
 
 /** Prepares a search query to match; the last one is kept. */
-export function prepareQuery(query: string): PreparedQuery {
+export function prepareQuery(query: string): PreparedText {
   if (lastQuery?.text !== query) lastQuery = prepareText(query)
   return lastQuery
 }
 
 /** Whether `text` holds every character `query` needs; false means a score of 0. */
-function mayMatch(query: PreparedQuery, lo: number, hi: number): boolean {
+function mayMatch(query: PreparedText, lo: number, hi: number): boolean {
   return (query.maskLo & ~lo) === 0 && (query.maskHi & ~hi) === 0
 }
 
@@ -291,13 +283,13 @@ function mayMatch(query: PreparedQuery, lo: number, hi: number): boolean {
  */
 export function scorePrepared(
   prepared: PreparedText,
-  query: PreparedQuery,
+  query: PreparedText,
 ): number {
   if (!mayMatch(query, prepared.maskLo, prepared.maskHi)) return 0
   return match(prepared.text, prepared.lower, query)
 }
 
-function match(value: string, lower: string, query: PreparedQuery): number {
+function match(value: string, lower: string, query: PreparedText): number {
   text = value
   typed = query.text
   lowerText = lower

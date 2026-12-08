@@ -295,19 +295,13 @@ function filterNodesSearch<N extends PipelineMenuNode<N>>(
   const containersFirst = groupSearchBehavior !== 'flatten'
   const displayNodes: PipelineDisplayNode<N>[] = []
   let next = 0
-  let at = 0
-  for (; at < looseDisplayNodes.length; at += 1) {
-    const row = looseDisplayNodes[at]!
+  for (const row of looseDisplayNodes) {
     while (next < containerDisplayNodes.length) {
       const order = compareKeyToRow(containerDisplayNodes[next]!, row)
       if (containersFirst ? order > 0 : order >= 0) break
       displayNodes.push(containerDisplayNodes[next++]!.node)
     }
-    if (next === containerDisplayNodes.length) break
     displayNodes.push(row)
-  }
-  for (; at < looseDisplayNodes.length; at += 1) {
-    displayNodes.push(looseDisplayNodes[at]!)
   }
   for (; next < containerDisplayNodes.length; next += 1) {
     displayNodes.push(containerDisplayNodes[next]!.node)
