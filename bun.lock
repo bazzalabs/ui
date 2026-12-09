@@ -162,7 +162,7 @@
     },
     "packages/menu-core": {
       "name": "@bazza-ui/menu-core",
-      "version": "0.0.0",
+      "version": "0.0.1-canary.0",
       "devDependencies": {
         "@bazza-ui/typescript-config": "workspace:*",
         "@floating-ui/dom": "^1.8.0",
@@ -172,7 +172,7 @@
     },
     "packages/react": {
       "name": "@bazza-ui/react",
-      "version": "0.1.0-canary.23",
+      "version": "0.1.0-canary.24",
       "dependencies": {
         "@base-ui/react": "1.8.0",
         "@base-ui/utils": "0.4.0",
