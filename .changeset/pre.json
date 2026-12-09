@@ -89,6 +89,7 @@
     "keep-highlight-on-new-callbacks",
     "keep-open-page-on-new-content",
     "keyboard-span-selection",
+    "lazy-child-defs",
     "lazy-menu-branches",
     "link-item-part",
     "listbox-diacritics-search",
