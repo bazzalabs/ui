@@ -35,7 +35,7 @@ import {
 import { useMenuTree } from '../contexts/menu-tree-context.js'
 import { SubpageHostContext } from '../contexts/subpage-host-context.js'
 import { useMenuSurfaceTier } from '../contexts/surface-tier-context.js'
-import { useResolution } from '../hooks/use-resolution.js'
+import { type LocalDefs, useResolution } from '../hooks/use-resolution.js'
 import { withStaticChildren } from '../menu-tree/resolve.js'
 import type { PopupMenuNode } from '../menu-tree/types.js'
 import { isPageOfPopup } from '../store/subpage-stack.js'
@@ -741,7 +741,7 @@ export function getBranchAsyncState(
  */
 function localFirst<T extends DisplayNode>(
   nodes: T[],
-  localDefs: ReadonlySet<NodeDef>,
+  localDefs: LocalDefs,
 ): T[] {
   const local: T[] = []
   const loaded: T[] = []

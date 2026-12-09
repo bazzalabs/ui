@@ -150,6 +150,11 @@ export interface MenuTreeState {
    * graft or content change that alters a node's children.
    */
   version: number
+  /**
+   * The resolver's `reveals` as last published (`publishReveals`): how many
+   * `getNodes` calls revealed a subpage or an async branch.
+   */
+  reveals: number
 }
 
 /** A data surface's loaders, by its scope id. */
@@ -178,6 +183,7 @@ const selectors = {
   pageClosesRoot: selectPageClosesRoot,
   surfaceShows: selectSurfaceShows,
   version: (state: MenuTreeState) => state.version,
+  reveals: (state: MenuTreeState) => state.reveals,
 }
 
 export interface MenuTreeOptions {
@@ -295,6 +301,7 @@ export class MenuTreeStore extends ReactStore<
         popups: {},
         subpages: {},
         version: 0,
+        reveals: 0,
       },
       {},
       selectors,
@@ -666,6 +673,21 @@ export class MenuTreeStore extends ReactStore<
    */
   publishResolved() {
     this.set('version', this.state.version + 1)
+  }
+
+  /**
+   * Publishes the `getNodes` calls that revealed a subpage or an async
+   * branch since the last one, with a new tree version, so the walks that
+   * skipped their branches while unread (the subpage outlet, each list's
+   * async branches) run again. A list's layout effect calls it for calls
+   * its commit's renders made, before paint; the providers' reveal listener
+   * in a microtask for any other. Nothing when there are none, so a branch
+   * that holds neither costs no commit.
+   */
+  publishReveals() {
+    const { reveals } = this.resolver
+    if (reveals === this.state.reveals) return
+    this.update({ reveals, version: this.state.version + 1 })
   }
 }
 

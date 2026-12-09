@@ -14,7 +14,6 @@ import type {
 // Resolution lives in `@bazza-ui/menu-core`, generic over the Menu Node type.
 // This module instantiates it with `PopupMenuNode`.
 export {
-  childDefsOf,
   contributesDefinitionPath,
   definitionKeyForDef,
 } from '@bazza-ui/menu-core'

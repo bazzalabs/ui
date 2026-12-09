@@ -4,6 +4,7 @@
 
 import { containerOf } from '../tree/container.js'
 import type { AnyMenuNode, MenuNodeOfKind } from '../tree/menu-node.js'
+import { isUnread } from '../tree/subtree.js'
 import { displayRowMembership } from './container.js'
 import { buildDisplayContainerNode } from './display.js'
 import { getSupportedTreeChildren } from './flatten.js'
@@ -96,8 +97,11 @@ function expandTreeNode<N extends PipelineMenuNode<N>>(
         group,
         tree: {
           depth: depth + 1,
+          // An unread `getNodes` submenu has children to show, without
+          // calling it to find out.
           hasChildren:
-            isMenuNodeOfKind(child, 'submenu') && child.children.length > 0,
+            isMenuNodeOfKind(child, 'submenu') &&
+            (isUnread(child) || child.children.length > 0),
           isLastChild: childIsLast,
           ancestorsLast: [...ancestorsLast, isLastChild],
           header: false,

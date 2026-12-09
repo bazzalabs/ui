@@ -258,6 +258,40 @@ Defines a row that opens a subpage, with the subpage's content.
 
 <TypeTableAuto type="SubpageDef" pkg="@bazza-ui/react" />
 
+#### Building a page's nodes when it opens
+
+Pass `getNodes` instead of `nodes` to build a page's nodes only when they're first needed: when the page opens, when a deep search walks into it, or when something reads its node's children. It's called at most once per def object, and any node type works in what it returns. Nested pages and loaders under it, `eager` and `parent-open` ones included, register once it's called; the page's own `asyncNodes` still load as their mode says, and their rows join once it's read. New content keeps an open page under one that was read open, calling the new def's `getNodes` once if needed. It isn't called as the menu opens, except with a custom `getResolvedId` or `idScope="menu"`. `renderContent` is called as the menu opens, so read its `nodes` inside the `Subpage`, whose content renders only while the page is open. See `SubmenuDef`'s `getNodes` in the DropdownMenu API reference for the details.
+
+Destructuring `nodes` in `renderContent`'s signature (`({ pageId, nodes }) => …`) reads it as the menu opens, which calls `getNodes` for every page. Pass the params to a component inside the `Subpage` and read `params.nodes` there:
+
+```tsx
+import type { SubpageContentRenderParams } from '@bazza-ui/react/command-menu'
+
+{
+  kind: 'subpage',
+  value: 'Teams',
+  getNodes: () => teams.map(toTeamNode),
+  renderTrigger: ({ props }) => (
+    <CommandMenu.SubpageTrigger {...props}>Teams</CommandMenu.SubpageTrigger>
+  ),
+  renderContent: (params) => (
+    <CommandMenu.Subpage pageId={params.pageId}>
+      {/* Renders only while the page is open, so `params.nodes` is read then. */}
+      <TeamsPage params={params} />
+    </CommandMenu.Subpage>
+  ),
+}
+
+function TeamsPage({ params }: { params: SubpageContentRenderParams }) {
+  return (
+    <CommandMenu.Surface content={params.nodes}>
+      <CommandMenu.Input placeholder="Search teams…" />
+      <CommandMenu.List>{params.nodes.map(params.renderNode)}</CommandMenu.List>
+    </CommandMenu.Surface>
+  )
+}
+```
+
 ### CheckboxItemDef
 
 Defines a toggleable checkbox row.

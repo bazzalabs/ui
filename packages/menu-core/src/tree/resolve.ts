@@ -20,6 +20,17 @@ export type ChildNodeDef<D> = D extends { nodes?: readonly (infer C)[] }
     : never
   : never
 
+/**
+ * Whether `value` has a node's `children`, without reading a lazy branch's
+ * (its own getter), which would resolve it: `getNodes` is called only when
+ * the branch is needed.
+ */
+function hasChildren(value: object): boolean {
+  const own = Object.getOwnPropertyDescriptor(value, 'children')
+  if (!own) return Array.isArray((value as { children?: unknown }).children)
+  return own.get !== undefined || Array.isArray(own.value)
+}
+
 export function isMenuNode<N extends MenuNode<AnyNodeDef, N> = AnyMenuNode>(
   value: unknown,
 ): value is N {
@@ -30,7 +41,7 @@ export function isMenuNode<N extends MenuNode<AnyNodeDef, N> = AnyMenuNode>(
     typeof (value as N).id === 'string' &&
     typeof (value as N).definitionKey === 'string' &&
     Array.isArray((value as N).definitionPath) &&
-    Array.isArray((value as N).children) &&
+    hasChildren(value) &&
     typeof (value as N).depth === 'number' &&
     'parent' in value
   )
@@ -94,8 +105,45 @@ export function definitionKeyForDef(def: AnyNodeDef): string {
 
 const NO_CHILDREN: readonly never[] = []
 
-/** Child defs of a def, in def order; empty for leaf kinds. */
-export function childDefsOf<D extends AnyNodeDef>(
+const warnedBoth = /* @__PURE__ */ new WeakSet<object>()
+
+/**
+ * A submenu's or subpage's `getNodes`, if it has one. In development, warns
+ * once per def that has `nodes` too: `getNodes` wins.
+ */
+export function getNodesOf(
+  def: AnyNodeDef,
+): (() => readonly AnyNodeDef[]) | undefined {
+  if (def.kind !== 'submenu' && def.kind !== 'subpage') return undefined
+  const { getNodes } = def
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    getNodes &&
+    def.nodes !== undefined &&
+    !warnedBoth.has(def)
+  ) {
+    warnedBoth.add(def)
+    console.warn(
+      `[PopupMenu] The ${def.kind} "${definitionKeyForDef(def)}" has both \`nodes\` and \`getNodes\`: \`getNodes\` is used, and \`nodes\` ignored.`,
+    )
+  }
+  return getNodes
+}
+
+/** Whether `def` is a submenu or subpage with `getNodes`. */
+export function hasGetNodes(def: AnyNodeDef): boolean {
+  return (
+    (def.kind === 'submenu' || def.kind === 'subpage') &&
+    def.getNodes !== undefined
+  )
+}
+
+/**
+ * A def's `nodes`: the child defs it holds itself, in def order. Empty for
+ * leaf kinds, and for a branch with `getNodes`, whose child defs are known
+ * only once the Menu Tree calls it, per node (`authoredDefs`).
+ */
+export function nodesOf<D extends AnyNodeDef>(
   def: D,
 ): readonly ChildNodeDef<D>[] {
   // A def's `nodes` hold its framework's child defs.
@@ -104,6 +152,8 @@ export function childDefsOf<D extends AnyNodeDef>(
   switch (def.kind) {
     case 'submenu':
     case 'subpage':
+      if (def.getNodes) return NO_CHILDREN as Children
+      return (def.nodes ?? NO_CHILDREN) as unknown as Children
     case 'tree-item':
       return (def.nodes ?? NO_CHILDREN) as unknown as Children
     default:
@@ -149,34 +199,11 @@ export function resolveNodeDefs<
     const id = getResolvedId(unresolved)
     const node = { ...unresolved, id } as N
     node.children = resolveNodeDefs<N>(
-      childDefsOf(def) as readonly N['def'][],
+      (getNodesOf(def)?.() ?? nodesOf(def)) as readonly N['def'][],
       node,
       contributesDefinitionPath(def) ? node.definitionPath : basePath,
       getResolvedId,
     )
     return node
   })
-}
-
-/**
- * The branch's resolved static children: the Menu Nodes whose def is one of
- * the branch def's authored `nodes`, in `children` order. Loader results are
- * grafted as children too but are never in `def.nodes`, so they are excluded
- * whether the graft appended to or replaced the static children.
- */
-export function staticChildrenOf<
-  N extends MenuNode<AnyNodeDef, N> = AnyMenuNode,
->(branch: N): N[] {
-  const authored = (branch.def as { nodes?: readonly AnyNodeDef[] }).nodes
-  if (!authored || authored.length === 0) return []
-  const { children } = branch
-  // Nothing grafted: the children are the authored ones, in order.
-  if (
-    children.length === authored.length &&
-    children.every((child, index) => child.def === authored[index])
-  ) {
-    return children.slice()
-  }
-  const authoredSet = new Set<AnyNodeDef>(authored)
-  return children.filter((child) => authoredSet.has(child.def))
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { hasGraftUnder } from '@bazza-ui/menu-core'
+import { hasGraftUnder, isUnread, readAuthoredDefs } from '@bazza-ui/menu-core'
 import * as React from 'react'
 import {
   type AppendLoadedResult,
@@ -18,7 +18,6 @@ import type {
   SubpageDef,
 } from '../data-first/types.js'
 import {
-  childDefsOf,
   contributesDefinitionPath,
   definitionKeyForDef,
 } from '../menu-tree/resolve.js'
@@ -39,6 +38,11 @@ export interface UseResolutionOptions {
   isResolutionRoot: boolean
   includeInDeepSearch: boolean | 'trigger-only'
   disabledBranchBehavior?: DisabledBranchBehavior
+}
+
+/** Which defs came from local content (`ResolutionResult.localDefs`). */
+export interface LocalDefs {
+  has(def: NodeDef): boolean
 }
 
 /** A list's part of the Menu Tree. */
@@ -64,10 +68,10 @@ export interface ResolutionResult {
   asyncSubmenus: readonly AsyncSubmenuInfo[]
   /**
    * With `asyncContentMode: 'append'`, the defs that came from local content
-   * (at any depth), so the list can keep local rows ahead of loaded ones.
-   * `null` in `'replace'` mode.
+   * (at any depth), so the list can keep local rows ahead of loaded ones:
+   * a `getNodes` branch's once it's called. `null` in `'replace'` mode.
    */
-  localDefs: ReadonlySet<NodeDef> | null
+  localDefs: LocalDefs | null
   /** The root loader's rows, when they're part of the tree. */
   loaded: readonly NodeDef[] | undefined
 }
@@ -94,6 +98,8 @@ interface ResolutionMemo {
   localIds: WeakMap<NodeDef, string>
   /** The list changed the tree while rendering, and hasn't said so yet. */
   unpublished: boolean
+  /** The tree's published `reveals` the list last resolved with. */
+  reveals: number
 }
 
 interface ResolveOutput {
@@ -131,6 +137,7 @@ function withLoaded(
         memo.localIds.set(def, id)
         return id
       },
+      childDefs: resolver.readChildDefs,
       loadedId: (def, path, index) => {
         const definitionKey = definitionKeyForDef(def)
         return resolver.getResolvedId({
@@ -161,6 +168,7 @@ function createMemo(): ResolutionMemo {
     append: null,
     localIds: new WeakMap(),
     unpublished: false,
+    reveals: 0,
   }
 }
 
@@ -202,8 +210,9 @@ function resolveList(
     resolver.graft(parent, defs)
     changed ||= before !== parent.children
   }
+  // What the branch authors: what `getNodes` gave, never a second call.
   const branchDefs = (node: PopupMenuNode) =>
-    (node.def as SubmenuDef | SubpageDef).nodes ?? []
+    readAuthoredDefs(node) as readonly NodeDef[]
 
   const withRoot = (
     local: readonly NodeDef[],
@@ -258,12 +267,20 @@ function resolveList(
   const branches = new Set<PopupMenuNode>(
     asyncSubmenus.map((info) => info.node as PopupMenuNode),
   )
+  // A branch whose `getNodes` hasn't been called isn't read for its
+  // loader's rows: they wait, and join its defs when it's read.
   for (const node of memo.branches) {
-    if (!branches.has(node)) graft(node, branchDefs(node))
+    if (branches.has(node)) continue
+    if (isUnread(node)) resolver.deferGraft(node, null)
+    else graft(node, branchDefs(node))
   }
   memo.branches = branches
   for (const info of asyncSubmenus) {
     const rows = rowsOf(results, info.id)
+    if (isUnread(info.node)) {
+      resolver.deferGraft(info.node, rows ?? null)
+      continue
+    }
     const statics = branchDefs(info.node)
     graft(info.node, rows ? [...statics, ...rows] : statics)
   }
@@ -291,6 +308,9 @@ export function useResolution({
 }: UseResolutionOptions): ResolutionResult {
   const { resolver } = tree
   const results = tree.useState('loaders', scopeId ?? '').loaders.results
+  // `getNodes` calls that revealed a subpage or an async branch: the list
+  // collects its async branches again, in a new slice.
+  const reveals = tree.useState('reveals')
   const input: ResolutionInput = {
     resolver,
     content,
@@ -316,27 +336,50 @@ export function useResolution({
     const output = resolveList(input, results, memo)
     if (output.changed) memo.unpublished = true
     let slice = sliceRef.current
-    if (!slice || output.changed || slice.nodes !== output.nodes) {
+    if (
+      !slice ||
+      output.changed ||
+      slice.nodes !== output.nodes ||
+      memo.reveals !== reveals
+    ) {
       slice = { nodes: output.nodes }
       sliceRef.current = slice
     }
+    memo.reveals = reveals
 
     // Every def from local content (any depth); merged copies of local
-    // containers count as local too.
-    let localDefs: Set<NodeDef> | null = null
+    // containers count as local too. A `getNodes` branch's defs join once
+    // it's called, which a deep search may do after this, as it renders.
+    let localDefs: LocalDefs | null = null
     if (asyncContentMode === 'append') {
       const { append } = memo
       const defs = new Set(
         append && append.loaded === output.loaded ? append.merged : [],
       )
+      let waiting: NodeDef[] = []
       const add = (list: readonly NodeDef[]) => {
         for (const def of list) {
           defs.add(def)
-          add(childDefsOf(def))
+          const children = resolver.readChildDefs(def)
+          if (children) add(children)
+          else waiting.push(def)
         }
       }
       add(output.local)
-      localDefs = defs
+      localDefs = {
+        has(def) {
+          if (waiting.length > 0 && !defs.has(def)) {
+            const before = waiting
+            waiting = []
+            for (const branch of before) {
+              const children = resolver.readChildDefs(branch)
+              if (children) add(children)
+              else waiting.push(branch)
+            }
+          }
+          return defs.has(def)
+        },
+      }
     }
     return {
       slice,
@@ -355,6 +398,7 @@ export function useResolution({
     includeInDeepSearch,
     disabledBranchBehavior,
     results,
+    reveals,
   ])
 
   // The scope's results reach the tree in the store update that records
@@ -369,6 +413,9 @@ export function useResolution({
       memo.unpublished = false
       tree.publishResolved()
     }
+    // `getNodes` calls this commit's renders made (a submenu reading its
+    // `nodes`, a deep search), before paint.
+    tree.publishReveals()
   })
   React.useLayoutEffect(() => {
     if (scopeId === null) return undefined
@@ -402,7 +449,7 @@ function loadedRowsUnder(nodes: readonly PopupMenuNode[]): LoadedRows[] {
       // Only a graft adds rows a def doesn't author: a node with none under
       // it is skipped, and a branch under it stays unresolved.
       if (!hasGraftUnder(node)) continue
-      const authored = new Set(childDefsOf(node.def))
+      const authored = new Set(readAuthoredDefs(node) as readonly NodeDef[])
       const rows = node.children
         .filter((child) => !authored.has(child.def))
         .map((child) => ({ id: child.id, def: child.def }))
@@ -437,7 +484,7 @@ function restoreLoadedRows(
   for (const { id, asyncNodes, rows, afterStatic } of found) {
     const node = resolver.getNodeById(id)
     if (!node || asyncNodesOf(node.def) !== asyncNodes) continue
-    const authored = new Set(childDefsOf(node.def))
+    const authored = new Set(readAuthoredDefs(node) as readonly NodeDef[])
     const staticIds = new Set(
       node.children
         .filter((child) => authored.has(child.def))

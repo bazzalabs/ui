@@ -8726,6 +8726,13 @@
             "referencePath": "@bazza-ui/react.NodeDef"
           },
           {
+            "name": "getNodes",
+            "type": "(() => NodeDef[]) | undefined",
+            "formattedType": "() => NodeDef[]",
+            "required": false,
+            "description": "Builds the child nodes when they're first needed, instead of `nodes`.\n\n**When it's called.** The first time the menu needs the branch's\nchildren: when the branch opens (a submenu opens, a subpage becomes the\nactive page), when a deep search walks into it, or when anything reads\nits node's children (a render reading the render params' `nodes`, an\nevent handler reading `node.children`, `getNodeById` with an id under\nit). Not as the menu opens, with two exceptions: a custom\n`getResolvedId` or `idScope=\"menu\"` resolves the whole tree as the menu\nopens, `getNodes` included. Read `nodes` in the branch's popup or page\ncontent, not while rendering its trigger, or it's called as the menu\nopens.\n\n**How often.** At most once per def object in a menu; every part of the\nmenu uses what it returned, so it may build new defs on each call.\nAnother menu with the same def calls it for itself.\n\n**What it can return.** Every node type, at any depth: rows, groups,\nsubmenus, subpages, branches with `asyncNodes` (every load mode) and\nbranches with `getNodes` of their own. Until it's called, the menu\ndoesn't know what's under the branch: the subpages under it (and the\ncomponents their `renderContent` returns) and the loaders under it,\n`eager` and `parent-open` ones included, register when it's first\ncalled, not as the menu opens. A lookup of a def under it (by def, not\nby id) finds nothing until then.\n\n**Its own `asyncNodes`.** A loader on the branch itself runs as its load\nmode says, so an `eager` or `parent-open` one prefetches as the menu\nopens; its rows wait, without calling `getNodes`, and join what it\nreturns (after it) once the branch is read.\n\n**New content.** Content re-supplied with a new def object for a branch\nthat was read keeps what's under it registered: its open pages stay\nopen and its loaders stay mounted, as with plain `nodes`. To do that, a\nwalk that needs what's under it (a subpage or a loader it held) calls\nthe new def's `getNodes`, once. A branch that was never read is never\ncalled for new content.\n\nWith `getNodes`, `nodes` is ignored (development warns)."
+          },
+          {
             "name": "asyncNodes",
             "type": "AsyncNodesConfig | undefined",
             "formattedType": "QueryLoaderConfig | StaticLoaderConfig",
@@ -8976,6 +8983,13 @@
             "required": false,
             "description": "Static child nodes",
             "referencePath": "@bazza-ui/react.NodeDef"
+          },
+          {
+            "name": "getNodes",
+            "type": "(() => NodeDef[]) | undefined",
+            "formattedType": "() => NodeDef[]",
+            "required": false,
+            "description": "Builds the child nodes when they're first needed (the page opens, a\ndeep search walks into it, or its node's children are read), at most\nonce per def object, instead of `nodes`. Works as `getNodes` on a\nsubmenu def, whose documentation has the details: its exceptions, the\nloaders under it, its own `asyncNodes` and new content."
           },
           {
             "name": "asyncNodes",

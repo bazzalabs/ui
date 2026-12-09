@@ -258,6 +258,49 @@ export interface SubmenuNodeDef<R extends NodeDefTypes = NodeDefTypes>
   nodes?: R['nodeDef'][]
 
   /**
+   * Builds the child nodes when they're first needed, instead of `nodes`.
+   *
+   * **When it's called.** The first time the menu needs the branch's
+   * children: when the branch opens (a submenu opens, a subpage becomes the
+   * active page), when a deep search walks into it, or when anything reads
+   * its node's children (a render reading the render params' `nodes`, an
+   * event handler reading `node.children`, `getNodeById` with an id under
+   * it). Not as the menu opens, with two exceptions: a custom
+   * `getResolvedId` or `idScope="menu"` resolves the whole tree as the menu
+   * opens, `getNodes` included. Read `nodes` in the branch's popup or page
+   * content, not while rendering its trigger, or it's called as the menu
+   * opens.
+   *
+   * **How often.** At most once per def object in a menu; every part of the
+   * menu uses what it returned, so it may build new defs on each call.
+   * Another menu with the same def calls it for itself.
+   *
+   * **What it can return.** Every node type, at any depth: rows, groups,
+   * submenus, subpages, branches with `asyncNodes` (every load mode) and
+   * branches with `getNodes` of their own. Until it's called, the menu
+   * doesn't know what's under the branch: the subpages under it (and the
+   * components their `renderContent` returns) and the loaders under it,
+   * `eager` and `parent-open` ones included, register when it's first
+   * called, not as the menu opens. A lookup of a def under it (by def, not
+   * by id) finds nothing until then.
+   *
+   * **Its own `asyncNodes`.** A loader on the branch itself runs as its load
+   * mode says, so an `eager` or `parent-open` one prefetches as the menu
+   * opens; its rows wait, without calling `getNodes`, and join what it
+   * returns (after it) once the branch is read.
+   *
+   * **New content.** Content re-supplied with a new def object for a branch
+   * that was read keeps what's under it registered: its open pages stay
+   * open and its loaders stay mounted, as with plain `nodes`. To do that, a
+   * walk that needs what's under it (a subpage or a loader it held) calls
+   * the new def's `getNodes`, once. A branch that was never read is never
+   * called for new content.
+   *
+   * With `getNodes`, `nodes` is ignored (development warns).
+   */
+  getNodes?: () => R['nodeDef'][]
+
+  /**
    * Async child nodes configuration.
    * When provided, the Loader component will be rendered to fetch async data.
    * Async nodes are merged with static nodes.
@@ -302,6 +345,15 @@ export interface SubpageNodeDef<R extends NodeDefTypes = NodeDefTypes>
 
   /** Static child nodes */
   nodes?: R['nodeDef'][]
+
+  /**
+   * Builds the child nodes when they're first needed (the page opens, a
+   * deep search walks into it, or its node's children are read), at most
+   * once per def object, instead of `nodes`. Works as `getNodes` on a
+   * submenu def, whose documentation has the details: its exceptions, the
+   * loaders under it, its own `asyncNodes` and new content.
+   */
+  getNodes?: () => R['nodeDef'][]
 
   /**
    * Async child nodes configuration.
