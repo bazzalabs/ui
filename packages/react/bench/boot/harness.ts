@@ -236,6 +236,7 @@ declare global {
     __track: {
       arm(start?: StartOn, visible?: string | null): void
       settle(quietMs: number): Promise<Timing>
+      releasing(): void
       quiet(
         windowMs: number,
         timerCapMs: number,
@@ -289,6 +290,8 @@ export function installTracker() {
   const realFrame = window.requestAnimationFrame.bind(window)
   const realCancelFrame = window.cancelAnimationFrame.bind(window)
   let armed = false
+  /** A settled step's key going up: its timers are still the step's. */
+  let releasing = false
   let startOn: StartOn = 'input'
   let start: number | null = null
   let lastChange = -1
@@ -313,7 +316,7 @@ export function installTracker() {
   /** The last of the step's timers to run since it settled, for a late change's message. */
   let lastRan: string | null = null
   let frameChain = 0
-  const tracking = () => armed || running !== null
+  const tracking = () => armed || releasing || running !== null
   const wrapped = <Id, Args extends unknown[]>(
     kind: string,
     schedule: (run: (...args: Args) => void) => Id,
@@ -592,8 +595,12 @@ export function installTracker() {
         order: rows === null ? null : hash(rows),
       }
     },
+    releasing() {
+      releasing = true
+    },
     async quiet(windowMs, timerCapMs) {
       armed = false
+      releasing = false
       lastRan = null
       // The step's timers first, however late they're due (up to the cap).
       const until = performance.now() + timerCapMs
@@ -668,6 +675,12 @@ export interface StepOptions {
   readonly visible?: string
   /** What the step does, for a late-work failure's message. */
   readonly what?: string
+  /**
+   * Runs once the step has settled, before its quiet window: a key held down
+   * through the step goes up here. The timers it schedules are the step's,
+   * waited for as the step's own, and a change it makes fails as late work.
+   */
+  readonly release?: () => Promise<unknown>
 }
 
 /**
@@ -679,7 +692,7 @@ export interface StepOptions {
 export async function step(
   page: Page,
   act: () => Promise<unknown>,
-  { start = 'input', visible, what = 'a step' }: StepOptions = {},
+  { start = 'input', visible, what = 'a step', release }: StepOptions = {},
 ): Promise<Timing> {
   await page.evaluate(({ on, visible }) => window.__track.arm(on, visible), {
     on: start,
@@ -690,8 +703,41 @@ export async function step(
     (quiet) => window.__track.settle(quiet),
     QUIET_MS,
   )
+  if (release) {
+    await page.evaluate(() => window.__track.releasing())
+    await release()
+  }
   await checkLateWork(page, what)
   return timing
+}
+
+/**
+ * A key, or a chord (`ControlOrMeta+k`), pressed as one step and let go only
+ * once the step has settled, as a person's key-up comes tens of ms later.
+ * Playwright's `press` and `type` send the key-up right behind the key-down:
+ * handled just after a frame has started, a key-up makes Chromium hold the
+ * frame probe's task (and the page's timers) to the frame after, which adds
+ * a frame to the step that it never cost on screen (UI-869).
+ */
+export async function keyStep(
+  page: Page,
+  keys: string,
+  options: Omit<StepOptions, 'release'> = {},
+): Promise<Timing> {
+  // Playwright's chord rule: `+` joins keys only after a key, so `+` is a key.
+  const parts = keys.split(/(?<=[^+])\+(?=.)/)
+  return step(
+    page,
+    async () => {
+      for (const key of parts) await page.keyboard.down(key)
+    },
+    {
+      ...options,
+      release: async () => {
+        for (const key of [...parts].reverse()) await page.keyboard.up(key)
+      },
+    },
+  )
 }
 
 /** Loads a target's bundle into the page: returns its evaluation time, in ms. */

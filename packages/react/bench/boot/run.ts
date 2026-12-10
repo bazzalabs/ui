@@ -10,8 +10,9 @@
  * Each step runs from its input event to the paint after the last change it
  * caused (settled); a step that shows a popup also records, apart, the first
  * paint with the popup placed and visible (`… (visible)`), and settles no
- * sooner. After every step, recorded or not, a quiet window fails the run on
- * any later change (`harness.ts`).
+ * sooner. A recorded key step sends only the key-down while it's timed, and
+ * the key-up once it has settled (`keyStep`). After every step, recorded or
+ * not, a quiet window fails the run on any later change (`harness.ts`).
  *
  * - eval: importing the target's bundle (compile and evaluate every module);
  * - mount 100: 100 closed menus (their triggers) rendered;
@@ -53,6 +54,7 @@ import {
   buildBundles,
   checkLateWork,
   installTracker,
+  keyStep,
   loadTarget,
   mount,
   prepare,
@@ -209,6 +211,20 @@ async function measured(
   )
 }
 
+/** A recorded key step (`keyStep`): the key goes up once it has settled. */
+async function measuredKey(
+  page: Page,
+  record: Recorder,
+  metric: Metric,
+  keys: string,
+  options: Omit<StepOptions, 'release'> = {},
+) {
+  await record(
+    metric,
+    changed(await keyStep(page, keys, { what: metric, ...options }), metric),
+  )
+}
+
 /** Types `surface`'s broad query, then its narrow one, a key a step, clearing each after. */
 async function deepSearch(
   page: Page,
@@ -221,7 +237,7 @@ async function deepSearch(
     for (const [index, key] of [...query].entries()) {
       const metric =
         `${surface} ${breadth} ${(index + 1) as 1 | 2 | 3}` as const
-      await measured(page, record, metric, () => page.keyboard.type(key))
+      await measuredKey(page, record, metric, key)
     }
     await step(
       page,
@@ -252,7 +268,7 @@ async function clickOpen(
 }
 
 async function escapeClose(page: Page, record: Recorder) {
-  await measured(page, record, 'close', () => page.keyboard.press('Escape'))
+  await measuredKey(page, record, 'close', 'Escape')
   await expectRows(page, false, 'close')
 }
 
@@ -269,9 +285,7 @@ const SCENARIOS: Readonly<
   },
   async mention(page, record) {
     await page.locator('textarea').first().focus()
-    await measured(page, record, 'open', () => page.keyboard.type('@'), {
-      visible: ROWS,
-    })
+    await measuredKey(page, record, 'open', '@', { visible: ROWS })
     await expectRows(page, true, 'open')
     await escapeClose(page, record)
   },
@@ -280,15 +294,7 @@ const SCENARIOS: Readonly<
     await escapeClose(page, record)
   },
   async 'command-k'(page, record) {
-    await measured(
-      page,
-      record,
-      'open',
-      () => page.keyboard.press(OPEN_COMMAND_K),
-      {
-        visible: ROWS,
-      },
-    )
+    await measuredKey(page, record, 'open', OPEN_COMMAND_K, { visible: ROWS })
     await expectRows(page, true, 'open')
     // From the first page: from the second letter, every page.
     await deepSearch(page, record, 'root', QUERIES.root)
@@ -302,20 +308,12 @@ const SCENARIOS: Readonly<
       { what: 'the keys down to Go to chat…' },
     )
     await expectGoToChatHighlighted(page)
-    await measured(
-      page,
-      record,
-      'push page',
-      () => page.keyboard.press('Enter'),
-      {
-        visible: PAGE_CRUMB,
-      },
-    )
+    await measuredKey(page, record, 'push page', 'Enter', {
+      visible: PAGE_CRUMB,
+    })
     if ((await crumb(page)) !== 'Go to chat')
       throw new Error('Go to chat… did not open')
-    await measured(page, record, 'pop page', () =>
-      page.keyboard.press('Backspace'),
-    )
+    await measuredKey(page, record, 'pop page', 'Backspace')
     if ((await crumb(page)) !== null)
       throw new Error('Backspace did not go back')
     await escapeClose(page, record)
@@ -351,11 +349,11 @@ const SCENARIOS: Readonly<
     })
     for (const [index, key] of [...'rel'].entries()) {
       const metric = `submenu search ${(index + 1) as 1 | 2 | 3}` as const
-      await measured(page, record, metric, () => page.keyboard.type(key))
+      await measuredKey(page, record, metric, key)
     }
     const row = page.locator('[role="menuitemcheckbox"][data-highlighted]')
     const before = await row.getAttribute('aria-checked')
-    await measured(page, record, 'tick', () => page.keyboard.press('Enter'))
+    await measuredKey(page, record, 'tick', 'Enter')
     if ((await row.getAttribute('aria-checked')) === before) {
       throw new Error('Enter did not tick the highlighted value')
     }
