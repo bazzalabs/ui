@@ -256,8 +256,10 @@ declare global {
  * Every DOM change after that counts (rows and text, an attribute whose value
  * ends a batch unlike it began, a search box's text), except `style`
  * (positioning writes it on its own schedule), the starting, ending and
- * navigating marks (CSS hooks a frame or a timer holds, by design) and live
- * regions (announced on timers of their own). Because `style` is ignored, a
+ * navigating marks (CSS hooks a frame or a timer holds, by design), live
+ * regions (announced on timers of their own) and the records that add a node
+ * and take it away again in one batch (it never paints; a change to it while
+ * it's attached still counts). Because `style` is ignored, a
  * step that shows a popup also waits for it to be placed and visible: a
  * positioner can hide it with `visibility: hidden` or opacity 0 until it's
  * placed.
@@ -419,7 +421,28 @@ export function installTracker() {
       if (!of.has(name)) of.set(name, record.oldValue)
       began.set(record.target, of)
     }
+    // A node the batch adds to the page and takes away again never paints: a
+    // hidden copy of a text field laid out to measure its caret, then
+    // dropped. One already on the page as the batch began (its first record
+    // removes it) still counts, wherever it goes.
+    const present = new Set<Node>()
+    const added = new Set<Node>()
     for (const record of records) {
+      if (record.type !== 'childList') continue
+      for (const node of record.removedNodes)
+        if (!added.has(node)) present.add(node)
+      for (const node of record.addedNodes)
+        if (!present.has(node)) added.add(node)
+    }
+    const passing = new Set([...added].filter((node) => !node.isConnected))
+    for (const record of records) {
+      if (
+        record.type === 'childList' &&
+        [...record.addedNodes, ...record.removedNodes].every((node) =>
+          passing.has(node),
+        )
+      )
+        continue
       if (record.type === 'attributes') {
         const name = record.attributeName ?? ''
         if (IGNORED.has(name)) continue

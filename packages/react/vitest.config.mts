@@ -26,7 +26,10 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'browser',
-          include: ['src/**/*.browser.test.{ts,tsx}'],
+          include: [
+            'src/**/*.browser.test.{ts,tsx}',
+            'bench/**/*.browser.test.{ts,tsx}',
+          ],
           setupFiles: ['./test/setup.browser.ts'],
           browser: {
             enabled: true,
