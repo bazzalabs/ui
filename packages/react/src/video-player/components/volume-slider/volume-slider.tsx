@@ -165,7 +165,9 @@ export const VolumeSlider = /* @__PURE__ */ React.forwardRef<
           }
           return render({ ...baseProps, ...renderProps }, state)
         }}
-      />
+      >
+        {children}
+      </Slider.Root>
     )
   }
 
