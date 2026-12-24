@@ -14,6 +14,7 @@ Note: this team has no `Done` state; its completed states are `Canary` and `Stab
 - Typecheck: `bun run type-check` (turbo → per-package `bun check`, or `bun --check` in `apps/web`, whose own `check` script is Biome; scope: `bun run type-check --filter <pkg>`)
 - Build: `bun run build` (turbo; scope: `bun run build --filter <pkg>`)
 - Test: `bun run test` (Vitest via turbo; scope: `bun run test --filter <pkg>`)
+- Heavy commands: when `berth` is installed, run type-check, build, test and the timing benches through it, as `AGENTS.md` "Heavy commands" says.
 - Registry build: `bun run registry:build`
 - Docs type-gen: `bun run docs:type-gen` — regenerates the committed `apps/web/.types/types-meta.json` that the docs' auto type tables (`TypeTableAuto` / `StateTableAuto` / `DataAttrsTable`) read. **Required in the same commit whenever a PR adds, removes, or changes an exported type, prop, state, or data-attributes enum in `packages/react` or `packages/filters`**; commit the regenerated file.
 - Changesets: `bun run changeset` to add; publish scripts in root `package.json` (`ci:publish` lists packages explicitly — new publishable packages must be added there)

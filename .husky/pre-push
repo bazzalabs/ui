@@ -1,1 +1,6 @@
-bun run build
+# berth makes the build wait its turn with the machine's other heavy commands.
+if command -v berth >/dev/null 2>&1; then
+  berth run build -- bun run build
+else
+  bun run build
+fi

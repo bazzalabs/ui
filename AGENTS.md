@@ -15,6 +15,35 @@ bun run build         # Build all packages
 bun run check:fix     # Format + lint (Biome), then lint packages/react parts (oxlint)
 ```
 
+## Heavy commands
+
+When `berth` is installed (`command -v berth`), run heavy commands through it.
+It waits until the machine has room, then runs the command. Without it, run the
+same commands directly.
+
+```sh
+berth run test -- bun run test              # Vitest, jsdom and Chromium
+berth run type-check -- bun run type-check
+berth run build -- bun run build
+berth run bench -- bun run bench            # also bench:boot and bench:browser, in packages/react
+```
+
+- Use the same profile with `--filter`. A single test file can run directly.
+- Waiting is normal. Don't stop someone else's job, and don't make a lock of
+  your own. The `bench` profile already keeps every other job off the machine.
+- In a Ship chat, add `--rex-tab <window ID from ship_rex_tab>` before the `--`,
+  so the user can watch the job.
+- When this machine is full, `berth run <profile> --on any -- <command>` uses
+  whichever machine has room first, with your uncommitted changes. Files the
+  command writes, such as `dist`, stay there. Not for `bench`: timings from
+  different machines can't be compared.
+- On macOS, two `own-layer` browser tests in `packages/react` fail, with or
+  without berth (UI-873).
+- Pushing runs the build through berth (the pre-push hook), so it can wait too.
+- Never run a dev server or watcher through berth: it would hold its room until
+  it's stopped.
+- Costs are in `berth.toml`. Raise one there when a normal run outgrows it.
+
 ## Worktrees
 
 Use **worktrunk** (`wt`) directly. The old `bun run wt` wrapper does not exist.

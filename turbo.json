@@ -37,7 +37,8 @@
     },
     "test": {
       "cache": false,
-      "persistent": false
+      "persistent": false,
+      "passThroughEnv": ["VITEST_MAX_WORKERS"]
     },
     "test:watch": {
       "cache": false,
