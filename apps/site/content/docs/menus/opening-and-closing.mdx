@@ -1,0 +1,160 @@
+---
+title: Opening and closing
+summary: Open a menu from code, run something when it closes, or stop it from closing.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
+covers:
+  - Root.open
+  - Root.onOpenChange
+  - Root.defaultOpen
+  - Root.modal
+  - Root.disabled
+  - ContextMenu.Trigger.disabled
+  - CommandMenu.Trigger.disabled
+  - Select.Trigger.disabled
+  - Root.closeOnOutsidePress
+  - Root.getDismissExemptElements
+  - Root.onOpenChangeComplete
+  - Root.actionsRef
+  - Portal.keepMounted
+  - Portal.container
+---
+
+A menu opens and closes by itself. Step in when something else on the page has to open it, or has to know. This one saves your labels when it closes, unless you close it with <kbd>Esc</kbd>:
+
+<Example name="dropdown-menu/save-on-close" summary="A menu of four labels with checkboxes. Clicking outside saves what's checked. Esc puts it back as it was." />
+
+This page is about the whole menu. To keep it open after one row, see [Keep the menu open](/docs/menus/items#keep-the-menu-open).
+
+## Open it from your own code
+
+`open` and `onOpenChange` on `Root` work like `value` and `onChange` on an input:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Root open={open} onOpenChange={setOpen}>
+  <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
+</DropdownMenu.Root>
+```
+
+Now `setOpen(true)` opens it from anywhere, still beside its `Trigger`. To start open and leave the rest to the menu, use `defaultOpen`.
+
+A Dropdown Menu can also be opened from [another part of the page](/docs/dropdown-menu#open-it-from-code), without state of yours.
+
+## Know why it closed
+
+The second argument of `onOpenChange` has a `reason`:
+
+| Reason | What happened |
+| --- | --- |
+| `trigger-press`, `trigger-hover` | They pressed its button, or hovered it |
+| `trigger-context-menu` | They right-clicked in a Context Menu |
+| `item-press` | They picked a row |
+| `escape-key` | They pressed <kbd>Esc</kbd> |
+| `outside-press` | They clicked somewhere else |
+| `focus-out` | They tabbed out of the menu |
+| `imperative-action` | Your code closed it |
+
+**<kbd>Esc</kbd> in a submenu or a subpage also says `item-press`.** The submenu's own `onOpenChange` does say `escape-key`.
+
+A few reasons belong to one menu, such as `no-results` in Suggestion Menu. Your editor suggests the ones each menu has.
+
+## Stop it from closing
+
+Call `cancel` on that second argument. This menu stays open when someone clicks outside it:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.Root
+  onOpenChange={(open, details) => {
+    if (!open && details.reason === 'outside-press') details.cancel()
+  }}
+>
+  <DropdownMenu.Trigger>Labels</DropdownMenu.Trigger>
+</DropdownMenu.Root>
+```
+
+Leave people a way out: <kbd>Esc</kbd>, or a button.
+
+## Let a click elsewhere through
+
+Some things outside a menu belong with it, such as a toast with an Undo button. List those elements in `getDismissExemptElements`, and pressing them leaves the menu open:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.Root
+  getDismissExemptElements={() => [document.querySelector('#toasts')]}
+>
+  <DropdownMenu.Trigger>Labels</DropdownMenu.Trigger>
+</DropdownMenu.Root>
+```
+
+A press outside closes the menu as the mouse button goes down. To wait for the whole click, set `closeOnOutsidePress="click"`. Dropdown Menu, Context Menu and Select have it.
+
+## Wait for the animation
+
+`onOpenChange` runs as the menu starts to close. `onOpenChangeComplete` runs once it's gone. Use it to clear what the menu was showing, so nothing jumps while it fades:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Root
+  onOpenChangeComplete={(open) => {
+    if (!open) setView('all')
+  }}
+>
+  <DropdownMenu.Trigger>View</DropdownMenu.Trigger>
+</DropdownMenu.Root>
+```
+
+## Close it without keeping its state
+
+`actionsRef` lets you close a menu that you don't control:
+
+```tsx title="src/label-menu.tsx"
+import type { DropdownMenuRoot } from '@bazza-ui/react/dropdown-menu'
+import { useRef } from 'react'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function LabelMenu() {
+  const menu = useRef<DropdownMenuRoot.Actions>(null)
+  return (
+    <DropdownMenu.Root actionsRef={menu}>
+      <DropdownMenu.Trigger>Labels</DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Positioner>
+          <DropdownMenu.Popup>
+            <DropdownMenu.Surface>
+              <DropdownMenu.List>…</DropdownMenu.List>
+              <DropdownMenu.Footer>
+                <button type="button" onClick={() => menu.current?.close()}>
+                  Done
+                </button>
+              </DropdownMenu.Footer>
+            </DropdownMenu.Surface>
+          </DropdownMenu.Popup>
+        </DropdownMenu.Positioner>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  )
+}
+```
+
+Command Menu and Suggestion Menu have no `actionsRef`. Control `open` there.
+
+## Leave the page usable
+
+While a **modal** menu is open, the page behind it doesn't scroll and can't be clicked. The first click outside only closes the menu. With `modal={false}`, the page stays live, and that click counts:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Root modal={false}>
+  <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
+</DropdownMenu.Root>
+```
+
+Dropdown Menu, Context Menu, Command Menu and Select are modal unless you say so. Combobox isn't, and Suggestion Menu never is.
+
+## Turn a menu off
+
+`disabled` on `Root` stops the menu from opening, and turns its button off too. On `Trigger`, it does that to the button alone. Suggestion Menu has no such prop: don't attach it to the field.
+
+## Change where it's rendered
+
+`Portal` puts the menu at the end of the page's `<body>`, so nothing cuts it off. Give it a `container` to render elsewhere, such as in a part of the page that goes full screen.
+
+A closed menu isn't on the page at all. That's why an uncontrolled checkbox starts over each time. Set `keepMounted` on `Portal` to keep the menu there, hidden, with its state.

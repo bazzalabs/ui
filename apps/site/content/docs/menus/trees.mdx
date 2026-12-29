@@ -1,0 +1,95 @@
+---
+title: Trees
+summary: Show rows that belong under other rows, such as teams or folders.
+kind: guide
+menus: [dropdown-menu, context-menu, suggestion-menu]
+covers:
+  - Tree
+  - TreeItem
+  - TreeItem.value
+  - TreeItem.keywords
+  - TreeItem.disabled
+  - TreeItem.selectable
+  - TreeItem.onSelect
+  - TreeItem.closeOnClick
+  - TreeItem.forceMount
+  - TreeConnector
+  - TreeConnector.depth
+  - TreeItem.depth
+  - TreeItem.shortcut
+---
+
+A tree shows which rows belong to which. Each level is a step further in. Here, Docs is part of Web, and Web is part of Product:
+
+<Example name="dropdown-menu/team-tree" summary="A menu to pick a team. Web and Mobile are indented under Product, and Docs under Web." />
+
+Dropdown Menu, Context Menu and Suggestion Menu have trees. The whole tree is always open: rows don't fold.
+
+## Add a level
+
+Put a `Tree` after a row, with the rows that belong to it inside. A `TreeItem` is an [`Item`](/docs/menus/items) that knows how deep it is:
+
+```tsx title="src/team-menu.tsx"
+<DropdownMenu.List>
+  <DropdownMenu.TreeItem>Product</DropdownMenu.TreeItem>
+  <DropdownMenu.Tree>
+    <DropdownMenu.TreeItem>Web</DropdownMenu.TreeItem>
+    <DropdownMenu.TreeItem>Mobile</DropdownMenu.TreeItem>
+  </DropdownMenu.Tree>
+</DropdownMenu.List>
+```
+
+It takes the same `value`, `keywords`, `disabled`, `onSelect`, `closeOnClick`, `forceMount` and `shortcut` as an `Item`.
+
+The depth is in `--tree-depth`, and starts at `0`. To set it by hand, use the `depth` prop. Nothing is indented until you use it:
+
+```css title="src/app.css"
+.team {
+  padding-left: calc(var(--tree-depth) * 16px + 12px);
+}
+```
+
+## Make a parent a heading
+
+By default you can pick a parent like any other row. Set `selectable` to `false` when it's only there to hold the rest:
+
+```tsx title="src/team-menu.tsx"
+<DropdownMenu.TreeItem selectable={false}>Product</DropdownMenu.TreeItem>
+```
+
+A click or <kbd>Enter</kbd> on it then does nothing. The arrow keys still stop there, so keep its highlight visible. `data-header` is on it for your CSS.
+
+## Search a tree
+
+A search leaves the rows that match, without the rows above them. People who look for “web” may want what's in it too, so put the rows above in the `keywords`:
+
+```tsx title="src/team-menu.tsx"
+<DropdownMenu.TreeItem keywords={['Product', 'Web']}>Docs</DropdownMenu.TreeItem>
+```
+
+A lone “Docs” may not say enough. If you [define the tree as data](/docs/menus/data-first#nest-rows-in-a-tree), the row can show its path while people search.
+
+## Draw the lines
+
+`TreeConnector` is for the lines between a parent and its rows. It's an empty element that also has `--tree-depth`.
+
+<Styled>
+The styled one draws them for you. It needs to know which rows come after it, so it takes a `tree` object that only a [tree made from data](/docs/menus/data-first#nest-rows-in-a-tree) has.
+</Styled>
+
+<Unstyled>
+Put one in each row, and draw a line with a border:
+
+```css title="src/app.css"
+.team {
+  position: relative;
+}
+
+.tree-line {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--tree-depth) * 16px);
+  border-left: 1px solid #ccc;
+}
+```
+</Unstyled>

@@ -181,7 +181,8 @@
   height: 1rem;
 }
 
-.Empty {
+.Empty,
+.Loading {
   display: flex;
   justify-content: center;
   padding: 0.5rem 1rem;

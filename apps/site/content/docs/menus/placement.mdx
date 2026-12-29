@@ -1,0 +1,159 @@
+---
+title: Placement
+summary: Choose the side a menu opens on, how it lines up, and what it does without room.
+kind: guide
+menus: [dropdown-menu, context-menu, suggestion-menu, select, combobox]
+covers:
+  - Positioner.side
+  - Positioner.align
+  - Positioner.sideOffset
+  - Positioner.alignOffset
+  - Positioner.anchor
+  - Positioner.collisionAvoidance
+  - Positioner.collisionBoundary
+  - Positioner.collisionPadding
+  - Positioner.sticky
+  - Positioner.positionMethod
+  - Positioner.disableAnchorTracking
+  - Positioner.direction
+  - Arrow
+  - Positioner.arrowPadding
+---
+
+`Positioner` puts the menu beside what it belongs to: a button, a field, the pointer. Pick a side and an alignment, and this menu moves:
+
+<Example name="dropdown-menu/side-and-align" summary="A menu with two groups of radio rows, one for its side and one for its alignment. Picking one moves the menu." height="26rem" />
+
+Every menu has a `Positioner` except Command Menu, which is a dialog in the middle of the screen. In a Context Menu it starts from the pointer, and in a Suggestion Menu from the text.
+
+## Pick a side
+
+`side` is where the menu goes, and `align` is which edge lines up with the button:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Positioner side="right" align="start" sideOffset={12}>
+  <DropdownMenu.Popup>…</DropdownMenu.Popup>
+</DropdownMenu.Positioner>
+```
+
+`side` is `top`, `right`, `bottom` or `left`, and `align` is `start`, `center` or `end`. `sideOffset` is the gap between the two in pixels, and `alignOffset` moves the menu along that side.
+
+<Styled>
+The styled Dropdown Menu opens below its button, lined up with its start, 8 pixels away.
+</Styled>
+
+<Unstyled>
+A Dropdown Menu opens below its button, centred, with no gap. Context Menu, Suggestion Menu, Select and Combobox line up with the start.
+</Unstyled>
+
+Select does one thing more. With a mouse, its popup lies over the button, so the picked row sits where its text was. `side` and `align` count once you turn that off: see [Select](/docs/select).
+
+## When there's no room
+
+Near the edge of the screen, a menu above or below its button flips to the other side. A menu on the left or right slides back until it fits, on top of its button if it has to.
+
+- `collisionAvoidance` changes that. With `collisionAvoidance={{ side: 'none' }}` it never flips.
+- `collisionPadding` is the space it keeps from the edge, 5 pixels.
+- `collisionBoundary` is the area to stay in, when that's smaller than the screen.
+
+A long list also has to end somewhere. Limit its height to the room there is, with a [variable the menu sets](/docs/styling#use-the-menus-sizes):
+
+```css title="src/menu.module.css"
+.list {
+  max-height: var(--available-height);
+  overflow-y: auto;
+}
+```
+
+<Styled>
+The styled `List` stops at 342 pixels in most menus. Change that with its [`maxHeight`](/docs/menus/styling-and-animation#set-the-width-and-height).
+</Styled>
+
+## When the page moves
+
+An open menu follows its button as the page scrolls or changes. `disableAnchorTracking` leaves it where it opened. That helps when picking a row moves the button, as in a list of labels that grows.
+
+Once the button scrolls out of view, the menu goes with it. With `sticky`, it stays in view.
+
+If the menu trails behind in a scrolling panel, try `positionMethod="fixed"`.
+
+## Place it against something else
+
+`anchor` takes another element, or a ref to one. Here the menu opens under the whole search bar instead of the small button in it:
+
+```tsx title="src/search-bar.tsx"
+import { useRef } from 'react'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function SearchBar() {
+  const bar = useRef<HTMLDivElement>(null)
+  return (
+    <DropdownMenu.Root>
+      <div ref={bar}>
+        <input placeholder="Search issues" />
+        <DropdownMenu.Trigger>Options</DropdownMenu.Trigger>
+      </div>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Positioner anchor={bar}>
+          <DropdownMenu.Popup>…</DropdownMenu.Popup>
+        </DropdownMenu.Positioner>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  )
+}
+```
+
+**Combobox ignores the element you give `anchor`.** It only opens under its own field.
+
+## Place a submenu
+
+A submenu has a `Positioner` of its own. It opens to the right of its row, and slides up or down when there's no room. `align="list-start"` lines its first row up with the row it came from, whatever is above that row, such as a search field.
+
+<Styled>
+The styled submenus use `list-start` already.
+</Styled>
+
+## Point at the button
+
+Put an `Arrow` in the `Popup`, with your own shape in it. It moves along the edge to stay at the middle of the button:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Popup className="overflow-visible">
+  <DropdownMenu.Arrow className="data-[side=bottom]:-top-2 data-[side=top]:-bottom-2 data-[side=top]:rotate-180">
+    <svg width="16" height="8" viewBox="0 0 16 8" aria-hidden="true">
+      <path d="M0 8 8 0l8 8" />
+    </svg>
+  </DropdownMenu.Arrow>
+  <DropdownMenu.Surface>…</DropdownMenu.Surface>
+</DropdownMenu.Popup>
+```
+
+You place it outside the edge yourself, one rule for each `data-side`. Leave it a gap with `sideOffset`. `arrowPadding` keeps it away from the popup's corners.
+
+<Styled>
+The styled popup cuts off what sticks out of it, so `overflow-visible` has to be there.
+</Styled>
+
+## Right to left
+
+`side="inline-end"` is right in English and left in Arabic. So are `start` and `end` above and below a button.
+
+Tell the menus which way you read with Base UI's `DirectionProvider`:
+
+```tsx title="src/app.tsx"
+import { DirectionProvider } from '@base-ui/react/direction-provider'
+import type { ReactNode } from 'react'
+
+export function App({ children }: { children: ReactNode }) {
+  return (
+    <div dir="rtl">
+      <DirectionProvider direction="rtl">{children}</DirectionProvider>
+    </div>
+  )
+}
+```
+
+`direction` on a `Positioner` does it for one menu. Two things don't turn around by themselves:
+
+- A submenu opens to the right. Set `side="inline-end"` on its `Positioner`.
+- <kbd>→</kbd> opens a submenu and <kbd>←</kbd> closes it, whichever side it's on.

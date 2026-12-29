@@ -1,0 +1,135 @@
+---
+title: Forms
+summary: Send the value of a Select or a Combobox with a form, and let people pick several.
+kind: guide
+menus: [select, combobox]
+covers:
+  - Root.name
+  - Root.form
+  - Root.required
+  - Root.multiple
+  - Root.values
+  - Root.defaultValues
+  - Root.onValuesChange
+  - Root.isItemEqualToValue
+  - Root.itemToStringLabel
+  - Root.itemToStringValue
+---
+
+Give a [Select](/docs/select) or a [Combobox](/docs/combobox) a `name`, and its value goes out with the form, like that of any field. This page shows Select. Combobox has the same props.
+
+The other menus aren't form fields. To send what's checked in one of those, keep it in state and add a hidden `<input>`.
+
+## Send the value
+
+Put the menu in a `<form>`, and set `name` on `Root`:
+
+```tsx title="src/new-issue.tsx"
+<form action="/issues" method="post">
+  <Select.Root name="priority" defaultValue="Medium">
+    <Select.Trigger aria-label="Priority">
+      <Select.Value />
+    </Select.Trigger>
+    <Select.Portal>
+      <Select.Positioner>
+        <Select.Popup>
+          <Select.Surface>
+            <Select.List>
+              <Select.Item value="High">High</Select.Item>
+              <Select.Item value="Medium">Medium</Select.Item>
+              <Select.Item value="Low">Low</Select.Item>
+            </Select.List>
+          </Select.Surface>
+        </Select.Popup>
+      </Select.Positioner>
+    </Select.Portal>
+  </Select.Root>
+  <button type="submit">Create issue</button>
+</form>
+```
+
+The server gets `priority=Medium`. If the menu isn't inside the form, set `form` to the form's `id`.
+
+**A reset button doesn't reset the menu.** Keep the value in state, and set it back yourself.
+
+## Ask for an answer
+
+With `required`, the form isn't sent until something is picked. The browser stops it, and focus goes to the menu:
+
+```tsx title="src/new-issue.tsx"
+<Select.Root name="priority" required>
+  <Select.Trigger aria-label="Priority">
+    <Select.Value placeholder="Pick a priority" />
+  </Select.Trigger>
+</Select.Root>
+```
+
+## Add a label and an error
+
+Wrap it in a `Field` from [Base UI](https://base-ui.com/react/components/field). It ties the label, the description and the error to the menu:
+
+```tsx title="src/priority-field.tsx"
+import { Field } from '@base-ui/react/field'
+import { Select } from '@/components/ui/select-preview'
+
+export function PriorityField() {
+  return (
+    <Field.Root name="priority">
+      <Field.Label>Priority</Field.Label>
+      <Select.Root required>
+        <Select.Trigger>
+          <Select.Value placeholder="Pick a priority" />
+        </Select.Trigger>
+      </Select.Root>
+      <Field.Description>How soon it needs an answer.</Field.Description>
+      <Field.Error match="valueMissing">Pick a priority first.</Field.Error>
+    </Field.Root>
+  )
+}
+```
+
+The error shows up inside a [`Form`](https://base-ui.com/react/components/form) from Base UI. In a plain `<form>`, the browser shows a message of its own.
+
+A click on the label opens the menu. Without a `Field`, use a `<label>` whose `htmlFor` is the `id` of the `Trigger`, or of the `Input` in a Combobox.
+
+## Pick several
+
+Set `multiple`. The menu then stays open while people pick, and works with a list:
+
+```tsx title="src/new-issue.tsx"
+<Select.Root multiple name="labels" defaultValues={['bug']}>
+  <Select.Trigger aria-label="Labels">
+    <Select.Value />
+  </Select.Trigger>
+</Select.Root>
+```
+
+Use `values` and `onValuesChange` to keep the list in state. They take the place of `value` and `onValueChange`, which are for one.
+
+The form gets one `labels` for each pick, so read them with `formData.getAll('labels')`. **With nothing picked, it still sends one empty `labels`.** Leave out empty strings on the server.
+
+## Use objects as values
+
+A value can be an object, such as a person. Tell the menu three things about it:
+
+```tsx title="src/assignee.tsx"
+<Select.Root
+  name="assignee"
+  defaultValue={people[0]}
+  isItemEqualToValue={(a, b) => a.id === b.id}
+  itemToStringLabel={(person) => person.name}
+  itemToStringValue={(person) => person.id}
+>
+  <Select.Trigger aria-label="Assignee">
+    <Select.Value />
+  </Select.Trigger>
+</Select.Root>
+```
+
+- `isItemEqualToValue` says when two are the same. Without it, the same person loaded twice counts as two.
+- `itemToStringLabel` is what the menu shows.
+- `itemToStringValue` is what the form sends.
+
+Define these functions outside your component. A new function on each render draws every row again.
+
+You don't need the last two if your objects have the shape `{ value, label }`.

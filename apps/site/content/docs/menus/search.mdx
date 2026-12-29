@@ -14,6 +14,52 @@ covers:
   - Surface.normalizeSearch
   - Surface.clearSearchOnClose
   - Surface.orderedItems
+  - Surface.resetScrollOnSearch
+  - Input.value
+  - Input.onValueChange
+  - Item.forceOrder
+  - Group.forceMount
+  - commandScore
+  - defaultFilter
+  - LinkItem.forceMount
+  - LinkItem.forceScore
+  - LinkItem.forceOrder
+  - CheckboxItem.forceScore
+  - CheckboxItem.forceOrder
+  - RadioItem.forceScore
+  - RadioItem.forceOrder
+  - TreeItem.forceScore
+  - TreeItem.forceOrder
+  - SubmenuTrigger.forceScore
+  - SubmenuTrigger.forceOrder
+  - SubpageTrigger.forceScore
+  - SubpageTrigger.forceOrder
+  - CheckboxGroup.forceMount
+  - RadioGroup.forceMount
+  - Select.Item.forceMount
+  - Combobox.Item.forceMount
+  - Combobox.Group.forceMount
+  - Combobox.Empty
+  - Combobox.Surface.filter
+  - Combobox.Surface.normalizeSearch
+  - Combobox.Surface.orderedItems
+  - Combobox.Surface.resetScrollOnSearch
+  - Combobox.commandScore
+  - Combobox.defaultFilter
+  - SuggestionMenu.Item.forceMount
+  - SuggestionMenu.Item.forceScore
+  - SuggestionMenu.Item.forceOrder
+  - SuggestionMenu.LinkItem.forceMount
+  - SuggestionMenu.LinkItem.forceScore
+  - SuggestionMenu.LinkItem.forceOrder
+  - SuggestionMenu.Group.forceMount
+  - SuggestionMenu.TreeItem.forceScore
+  - SuggestionMenu.TreeItem.forceOrder
+  - SuggestionMenu.Empty
+  - SuggestionMenu.Surface.filter
+  - SuggestionMenu.Surface.normalizeSearch
+  - SuggestionMenu.Surface.orderedItems
+  - SuggestionMenu.Surface.resetScrollOnSearch
   - DropdownMenu.Item.forceMount
   - DropdownMenu.Item.forceScore
   - ContextMenu.Item.forceMount
@@ -26,7 +72,7 @@ An `Input` above the `List` gives a menu a search field. Open this one and type 
 
 <Example name="dropdown-menu/search" summary="A button that opens a list of ten labels with a search field above it. Typing hides the labels that don't match." />
 
-Dropdown Menu, Context Menu, Command Menu and Select all have it. [Combobox](/docs/combobox) is a search field already, and [Suggestion Menu](/docs/suggestion-menu) searches with the text you type in your own field.
+Dropdown Menu, Context Menu, Command Menu and Select all have it. [Combobox](/docs/combobox) is a search field already, and [Suggestion Menu](/docs/suggestion-menu) searches with the text you type in your own field. What follows about matching rows holds for them too.
 
 ## Add a search field
 
@@ -103,9 +149,9 @@ When someone types a label that doesn't exist, give them a row that makes it. Ke
 </DropdownMenu.Surface>
 ```
 
-`search` and `onSearchChange` work like `value` and `onChange` on an input. To start with something in the field and leave the rest to the menu, use `defaultSearch`.
+`search` and `onSearchChange` work like `value` and `onChange` on an input. The `Input` has the same two as `value` and `onValueChange`: use one pair or the other. To start with something in the field and leave the rest to the menu, use `defaultSearch`.
 
-`forceMount` also keeps a row on show, but the arrow keys skip it while it doesn't match. Use it for a row people only read.
+`forceMount` also keeps a row on show, but the arrow keys skip it while it doesn't match. Use it for a row people only read. On a `Group` it keeps the label.
 
 Every other kind of row takes these as well: `LinkItem`, `CheckboxItem`, `RadioItem`, `TreeItem`, `SubmenuTrigger` and `SubpageTrigger`. So do `CheckboxGroup` and `RadioGroup`, for `forceMount`.
 
@@ -154,11 +200,11 @@ The score is 0 for no match and 1 for a perfect one. If your rows have keywords,
 
 `orderedItems` is the `value` of each row, in the order you show them. **Without it, a search highlights no row**, and <kbd>Enter</kbd> does nothing.
 
-[Data-first menus](/docs/menus/data-first) do this sorting for you.
+[Data-first menus](/docs/menus/data-first) do this sorting for you. Only there does the `forceOrder` of a row do anything.
 
 ## Match your own way
 
-Pass a function as `filter`. It gets a row's `value`, the search and the row's `keywords`, and returns a score. A row with 0 is hidden:
+Pass a function as `filter`. It gets a row's `value`, the search and the row's `keywords`, and returns a score. A row with 0 is hidden. Without a `filter`, the menu uses `commandScore`, which is also exported as `defaultFilter`:
 
 ```tsx title="src/issue-search.tsx"
 const startsWith = (value: string, search: string) =>
@@ -195,6 +241,8 @@ To change what's typed before it's matched, use `normalizeSearch`. This one lets
 Without it, the menu only drops the spaces around the search.
 
 If a server does the matching, `filter={false}` shows every row you render. [Loading rows](/docs/menus/loading-rows) covers fetching them.
+
+Each search scrolls the list back to the top. `resetScrollOnSearch={false}` leaves it where it is.
 
 ## Keep the search when the menu closes
 

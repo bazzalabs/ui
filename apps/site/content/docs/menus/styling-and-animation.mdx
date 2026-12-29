@@ -1,0 +1,243 @@
+---
+title: Styling and animation
+summary: Style the rows, change how a menu opens, and add scroll arrows or a backdrop.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
+covers:
+  - ScrollUpArrow
+  - ScrollUpArrow.keepMounted
+  - ScrollUpArrow.scrollSpeed
+  - ScrollDownArrow
+  - ScrollDownArrow.keepMounted
+  - ScrollDownArrow.scrollSpeed
+  - Backdrop
+  - Icon
+  - Backdrop.showOn
+  - List.measureRowWidth
+  - List.maxRowWidth
+  - List.remeasureDependencies
+---
+
+This page goes from the rows outwards: the highlight, the size of the list, how the menu opens, and what goes behind it. [Styling](/docs/styling) explains the classes, attributes and variables it uses.
+
+This menu has rows of two lines, and slides down as it opens:
+
+<Example name="dropdown-menu/role-menu" summary="A menu to pick a role. Each row has a name with a line under it that says what the role can do." />
+
+Everything here is the same in all six menus, apart from two parts near the end.
+
+## Style the rows
+
+Every kind of row is a single element, so `Item`, `CheckboxItem`, `SubmenuTrigger` and the others can share one rule:
+
+```css title="src/menu.module.css"
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.row[data-highlighted] {
+  background: #e5e5e5;
+}
+```
+
+Leave transitions off the highlight. Someone holding <kbd>↓</kbd> goes through thirty rows a second, and a colour that fades is always a few rows behind.
+
+**Don't put a gap between rows with `margin` or `gap`.** The pointer falls into it, and the highlight stops there. Use padding, and draw the highlight a little smaller than the row:
+
+```css title="src/menu.module.css"
+.row {
+  position: relative;
+  z-index: 0;
+}
+
+.row::before {
+  content: "";
+  position: absolute;
+  inset: 1px 4px;
+  z-index: -1;
+  border-radius: 6px;
+}
+
+.row[data-highlighted]::before {
+  background: #e5e5e5;
+}
+```
+
+<Styled>
+The styled rows work that way already.
+</Styled>
+
+## Turn the arrow in the button
+
+A chevron tells people that a button opens something. Put yours in an `Icon`, in the `Trigger`:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Trigger>
+  Issue actions
+  <DropdownMenu.Icon className="chevron">⌄</DropdownMenu.Icon>
+</DropdownMenu.Trigger>
+```
+
+It has `data-popup-open` while the menu is open, so you can turn it over:
+
+```css title="src/app.css"
+.chevron[data-popup-open] {
+  rotate: 180deg;
+}
+```
+
+In a [Combobox](/docs/combobox), a click on it opens the list.
+
+## Set the width and height
+
+<Styled>
+The list is as wide as its widest row, from 200 to 500 pixels. It's up to 342 pixels high, or 320 in a Suggestion Menu. In a Command Menu it's 420, or 60% of the window if that's less.
+
+Three props on `List` are the styled file's own:
+
+- `maxHeight` changes the height, as a number of pixels or a CSS length. With [`virtualized`](/docs/menus/large-lists), only pixels work.
+- `withScrollFade` set to `false` takes off the fade at the ends of a long list.
+- `viewportRef` gives you the element that scrolls, which is around the `List`. A `virtualized` list doesn't fill it in.
+
+For another width, put a class on `List`, such as `w-80`.
+</Styled>
+
+<Unstyled>
+A list has no height of its own, so a long one runs off the screen. Limit it, and let it scroll:
+
+```css title="src/menu.module.css"
+.list {
+  width: max(var(--row-width, 0px), 200px);
+  max-height: min(340px, var(--available-height));
+  overflow-y: auto;
+}
+```
+</Unstyled>
+
+The menu measures its widest row and sets `--row-width`. Two props on `List` change that:
+
+- `maxRowWidth` is the most it will say, in pixels. A row with a very long title then doesn't stretch the menu.
+- `measureRowWidth` set to `false` turns measuring off, for a list with a fixed width.
+
+A row with a `value` is measured once. If its text can get longer while the menu is open, list what changes it in `remeasureDependencies`:
+
+```tsx title="src/view-menu.tsx"
+<DropdownMenu.List remeasureDependencies={[view]}>
+  <DropdownMenu.Item value="view">Showing {view}</DropdownMenu.Item>
+</DropdownMenu.List>
+```
+
+## Animate opening and closing
+
+`Popup` has `data-starting-style` for the first frame of opening, and `data-ending-style` while it closes. Say what the menu looks like then, and add a transition:
+
+```css title="src/menu.module.css"
+.popup {
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 120ms ease-out,
+    scale 120ms ease-out;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.96;
+}
+```
+
+The menu stays on the page until the transition is over. `--transform-origin` makes it grow from its button. Command Menu has no button, so leave that line out there.
+
+People open menus all day, so keep it under 200 milliseconds. Take the movement out for those who asked their computer for less of it:
+
+```css title="src/menu.module.css"
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    transition: opacity 120ms ease-out;
+    scale: 1 !important;
+  }
+}
+```
+
+Submenus open and close as the highlight moves along the rows. An animation there feels slow, so leave them out with `.popup:not([data-submenu])`.
+
+## Add scroll arrows
+
+`ScrollUpArrow` and `ScrollDownArrow` show that there are more rows, and scroll while the pointer rests on them. All menus have them but Command Menu.
+
+<Styled>
+**They don't show up in the styled menus.** They watch the `List`, and in the styled ones an element around it scrolls. Use the fade that's there already.
+</Styled>
+
+Put them beside a `List` that scrolls, in the `Surface`, with an icon in each:
+
+```tsx title="src/sprint-menu.tsx"
+import { DropdownMenu } from '@bazza-ui/react/dropdown-menu'
+import { ChevronDownIcon } from 'lucide-react'
+
+export function SprintSurface() {
+  return (
+    <DropdownMenu.Surface>
+      <DropdownMenu.List className="list">…</DropdownMenu.List>
+      <DropdownMenu.ScrollDownArrow className="scroll-arrow">
+        <ChevronDownIcon size={16} />
+      </DropdownMenu.ScrollDownArrow>
+    </DropdownMenu.Surface>
+  )
+}
+```
+
+They come without a look or a place. Lay them over the first and the last row, or the list will jump as they come and go. Here, `0` is the edge of the popup:
+
+```css title="src/app.css"
+.scroll-arrow {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  background: white;
+}
+```
+
+With a search field on top, the upper arrow would cover it. Wrap the `List` and the arrows in a `<div>` with `position: relative`.
+
+An arrow is gone when there's nothing more that way. To fade it out instead, set `keepMounted` and use `data-visible="false"` in your CSS. `scrollSpeed` is in pixels a frame, and starts at `10`.
+
+They're for a mouse. Someone who opens the menu by touch doesn't get them.
+
+## Put a layer behind the menu
+
+`Backdrop` is an empty element that's there while a menu is open. Put it in the `Portal`, before the `Positioner`:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Portal>
+  <DropdownMenu.Backdrop className="backdrop" />
+  <DropdownMenu.Positioner>…</DropdownMenu.Positioner>
+</DropdownMenu.Portal>
+```
+
+Then say how it looks, and how it comes and goes:
+
+```css title="src/app.css"
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 20%);
+  transition: opacity 120ms ease-out;
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+```
+
+Clicks go through it, so it's only for the eye. What stops them is [`modal`](/docs/menus/opening-and-closing#leave-the-page-usable), which most menus are from the start.
+
+A submenu can have a `Backdrop` of its own. It shows once someone is in the submenu. Set `showOn` to `"open"` to show it as soon as the submenu opens.
+
+The styled Command Menu's `Backdrop` comes with a look. In a Command Menu, a click on it closes the menu. Suggestion Menu has none.

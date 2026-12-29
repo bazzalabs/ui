@@ -1,0 +1,177 @@
+---
+title: Large lists
+summary: Keep a menu fast when it has thousands of rows.
+kind: guide
+menus: [dropdown-menu, context-menu, suggestion-menu, select, combobox]
+covers:
+  - Root.virtualized
+  - Root.onHighlightChange
+  - DropdownMenu.Root.items
+  - ContextMenu.Root.items
+  - SuggestionMenu.Root.items
+  - Select.Root.virtualItems
+  - Combobox.Root.virtualItems
+  - DropdownMenu.Submenu.virtualized
+  - DropdownMenu.Submenu.items
+  - DropdownMenu.Submenu.onHighlightChange
+  - ContextMenu.Submenu.virtualized
+  - ContextMenu.Submenu.items
+  - ContextMenu.Submenu.onHighlightChange
+  - GroupValue
+  - GroupValue.groupId
+  - GroupValue.label
+  - GroupValue.positional
+  - DropdownMenu.RadioGroupValue
+  - ContextMenu.RadioGroupValue
+  - DropdownMenu.CheckboxGroupValue
+  - ContextMenu.CheckboxGroupValue
+  - DropdownMenu.CheckboxGroupValue.groupId
+  - ContextMenu.CheckboxGroupValue.groupId
+  - List.scrollContainerRef
+  - CommandMenu.List.scrollContainerRef
+  - DropdownMenu.RadioGroupValue.value
+  - DropdownMenu.RadioGroupValue.onValueChange
+  - DropdownMenu.RadioGroupValue.disabled
+  - ContextMenu.RadioGroupValue.value
+  - ContextMenu.RadioGroupValue.onValueChange
+  - ContextMenu.RadioGroupValue.disabled
+  - DropdownMenu.CheckboxGroupValue.value
+  - DropdownMenu.CheckboxGroupValue.onValueChange
+  - DropdownMenu.CheckboxGroupValue.disabled
+  - ContextMenu.CheckboxGroupValue.value
+  - ContextMenu.CheckboxGroupValue.onValueChange
+  - ContextMenu.CheckboxGroupValue.disabled
+---
+
+A **virtualized** list draws only the rows you can see, and swaps them as you scroll. This menu has 5,000 issues. Hold <kbd>↓</kbd>, press <kbd>End</kbd>, or search for a number:
+
+<Example name="dropdown-menu/large-list" summary="A menu with a search field and 5,000 issues, of which about ten are on the page at a time." />
+
+A few hundred rows are fine without this. From about a thousand, there's a pause as the menu opens. That's the time to read on.
+
+Command Menu can't do it. Show the best matches there, and leave out the rest.
+
+## Turn it on
+
+<Styled>
+Give the rows to `Surface` as `content`, and set `virtualized` on `List`, as in the example. This takes rows you [define in an array](/docs/menus/data-first). Rows written as elements are all drawn.
+
+`estimateSize` is the height of a row before it's measured, `36` pixels to begin with. Set it if yours are much taller, or the scrollbar moves in jumps. `overscan` is how many rows to draw beyond the edges, `5` to begin with.
+
+Dropdown Menu and Context Menu have these props. In the other menus, do it yourself.
+</Styled>
+
+<Unstyled>
+The example has a `VirtualList`, a file of about 200 lines that you can copy from its code. It takes the rows you give `Surface` as `content`, groups and labels included. See [Data-first menus](/docs/menus/data-first) for how to define them.
+
+For a plain list, the short version below does.
+</Unstyled>
+
+## Do it yourself
+
+You need a library that works out which rows to draw, such as [TanStack Virtual](https://tanstack.com/virtual). The menu needs to know three things:
+
+- `virtualized` on `Root` says that most rows won't be on the page.
+- `items` has every row that can be reached, with at least a `value`. The arrow keys go by this list, so search it yourself and pass what's left.
+- `onHighlightChange` tells you which row to scroll to.
+
+This is a whole menu:
+
+```tsx title="src/link-issue-menu.tsx"
+import { DropdownMenu } from '@bazza-ui/react/dropdown-menu'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { useState } from 'react'
+
+export function LinkIssueMenu({ issues }: { issues: { value: string }[] }) {
+  const [search, setSearch] = useState('')
+  const [list, setList] = useState<HTMLElement | null>(null)
+  const items = issues.filter(({ value }) =>
+    value.toLowerCase().includes(search.toLowerCase()),
+  )
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => list,
+    estimateSize: () => 32,
+  })
+
+  return (
+    <DropdownMenu.Root
+      virtualized
+      items={items}
+      onHighlightChange={(_id, _node, index, { reason }) => {
+        if (reason === 'keyboard') virtualizer.scrollToIndex(index)
+      }}
+    >
+      <DropdownMenu.Trigger>Link an issue</DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Positioner>
+          <DropdownMenu.Popup>
+            <DropdownMenu.Surface
+              filter={false}
+              search={search}
+              onSearchChange={setSearch}
+            >
+              <DropdownMenu.Input />
+              <DropdownMenu.List
+                ref={setList}
+                style={{ height: 320, overflowY: 'auto' }}
+              >
+                <div
+                  style={{
+                    position: 'relative',
+                    height: virtualizer.getTotalSize(),
+                  }}
+                >
+                  {virtualizer.getVirtualItems().map(({ index, start }) => (
+                    <DropdownMenu.Item
+                      key={items[index].value}
+                      value={items[index].value}
+                      style={{ position: 'absolute', top: start, height: 32 }}
+                    >
+                      {items[index].value}
+                    </DropdownMenu.Item>
+                  ))}
+                </div>
+              </DropdownMenu.List>
+            </DropdownMenu.Surface>
+          </DropdownMenu.Popup>
+        </DropdownMenu.Positioner>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  )
+}
+```
+
+Scroll only for the keyboard. If you do it for the pointer too, the list moves away from under it.
+
+The list in this sample scrolls by itself. If something around it does, give that element's ref to `scrollContainerRef` on `List`.
+
+## In the other menus
+
+Context Menu and Suggestion Menu work the same way. So does a `Submenu`, which takes the three props itself.
+
+Select and Combobox call the list `virtualItems`, because `items` already holds their labels. Their `onHighlightChange` has no node, so the index comes second:
+
+```tsx title="src/issue-select.tsx"
+<Select.Root
+  virtualized
+  virtualItems={issues.map(({ id }) => ({ value: id }))}
+  onHighlightChange={(id, index, { reason }) => console.log(id, index, reason)}
+>
+  …
+</Select.Root>
+```
+
+## Keep groups together
+
+A virtualized list can't wrap rows in a `Group`, as most of the group isn't there. Wrap each row in a `GroupValue` instead, with the same `groupId`:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.GroupValue groupId="done" label="Done">
+  <DropdownMenu.Item value="ENG-12">Fix the login page</DropdownMenu.Item>
+</DropdownMenu.GroupValue>
+```
+
+`label` is what a screen reader calls the group. `positional` says whether the row is the first or the last of it, which the menu can't tell from the rows it has.
+
+`CheckboxGroupValue` and `RadioGroupValue` do the same for rows that share a value. They take the `value`, `onValueChange` and `disabled` of the group. A `CheckboxGroupValue` needs the same `groupId` on each row too.

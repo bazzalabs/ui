@@ -5,12 +5,19 @@ import { entries } from '@/lib/reference'
 export const nav: readonly NavGroup[] = [
   {
     title: 'Basics',
-    pages: ['introduction', 'installation', 'feedback'],
+    pages: [
+      'introduction',
+      'installation',
+      'styling',
+      'composition',
+      'feedback',
+    ],
     links: [{ title: 'Changelog', url: '/changelog/latest' }],
   },
   {
     title: 'Menus',
     pages: [
+      'choose-a-menu',
       'dropdown-menu',
       'command-menu',
       'suggestion-menu',
@@ -19,7 +26,28 @@ export const nav: readonly NavGroup[] = [
       'combobox',
     ],
   },
-  { title: 'Menu guides', pages: ['menus/items', 'menus/search'] },
+  {
+    title: 'Menu guides',
+    pages: [
+      'menus/items',
+      'menus/checkboxes-and-radios',
+      'menus/submenus',
+      'menus/subpages',
+      'menus/search',
+      'menus/opening-and-closing',
+      'menus/placement',
+      'menus/focus',
+      'menus/keyboard',
+      'menus/accessibility',
+      'menus/styling-and-animation',
+      'menus/large-lists',
+      'menus/trees',
+      'menus/forms',
+      'menus/data-first',
+      'menus/deep-search',
+      'menus/loading-rows',
+    ],
+  },
   { title: 'Video', pages: ['video-player'] },
   {
     title: 'Filters',

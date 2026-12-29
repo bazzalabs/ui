@@ -1,0 +1,106 @@
+---
+title: Accessibility
+summary: What a screen reader hears from a menu, and what's left for you to do.
+kind: concept
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
+covers:
+  - List.label
+  - Group.label
+  - CheckboxGroup.label
+  - RadioGroup.label
+  - Root.getAriaSelectionText
+---
+
+A menu tells a screen reader what each part is, which row is highlighted, and what's checked. You give it names. This page lists both.
+
+The [keyboard](/docs/menus/keyboard) and [focus](/docs/menus/focus) have pages of their own.
+
+## Name the menu
+
+Four things need a name that only you know:
+
+- **The button.** If it has only an icon, set `aria-label` on the `Trigger`.
+- **The list.** It's called “Suggestions”, or “Menu” if its rows come from [data](/docs/menus/data-first). Set `label` on `List`.
+- **The search field.** It goes by its placeholder. Set `aria-label` on the `Input` if that isn't a good name.
+- **The popup.** Set `aria-label` on `Popup`, or `aria-labelledby` if there's a heading in it.
+
+Here they are in one menu:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Root>
+  <DropdownMenu.Trigger aria-label="Issue actions">⋯</DropdownMenu.Trigger>
+  <DropdownMenu.Portal>
+    <DropdownMenu.Positioner>
+      <DropdownMenu.Popup aria-label="Issue actions">
+        <DropdownMenu.Surface>
+          <DropdownMenu.Input aria-label="Find an action" />
+          <DropdownMenu.List label="Actions">…</DropdownMenu.List>
+        </DropdownMenu.Surface>
+      </DropdownMenu.Popup>
+    </DropdownMenu.Positioner>
+  </DropdownMenu.Portal>
+</DropdownMenu.Root>
+```
+
+A row is named by the text in it. Hide icons that only repeat the text with `aria-hidden`.
+
+## What each part is
+
+These are the roles the parts have:
+
+| Part | Role |
+| --- | --- |
+| `Trigger` | `button`, with `aria-haspopup="dialog"`. In Select, `combobox` with `aria-haspopup="listbox"`. In Context Menu, none |
+| `Popup` | `dialog`. In Suggestion Menu, `presentation` |
+| `Input` | `combobox` |
+| `List` | `listbox` |
+| `Item`, `LinkItem`, `TreeItem`, `SubpageBackItem` | `option` |
+| `CheckboxItem` | `menuitemcheckbox`, with `aria-checked` |
+| `RadioItem` | `menuitemradio`, with `aria-checked` |
+| `SubmenuTrigger`, `SubpageTrigger` | `menuitem`, with `aria-haspopup="menu"` |
+| `Separator` | `none` |
+
+A menu is a list of options with a search, more than the kind of menu a desktop program has. That's why the list is a `listbox`, and an `Item` an `option`.
+
+**A checkbox row in a `listbox` isn't something the ARIA rules allow**, so a checker such as axe may report it. In Select and Combobox, every row is an `option` with `aria-selected`.
+
+## How rows are read
+
+Focus stays in the search field or on the list. `aria-activedescendant` points at the highlighted row, and that's what gets read out.
+
+The name of a `Group` is read with each of its rows, from its `GroupLabel`. If a group shows no label, name it with `label`:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Group label="Danger zone">
+  <DropdownMenu.Item>Delete</DropdownMenu.Item>
+</DropdownMenu.Group>
+```
+
+`CheckboxGroup` and `RadioGroup` have a `label` too. A disabled row has `aria-disabled`, and a `LinkItem` is read as an option, not as a link.
+
+## What's announced
+
+Some changes happen away from the highlighted row. The menu says these out loud, politely, after what's being read:
+
+- In Dropdown Menu, Context Menu and Command Menu, checking a [range](/docs/menus/checkboxes-and-radios#select-all-a-range-or-by-dragging) says how many rows changed, such as “3 items checked”.
+- In Suggestion Menu, typing says how many results there are, and the first of them.
+
+Both are in English. Say them in your own language with `getAriaSelectionText`, or `getAriaResultsText` in [Suggestion Menu](/docs/suggestion-menu):
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.Root
+  getAriaSelectionText={(count, checked) =>
+    `${count} Labels ${checked ? 'ausgewählt' : 'abgewählt'}`
+  }
+>
+  …
+</DropdownMenu.Root>
+```
+
+**The other menus don't announce the number of results**, and none of them says that rows are loading or that nothing matched. If people need to know, add a live region of your own beside the `List`.
+
+## Check your own part
+
+- The highlight needs to stand out by more than a slight tint. It's the only sign of where a keyboard user is.
+- A colour alone doesn't mark a dangerous row. Say it in words, such as “Delete issue”.
+- Take movement out of your own [animations](/docs/menus/styling-and-animation#animate-opening-and-closing) for people who asked for less.

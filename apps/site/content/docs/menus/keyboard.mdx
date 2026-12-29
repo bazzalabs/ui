@@ -1,0 +1,99 @@
+---
+title: Keyboard
+summary: See every key a menu answers to, and choose where the highlight starts.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
+covers:
+  - Surface.loop
+  - Surface.autoHighlightFirst
+---
+
+Every menu works without a mouse, and you don't have to set anything up. Try these in this one:
+
+<Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio rows." />
+
+## In every menu
+
+| Key | What it does |
+| --- | --- |
+| <kbd>↓</kbd> <kbd>↑</kbd> | Go to the next or the previous row |
+| <kbd>Ctrl</kbd> <kbd>N</kbd>, <kbd>Ctrl</kbd> <kbd>P</kbd> | The same |
+| <kbd>Home</kbd> <kbd>End</kbd> | Go to the first or the last row |
+| <kbd>Enter</kbd> | Pick the highlighted row |
+| <kbd>Esc</kbd> | Close the menu |
+
+<kbd>Space</kbd> doesn't pick a row. All of them work while people type in the search field, so <kbd>Home</kbd> and <kbd>End</kbd> move the highlight there, not the cursor.
+
+## In some menus
+
+| Key | What it does | Where |
+| --- | --- | --- |
+| <kbd>→</kbd>, <kbd>Ctrl</kbd> <kbd>L</kbd> | Open the [submenu](/docs/menus/submenus) of the row | Dropdown, Context |
+| <kbd>Enter</kbd> | Open the [subpage](/docs/menus/subpages) of the row | Dropdown, Context, Command |
+| <kbd>←</kbd>, <kbd>Ctrl</kbd> <kbd>H</kbd> | Go back from either | Dropdown, Context, Command |
+| <kbd>Backspace</kbd> | Go back from a subpage, if the search is empty | Command |
+| <kbd>Tab</kbd> | Go to the [buttons around the rows](/docs/menus/focus#put-buttons-around-the-rows), or leave | All but Suggestion |
+| A letter or a digit | Pick the row with that [shortcut](/docs/menus/items#add-a-shortcut) | Dropdown, Context, Command |
+| Any other character | Start a [hidden search](/docs/menus/search#hide-the-field-until-someone-types) | Where you turned that on |
+| <kbd>Shift</kbd> <kbd>↓</kbd> | Check a [range of rows](/docs/menus/checkboxes-and-radios#select-all-a-range-or-by-dragging) | Dropdown, Context, Command |
+| <kbd>Shift</kbd> <kbd>Enter</kbd> | Do the same from the last row you changed to this one | Dropdown, Context, Command |
+
+Two of these can surprise. <kbd>Enter</kbd> opens a subpage and <kbd>→</kbd> a submenu, never the other way round. And <kbd>←</kbd> goes back even with text in the search: [Composition](/docs/composition#add-a-handler) shows how to stop that.
+
+In a Suggestion Menu, every key that isn't in the first table stays with the text field, and so does any key pressed with <kbd>Shift</kbd>, <kbd>Alt</kbd> or <kbd>⌘</kbd>.
+
+No key does anything while someone is composing a character, as in Japanese or Chinese. <kbd>Enter</kbd> then finishes the word, and doesn't pick a row.
+
+## Open a menu
+
+<kbd>Enter</kbd> and <kbd>Space</kbd> press the button of a Dropdown Menu, Command Menu or Select. The arrow keys don't open these three, and typing on a closed Select doesn't change it.
+
+A Context Menu opens on <kbd>Shift</kbd> <kbd>F10</kbd> or the menu key, when focus is in its `Trigger`. Give the `Trigger` a `tabIndex` of `0` if nothing in it takes focus. A Mac has neither key, so offer the same actions behind a button too.
+
+Combobox opens as focus reaches its field. If you close it and stay there, <kbd>↓</kbd>, <kbd>↑</kbd> and <kbd>Enter</kbd> open it again. For a Command Menu, set a [`hotkey`](/docs/command-menu).
+
+## Stop at the last row
+
+After the last row the highlight goes back to the first. Set `loop` to `false` on `Surface` to stop there:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Surface loop={false}>
+  <DropdownMenu.List>…</DropdownMenu.List>
+</DropdownMenu.Surface>
+```
+
+## Choose where the highlight starts
+
+The first row is highlighted as the menu opens, so <kbd>Enter</kbd> picks it. If the first row is one people shouldn't pick by accident, start with none:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Surface autoHighlightFirst={false}>
+  <DropdownMenu.List>…</DropdownMenu.List>
+</DropdownMenu.Surface>
+```
+
+`autoHighlightFirst` also takes the `value` of the row to start on. Select and Combobox take `"selected"` as well, for the value that's picked now.
+
+<Styled>
+**The styled Select and Combobox start on the picked row already.** Without a pick, they start on the first.
+</Styled>
+
+<Unstyled>
+A Select that opens [over its button](/docs/select) starts on the picked row already.
+</Unstyled>
+
+## Add a key of your own
+
+Listen on `Popup`. This one opens the issue with <kbd>F2</kbd>:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Popup
+  onKeyDown={(event) => {
+    if (event.key === 'F2') openIssue(issue.id)
+  }}
+>
+  …
+</DropdownMenu.Popup>
+```
+
+The menu handles its own keys first, whatever else is held down. With <kbd>⌘</kbd> <kbd>Enter</kbd>, your code would run and the row would be picked too. Choose a key that isn't in the tables.

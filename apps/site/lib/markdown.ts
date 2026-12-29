@@ -33,7 +33,8 @@ interface MarkdownProps {
 /** The one place a page becomes markdown: `.md` addresses and `llms-full.txt` both use it. */
 export async function pageMarkdown(page: Page): Promise<string> {
   const { title, summary } = page.content
-  return `# ${title}\n\n${summary}\n\n${await bodyOf(page)}\n`
+  const body = linkToMarkdown(await bodyOf(page))
+  return `# ${title}\n\n${summary}\n\n${body}\n`
 }
 
 async function bodyOf(page: Page): Promise<string> {
@@ -50,7 +51,7 @@ async function bodyOf(page: Page): Promise<string> {
       components: pageParts(content.kind, tier),
     }),
   )
-  return fillVariables(linkToMarkdown(body))
+  return fillVariables(body)
 }
 
 /** `llms.txt`: every page's name, markdown address and summary, in the sidebar's order. */

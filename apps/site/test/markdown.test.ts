@@ -74,6 +74,12 @@ describe("a menu's page as markdown", () => {
   })
 })
 
+test("a reference page's links go to markdown too", async () => {
+  expect(await pageMarkdown(page('reference', 'select'))).toContain(
+    '[Styling](/docs/styling.md)',
+  )
+})
+
 test('install commands name this site', async () => {
   expect(await pageMarkdown(page('filters', 'quick-start'))).toContain(
     `npx shadcn@latest add ${siteUrl}/r/filters\n`,
