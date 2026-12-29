@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { Menu } from '@/components/menu-icons'
+import type { Menu } from '@/lib/menus'
 import { cn } from '@/lib/utils'
 import { loadApiSamples } from './api-samples/load'
 import { Command } from './command'

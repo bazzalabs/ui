@@ -1,4 +1,4 @@
-import type { Menu } from '@/components/menu-icons'
+import type { Menu } from '@/lib/menus'
 
 export const GITHUB = 'https://github.com/kianbazza/ui'
 

@@ -192,9 +192,12 @@ describe('a private page', () => {
 
 describe('an older address', () => {
   /** Where a reader who asks for it ends up. */
-  const follow = (address: string): string => {
-    const found = redirects.find(({ source }) => source === address)
-    return found ? follow(found.destination) : address
+  const follow = (
+    address: string,
+    isNew = (page: string) => Boolean(findPage([page])?.content.kind),
+  ): string => {
+    const found = redirects(isNew).find(({ source }) => source === address)
+    return found ? follow(found.destination, isNew) : address
   }
   const isPage = (address: string) =>
     findPage(address.split('/').slice(2)) !== undefined
@@ -245,6 +248,20 @@ describe('an older address', () => {
     ].map((name) => `/docs/filters/${name}`),
   ])('%s still leads to its page', (address) => {
     expect(isPage(follow(address))).toBe(true)
+  })
+
+  test('of a menu leads to its new page once it has one, in the look it was for', () => {
+    const isNew = (page: string) => page === 'dropdown-menu'
+    const from = (address: string) => follow(address, isNew)
+    expect(from('/docs/dropdown-menu')).toBe('/docs/dropdown-menu')
+    expect(from('/docs/components/dropdown-menu')).toBe('/docs/dropdown-menu')
+    expect(from('/docs/primitives/dropdown-menu')).toBe(
+      '/docs/dropdown-menu?styles=unstyled',
+    )
+    expect(from('/docs/primitives/dropdown-menu/api-reference')).toBe(
+      '/docs/primitives/dropdown-menu/api-reference',
+    )
+    expect(from('/docs/command-menu')).toBe('/docs/components/command-menu')
   })
 
   test('/changelog leads to the newest entry', () => {

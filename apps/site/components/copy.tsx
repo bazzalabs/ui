@@ -47,18 +47,33 @@ export function CopyPage({ url }: { url: string }) {
   )
 }
 
+/** A block's code as the reader has it: whole, and with the imports of their look. */
+function codeIn(figure: Element | null | undefined) {
+  const code = figure?.querySelector('pre')?.cloneNode(true)
+  if (!(code instanceof Element)) return ''
+  const other =
+    document.documentElement.dataset.styles === 'unstyled'
+      ? 'styled'
+      : 'unstyled'
+  for (const hidden of code.querySelectorAll(
+    `[data-only="${other}"], .code-gap`,
+  ))
+    hidden.remove()
+  return code.textContent
+}
+
 /** Copies the code block it's in. */
 export function CopyCode() {
   const button = useRef<HTMLButtonElement>(null)
   const { outcome, copy } = useCopy()
-  const code = () =>
-    button.current?.closest('figure')?.querySelector('pre')?.textContent ?? ''
   return (
     <button
       type="button"
       className="copy-code"
       ref={button}
-      onClick={() => copy(Promise.resolve(code()))}
+      onClick={() =>
+        copy(Promise.resolve(codeIn(button.current?.closest('figure'))))
+      }
     >
       <Icon name={outcome === 'copied' ? 'check' : 'copy'} />
       <span className="sr-only" aria-live="polite">

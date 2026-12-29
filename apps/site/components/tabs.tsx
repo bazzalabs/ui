@@ -1,42 +1,8 @@
 'use client'
 
 import { Tabs } from '@base-ui/react/tabs'
-import { type ReactNode, useSyncExternalStore } from 'react'
-
-const changed = 'remembered-tab'
-
-function subscribe(onChange: () => void) {
-  addEventListener(changed, onChange)
-  addEventListener('storage', onChange)
-  return () => {
-    removeEventListener(changed, onChange)
-    removeEventListener('storage', onChange)
-  }
-}
-
-/** Choices the browser wouldn't store, kept until the page is left. */
-const unstored = new Map<string, string>()
-
-/** The tab a reader last chose in this group. */
-function readChoice(group: string) {
-  const choice = unstored.get(group)
-  if (choice) return choice
-  try {
-    return localStorage.getItem(group)
-  } catch {
-    return null
-  }
-}
-
-function writeChoice(group: string, tab: string) {
-  try {
-    localStorage.setItem(group, tab)
-    unstored.delete(group)
-  } catch {
-    unstored.set(group, tab)
-  }
-  dispatchEvent(new Event(changed))
-}
+import type { ReactNode } from 'react'
+import { remember, useRemembered } from './remembered'
 
 interface CodeTabsProps {
   readonly defaultValue: string
@@ -47,16 +13,12 @@ interface CodeTabsProps {
 
 /** One code block in several versions, as `remarkNpm` writes them: a command for each package manager. */
 export function CodeTabs({ defaultValue, groupId, children }: CodeTabsProps) {
-  const choice = useSyncExternalStore(
-    subscribe,
-    () => readChoice(groupId),
-    () => null,
-  )
+  const choice = useRemembered(groupId)
   return (
     <Tabs.Root
       className="code-tabs"
       value={choice ?? defaultValue}
-      onValueChange={(tab: string) => writeChoice(groupId, tab)}
+      onValueChange={(tab: string) => remember(groupId, tab)}
     >
       {children}
     </Tabs.Root>

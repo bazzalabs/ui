@@ -55,7 +55,7 @@ export default async function ChangelogPage({ params }: Props) {
             <Image src={author} alt="" width={24} height={24} />
             Kian Bazza
           </a>
-          <Body components={pageParts()} />
+          <Body components={pageParts(undefined)} />
         </article>
         {toc.length > 0 && <Toc items={toc} />}
       </div>

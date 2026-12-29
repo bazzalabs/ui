@@ -3,7 +3,7 @@ import { defineCollections } from 'fumadocs-mdx/macro'
 import { nav, unlisted } from '@/content/nav'
 import { arrange, showsPrivatePages } from './arrange'
 import { mdxOptions } from './mdx-options'
-import { changelogMeta, pageMeta } from './page-format'
+import { changelogMeta, pageMeta, pageName } from './page-format'
 
 const docs = defineCollections({
   type: 'doc',
@@ -25,11 +25,7 @@ const changelog = defineCollections({
 })
 
 const written = docs.entries.map((content) => ({
-  // A folder in parentheses only groups files, and `index` is its folder's page.
-  name: content.info.path
-    .replace(/\.mdx$/, '')
-    .replace(/\([^/]+\)\//g, '')
-    .replace(/\/index$/, ''),
+  name: pageName(content.info.path),
   content,
 }))
 
