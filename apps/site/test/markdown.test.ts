@@ -2,7 +2,7 @@ import { asMarkdown } from 'fumadocs-core/server'
 import { NextRequest } from 'next/server'
 import { describe, expect, test } from 'vitest'
 import { nav, unlisted } from '../content/nav'
-import { releaseType, siteUrl } from '../lib/config'
+import { siteUrl } from '../lib/config'
 import { llmsFull, llmsIndex, pageMarkdown } from '../lib/markdown'
 import { findPage, isWritten, type Page, sidebar } from '../lib/source'
 import { proxy } from '../proxy'
@@ -74,11 +74,9 @@ describe("a menu's page as markdown", () => {
   })
 })
 
-test('install commands name this site and its release', async () => {
-  const markdown = await pageMarkdown(page('filters', 'installation'))
-  const release = { stable: '', canary: '@canary', rc: '@rc' }[releaseType]
-  expect(markdown).toContain(
-    `npx shadcn@latest add ${siteUrl}/r/filters${release}\n`,
+test('install commands name this site', async () => {
+  expect(await pageMarkdown(page('filters', 'quick-start'))).toContain(
+    `npx shadcn@latest add ${siteUrl}/r/filters\n`,
   )
 })
 

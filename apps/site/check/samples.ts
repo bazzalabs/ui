@@ -54,10 +54,18 @@ const scopeTypes = [
   ...scope.matchAll(/^export (?:interface|type) (\w+)/gm),
 ].map(([, name = '']) => name)
 
-/** What a page's files import as `./data`, unless the page shows one of its own. */
 const DATA = 'src/data.ts'
-const data = `export { issues, statuses, priorities, people, labels, film } from '${MADE_UP}/scope'
-export type * from '${MADE_UP}/scope'`
+/** What a page's files can import, unless the page shows one of its own. */
+const given: ReadonlyMap<string, string> = new Map([
+  [
+    DATA,
+    `export { issues, statuses, priorities, people, labels, film } from '${MADE_UP}/scope'
+export type * from '${MADE_UP}/scope'`,
+  ],
+  ['src/filter-bar.tsx', `export { FilterBar } from '${MADE_UP}/scope'`],
+  ['src/read-filters.ts', `export { readFilters } from '${MADE_UP}/scope'`],
+  ['src/issue-columns.ts', `export { issueColumns } from '${MADE_UP}/scope'`],
+])
 
 /** What else a part may use without its import, since that's in its file, which the page may not show. */
 const imports: readonly (readonly [name: string, from: string])[] = [
@@ -65,6 +73,11 @@ const imports: readonly (readonly [name: string, from: string])[] = [
   ['VideoPlayer', '@bazza-ui/react/video-player'],
   ['Kbd', '@bazza-ui/react/kbd'],
   ['Filter', '@/components/ui/filter'],
+  ['createColumnConfigHelper', '@bazza-ui/filters'],
+  ['filterData', '@bazza-ui/filters'],
+  ['filterRow', '@bazza-ui/filters'],
+  ['getColumn', '@bazza-ui/filters'],
+  ['useDataTableFilters', '@bazza-ui/filters'],
   ['useCallback', 'react'],
   ['useEffect', 'react'],
   ['useMemo', 'react'],
@@ -145,7 +158,8 @@ export function prepareSamples(
     const sameUnstyled = all.every(({ text }) => toUnstyled(text) === text)
     for (const look of looks) {
       if (look === 'unstyled' && sameUnstyled) continue
-      files.set(`${look}/${folder}/${DATA}`, data)
+      for (const [name, text] of given)
+        files.set(`${look}/${folder}/${name}`, text)
       for (const file of all) {
         const name = `${look}/${folder}/${file.name}`
         const text = look === 'styled' ? file.text : toUnstyled(file.text)
@@ -234,7 +248,8 @@ function versionsOf(samples: readonly Sample[]): Version[] {
   let parts = new Map<string, Sample[]>()
   let stale = new Set<Sample>()
   for (const sample of samples) {
-    if (!isFile(sample.code)) {
+    // A page's own data has nothing to import.
+    if (!isFile(sample.code) && sample.file !== DATA) {
       parts.set(sample.file, [...(parts.get(sample.file) ?? []), sample])
       continue
     }

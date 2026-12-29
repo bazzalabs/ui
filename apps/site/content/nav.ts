@@ -25,24 +25,20 @@ export const nav: readonly NavGroup[] = [
     title: 'Filters',
     pages: [
       'filters/introduction',
-      'filters/installation',
-      'filters/examples',
-      'filters/blocks',
-      'filters/components/filter',
-      'filters/core/anatomy',
-      'filters/core/concepts',
-      'filters/column-builder',
-      'filters/instance',
-      'filters/state-management',
-      'filters/faceted-values',
-      'filters/option-columns',
+      'filters/quick-start',
       'filters/columns',
+      'filters/options',
       'filters/operators',
+      'filters/build-the-bar',
+      'filters/filter-data',
+      'filters/tanstack-table',
+      'filters/server',
+      'filters/state',
       'filters/actions',
-      'filters/filtering-data',
-      'filters/i18n',
-      'filters/integrations/tanstack-table',
-      'filters/integrations/nuqs',
+      'filters/counts-and-ranges',
+      'filters/translate',
+      'filters/styling',
+      'filters/upgrade',
     ],
   },
   {
@@ -52,9 +48,4 @@ export const nav: readonly NavGroup[] = [
 ]
 
 /** Pages that keep their address but aren't in the sidebar or `llms.txt`. */
-export const unlisted: readonly string[] = [
-  'components',
-  'data-table-filter',
-  'filters/quick-start',
-  'filters/core/overview',
-]
+export const unlisted: readonly string[] = ['components']

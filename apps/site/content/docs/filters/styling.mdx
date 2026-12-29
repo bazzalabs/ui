@@ -1,0 +1,81 @@
+---
+title: Styling
+summary: Change how the bar looks, with classes, attributes or your own copy.
+kind: guide
+covers:
+  - Filter.Actions.variant
+  - Filter.Actions.size
+  - Filter.Operator.size
+  - Filter.Remove.size
+---
+
+The bar uses your shadcn theme, so it has your colours and corners from the start. Every part also takes a `className`. This one has round filters, with a dashed line around the ones for a list of labels:
+
+<Example name="filters/styling" summary="A filter bar with two round, grey filters. The one on labels has a dashed border." />
+
+## Add classes
+
+Pass a `className` to any part but `Provider`, `Menu` and `List`, which have no box of their own. Your classes win from the ones in the file:
+
+```tsx title="src/filter-bar.tsx"
+<Filter.List>
+  {({ filter, column }) => (
+    <Filter.Item
+      filter={filter}
+      column={column}
+      className="divide-x-0 rounded-full bg-muted px-1 shadow-none"
+    >
+      <Filter.Subject className="text-muted-foreground" />
+      <Filter.Operator />
+      <Filter.Value className="font-semibold" />
+      <Filter.Remove className="rounded-full" />
+    </Filter.Item>
+  )}
+</Filter.List>
+```
+
+`Item` sets the height of the filter, 28 pixels, and the parts in it fill that. The space between the filters comes from the element around the `List`.
+
+## Change the buttons
+
+`Operator`, `Remove` and `Actions` are your own shadcn `Button`, so they take its `size`. `Actions` takes its `variant` too:
+
+```tsx title="src/filter-bar.tsx"
+<Filter.Actions variant="ghost" size="sm" />
+```
+
+"Clear" is hidden on a screen under 768 pixels wide, where only the icon shows.
+
+## Style by what's in it
+
+The parts have attributes for their state, which a class can look at:
+
+| Part | Attribute | What it says |
+| --- | --- | --- |
+| `Root` | `data-mobile` | `true` on a screen under 1,024 pixels wide |
+| `Item` | `data-column-id` | The column's `id` |
+| `Item`, `Subject`, `Operator`, `Value` | `data-column-type` | The column's type |
+| `Operator` | `data-operator` | The operator |
+
+This gives filters that leave rows out a red operator:
+
+```tsx title="src/filter-bar.tsx"
+<Filter.Operator className="data-[operator=is\ not]:text-destructive data-[operator=is\ none\ of]:text-destructive" />
+```
+
+## Edit the parts
+
+The files in `components/ui/filter` are yours. Edit them for anything a class can't reach, such as the popup, its width or the icon on a button:
+
+| File | What's in it |
+| --- | --- |
+| `cmdk/components/menu/filter-menu.tsx` | The menu that adds a filter |
+| `cmdk/components/item/filter-operator.tsx` | The operator and its menu |
+| `cmdk/components/item/filter-value.tsx` | The value, and the lists and text field that change it |
+| `components/value/filter-value-date-controller.tsx` | The calendar |
+| `components/value/filter-value-number-controller.tsx` | The number fields and the slider |
+| `components/item/filter-item.tsx` | The box around a filter |
+
+In the Dropdown Menu version, the first three are in `components/menu` and `components/item`.
+
+Adding Filters again with the shadcn CLI writes over these files. It asks first. The package has none of the looks, so you can update that whenever you like.

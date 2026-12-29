@@ -225,7 +225,7 @@ function checkHeadings(
       report(
         lineOf(heading),
         'heading',
-        'Put the heading outside <Styled> or <Unstyled>, or it stays in the outline when its text is hidden',
+        'Put the heading outside <Styled>, <Unstyled> or <Tab>, or it stays in the outline when its text is hidden',
       )
   })
   if (meta?.kind === 'tutorial') checkNext(tree, report)
@@ -309,10 +309,22 @@ const attribute = (element: Element, name: string) => {
   return typeof found?.value === 'string' ? found.value : ''
 }
 
+/** Whether an element holds only tabs, two or more, that a reader can tell apart. */
+function holdsTabs({ children }: Element) {
+  const names = children.map((child) =>
+    child.type === 'mdxJsxFlowElement' && child.name === 'Tab'
+      ? attribute(child, 'name')
+      : '',
+  )
+  return names.length > 1 && !names.includes('') && isUnique(names)
+}
+const isUnique = (names: readonly string[]) =>
+  new Set(names).size === names.length
+
 /** Checks the page's elements, and says which examples it has. */
 function checkElements(tree: Root, report: Report) {
   const examples: { line: number; name: string; summary: string }[] = []
-  visit(tree, (node) => {
+  visit(tree, (node, _, parent) => {
     if (
       node.type === 'mdxjsEsm' ||
       node.type === 'mdxFlowExpression' ||
@@ -339,6 +351,17 @@ function checkElements(tree: Root, report: Report) {
         'install',
         `Name the menu to install: <Install menu="dropdown-menu" />. The menus are ${menus.join(', ')}`,
       )
+    if (name === 'Tabs' && !holdsTabs(node))
+      report(
+        line,
+        'tabs',
+        'Give it two or more tabs and nothing else. Each has a name of its own, <Tab name="Default">, and its text on other lines than its tags',
+      )
+    if (
+      name === 'Tab' &&
+      !(parent?.type === 'mdxJsxFlowElement' && parent.name === 'Tabs')
+    )
+      report(line, 'tabs', 'Put a <Tab> in <Tabs>')
     if (name === 'Example') {
       const example = {
         line,

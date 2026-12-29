@@ -1,4 +1,246 @@
 ---
-title: Quick Start
-summary: Get started with bazza/ui filters in minutes.
+title: Quick start
+summary: Put a working filter bar above a table, step by step.
+kind: tutorial
+covers: [createColumnConfigHelper, useDataTableFilters, filterData]
 ---
+
+You'll make a table of issues with a filter bar above it. The rows are in the browser already, so there's no server in this one. Every file is here in full.
+
+## Check your project
+
+You need a React app set up with [shadcn/ui](https://ui.shadcn.com/docs/installation) and Tailwind CSS 4. Filters is built on shadcn's Radix components, and a new shadcn project now picks Base UI. Ask for Radix when you set it up:
+
+```npm
+npx shadcn@latest init -b radix
+```
+
+**On Base UI, this version of Filters fails the type check.** Look at `style` in `components.json`: if it starts with `base-`, install the [Dropdown Menu version](/docs/filters/build-the-bar#pick-a-version) instead. The rest of this page is the same, apart from one import, and you point at Status instead of clicking it.
+
+## Add Filters
+
+This adds the bar's parts to your project:
+
+```npm
+npx shadcn@latest add {{REGISTRY_URL}}/r/filters
+```
+
+The parts go in `components/ui/filter`, and they're yours to change. What filters the rows comes from a package, `@bazza-ui/filters`. The command adds that too, with the shadcn components the bar uses.
+
+## Add some issues
+
+These are the rows of the table:
+
+```ts title="src/data.ts"
+export interface Issue {
+  id: string
+  title: string
+  status: string
+  labels: string[]
+  estimate: number
+}
+
+export const issues: Issue[] = [
+  {
+    id: '1',
+    title: 'Menu closes while scrolling',
+    status: 'todo',
+    labels: ['bug'],
+    estimate: 3,
+  },
+  {
+    id: '2',
+    title: 'Add a dark theme',
+    status: 'in-progress',
+    labels: ['feature', 'design'],
+    estimate: 8,
+  },
+  {
+    id: '3',
+    title: 'Search misses accents',
+    status: 'todo',
+    labels: ['bug', 'search'],
+    estimate: 2,
+  },
+  {
+    id: '4',
+    title: 'Export issues as CSV',
+    status: 'done',
+    labels: ['feature'],
+    estimate: 5,
+  },
+  {
+    id: '5',
+    title: 'Redraw the empty state',
+    status: 'done',
+    labels: ['design'],
+    estimate: 1,
+  },
+]
+```
+
+Each field holds a plain value, such as `'todo'`. If your rows hold objects, [Filter your data](/docs/filters/filter-data#rows-with-objects-in-them) shows what to change.
+
+## Say what can be filtered
+
+A **column** is one thing people can filter by. Make one for each, with the kind of value it has:
+
+```ts title="src/issue-columns.ts"
+import { createColumnConfigHelper } from '@bazza-ui/filters'
+import type { Issue } from './data'
+
+const column = createColumnConfigHelper<Issue>()
+
+export const issueColumns = [
+  column
+    .text()
+    .id('title')
+    .displayName('Title')
+    .accessor((issue) => issue.title)
+    .build(),
+  column
+    .option()
+    .id('status')
+    .displayName('Status')
+    .accessor((issue) => issue.status)
+    .options([
+      { value: 'todo', label: 'Todo' },
+      { value: 'in-progress', label: 'In progress' },
+      { value: 'done', label: 'Done' },
+    ])
+    .build(),
+  column
+    .multiOption()
+    .id('labels')
+    .displayName('Labels')
+    .accessor((issue) => issue.labels)
+    .options([
+      { value: 'bug', label: 'Bug' },
+      { value: 'design', label: 'Design' },
+      { value: 'feature', label: 'Feature' },
+      { value: 'search', label: 'Search' },
+    ])
+    .build(),
+  column
+    .number()
+    .id('estimate')
+    .displayName('Estimate')
+    .accessor((issue) => issue.estimate)
+    .build(),
+]
+```
+
+`option` is for a field with one value from a list, and `multiOption` for a field with several. Give each column the `id` of the field it's about: `filterData` finds the value by that name.
+
+## Put the bar together
+
+The bar is a component you write once, out of the parts you installed:
+
+```tsx title="src/filter-bar.tsx"
+import { Filter, type FilterProviderProps } from '@/components/ui/filter'
+
+export function FilterBar<Row>(
+  props: Omit<FilterProviderProps<Row>, 'children'>,
+) {
+  return (
+    <Filter.Provider {...props}>
+      <Filter.Root>
+        <div className="flex flex-1 flex-wrap gap-2">
+          <Filter.Menu />
+          <Filter.List>
+            {({ filter, column }) => (
+              <Filter.Item filter={filter} column={column}>
+                <Filter.Subject />
+                <Filter.Operator />
+                <Filter.Value />
+                <Filter.Remove />
+              </Filter.Item>
+            )}
+          </Filter.List>
+        </div>
+        <Filter.Actions />
+      </Filter.Root>
+    </Filter.Provider>
+  )
+}
+```
+
+`Menu` is the button that adds a filter. `List` repeats what's in it for each filter someone has added, and `Actions` is the button that clears them all.
+
+## Filter the rows
+
+`useDataTableFilters` keeps the filters. `filterData` gives you the rows that match them, and you draw those:
+
+```tsx title="src/issue-table.tsx"
+'use client'
+
+import { filterData, useDataTableFilters } from '@bazza-ui/filters'
+import { issues } from './data'
+import { FilterBar } from './filter-bar'
+import { issueColumns } from './issue-columns'
+
+export function IssueTable() {
+  const bar = useDataTableFilters({
+    strategy: 'client',
+    data: issues,
+    columnsConfig: issueColumns,
+  })
+  const shown = filterData(issues, bar.filters)
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4 p-8">
+      <FilterBar {...bar} />
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Status</th>
+            <th>Estimate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((issue) => (
+            <tr key={issue.id}>
+              <td>{issue.title}</td>
+              <td>{issue.status}</td>
+              <td>{issue.estimate}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+```
+
+`strategy: 'client'` says the rows are in the browser. The hook only keeps the filters: **without `filterData`, the bar changes and the table doesn't**.
+
+## Show it
+
+Render the table in your app. In a new Vite project that's this file:
+
+```tsx title="src/App.tsx"
+import { IssueTable } from './issue-table'
+
+export default function App() {
+  return <IssueTable />
+}
+```
+
+In Next.js, render `<IssueTable />` in `app/page.tsx`.
+
+## Try it
+
+1. Click **Filter**, then **Status**, then **Todo**. Two issues are left.
+2. Pick **Done** as well. The bar now says "is any of", and four issues show.
+3. Close the menu, click "is any of", and pick "is none of". Only "Add a dark theme" is left.
+4. Click the button on the right to clear the filters.
+5. Open the menu again and type `bug`. It finds the label too, so <kbd>Enter</kbd> adds "Labels includes Bug".
+
+## Next
+
+- [Columns](/docs/filters/columns) has the other types, such as dates and yes/no.
+- [Options](/docs/filters/options) adds icons, and options that come from your rows.
+- [Filter on a server](/docs/filters/server) is for a table that loads its rows.
+- [Filter state](/docs/filters/state) saves the filters in the address, so people can share a view.
+- [Build the bar](/docs/filters/build-the-bar) explains each part you just used.

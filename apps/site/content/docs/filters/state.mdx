@@ -1,0 +1,209 @@
+---
+title: Filter state
+summary: Start with some filters, keep them yourself, and save them in the address.
+kind: guide
+covers:
+  - useDataTableFilters.defaultFilters
+  - useDataTableFilters.filters
+  - useDataTableFilters.onFiltersChange
+---
+
+The hook keeps the filters for you, and gives them back as `bar.filters`. Keep them yourself when something else needs to change them, such as a saved view:
+
+<Example name="filters/state" height="30rem" summary="A table of issues with two buttons. One opens a saved view with the issues labelled Bug, the other saves the filters that are on." />
+
+## Start with some filters
+
+Pass them as `defaultFilters`. The hook reads them once, as it starts:
+
+```tsx title="src/issue-table.tsx"
+const bar = useDataTableFilters({
+  strategy: 'client',
+  data: issues,
+  columnsConfig: issueColumns,
+  defaultFilters: [
+    { columnId: 'status', type: 'option', operator: 'is', values: ['todo'] },
+  ],
+})
+```
+
+`columnId` and `type` have to match a column. [Operators](/docs/filters/operators#the-full-table) lists what `operator` can be.
+
+## Keep them yourself
+
+Pass `filters` and `onFiltersChange`, as you would for an input:
+
+```tsx title="src/issue-table.tsx"
+'use client'
+
+import {
+  type FiltersState,
+  filterData,
+  useDataTableFilters,
+} from '@bazza-ui/filters'
+import { useState } from 'react'
+import { issues } from './data'
+import { FilterBar } from './filter-bar'
+import { issueColumns } from './issue-columns'
+
+export function IssueTable() {
+  const [filters, setFilters] = useState<FiltersState>([])
+  const bar = useDataTableFilters({
+    strategy: 'client',
+    data: issues,
+    columnsConfig: issueColumns,
+    filters,
+    onFiltersChange: setFilters,
+  })
+  const shown = filterData(issues, filters)
+
+  return (
+    <>
+      <button type="button" onClick={() => setFilters([])}>
+        Show all {issues.length} issues
+      </button>
+      <FilterBar {...bar} />
+      <p>{shown.length} issues</p>
+    </>
+  )
+}
+```
+
+**The hook throws when it has only one of the two.** That includes `filters` that are `undefined` while they load, so pass `[]` until you have them.
+
+To compare before and after, give the function two parameters. With one, it gets the new filters. With two, it gets the filters before and the filters after:
+
+```tsx title="src/issue-table.tsx"
+const bar = useDataTableFilters({
+  strategy: 'client',
+  data: issues,
+  columnsConfig: issueColumns,
+  filters,
+  onFiltersChange: (before: FiltersState, after: FiltersState) => {
+    console.log(before.length, after.length)
+    setFilters(after)
+  },
+})
+```
+
+## Drop what no longer exists
+
+Filters are plain data, so you can save them anywhere that takes JSON. Two things need care when you read them back. **The bar throws on a filter for a column you've since removed**, and dates come back as strings.
+
+This function turns saved filters into ones the bar can use, and leaves out the rest:
+
+```ts title="src/read-filters.ts"
+import {
+  type FiltersState,
+  filterTypeOperatorDetails,
+} from '@bazza-ui/filters'
+import { issueColumns } from './issue-columns'
+
+/** What a value of each type of column is in JSON. */
+const inJson: Record<string, string> = {
+  text: 'string',
+  number: 'number',
+  date: 'string',
+  boolean: 'boolean',
+  option: 'string',
+  multiOption: 'string',
+}
+
+const isDay = (value: string) => !Number.isNaN(Date.parse(value))
+
+const isRange = (operator: string) => /^is (not )?between$/.test(operator)
+
+export function readFilters(saved: unknown): FiltersState {
+  if (!Array.isArray(saved)) return []
+  return saved.flatMap((filter) => {
+    const column = issueColumns.find(({ id }) => id === filter?.columnId)
+    if (!column) return []
+    const type: string = column.type
+    const operators: Record<string, { target: 'single' | 'multiple' }> =
+      filterTypeOperatorDetails[column.type]
+    const isKnown =
+      Object.hasOwn(operators, filter.operator) &&
+      Array.isArray(filter.values) &&
+      filter.values.length > 0 &&
+      (operators[filter.operator].target === 'multiple' ||
+        filter.values.length === 1) &&
+      (!isRange(filter.operator) || filter.values.length === 2) &&
+      filter.values.every((value: unknown) => typeof value === inJson[type]) &&
+      (type !== 'date' || filter.values.every(isDay))
+    if (!isKnown) return []
+    return {
+      columnId: column.id,
+      type,
+      operator: filter.operator,
+      values:
+        type === 'date'
+          ? filter.values.map((value: string) => new Date(value))
+          : filter.values,
+    }
+  })
+}
+```
+
+## Save them in the address
+
+With the filters in the address, a reload keeps them and a link shares them. [nuqs](https://nuqs.dev) is a small library that works like `useState`, but keeps the value there. Add it:
+
+```npm
+npm install nuqs
+```
+
+It needs a component around your app, `NuqsAdapter`. In a Vite app that goes in `main.tsx`, around what's there:
+
+```tsx title="src/main.tsx"
+import { NuqsAdapter } from 'nuqs/adapters/react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import { IssueTable } from './issue-table'
+
+createRoot(document.getElementById('root') as HTMLElement).render(
+  <NuqsAdapter>
+    <IssueTable />
+  </NuqsAdapter>,
+)
+```
+
+In Next.js, import it from `nuqs/adapters/next/app` and put it around `children` in the root layout.
+
+Then swap `useState` for `useQueryState`, with `readFilters` to read what's in the address:
+
+```tsx title="src/issue-table.tsx"
+'use client'
+
+import { filterData, useDataTableFilters } from '@bazza-ui/filters'
+import { parseAsJson, useQueryState } from 'nuqs'
+import { issues } from './data'
+import { FilterBar } from './filter-bar'
+import { issueColumns } from './issue-columns'
+import { readFilters } from './read-filters'
+
+const inAddress = parseAsJson(readFilters).withDefault([])
+
+export function IssueTable() {
+  const [filters, setFilters] = useQueryState('filters', inAddress)
+  const bar = useDataTableFilters({
+    strategy: 'client',
+    data: issues,
+    columnsConfig: issueColumns,
+    filters,
+    onFiltersChange: setFilters,
+  })
+
+  return (
+    <>
+      <FilterBar {...bar} />
+      <p>{filterData(issues, filters).length} issues</p>
+    </>
+  )
+}
+```
+
+The address now ends in `?filters=…`. It loses that part when the last filter goes.
+
+Next.js wants a `<Suspense>` around a component that reads the address. Without one, `next build` fails on a page it could make ahead of time.
+
+A date is saved as a moment, not as a day. Someone in another time zone can get the day before or after.

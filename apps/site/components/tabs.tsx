@@ -53,17 +53,36 @@ interface File {
 
 /** The files of a preview, one at a time. */
 export const FileTabs = ({ files }: { files: readonly File[] }) => (
-  <Tabs.Root className="code-tabs" defaultValue={files[0]?.name}>
+  <PanelTabs
+    className="code-tabs"
+    panels={files.map(({ name, code }) => ({ name, content: code }))}
+  />
+)
+
+interface PanelTabsProps {
+  readonly className?: string
+  readonly panels: readonly {
+    readonly name: string
+    readonly content: ReactNode
+  }[]
+}
+
+/** A row of names, and what belongs to the one that's picked. */
+export const PanelTabs = ({
+  className = 'page-tabs',
+  panels,
+}: PanelTabsProps) => (
+  <Tabs.Root className={className} defaultValue={panels[0]?.name}>
     <CodeTabsList>
-      {files.map(({ name }) => (
+      {panels.map(({ name }) => (
         <CodeTab key={name} value={name}>
           {name}
         </CodeTab>
       ))}
     </CodeTabsList>
-    {files.map(({ name, code }) => (
+    {panels.map(({ name, content }) => (
       <CodeTabPanel key={name} value={name}>
-        {code}
+        {content}
       </CodeTabPanel>
     ))}
   </Tabs.Root>

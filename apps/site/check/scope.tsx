@@ -1,9 +1,20 @@
 /**
  * What a sample without an `import` may use as it is: the issue tracker the
- * docs are about. A sample with imports gets the data and types from `./data`.
+ * docs are about. A sample with imports gets the data and types from `./data`,
+ * and what the Filters quick start makes from `./filter-bar`, `./issue-columns` and
+ * `./read-filters`.
  *
  * Add a name when pages need it. Nothing here runs.
  */
+
+import type {
+  ColumnConfig,
+  createColumnConfigHelper,
+  DataTableFiltersInstance,
+  FiltersState,
+} from '@bazza-ui/filters'
+import type { ReactNode } from 'react'
+import type { FilterProviderProps } from '@/registry/ui/filter'
 
 /** A choice, as a status or a priority has it. */
 export interface Choice {
@@ -27,6 +38,9 @@ export interface Issue {
   assignee: Person | null
   labels: Label[]
   dueDate: Date | null
+  /** In hours. */
+  estimate: number
+  isBlocked: boolean
 }
 
 export declare const issues: Issue[]
@@ -70,6 +84,24 @@ export declare const createLabel: (name: string) => Label
 export declare const zoomIn: () => void
 export declare const zoomOut: () => void
 export declare const signOut: () => void
+
+// What the Filters quick start makes: the bar in `./filter-bar`, the columns in `./issue-columns`.
+export declare const column: ReturnType<typeof createColumnConfigHelper<Issue>>
+export declare const FilterBar: <Row>(
+  props: Omit<FilterProviderProps<Row>, 'children'>,
+) => ReactNode
+export declare const issueColumns: (
+  | ColumnConfig<Issue, 'text', string, 'title'>
+  | ColumnConfig<Issue, 'option', string, 'status'>
+  | ColumnConfig<Issue, 'multiOption', string[], 'labels'>
+  | ColumnConfig<Issue, 'number', number, 'estimate'>
+)[]
+
+// What a page about Filters has in its table, and a function the page on state makes.
+export declare const bar: DataTableFiltersInstance<Issue, 'client', unknown>
+export declare const filters: FiltersState
+export declare const setFilters: (filters: FiltersState) => void
+export declare const readFilters: (saved: unknown) => FiltersState
 
 /** The film of the Video Player pages. */
 export declare const film: {

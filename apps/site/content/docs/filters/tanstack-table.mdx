@@ -1,0 +1,160 @@
+---
+title: TanStack Table
+summary: Use the bar with TanStack Table, with or without the table's own filters.
+kind: guide
+covers: [createTSTColumns, createTSTFilters]
+---
+
+TanStack Table sorts, groups and pages your rows, and draws none of it. The bar goes above it like above any other table:
+
+<Example name="filters/tanstack-table" height="26rem" summary="A table of issues made with TanStack Table, with a filter bar above it. You can filter by title, status, labels and estimate." />
+
+There are two ways to connect them. Start with the first.
+
+## Give the table the rows that match
+
+Filter first, and pass the table what's left:
+
+```tsx title="src/issue-table.tsx"
+'use client'
+
+import { filterData, useDataTableFilters } from '@bazza-ui/filters'
+import {
+  type ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from '@tanstack/react-table'
+import { useMemo } from 'react'
+import { type Issue, issues } from './data'
+import { FilterBar } from './filter-bar'
+import { issueColumns } from './issue-columns'
+
+const tableColumns: ColumnDef<Issue>[] = [
+  { id: 'title', header: 'Title', accessorFn: (issue) => issue.title },
+  { id: 'estimate', header: 'Estimate', accessorFn: (issue) => issue.estimate },
+]
+
+export function IssueTable() {
+  const bar = useDataTableFilters({
+    strategy: 'client',
+    data: issues,
+    columnsConfig: issueColumns,
+  })
+  const shown = useMemo(() => filterData(issues, bar.filters), [bar.filters])
+
+  const table = useReactTable({
+    data: shown,
+    columns: tableColumns,
+    getCoreRowModel: getCoreRowModel(),
+  })
+
+  return (
+    <>
+      <FilterBar {...bar} />
+      <table>
+        <tbody>
+          {table.getRowModel().rows.map((row) => (
+            <tr key={row.id}>
+              {row.getVisibleCells().map((cell) => (
+                <td key={cell.id}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+```
+
+**Keep the `useMemo`.** The table starts over whenever `data` is a new list, which can go on forever.
+
+The bar and the table don't share columns here, so people can filter by something the table doesn't show. If your rows have objects in them, filter with [a function of your own](/docs/filters/filter-data#rows-with-objects-in-them) instead of `filterData`.
+
+This way works with every version of TanStack Table. The code above is for version 8.
+
+## Let the table filter
+
+The other way puts the filters in the table's own `columnFilters`. Pick it when you use what the table does with those, such as its own counts of each value.
+
+**This needs TanStack Table 8. It doesn't work with 9**, which `npm install` gives you by default. Ask for 8:
+
+```npm
+npm install @tanstack/react-table@8
+```
+
+`createTSTColumns` gives each of the table's columns the right filter function. `createTSTFilters` turns the list of filters into the table's own:
+
+```tsx title="src/filtered-table.tsx"
+'use client'
+
+import { useDataTableFilters } from '@bazza-ui/filters'
+import {
+  createTSTColumns,
+  createTSTFilters,
+} from '@bazza-ui/filters/tanstack-table'
+import {
+  type ColumnDef,
+  getCoreRowModel,
+  getFilteredRowModel,
+  useReactTable,
+} from '@tanstack/react-table'
+import { useMemo } from 'react'
+import { type Issue, issues } from './data'
+import { FilterBar } from './filter-bar'
+import { issueColumns } from './issue-columns'
+
+const tableColumns: ColumnDef<Issue>[] = [
+  { id: 'title', header: 'Title', accessorFn: (issue) => issue.title },
+  { id: 'status', header: 'Status', accessorFn: (issue) => issue.status },
+  { id: 'labels', header: 'Labels', accessorFn: (issue) => issue.labels },
+  { id: 'estimate', header: 'Estimate', accessorFn: (issue) => issue.estimate },
+]
+
+export function FilteredTable() {
+  const bar = useDataTableFilters({
+    strategy: 'client',
+    data: issues,
+    columnsConfig: issueColumns,
+  })
+  const columns = useMemo(
+    () => createTSTColumns({ columns: tableColumns, configs: bar.columns }),
+    [bar.columns],
+  )
+  const columnFilters = useMemo(
+    () => createTSTFilters(bar.filters),
+    [bar.filters],
+  )
+
+  const table = useReactTable({
+    data: issues,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    state: { columnFilters },
+  })
+
+  return (
+    <>
+      <FilterBar {...bar} />
+      <p>{table.getRowModel().rows.length} issues</p>
+    </>
+  )
+}
+```
+
+Without `getFilteredRowModel` the table shows every row.
+
+A few things to know:
+
+- The two kinds of column go together by `id`. Write it out in the table's columns, also where the table could work it out from an `accessorKey`.
+- Every column in the bar needs one in the table. A filter without one does nothing, and the table warns in the console.
+- What's compared is what the table's accessor gives, so return a plain value. For a status that's an object, that's `issue.status.id`.
+- A column with `enableColumnFilter: false` is left alone.
+
+## Filter on a server
+
+You need neither function. Pass the rows you got as the table's `data`, and follow [Filter on a server](/docs/filters/server).

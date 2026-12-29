@@ -1,0 +1,103 @@
+---
+title: Translate the bar
+summary: Show the bar in another language, and add one it doesn't have.
+kind: guide
+covers:
+  - Filter.Provider.locale
+  - Filter.Menu.locale
+  - Filter.Operator.locale
+  - Filter.Value.locale
+  - Filter.Actions.locale
+  - t
+---
+
+Pass a `locale` to the bar, and its operators, buttons and labels change language:
+
+<Example name="filters/translate" summary="A filter bar in French with a button that changes it to English. The column and its options change too." />
+
+## Pick a language
+
+`Filter.Provider` takes the `locale` and hands it to every part. The `FilterBar` from [Quick start](/docs/filters/quick-start#put-the-bar-together) passes it on:
+
+```tsx title="src/issue-table.tsx"
+<FilterBar {...bar} locale="fr" />
+```
+
+The `Locale` can be one of these:
+
+| Locale | Language |
+| --- | --- |
+| `en` | English, the default |
+| `fr` | French |
+| `de` | German |
+| `nl` | Dutch |
+| `zh_CN` | Simplified Chinese |
+| `zh_TW` | Traditional Chinese |
+
+It's a prop of the bar, not of the hook. `Menu`, `Operator`, `Value` and `Actions` also take a `locale` of their own, for a part you use outside the bar.
+
+The filters themselves don't change. An operator is saved as `is any of` in every language.
+
+## Translate your own words
+
+The names of columns and options are yours, so make the columns for a language. Keep each `id` and `value` the same:
+
+```ts title="src/translated-columns.ts"
+import { createColumnConfigHelper, type Locale } from '@bazza-ui/filters'
+import { useMemo } from 'react'
+import type { Issue } from './data'
+
+const column = createColumnConfigHelper<Issue>()
+
+export const useIssueColumns = (locale: Locale) =>
+  useMemo(
+    () => [
+      column
+        .text()
+        .id('title')
+        .displayName(locale === 'fr' ? 'Titre' : 'Title')
+        .accessor((issue) => issue.title)
+        .build(),
+    ],
+    [locale],
+  )
+```
+
+With the `useMemo`, the columns are only made again when the language changes.
+
+## What stays in English
+
+Some words are in the parts themselves, and no `locale` changes them:
+
+- The "Search status..." in a list of options
+- The "and" between two numbers
+- Dates, such as "Mar 3, 2026"
+- In the Dropdown Menu version, the search fields and the texts for no results
+
+They're in `components/ui/filter`, so you can change them there.
+
+**In German, Dutch and Chinese, a yes/no filter shows `filters.boolean.is` instead of its operator.** Those two words are missing. Add them the way the next section adds a language.
+
+## Add a language
+
+The parts get their words from `t`, a function in the package that takes a key and a locale. You can't add to it, but you can put one of your own in its place:
+
+```ts title="src/lib/filter-words.ts"
+import { t as translate, type Locale } from '@bazza-ui/filters'
+
+const polish: Record<string, string> = {
+  filter: 'Filtruj',
+  clear: 'Wyczyść',
+  search: 'Szukaj...',
+  noresults: 'Brak wyników.',
+  'filters.option.is': 'to',
+  'filters.option.isNot': 'to nie',
+  'filters.option.isAnyOf': 'to jedno z',
+  'filters.option.isNoneOf': 'to żadne z',
+}
+
+export const t = (key: string, locale: Locale) =>
+  polish[key] ?? translate(key, locale)
+```
+
+Then import `t` from this file instead of `@bazza-ui/filters` in the parts that use it. A word you leave out shows in the bar's `locale`. The keys are all in the package's [English file](https://github.com/bazzalabs/ui/blob/canary/packages/filters/src/locales/en.json).
