@@ -1,0 +1,162 @@
+---
+title: Upgrade from DataTableFilter
+summary: What each prop, type and file of the older component became.
+kind: guide
+covers: []
+---
+
+The first version of Filters was one component, `DataTableFilter`, with all its code copied into your project. Now the logic is a package, and the bar is a set of parts you put together. If you have a folder called `components/data-table-filter`, this page is for you.
+
+Your saved filters keep working. A filter has the same shape, and every operator has the same name.
+
+## The short way
+
+1. Add the new version next to the old one. Nothing is overwritten in `components/data-table-filter`:
+
+   ```npm
+   npx shadcn@latest add {{REGISTRY_URL}}/r/filters
+   ```
+
+   Your project has to be on shadcn's Radix components. Projects that ran the old version are, unless you've moved them since.
+
+2. Make a `FilterBar` out of [the parts](/docs/filters/build-the-bar#put-it-together).
+3. Change the imports, with the tables below.
+4. Change `<DataTableFilter … />` to `<FilterBar … />`. The props have the same names.
+5. Rename `transformOptionFn` to `transformValueToOptionFn` in your columns, and look at each `orderFn`.
+6. Delete `components/data-table-filter`. If you'd changed anything in it, make that change in `components/ui/filter` first.
+
+## The component
+
+`DataTableFilter` had no children. `Filter.Provider` takes the same props, and what you put inside it is the bar:
+
+| `DataTableFilter` | Now |
+| --- | --- |
+| `columns`, `filters`, `actions`, `strategy` | The same props on `Filter.Provider` |
+| `locale` | The same, with six languages in the package |
+| Its layout | `Filter.Root` and what you put in it |
+| Its layout on a small screen | [Yours to write](/docs/filters/build-the-bar#fit-a-small-screen), with `Filter.ListMobileContainer` |
+
+The old bar changed its layout by itself on a small screen. The new one wraps onto more lines, until you write something else.
+
+## The files
+
+Each file in `components/data-table-filter` has one of these in its place:
+
+| File | Now |
+| --- | --- |
+| `index.tsx` | `@bazza-ui/filters` for the hook, `@/components/ui/filter` for the bar |
+| `components/data-table-filter.tsx` | Your `FilterBar` |
+| `components/filter-selector.tsx` | `Filter.Menu`, with `Filter.Trigger` for its button |
+| `components/active-filters.tsx` | `Filter.List`, `Filter.Item`, `Filter.Remove` and `Filter.ListMobileContainer` |
+| `components/filter-subject.tsx` | `Filter.Subject` |
+| `components/filter-operator.tsx` | `Filter.Operator` |
+| `components/filter-value.tsx` | `Filter.Value` |
+| `components/filter-actions.tsx` | `Filter.Actions` |
+| `hooks/use-data-table-filters.tsx` | `@bazza-ui/filters` |
+| `core/filters.ts`, `core/operators.ts`, `core/types.ts` | `@bazza-ui/filters` |
+| `lib/filter-fns.ts`, `lib/helpers.ts`, `lib/array.ts` | `@bazza-ui/filters` |
+| `lib/i18n.ts`, `locales/*.json` | `@bazza-ui/filters` |
+| `integrations/tanstack-table/index.tsx` | `@bazza-ui/filters/tanstack-table` |
+| `integrations/tanstack-table/filter-fns.ts` | Gone. `createTSTColumns` uses its own |
+| `hooks/use-debounce-callback.tsx`, `hooks/use-unmount.tsx`, `ui/debounced-input.tsx` | The same files in `components/ui/filter` |
+| `lib/debounce.ts` | The same file in `components/ui/filter` |
+| `lib/memo.ts` | Gone. It's inside the package |
+
+There are no add-ons any more. `/r/filters/i18n` and `/r/filters/tst` are part of the package.
+
+So this is most of the work in your own files:
+
+```tsx title="src/issue-table.tsx" fragment
+// Before
+import { DataTableFilter, useDataTableFilters } from '@/components/data-table-filter'
+import { createColumnConfigHelper } from '@/components/data-table-filter/core/filters'
+import type { FiltersState } from '@/components/data-table-filter/core/types'
+
+// After
+import {
+  createColumnConfigHelper,
+  type FiltersState,
+  useDataTableFilters,
+} from '@bazza-ui/filters'
+import { FilterBar } from './filter-bar'
+```
+
+## The hook
+
+`useDataTableFilters` has every option it had, with the same names. Two behave differently:
+
+- `onFiltersChange` gets the new filters. It used to get a function that made them from the old ones. `setState` from `useState` takes both, so nothing changes there. A handler of your own that called that function has to stop.
+- With two parameters or more, it gets [the filters before and after](/docs/filters/state#keep-them-yourself).
+
+It has one new option, `entityName`, for [yes/no columns](/docs/filters/columns#yes-or-no). Its actions have the same names, with [`batch`](/docs/filters/actions#make-several-changes-at-once) added.
+
+## The columns
+
+| Before | Now |
+| --- | --- |
+| `.text()`, `.number()`, `.date()`, `.option()`, `.multiOption()` | The same, with `.boolean()` and `.bigint()` added |
+| `.id()`, `.accessor()`, `.displayName()`, `.options()`, `.min()`, `.max()`, `.build()` | The same |
+| `.icon()`, which you had to call | The same, and you can leave it out |
+| `.transformOptionFn()` | `.transformValueToOptionFn()` |
+| `.orderFn((a, b) => …)` with two values of a row | `.orderFn((a, b) => …)` with two options |
+
+The last one can go wrong without an error in JavaScript. If your accessor gave a whole status and you sorted by `a.order`, look the order up by the option's `value`:
+
+```ts title="src/issue-columns.ts"
+column
+  .option()
+  .id('status')
+  .displayName('Status')
+  .accessor((issue) => issue.status.id)
+  .options(statuses.map(({ id, name }) => ({ value: id, label: name })))
+  .orderFn((a, b) => {
+    const order = statuses.map(({ id }) => id)
+    return order.indexOf(a.value) - order.indexOf(b.value)
+  })
+  .build()
+```
+
+`orderFn` also sorts by name or count now, and `.transformOptionsFn()`, `.hidden()`, `.meta()` and `.toggledStateName()` are new. [Options](/docs/filters/options) and [Columns](/docs/filters/columns) have them.
+
+## The types
+
+They're all exported from `@bazza-ui/filters`. Most kept their name, `FiltersState`, `FilterModel`, `Column`, `ColumnConfig` and `ColumnOption` among them. These changed:
+
+| Type | What's different |
+| --- | --- |
+| `TTransformOptionFn` | It's called `TTransformValueToOptionFn` |
+| `TOrderFn` | It takes no type of its own, and compares two `ColumnOption`s |
+| `ColumnConfig['icon']` | Optional, and an element as well as a component |
+| `ColumnDataType` | Has `'boolean'` and `'bigint'` too, so a `switch` over it needs two more cases |
+| `ColumnOption` | Has an optional `count` |
+| `DataTableFilterActions` | Each action takes a `context` as well, and there's `batch` |
+| `Locale` | All six languages. It was `'en'` alone without the add-on |
+
+## The functions
+
+The filter functions, such as `textFilterFn` and `optionFilterFn`, have the same names. So do `getColumn`, `determineNewOperator` and `t`.
+
+The helpers in `core/filters.ts` are methods of a column, which they already were:
+
+| Before | Now |
+| --- | --- |
+| `getColumnOptions(column, …)` | `column.getOptions()` |
+| `getColumnValues(column, …)` | `column.getValues()` |
+| `getFacetedUniqueValues(column, …)` | `column.getFacetedUniqueValues()` |
+| `getFacetedMinMaxValues(column, …)` | `column.getFacetedMinMaxValues()` |
+| `createColumns(…)` | The hook's `columns` |
+
+If you wrote a loop to filter your rows, [`filterData`](/docs/filters/filter-data) can replace it.
+
+## TanStack Table
+
+`createTSTColumns` and `createTSTFilters` work as they did. Import them from the new place:
+
+```ts title="src/table.ts"
+import {
+  createTSTColumns,
+  createTSTFilters,
+} from '@bazza-ui/filters/tanstack-table'
+```
+
+They still need [version 8](/docs/filters/tanstack-table#let-the-table-filter) of TanStack Table.

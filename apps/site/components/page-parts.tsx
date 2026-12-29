@@ -3,12 +3,15 @@ import type { PageMeta, pageComponents, Tier } from '@/lib/page-format'
 import { Example } from './example'
 import { Styled, Unstyled } from './look'
 import { oldPageParts } from './old-page-parts'
+import { Tab, Tabs } from './page-tabs'
 import { prose } from './prose'
 
 /** `<Install>` is no component: `remarkLooks` writes what it stands for. */
 const newPageParts = {
   Example,
   Styled,
+  Tab,
+  Tabs,
   Unstyled,
 } satisfies Record<
   Exclude<(typeof pageComponents)[number], 'Install'>,

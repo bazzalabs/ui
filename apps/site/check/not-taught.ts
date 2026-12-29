@@ -96,4 +96,35 @@ export const notTaught: readonly NotTaught[] = [
       'uniq',
     ],
   },
+  {
+    reason:
+      'Puts one or two values in the right order. The actions, such as `setFilterValue`, do it for you.',
+    names: [
+      'createBigIntFilterValue',
+      'createBigIntRange',
+      'createDateFilterValue',
+      'createDateRange',
+      'createNumberFilterValue',
+      'createNumberRange',
+    ],
+  },
+  {
+    reason:
+      "Sorts options by a column's `orderFn`, which the column does itself.",
+    names: ['applyOrderFns'],
+  },
+  {
+    reason:
+      'What the lists of the Dropdown Menu version of Filters are made of. The reader has those files, and changes a list there.',
+    names: [
+      'Filter.createMultiOptionMenu',
+      'Filter.createOptionItemRenderer',
+      'Filter.createOptionMenu',
+      'Filter.createSelectableMenu',
+      'Filter.createTextFilterItems',
+      'Filter.createTextItemRenderer',
+      'Filter.renderOptionItem',
+      'Filter.renderTextItem',
+    ],
+  },
 ]

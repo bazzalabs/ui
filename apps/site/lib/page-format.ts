@@ -36,6 +36,8 @@ export const pageComponents = [
   'Example',
   'Install',
   'Styled',
+  'Tab',
+  'Tabs',
   'Unstyled',
 ] as const
 

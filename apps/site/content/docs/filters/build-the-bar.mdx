@@ -1,0 +1,286 @@
+---
+title: Build the bar
+summary: Pick a version, put its parts together, and make parts of your own.
+kind: guide
+covers:
+  - Filter.Provider
+  - Filter.Provider.columns
+  - Filter.Provider.filters
+  - Filter.Provider.actions
+  - Filter.Provider.strategy
+  - Filter.Provider.entityName
+  - Filter.Root
+  - Filter.Menu
+  - Filter.Menu.columns
+  - Filter.Menu.filters
+  - Filter.Menu.actions
+  - Filter.Menu.strategy
+  - Filter.Menu.rootProps
+  - Filter.Trigger
+  - Filter.Trigger.hasVisibleFilters
+  - Filter.Trigger.locale
+  - Filter.List
+  - Filter.ListMobileContainer
+  - Filter.Item
+  - Filter.Item.filter
+  - Filter.Item.column
+  - Filter.Subject
+  - Filter.Subject.column
+  - Filter.Subject.entityName
+  - Filter.Operator
+  - Filter.Operator.column
+  - Filter.Operator.filter
+  - Filter.Operator.actions
+  - Filter.Value
+  - Filter.Value.filter
+  - Filter.Value.column
+  - Filter.Value.actions
+  - Filter.Value.strategy
+  - Filter.Value.entityName
+  - Filter.Remove
+  - Filter.Remove.filter
+  - Filter.Remove.actions
+  - Filter.Actions
+  - Filter.Actions.hasFilters
+  - Filter.Actions.actions
+  - Filter.useFilterContext
+  - Filter.useFilterItemContext
+  - Filter.useFilterColumn
+  - Filter.useFilterActions
+  - Filter.useFilterStrategy
+  - Filter.useFilterLocale
+  - Filter.useFilterEntityName
+  - getColumn
+  - Filter.FilterValueDateController
+  - Filter.FilterValueDateController.filter
+  - Filter.FilterValueDateController.column
+  - Filter.FilterValueDateController.actions
+  - Filter.FilterValueDateController.strategy
+  - Filter.FilterValueDateController.locale
+  - Filter.FilterValueNumberController
+  - Filter.FilterValueNumberController.filter
+  - Filter.FilterValueNumberController.column
+  - Filter.FilterValueNumberController.actions
+  - Filter.FilterValueNumberController.strategy
+  - Filter.FilterValueNumberController.locale
+  - Filter.OptionEditorContent
+  - Filter.OptionEditorContent.column
+  - Filter.OptionEditorContent.actions
+  - Filter.OptionEditorContent.filter
+  - Filter.OptionEditorContent.locale
+  - Filter.OptionEditorContent.strategy
+  - Filter.OptionEditorContent.initialValues
+  - Filter.OptionEditorContent.showSeparator
+  - Filter.TextEditorContent
+  - Filter.TextEditorContent.column
+  - Filter.TextEditorContent.actions
+---
+
+The bar is a component you write out of a few parts. The parts come in two versions, with the same names, so you can change your mind with one import.
+
+## Pick a version
+
+Both do the same job. In both, typing finds options too, so "bug" gets you Labels, Bug. They differ in what they're made of, and in how the menu moves:
+
+<Tabs>
+<Tab name="Default">
+
+Made of shadcn's Popover and Command. Picking a column swaps the menu for its values.
+
+```npm
+npx shadcn@latest add {{REGISTRY_URL}}/r/filters
+```
+
+Import it from `@/components/ui/filter`.
+
+It needs shadcn on Radix, from `shadcn init -b radix`. **In a shadcn project on Base UI, it fails the type check.**
+
+<Example name="filters/issues" height="30rem" summary="The default version above a table of issues." />
+
+</Tab>
+<Tab name="Dropdown Menu">
+
+Made of our own [Dropdown Menu](/docs/dropdown-menu). Each column opens a submenu beside the menu when you point at it. It works on Radix and on Base UI.
+
+```npm
+npx shadcn@latest add {{REGISTRY_URL}}/r/filters/dropdown-menu
+```
+
+Import it from `@/components/ui/filter/dropdown-menu`.
+
+- **It breaks beside shadcn's own dropdown menu.** This version adds `components/ui/dropdown-menu/index.tsx`, and shadcn's `components/ui/dropdown-menu.tsx` is found first. Rename shadcn's file, and the imports of it, before you add this.
+- **Clicking a column with a mouse closes its submenu**, since pointing at it has opened it already.
+- [Hidden columns](/docs/filters/columns#hide-a-column-from-the-menu) show in its menu.
+- Picking a [yes/no column](/docs/filters/columns#yes-or-no) does nothing.
+
+<Example name="filters/dropdown-menu" height="30rem" summary="The version made of Dropdown Menu above the same table." />
+
+</Tab>
+</Tabs>
+
+## Put it together
+
+This is a whole bar. Give it what `useDataTableFilters` returns, as in `<FilterBar {...bar} />`:
+
+```tsx title="src/filter-bar.tsx"
+import { Filter, type FilterProviderProps } from '@/components/ui/filter'
+
+export function FilterBar<Row>(
+  props: Omit<FilterProviderProps<Row>, 'children'>,
+) {
+  return (
+    <Filter.Provider {...props}>
+      <Filter.Root>
+        <div className="flex flex-1 flex-wrap gap-2">
+          <Filter.Menu />
+          <Filter.List>
+            {({ filter, column }) => (
+              <Filter.Item filter={filter} column={column}>
+                <Filter.Subject />
+                <Filter.Operator />
+                <Filter.Value />
+                <Filter.Remove />
+              </Filter.Item>
+            )}
+          </Filter.List>
+        </div>
+        <Filter.Actions />
+      </Filter.Root>
+    </Filter.Provider>
+  )
+}
+```
+
+| Part | What it does |
+| --- | --- |
+| `Provider` | Hands the hook's `columns`, `filters`, `actions`, `strategy` and `entityName` to the rest. It draws nothing |
+| `Root` | The row around everything |
+| `Menu` | The button and the menu that adds a filter |
+| `List` | Runs its function for each filter |
+| `Item` | The box around one filter. It needs the `filter` and its `column` |
+| `Subject` | The column's icon and name |
+| `Operator` | The operator, and a menu to change it |
+| `Value` | The value, and a popup to change it |
+| `Remove` | Takes the filter away |
+| `Actions` | Clears every filter. It's hidden while there are none, unless you set `hasFilters` |
+
+Each part finds what it needs in the parts around it. `Subject`, `Operator`, `Value` and `Remove` read the `Item`, and the rest read the `Provider`. You can put them in any order, or leave some out.
+
+You can also pass the same things as props. `<Filter.Remove filter={filter} />` works outside an `Item`, and `<Filter.Menu columns={some} />` offers only some of the columns. The [API reference](/docs/reference/filters-component) has every prop of every part.
+
+## Leave out a filter
+
+Return `null` for a filter you don't want in the bar. This keeps the ones on [hidden columns](/docs/filters/columns#hide-a-column-from-the-menu) out of sight:
+
+```tsx title="src/filter-bar.tsx"
+<Filter.List>
+  {({ filter, column }) =>
+    column.hidden ? null : (
+      <Filter.Item filter={filter} column={column}>
+        <Filter.Subject />
+        <Filter.Operator />
+        <Filter.Value />
+      </Filter.Item>
+    )
+  }
+</Filter.List>
+```
+
+`Actions` still clears that filter, and still shows for it. For a filter that has to stay, filter those rows before the bar sees them.
+
+**`List` throws when a filter's column isn't in `columnsConfig`.** That happens with filters someone saved before you removed a column. [Filter state](/docs/filters/state#drop-what-no-longer-exists) shows how to drop them.
+
+## Use your own button
+
+The menu's button is its child. `Trigger` is the usual one, and its children are what's on it:
+
+```tsx title="src/filter-bar.tsx"
+<Filter.Menu>
+  <Filter.Trigger className="h-9">Add a filter</Filter.Trigger>
+</Filter.Menu>
+```
+
+Without children of its own, `Trigger` shows an icon and the word "Filter" in its `locale`. With `hasVisibleFilters` it shows the icon alone, which `Menu` sets once there's a filter.
+
+`rootProps` go to the popup under the menu, so you can open it from code:
+
+```tsx title="src/filter-bar.tsx"
+<Filter.Menu rootProps={{ open, onOpenChange: setOpen }} />
+```
+
+## Fit a small screen
+
+Filters wrap onto new lines by default. To keep them on one line that scrolls sideways, put the `List` in a `ListMobileContainer`, with the menu above it:
+
+```tsx title="src/filter-bar.tsx"
+<Filter.Root className="flex-col">
+  <div className="flex gap-2">
+    <Filter.Menu />
+    <Filter.Actions />
+  </div>
+  <Filter.ListMobileContainer>
+    <Filter.List>
+      {({ filter, column }) => (
+        <Filter.Item filter={filter} column={column}>
+          <Filter.Subject />
+          <Filter.Operator />
+          <Filter.Value />
+          <Filter.Remove />
+        </Filter.Item>
+      )}
+    </Filter.List>
+  </Filter.ListMobileContainer>
+</Filter.Root>
+```
+
+`Root` has `data-mobile="true"` on a screen under 1,024 pixels wide, for the classes that differ there.
+
+## Make a part of your own
+
+Any component inside the `Provider` can read the bar. `Filter.useFilterContext` gives all of it, so this says how many filters there are:
+
+```tsx title="src/filter-count.tsx"
+'use client'
+
+import { Filter } from '@/components/ui/filter'
+
+export function FilterCount() {
+  const { filters } = Filter.useFilterContext()
+  return <span>{filters.length} filters</span>
+}
+```
+
+There's a hook for each piece as well: `useFilterActions`, `useFilterStrategy`, `useFilterLocale`, `useFilterEntityName`, and `useFilterColumn('status')` for one column. Inside an `Item`, `useFilterItemContext` also has the `filter` and `column` it's about. Outside one it gives `null`.
+
+`getColumn(columns, id)` from `@bazza-ui/filters` finds a column too, and throws when there's none.
+
+`FilterValueDateController` is the calendar in a date's popup, and `FilterValueNumberController` the number fields. This shows the calendar in the page, for as long as there's a filter on the due date:
+
+```tsx title="src/due-date.tsx"
+'use client'
+
+import type { Column, FilterModel } from '@bazza-ui/filters'
+import { Filter } from '@/components/ui/filter'
+
+interface DueDateProps {
+  filter: FilterModel<'date'>
+  column: Column<unknown, 'date'>
+}
+
+export function DueDate({ filter, column }: DueDateProps) {
+  const { actions, strategy, locale } = Filter.useFilterContext()
+  return (
+    <Filter.FilterValueDateController
+      filter={filter}
+      column={column}
+      actions={actions}
+      strategy={strategy}
+      locale={locale}
+    />
+  )
+}
+```
+
+The Dropdown Menu version exports the other two as well, `OptionEditorContent` and `TextEditorContent`. They take the same props, and go in the `Popup` of a [Dropdown Menu](/docs/dropdown-menu) of your own. In the first, `initialValues` are the options to put on top, and `showSeparator` draws a line under them.
+
+To change a part more than its props allow, edit its file in `components/ui/filter`.

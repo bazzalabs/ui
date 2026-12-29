@@ -1,0 +1,135 @@
+---
+title: Options
+summary: Give a column its list of options, from your code, your rows or your server.
+kind: guide
+covers:
+  - createColumnConfigHelper.options
+  - createColumnConfigHelper.transformValueToOptionFn
+  - createColumnConfigHelper.transformOptionsFn
+  - createColumnConfigHelper.orderFn
+  - useDataTableFilters.options
+---
+
+An `option` or `multiOption` column has a list to pick from. Here the statuses are written out, with icons, and the people come from the rows:
+
+<Example name="filters/options" summary="A filter bar with two columns. Status has three options with icons, and Assignee has the people found in the rows, from A to Z." />
+
+## Write them out
+
+If you know the options, pass them to `options`. `column` is the helper from [Columns](/docs/filters/columns#make-a-column), and each status here is [an object with an `id`](/docs/filters/columns#read-an-object):
+
+```ts title="src/issue-columns.ts"
+column
+  .option()
+  .id('status')
+  .displayName('Status')
+  .accessor((issue) => issue.status.id)
+  .options([
+    { value: 'todo', label: 'Todo' },
+    { value: 'in-progress', label: 'In progress' },
+    { value: 'done', label: 'Done' },
+  ])
+  .build()
+```
+
+`value` is what the accessor gives and what the filter keeps. `label` is what people read. An option can also have an `icon`, a component or an element, as a column does.
+
+An option no row has shows too, so people can see there's nothing with it.
+
+## Take them from the rows
+
+When every row is in the browser, the column can find its own options. Say how to turn a value into one with `transformValueToOptionFn`:
+
+```ts title="src/issue-columns.ts"
+column
+  .option()
+  .id('assignee')
+  .displayName('Assignee')
+  .accessor((issue) => issue.assignee?.id ?? 'nobody')
+  .transformValueToOptionFn((id) => ({
+    value: id,
+    label: people.find((person) => person.id === id)?.name ?? 'Nobody',
+  }))
+  .build()
+```
+
+It gets one value, not a whole row. For a `multiOption` column that's one label, not the list of them.
+
+**A column without `options` and without this function throws when its options are first needed.** With `strategy: 'server'` a column can't look at the rows, so there it always needs options.
+
+## Load them
+
+When the options come from a request, give them to the hook instead. The key is the column's `id`:
+
+```tsx title="src/issue-table.tsx"
+'use client'
+
+import { type ColumnOption, useDataTableFilters } from '@bazza-ui/filters'
+import { useEffect, useState } from 'react'
+import { issues } from './data'
+import { FilterBar } from './filter-bar'
+import { issueColumns } from './issue-columns'
+
+type Loaded = Record<'status' | 'labels', ColumnOption[]>
+
+export function IssueTable() {
+  const [options, setOptions] = useState<Loaded>({ status: [], labels: [] })
+  useEffect(() => {
+    fetch('/api/options')
+      .then((response) => response.json())
+      .then(setOptions)
+  }, [])
+
+  const bar = useDataTableFilters({
+    strategy: 'client',
+    data: issues,
+    columnsConfig: issueColumns,
+    options,
+  })
+  return <FilterBar {...bar} />
+}
+```
+
+The hook's `options` replace the ones on the column. While they load, pass an empty list for each column, and the menu says there are no results.
+
+**A column that's missing from `options` keeps what its own config says.** If that has no options either, the column throws, so name every such column from the start.
+
+Keep the object the same between renders, in state or a `useMemo`. A new one rebuilds every column.
+
+## Put them in order
+
+Options show in the order you give them, or the order their values turn up in the rows. Sort them by `label` or by `count`:
+
+```ts title="src/issue-columns.ts"
+column
+  .multiOption()
+  .id('labels')
+  .displayName('Labels')
+  .accessor((issue) => issue.labels.map((label) => label.id))
+  .options(labels.map(({ id, name }) => ({ value: id, label: name })))
+  .orderFn(['count', 'desc'], ['label', 'asc'])
+  .build()
+```
+
+This puts the label most issues have first, and sorts labels with the same count by name. For one rule, `.orderFn('label', 'asc')` is enough. For an order of your own, pass a function that compares two options, as for an array's `sort`.
+
+The options people have already picked come first when the list opens.
+
+## Change the list at the end
+
+`transformOptionsFn` gets the finished list, sorted and with a `count` on each option, and gives back the one to show. This leaves out the labels nothing has:
+
+```ts title="src/issue-columns.ts"
+column
+  .multiOption()
+  .id('labels')
+  .displayName('Labels')
+  .accessor((issue) => issue.labels.map((label) => label.id))
+  .options(labels.map(({ id, name }) => ({ value: id, label: name })))
+  .transformOptionsFn((options) =>
+    options.filter((option) => (option.count ?? 0) > 0),
+  )
+  .build()
+```
+
+[Counts and ranges](/docs/filters/counts-and-ranges) says where the counts come from.

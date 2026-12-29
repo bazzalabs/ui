@@ -9,7 +9,7 @@ import { describe, expect, test } from 'vitest'
 import { Example } from '../components/example'
 import { pageParts } from '../components/page-parts'
 import { mdxOptions } from '../lib/mdx-options'
-import type { Look } from '../lib/menus'
+import { type Look, toUnstyled } from '../lib/menus'
 import { newPageMeta } from '../lib/page-format'
 
 const pages = defineCollections({
@@ -79,6 +79,29 @@ describe('a new page', () => {
     expect(markdown).toMatch(/dropdown-menu-preview'\n\nexport const zoom/)
     expect(markdown).not.toContain('focus-start')
   })
+
+  test('shows one tab at a time, and has them all in its markdown', async () => {
+    const { body: Body, _exports, components } = await loadPage()
+    const page = parse(
+      <Body components={{ ...components, Example: () => null }} />,
+    )
+    const names = [...page.querySelectorAll('.page-tabs [role=tab]')]
+    expect(names.map((tab) => tab.textContent)).toEqual([
+      'Checkboxes',
+      'Radios',
+    ])
+    expect(page.textContent).toContain('Pick several rows.')
+    expect(page.textContent).not.toContain('Pick one row.')
+
+    const Markdown = _exports._markdown as ComponentType<{
+      components: MDXComponents
+    }>
+    expect(
+      await renderToMarkdown(<Markdown components={components} />),
+    ).toContain(
+      '**Checkboxes**\n\nPick several rows.\n\n**Radios**\n\nPick one row.',
+    )
+  })
 })
 
 test("an example has each look's own files, and folds what isn't in focus", async () => {
@@ -99,5 +122,31 @@ test("an example has each look's own files, and folds what isn't in focus", asyn
     rest.remove()
   expect(folded.querySelector('[data-only=styled] pre')?.textContent).toMatch(
     /^<DropdownMenu.Item[\s\S]*Delete\n<\/DropdownMenu.Item>\s*$/,
+  )
+})
+
+test('an example has the files it shares with others, as if they were its own', async () => {
+  const page = parse(
+    await Example({ name: 'filters/server', summary: 'A filter bar.' }),
+  )
+  const names = [...page.querySelectorAll('[role=tab]')]
+  expect(names.map((tab) => tab.textContent)).toEqual([
+    'index.tsx',
+    'server.ts',
+    'columns.ts',
+    'filter-bar.tsx',
+    'issue-table.tsx',
+    'data.ts',
+  ])
+  expect(page.textContent).toContain("from './columns'")
+  expect(page.textContent).not.toContain("'../")
+})
+
+test('an import of a styled menu becomes the unstyled one, in either kind of quotes', () => {
+  expect(toUnstyled(`from '@/components/ui/select-preview'`)).toBe(
+    `from '@bazza-ui/react/select'`,
+  )
+  expect(toUnstyled(`from "@/components/ui/select-preview"`)).toBe(
+    `from "@bazza-ui/react/select"`,
   )
 })

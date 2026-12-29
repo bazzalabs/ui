@@ -589,7 +589,7 @@
     background: var(--tile);
   }
 
-  :is(.code-block, .code-tabs, .table-scroll, .example) + .md-p {
+  :is(.code-block, .code-tabs, .page-tabs, .table-scroll, .example) + .md-p {
     margin-block-start: 1.25rem;
   }
 
@@ -622,6 +622,10 @@
 
   .tab:focus-visible {
     outline-offset: -2px;
+  }
+
+  .page-tabs {
+    margin-block-start: 1.25rem;
   }
 
   .tier-switch {
@@ -771,6 +775,8 @@
   }
 
   .md-td:first-child {
+    /* On a phone, `multiOption` stays on one line. */
+    min-inline-size: 8rem;
     color: var(--ink);
   }
 

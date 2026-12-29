@@ -47,6 +47,19 @@ Give it a value:
 .Item { color: red }
 \`\`\`
 
+<Tabs>
+<Tab name="Default">
+
+Rows come from \`cmdk\`.
+
+</Tab>
+<Tab name="Dropdown Menu">
+
+Rows come from our menu.
+
+</Tab>
+</Tabs>
+
 Press <kbd>Enter</kbd> to pick it. See [adding one](#add-an-item).`
   expect(checkPage(page(body)).problems).toEqual([])
 })
@@ -120,6 +133,22 @@ test.each<[string, string, string]>([
     'sales-word',
   ],
   ['a menu that cannot be installed', '<Install menu="menubar" />', 'install'],
+  ['a tab on its own', '<Tab name="One">\n\nOne.\n\n</Tab>', 'tabs'],
+  [
+    'a single tab',
+    '<Tabs>\n<Tab name="One">\n\nOne.\n\n</Tab>\n</Tabs>',
+    'tabs',
+  ],
+  [
+    'text beside the tabs',
+    '<Tabs>\n<Tab name="One">\n\nOne.\n\n</Tab>\n\nTwo.\n\n</Tabs>',
+    'tabs',
+  ],
+  [
+    'two tabs with one name',
+    '<Tabs>\n<Tab name="One">\n\nOne.\n\n</Tab>\n<Tab name="One">\n\nTwo.\n\n</Tab>\n</Tabs>',
+    'tabs',
+  ],
   ['markdown that cannot be read', '<Styled>Open', 'mdx'],
 ])('%s is a problem', (_, body, rule) => {
   expect(rules(body)).toContain(rule)

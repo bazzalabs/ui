@@ -1,0 +1,192 @@
+---
+title: Filter on a server
+summary: Send the filters with your request, and show the rows that come back.
+kind: guide
+covers:
+  - useDataTableFilters.strategy
+  - useDataTableFilters.data
+---
+
+When there are too many rows to load, your server does the filtering. The bar stays the same. In this example every answer takes 0.7 seconds:
+
+<Example name="filters/server" height="30rem" summary="The same table of issues, where the rows and the options come from a pretend server. The rows go pale while new ones load." />
+
+Three things change from the table in [Quick start](/docs/filters/quick-start):
+
+- `strategy` is `'server'`, so the bar never looks in the rows for options or counts.
+- `data` is only the rows on the screen, and you draw them as they are, without `filterData`.
+- The options come from you, in the columns or from a request.
+
+## Load the rows
+
+Any way of fetching works, as long as it runs again when the filters change. This uses TanStack Query, which also keeps the old rows on the screen while the new ones load:
+
+```npm
+npm install @tanstack/react-query
+```
+
+It needs a provider around your app, in `main.tsx` for Vite:
+
+```tsx title="src/main.tsx"
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import { IssueTable } from './issue-table'
+
+const queries = new QueryClient()
+
+createRoot(document.getElementById('root') as HTMLElement).render(
+  <QueryClientProvider client={queries}>
+    <IssueTable />
+  </QueryClientProvider>,
+)
+```
+
+Keep the filters in state, and make them part of the `queryKey`. A new key means a new request:
+
+```tsx title="src/issue-table.tsx"
+'use client'
+
+import { type FiltersState, useDataTableFilters } from '@bazza-ui/filters'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import type { Issue } from './data'
+import { FilterBar } from './filter-bar'
+import { issueColumns } from './issue-columns'
+
+const none: Issue[] = []
+
+async function fetchIssues(filters: FiltersState): Promise<Issue[]> {
+  const response = await fetch('/api/issues', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(filters),
+  })
+  if (!response.ok) throw new Error('The issues did not load')
+  return response.json()
+}
+
+export function IssueTable() {
+  const [filters, setFilters] = useState<FiltersState>([])
+  const { data = none, isPending } = useQuery({
+    queryKey: ['issues', filters],
+    queryFn: () => fetchIssues(filters),
+    placeholderData: keepPreviousData,
+  })
+  const bar = useDataTableFilters({
+    strategy: 'server',
+    data,
+    columnsConfig: issueColumns,
+    filters,
+    onFiltersChange: setFilters,
+  })
+
+  return (
+    <>
+      <FilterBar {...bar} />
+      {isPending ? (
+        <p>Loading issues…</p>
+      ) : (
+        <ul>
+          {data.map((issue) => (
+            <li key={issue.id}>{issue.title}</li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+```
+
+`none` is outside the component on purpose. A new `[]` on every render would rebuild every column.
+
+The bar waits half a second after someone types a number, and text has a wait too. You don't need one of your own.
+
+## Load the options
+
+**With `strategy: 'server'`, an option column without options throws.** Write them in the column, or pass what you load to the hook's `options`. Until it's there, give each column an empty list:
+
+```tsx title="src/issue-table.tsx"
+const noOptions = { status: [], labels: [] }
+
+const loaded = useQuery({
+  queryKey: ['options'],
+  queryFn: () => fetch('/api/options').then((response) => response.json()),
+})
+const bar = useDataTableFilters({
+  strategy: 'server',
+  data: issues,
+  columnsConfig: issueColumns,
+  options: loaded.data ?? noOptions,
+  filters,
+  onFiltersChange: setFilters,
+})
+```
+
+Put `noOptions` outside the component too. In the default version of the bar, every option now says 0. [Send the counts too](/docs/filters/counts-and-ranges#send-them-from-a-server), and it says how many rows have it.
+
+## Read the filters on the server
+
+The request has the list of filters as JSON, so its dates are strings. Never trust it as it is: check it with a function like [`readFilters`](/docs/filters/state#drop-what-no-longer-exists), which also makes the dates.
+
+If the server has its rows in memory, `filterData` works there too. This is a route in Next.js:
+
+```ts title="src/app/api/issues/route.ts"
+import { filterData } from '@bazza-ui/filters'
+import { issues } from '../../../data'
+import { readFilters } from '../../../read-filters'
+
+export async function POST(request: Request) {
+  const filters = readFilters(await request.json())
+  return Response.json(filterData(issues, filters))
+}
+```
+
+## Turn them into a query
+
+For a database, turn each filter into a condition and join them with `AND`. This makes SQL, with the values kept apart from the text:
+
+```ts title="server/conditions.ts"
+import type { FilterModel, FiltersState } from '@bazza-ui/filters'
+
+/** The columns people can filter by, and their names in the database. */
+const names = new Map([
+  ['title', 'title'],
+  ['status', 'status_id'],
+  ['estimate', 'estimate'],
+])
+
+function condition({ columnId, operator, values }: FilterModel) {
+  const name = names.get(columnId)
+  if (!name) throw new Error(`Nobody can filter by ${columnId}`)
+  const marks = values.map(() => '?').join(', ')
+  switch (operator) {
+    case 'contains':
+      return { sql: `${name} LIKE ?`, values: [`%${values[0]}%`] }
+    case 'is':
+    case 'is any of':
+      return { sql: `${name} IN (${marks})`, values }
+    case 'is not':
+    case 'is none of':
+      return { sql: `${name} NOT IN (${marks})`, values }
+    case 'is less than':
+      return { sql: `${name} < ?`, values }
+    case 'is between':
+      return { sql: `${name} BETWEEN ? AND ?`, values }
+    default:
+      throw new Error(`"${operator}" isn't written yet`)
+  }
+}
+
+export function where(filters: FiltersState) {
+  const conditions = filters.map(condition)
+  return {
+    sql: conditions.map(({ sql }) => sql).join(' AND ') || 'TRUE',
+    values: conditions.flatMap(({ values }) => values),
+  }
+}
+```
+
+The map does two jobs: it gives a column its name in the database, and it stops anyone from asking for one you didn't list.
+
+Add a case for each operator your columns have. [Operators](/docs/filters/operators#the-full-table) has them all. "Is" on a date means the whole day, so compare with its start and its end.
