@@ -4,32 +4,46 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu } from '@/registry/ui/dropdown-menu'
 
-export default function DropdownMenuBasic() {
+export default function IssueActions() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger render={<Button variant="outline" />}>
-        Actions
+        Issue actions
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Positioner>
           <DropdownMenu.Popup>
             <DropdownMenu.Surface>
-              <DropdownMenu.Input />
               <DropdownMenu.List>
-                <DropdownMenu.Empty />
                 {/* focus-start */}
                 <DropdownMenu.Item
-                  onSelect={() => toast('Copied to clipboard')}
+                  value="Duplicate"
+                  shortcut="d"
+                  onSelect={() => toast('Issue duplicated')}
                 >
-                  Copy
-                </DropdownMenu.Item>
-                <DropdownMenu.Item onSelect={() => toast('Cut to clipboard')}>
-                  Cut
+                  Duplicate
+                  <DropdownMenu.Shortcut />
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
-                  onSelect={() => toast('Pasted from clipboard')}
+                  value="Copy link"
+                  shortcut="c"
+                  onSelect={() => toast('Link copied')}
                 >
-                  Paste
+                  Copy link
+                  <DropdownMenu.Shortcut />
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item
+                  value="Archive"
+                  onSelect={() => toast('Issue archived')}
+                >
+                  Archive
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  value="Delete"
+                  onSelect={() => toast('Issue deleted')}
+                >
+                  Delete
                 </DropdownMenu.Item>
                 {/* focus-end */}
               </DropdownMenu.List>

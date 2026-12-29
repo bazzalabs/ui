@@ -159,20 +159,6 @@ function flattenExamples(
 const examples = {
   components: defineExamples('components', {
     'dropdown-menu': {
-      basic: ex(() => import('@/registry/examples/styled/dropdown-menu/basic')),
-      'close-on-click': ex(
-        () => import('@/registry/examples/styled/dropdown-menu/close-on-click'),
-      ),
-      'detached-triggers': ex(
-        () =>
-          import('@/registry/examples/styled/dropdown-menu/detached-triggers'),
-      ),
-      'link-item': ex(
-        () => import('@/registry/examples/styled/dropdown-menu/link-item'),
-      ),
-      'hidden-input': ex(
-        () => import('@/registry/examples/styled/dropdown-menu/hidden-input'),
-      ),
       checkbox: ex(
         () => import('@/registry/examples/styled/dropdown-menu/checkbox'),
       ),
@@ -198,10 +184,6 @@ const examples = {
           import(
             '@/registry/examples/styled/dropdown-menu/linear-subpage-label-creation'
           ),
-      ),
-      search: ex(
-        () => import('@/registry/examples/styled/dropdown-menu/search'),
-        { extraFiles: ['data.ts'] },
       ),
       'deep-search': ex(
         () => import('@/registry/examples/styled/dropdown-menu/deep-search'),
@@ -265,38 +247,6 @@ const examples = {
       ),
 
       // Guide snippets: flat files with stable slash-namespaced public names
-      'guides/your-first-menu/surface-hidden-input': ex(
-        () =>
-          import(
-            '@/registry/examples/styled/dropdown-menu/guides/your-first-menu/surface-hidden-input'
-          ),
-        {
-          name: 'guides/dropdown-menu/your-first-menu/surface-hidden-input',
-          files: [
-            'dropdown-menu/guides/your-first-menu/surface-hidden-input.tsx',
-          ],
-        },
-      ),
-      'guides/your-first-menu/01-initial': ex(
-        () =>
-          import(
-            '@/registry/examples/styled/dropdown-menu/guides/your-first-menu/items-01'
-          ),
-        {
-          name: 'guides/dropdown-menu/your-first-menu/01-initial',
-          files: ['dropdown-menu/guides/your-first-menu/items-01.tsx'],
-        },
-      ),
-      'guides/your-first-menu/items-02': ex(
-        () =>
-          import(
-            '@/registry/examples/styled/dropdown-menu/guides/your-first-menu/items-02'
-          ),
-        {
-          name: 'guides/dropdown-menu/your-first-menu/items-02',
-          files: ['dropdown-menu/guides/your-first-menu/items-02.tsx'],
-        },
-      ),
     },
 
     select: {

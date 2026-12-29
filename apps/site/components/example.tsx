@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { createHighlights } from 'fumadocs-core/highlight/highlights'
 import { asMarkdown } from 'fumadocs-core/server'
 import { toHtml } from 'hast-util-to-html'
+import { Fragment } from 'react'
 import { foldable, readFocus } from '@/lib/code-lines'
 import { type Look, looks, menus, styledFile } from '@/lib/menus'
 import { ExampleCode, ExampleView } from './example-view'
@@ -84,9 +85,14 @@ export async function Example({ name, summary, height }: ExampleProps) {
       <>
         <p>Example: {summary}</p>
         {first.files.map(({ name, lang, code }) => (
-          <pre key={name} data-lang={lang}>
-            {code}
-          </pre>
+          <Fragment key={name}>
+            {first.files.length > 1 && (
+              <p>
+                <code>{name}</code>:
+              </p>
+            )}
+            <pre data-lang={lang}>{code}</pre>
+          </Fragment>
         ))}
       </>
     )

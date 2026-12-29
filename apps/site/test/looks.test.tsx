@@ -98,6 +98,6 @@ test("an example has each look's own files, and folds what isn't in focus", asyn
   for (const rest of folded.querySelectorAll('.code-rest, .code-indent'))
     rest.remove()
   expect(folded.querySelector('[data-only=styled] pre')?.textContent).toMatch(
-    /^<DropdownMenu.Item[\s\S]*Paste\n<\/DropdownMenu.Item>\s*$/,
+    /^<DropdownMenu.Item[\s\S]*Delete\n<\/DropdownMenu.Item>\s*$/,
   )
 })

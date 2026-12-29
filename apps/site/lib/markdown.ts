@@ -13,7 +13,7 @@ export const markdownUrl = (page: Page) => `${page.url}.md`
 /** Points a link to another page at its markdown, so an agent that follows it stays in markdown. */
 const linkToMarkdown = (body: string) =>
   body.replace(
-    /(\]\()\/docs\/([\w/-]+)((?:#[\w-]+)?\))/g,
+    /(\]\()\/docs\/([\w/-]+)((?:#[\w.-]+)?\))/g,
     (link, before, address, after) => {
       const slug = address.split('/')
       const page =

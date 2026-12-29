@@ -200,7 +200,7 @@ describe('an older address', () => {
     return found ? follow(found.destination, isNew) : address
   }
   const isPage = (address: string) =>
-    findPage(address.split('/').slice(2)) !== undefined
+    findPage(address.replace(/\?.*/, '').split('/').slice(2)) !== undefined
 
   // Every address the old site's sidebar and redirects had.
   test.each([

@@ -6,7 +6,7 @@ export const GITHUB = 'https://github.com/kianbazza/ui'
 export const docs = {
   start: '/docs/introduction',
   filters: '/docs/filters/introduction',
-  'dropdown-menu': '/docs/components/dropdown-menu',
+  'dropdown-menu': '/docs/dropdown-menu',
   'command-menu': '/docs/components/command-menu',
   'suggestion-menu': '/docs/components/suggestion-menu',
   select: '/docs/select',

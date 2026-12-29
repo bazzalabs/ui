@@ -5,11 +5,11 @@ import { DropdownMenu } from '@bazza-ui/react/dropdown-menu'
 import { toast } from 'sonner'
 import styles from './index.module.css'
 
-export default function DropdownMenuBasic() {
+export default function IssueActions() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className={styles.Trigger}>
-        Actions
+        Issue actions
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Positioner
@@ -19,32 +19,40 @@ export default function DropdownMenuBasic() {
         >
           <DropdownMenu.Popup className={styles.Popup}>
             <DropdownMenu.Surface>
-              <DropdownMenu.Input
-                className={styles.Input}
-                placeholder="Search..."
-              />
               <DropdownMenu.List className={styles.List}>
-                <DropdownMenu.Empty className={styles.Empty}>
-                  No matching options.
-                </DropdownMenu.Empty>
                 {/* focus-start */}
                 <DropdownMenu.Item
                   className={styles.Item}
-                  onSelect={() => toast('Copied to clipboard')}
+                  value="Duplicate"
+                  shortcut="d"
+                  onSelect={() => toast('Issue duplicated')}
                 >
-                  Copy
+                  Duplicate
+                  <DropdownMenu.Shortcut className={styles.Shortcut} />
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   className={styles.Item}
-                  onSelect={() => toast('Cut to clipboard')}
+                  value="Copy link"
+                  shortcut="c"
+                  onSelect={() => toast('Link copied')}
                 >
-                  Cut
+                  Copy link
+                  <DropdownMenu.Shortcut className={styles.Shortcut} />
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator className={styles.Separator} />
+                <DropdownMenu.Item
+                  className={styles.Item}
+                  value="Archive"
+                  onSelect={() => toast('Issue archived')}
+                >
+                  Archive
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   className={styles.Item}
-                  onSelect={() => toast('Pasted from clipboard')}
+                  value="Delete"
+                  onSelect={() => toast('Issue deleted')}
                 >
-                  Paste
+                  Delete
                 </DropdownMenu.Item>
                 {/* focus-end */}
               </DropdownMenu.List>

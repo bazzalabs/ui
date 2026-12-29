@@ -1,24 +1,43 @@
 ---
 title: Introduction
-summary: bazza/ui is a collection of React components and hooks to build your own component library.
+summary: What bazza/ui has in it, and which part you need.
+kind: concept
+covers: []
 ---
 
-## What is bazza/ui?
+bazza/ui is a set of opinionated React components: six menus, a filter bar and a video player. They're for apps that have outgrown the basic ones.
 
-bazza/ui is a collection of React components and hooks that you can use to build your own component library.
+Open this menu and type “a11y”. It finds Accessibility, which has that as a keyword:
 
-We are building on top of **shadcn/ui**, which you can [learn more about here](https://ui.shadcn.com/docs).
+<Example name="dropdown-menu/search" summary="A button that opens a list of labels with a search field above it." />
 
-We do not intend to provide primitive components already available in shadcn/ui. In fact, we are using shadcn/ui to provide the primitive components that we need to build our own components.
+The menu does the matching, the arrow keys and the placement. You write the rows and say what each one does.
 
-We are currently in the early stages of development, so expect things to change frequently. We welcome any [feedback](/docs/feedback) or contributions to help us improve.
+## Menus
 
-## What components are offered?
+The six menus share their parts. Learn one, and you know them all:
 
-Currently, we provide a single component: a **data table filter** component — heavily inspired by the look, feel & functionality found in [Linear](https://linear.app/homepage).
+- [Dropdown Menu](/docs/dropdown-menu): choose an action or a setting from a button.
+- [Command Menu](/docs/command-menu): type a few letters and run anything in your app.
+- [Suggestion Menu](/docs/suggestion-menu): type `:` or `@` mid-sentence and pick from a list.
+- [Select](/docs/select): choose one value from a list, or several.
+- [Context Menu](/docs/context-menu): right-click something to see its actions.
+- [Combobox](/docs/combobox): start typing a value, then pick it.
 
-## Why a whole site for a single component?
+If two of them could work, [Choose a menu](/docs/choose-a-menu) helps you decide.
 
-We have set up the scaffolding to support multiple components, if the need arises.
+## Filters
 
-For now, we have the data table filter component, but we are open to adding more down the road, depending on the interest/demand expressed by the community.
+[Filters](/docs/filters/introduction) is a filter bar that reads like a sentence: “Status is any of Todo, In progress”. Click the middle to make it “is none of”, or the end to pick other statuses. Use it on a table, a chart or a list.
+
+## Video Player
+
+[Video Player](/docs/video-player) is the parts of a player: the play button, the seek bar, captions, fullscreen. You arrange them over your own film.
+
+## Styled or unstyled
+
+A styled component is a file in your project, written with Tailwind, that you change like your own code. An unstyled one is a package without any CSS, and you bring yours.
+
+The menus come both ways, with the same parts. Filters is styled and Video Player is unstyled. The switch at the top of a page shows its code and examples one way or the other.
+
+[Installation](/docs/installation) puts your first menu on a page. Everything here is free and MIT licensed.

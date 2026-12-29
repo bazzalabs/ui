@@ -24,6 +24,7 @@ const inTiers = ['dropdown-menu', 'command-menu', 'suggestion-menu']
 export const redirects = (isNew: (page: string) => boolean): Redirects => [
   to('/docs', '/docs/introduction'),
   ...moved('/docs/intro', '/docs/introduction'),
+  ...moved('/docs/getting-started', '/docs/installation'),
   to('/llms.mdx/docs/:path+', '/docs/:path+.md'),
   to('/docs/primitives', '/docs/components'),
   to('/filters', '/docs/data-table-filter'),

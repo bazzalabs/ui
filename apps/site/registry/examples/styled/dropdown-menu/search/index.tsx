@@ -1,51 +1,43 @@
 'use client'
 
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { DropdownMenu } from '@/registry/ui/dropdown-menu'
-import { LABEL_STYLES_BG, labelData, type TW_COLOR } from './data'
+import { labels } from './data'
 
-export default function DropdownMenuSearch() {
+export default function AddLabel() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger render={<Button variant="outline" />}>
-        Labels
+        Add label
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Positioner>
           <DropdownMenu.Popup>
+            {/* focus-start */}
             <DropdownMenu.Surface>
-              <DropdownMenu.Input placeholder="Search labels..." />
+              <DropdownMenu.Input placeholder="Search labels…" />
               <DropdownMenu.List>
-                <DropdownMenu.Empty />
-                {labelData.map((label) => (
+                {labels.map((label) => (
                   <DropdownMenu.Item
-                    key={label.id}
+                    key={label.name}
                     value={label.name}
                     keywords={label.keywords}
+                    onSelect={() => toast(`Added ${label.name}`)}
                   >
-                    <DropdownMenu.Icon>
-                      <LabelDot color={label.color} />
-                    </DropdownMenu.Icon>
+                    <span
+                      className={cn('size-2.5 rounded-full', label.color)}
+                    />
                     {label.name}
                   </DropdownMenu.Item>
                 ))}
               </DropdownMenu.List>
             </DropdownMenu.Surface>
+            {/* focus-end */}
           </DropdownMenu.Popup>
         </DropdownMenu.Positioner>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
-  )
-}
-
-function LabelDot({ color }: { color: string }) {
-  return (
-    <div
-      className={cn(
-        'rounded-full size-2.5',
-        LABEL_STYLES_BG[color as TW_COLOR] ?? 'bg-neutral-500',
-      )}
-    />
   )
 }

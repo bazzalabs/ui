@@ -84,7 +84,7 @@ An example is a live one the reader can use, with its code under it.
 ## Styled and unstyled
 
 - One page serves both. The parts, their props and how they nest are the same, so say things once.
-- When only one of them needs a sentence, wrap it in `<Styled>` or `<Unstyled>`. If a page needs more than two or three, the text is about styling and belongs in the styling guide.
+- When only one of them needs a sentence, wrap it in `<Styled>` or `<Unstyled>`. If a page needs more than two or three, the text is about styling and belongs in the styling guide. Installation is the exception.
 
 ## Where a thing goes
 

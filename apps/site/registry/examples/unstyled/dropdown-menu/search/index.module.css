@@ -151,15 +151,6 @@
   opacity: 0.5;
 }
 
-.Icon {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 1rem;
-}
-
 .Empty {
   display: flex;
   justify-content: center;
@@ -178,26 +169,14 @@
 .Orange {
   background-color: #f97316;
 }
-.Amber {
-  background-color: #f59e0b;
-}
 .Yellow {
   background-color: #eab308;
-}
-.Lime {
-  background-color: #84cc16;
 }
 .Green {
   background-color: #22c55e;
 }
-.Emerald {
-  background-color: #10b981;
-}
 .Teal {
   background-color: #14b8a6;
-}
-.Cyan {
-  background-color: #06b6d4;
 }
 .Sky {
   background-color: #0ea5e9;
@@ -205,24 +184,12 @@
 .Blue {
   background-color: #3b82f6;
 }
-.Indigo {
-  background-color: #6366f1;
-}
 .Violet {
   background-color: #8b5cf6;
-}
-.Purple {
-  background-color: #a855f7;
-}
-.Fuchsia {
-  background-color: #d946ef;
 }
 .Pink {
   background-color: #ec4899;
 }
 .Rose {
   background-color: #f43f5e;
-}
-.Neutral {
-  background-color: #737373;
 }

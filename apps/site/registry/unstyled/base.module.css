@@ -470,6 +470,14 @@
   fill: currentColor;
 }
 
+/* for: size-4 text-muted-foreground */
+.RowIcon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  opacity: 0.6;
+}
+
 /* for: size-3.5 fill-muted-foreground group-data-highlighted:fill-primary */
 .SmallGlyph {
   width: 0.875rem;

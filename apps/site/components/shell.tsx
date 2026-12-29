@@ -11,7 +11,7 @@ import { MenuIcon } from './menu-icons'
 /** The icon beside a page in the sidebar, by the page's name in `nav.ts`. A menu has its own, and a reference page that of its subject. */
 const icons: Readonly<Record<string, IconName>> = {
   introduction: 'book',
-  'getting-started': 'steps',
+  installation: 'steps',
   feedback: 'message',
   'video-player': 'video',
 }
