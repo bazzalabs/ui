@@ -90,7 +90,7 @@ An example is a live one the reader can use, with its code under it.
 
 - A menu's own page: what it's for, how to install it, its parts, and what only it does.
 - A guide: what several menus share. Start with which menus have it. Say where one differs, in the section where it matters.
-- The API reference: every prop, with its type and default. It's generated, so a page explains what a prop is for and never lists types.
+- The API reference: every prop, with its type and default. It's generated, so a page explains what a prop is for and never lists types. Every part and prop has an address there to link to: `/docs/reference/select#item.value`.
 - State a rule in one place. Everywhere else, link to it.
 
 ## Limits and warnings

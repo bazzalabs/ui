@@ -1,12 +1,14 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isNew, pageName } from '../lib/page-format'
-import { apiFile, apiSource, readApi } from './api'
+import { referenceAnchors } from '../lib/reference-data'
+import { apiOf } from './api'
 import { comingPages } from './coming-pages'
 import { checkCoverage } from './coverage'
 import { notTaught } from './not-taught'
 import { oldPages } from './old-pages'
 import { compile } from './project'
+import { readReference, referenceFile, referenceSource } from './reference'
 import { prepareSamples } from './samples'
 import { checkSite, hasExample } from './site'
 import { uncovered } from './uncovered'
@@ -37,15 +39,19 @@ const newPage = new Map(pages.map((page) => [page.name, page]))
 
 const { checked, problems: siteProblems } = checkSite(
   new Map(pages.map(({ name, source }) => [name, source])),
-  { comingPages: new Set(comingPages), hasExample },
+  {
+    comingPages: new Set(comingPages),
+    reference: referenceAnchors,
+    hasExample,
+  },
 )
 const samples = prepareSamples(
   new Map([...checked].map(([page, { blocks }]) => [page, blocks])),
 )
 const { api, sampleProblems } = compile(
-  new Map([...samples.files, [apiFile, apiSource]]),
+  new Map([...samples.files, [referenceFile, referenceSource]]),
   (project) => ({
-    api: readApi(project),
+    api: apiOf(readReference(project)),
     sampleProblems: samples.read(project),
   }),
 )

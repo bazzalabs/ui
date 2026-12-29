@@ -26,6 +26,11 @@
     scroll-padding-block-start: calc(var(--bar-size) + 2rem);
   }
 
+  /* The search of a reference page is under the bar until there's room beside the page. */
+  html:has(.finder) {
+    scroll-padding-block-start: calc(var(--bar-size) + 4.5rem);
+  }
+
   html.menu-open {
     overflow: hidden;
   }
@@ -102,6 +107,9 @@
     .tab,
     .snippet,
     .prop-summary,
+    .row-summary,
+    .row-name,
+    .finder-input,
     .example-toggle,
     .card
   ):focus-visible {
@@ -1021,6 +1029,310 @@
     font-size: 0.8125rem;
   }
 
+  /* A page of the reference */
+
+  .reference-page {
+    display: block;
+    max-inline-size: 43.625rem;
+    margin-inline: auto;
+  }
+
+  .reference-page > .turn {
+    margin-block-start: 5rem;
+  }
+
+  .reference-section {
+    padding-block-start: 3rem;
+  }
+
+  .reference-section > .md-h3 {
+    margin: 0;
+  }
+
+  .reference-element {
+    margin-inline-start: 0.5rem;
+    color: var(--quiet);
+    font-family: var(--font-mono);
+    font-feature-settings: normal;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .reference-line {
+    margin-block-start: 0.25rem;
+  }
+
+  .reference-more,
+  .see-also,
+  .rows {
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+  }
+
+  .reference-more {
+    margin-block-start: 0.375rem;
+  }
+
+  .see-also,
+  .reference-more {
+    color: var(--quiet);
+  }
+
+  .see-also {
+    margin-block-start: 0.5rem;
+  }
+
+  .see-also > .md-link {
+    color: inherit;
+  }
+
+  .reference-list {
+    margin-block-start: 1.5rem;
+  }
+
+  .reference-title {
+    padding-block-end: 0.375rem;
+    border-block-end: 1px solid var(--line);
+    color: var(--quiet);
+    font-size: 0.8125rem;
+    font-weight: 510;
+    letter-spacing: 0;
+  }
+
+  .rows > li {
+    border-block-end: 1px solid var(--line);
+  }
+
+  .rows code {
+    font-family: var(--font-mono);
+    font-feature-settings: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .row-summary,
+  .row-fact {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 5fr) minmax(0, 6fr) minmax(0, 3fr);
+    align-items: baseline;
+    column-gap: 0.625rem;
+    inline-size: 100%;
+    padding-block: 0.5rem;
+    text-align: start;
+  }
+
+  .row-summary > .icon {
+    align-self: center;
+    inline-size: 0.875rem;
+    color: var(--quiet);
+  }
+
+  .row-summary[data-panel-open] > .icon {
+    rotate: 90deg;
+  }
+
+  .row-name {
+    grid-column: 2;
+    color: var(--ink);
+  }
+
+  .row-short,
+  .row-default {
+    overflow: hidden;
+    color: var(--quiet);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row-fact > div {
+    grid-column: 3 / -1;
+  }
+
+  .row-type {
+    color: var(--quiet);
+  }
+
+  /* A row that doesn't open shows all it has. */
+  div.row-summary > * {
+    white-space: normal;
+  }
+
+  .row-details,
+  .row-others {
+    padding: 0.125rem 0 1rem 1.625rem;
+  }
+
+  .row-others {
+    padding-block: 0.625rem;
+    color: var(--quiet);
+  }
+
+  /* Closed, it's still there for the browser's own search. */
+  .row-details[hidden] {
+    padding: 0;
+  }
+
+  .row-details > * + * {
+    margin-block-start: 0.625rem;
+  }
+
+  :is(.reference-line, .reference-more, .rows) .md-p:first-child {
+    margin-block-start: 0;
+  }
+
+  :is(.reference-more, .rows) :is(.md-p + .md-p, .md-ul) {
+    margin-block-start: 0.5rem;
+  }
+
+  :is(.reference-more, .rows) .md-code {
+    font-size: 0.75rem;
+  }
+
+  .row-code {
+    overflow-x: auto;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.375rem;
+    background: var(--tile);
+    color: var(--ink);
+    line-height: 1.25rem;
+    white-space: pre-wrap;
+  }
+
+  .row-comment {
+    color: var(--quiet);
+  }
+
+  /* Functions and types have no default, and longer names. */
+  .reference-list:not(:has(> .reference-title)) .row-summary {
+    grid-template-columns: 1rem minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .row-parameters > div {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  /* The search and the parts of a reference page. */
+
+  .finder {
+    position: sticky;
+    inset-block-start: var(--bar-size);
+    z-index: 1;
+    display: flex;
+    gap: 0.5rem;
+    margin-block-start: 1.5rem;
+    padding-block: 0.75rem;
+    background: var(--page);
+  }
+
+  .finder-field {
+    position: relative;
+    flex: 1;
+  }
+
+  .finder-input {
+    inline-size: 100%;
+    block-size: 2rem;
+    padding-inline: 0.75rem 5.5rem;
+    border: 1px solid var(--line);
+    border-radius: 99rem;
+    background: var(--page);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+  }
+
+  .finder-input:focus-visible {
+    outline-offset: -1px;
+  }
+
+  .finder-input::placeholder {
+    color: var(--quiet);
+  }
+
+  .finder-input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .finder-found,
+  .finder-key {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0.75rem;
+    display: flex;
+    align-items: center;
+    color: var(--quiet);
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    pointer-events: none;
+  }
+
+  .finder-parts {
+    padding-inline: 0.75rem;
+  }
+
+  .tree .tree {
+    padding-inline-start: 0.5rem;
+  }
+
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    background: rgb(0 0 0 / 0.4);
+  }
+
+  .sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    max-block-size: 80dvh;
+    border-block-start: 1px solid var(--line);
+    border-radius: 0.75rem 0.75rem 0 0;
+    background: var(--page);
+  }
+
+  .sheet:focus {
+    outline: none;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem 0.75rem 1.5rem;
+    border-block-end: 1px solid var(--line);
+  }
+
+  .sheet-title {
+    color: var(--ink);
+    font-weight: 590;
+  }
+
+  .sheet-close {
+    padding-inline: 0.75rem;
+  }
+
+  .sheet > .toc {
+    position: relative;
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.75rem 1.5rem 2rem;
+    font-size: 0.9375rem;
+  }
+
+  .sheet > .toc > .toc-marker {
+    display: none;
+  }
+
+  .sheet .toc-link {
+    padding-block: 0.375rem;
+  }
+
   /* Changelog */
 
   .entry-date {
@@ -1117,6 +1429,7 @@
     .turn-link:hover,
     .example-toggle:hover,
     .prop-summary:hover,
+    button.row-summary:hover,
     .card:hover {
       background: var(--tile);
     }
@@ -1144,6 +1457,12 @@
 
     .md-heading-link:hover > .icon {
       opacity: 1;
+    }
+  }
+
+  @media (min-width: 40.01rem) {
+    .row-narrow {
+      display: none;
     }
   }
 
@@ -1192,6 +1511,50 @@
       line-height: 1.5;
       letter-spacing: 0;
       scrollbar-width: none;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    html:has(.finder) {
+      scroll-padding-block-start: calc(var(--bar-size) + 2rem);
+    }
+
+    .reference-page {
+      display: grid;
+      /* A list of parts longer than the page doesn't pull it apart. */
+      grid-template-rows: repeat(5, auto) 1fr;
+      max-inline-size: none;
+      margin-inline: 0;
+    }
+
+    .reference-page > :not(.finder) {
+      grid-column: 1;
+    }
+
+    .finder {
+      inset-block-start: 6rem;
+      grid-area: 1 / 2 / span 6 / auto;
+      flex-direction: column;
+      gap: 1rem;
+      align-self: start;
+      max-block-size: calc(100dvh - 7rem);
+      margin: 0;
+      padding: 0;
+    }
+
+    .finder-field {
+      flex: none;
+    }
+
+    .finder > .toc {
+      position: relative;
+      inset: auto;
+      align-self: stretch;
+      max-block-size: none;
+    }
+
+    .finder-parts {
+      display: none;
     }
   }
 
@@ -1269,6 +1632,17 @@
     }
   }
 
+  /* A phone has no `/` key, and zooms in on a field with smaller text. */
+  @media (pointer: coarse) {
+    .finder-key {
+      display: none;
+    }
+
+    .finder-input {
+      font-size: 1rem;
+    }
+  }
+
   @media (max-width: 40rem) {
     /* Beside the switch there's only room for the page's own name. */
     .main:has([data-only]) .breadcrumb > :not(:last-child) {
@@ -1299,6 +1673,18 @@
 
     .prop-details {
       padding-inline-start: 1rem;
+    }
+
+    .row-summary {
+      grid-template-columns: 1rem minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .row-default {
+      grid-column: 3;
+    }
+
+    button.row-summary > code.row-default {
+      display: none;
     }
 
     .component-frame,

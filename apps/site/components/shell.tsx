@@ -8,7 +8,7 @@ import { Brand } from './brand'
 import { Icon, type IconName } from './icons'
 import { MenuIcon } from './menu-icons'
 
-/** The icon beside a page in the sidebar, by the page's name in `nav.ts`. A menu has its own. */
+/** The icon beside a page in the sidebar, by the page's name in `nav.ts`. A menu has its own, and a reference page that of its subject. */
 const icons: Readonly<Record<string, IconName>> = {
   introduction: 'book',
   'getting-started': 'steps',
@@ -39,7 +39,8 @@ interface ShellProps {
   readonly children: ReactNode
 }
 
-function PageIcon({ name }: { name: string }) {
+function PageIcon({ name: page }: { name: string }) {
+  const name = page.replace('reference/', '')
   const menu = menus.find((menu) => menu === name)
   return menu ? (
     <MenuIcon menu={menu} size={16} />

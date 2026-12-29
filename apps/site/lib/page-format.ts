@@ -65,7 +65,7 @@ export interface NavGroup {
   readonly title: string
   /**
    * Page addresses without `/docs/` and the tier. A page under another one, as
-   * `select/api-reference` is under `select`, shows only while that one is open.
+   * `select/styling` is under `select`, shows only while that one is open.
    */
   readonly pages: readonly string[]
   /** Other addresses, after the pages. */

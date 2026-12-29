@@ -15,7 +15,7 @@
     "docs:check": "tsx check/cli.ts",
     "docs:examples": "tsx scripts/unstyle-examples.ts",
     "registry:build": "shadcn build -o public/r/base",
-    "type-gen": "tsx scripts/build-types-meta.ts --out .types/types-meta.json --tsconfig tsconfig.json --pkg @bazza-ui/filters=../../packages/filters/src/index.ts --pkg @bazza-ui/react=../../packages/react/src/docs-types-entry.ts --pkg @registry/filter=registry/ui/filter/index.ts --pkg @html-element-props=types/html-element-props.ts"
+    "type-gen": "tsx scripts/build-types-meta.ts --out .types/types-meta.json --tsconfig tsconfig.json --pkg @bazza-ui/filters=../../packages/filters/src/index.ts --pkg @bazza-ui/react=../../packages/react/src/docs-types-entry.ts --pkg @registry/filter=registry/ui/filter/index.ts --pkg @html-element-props=types/html-element-props.ts && tsx scripts/build-reference.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

@@ -53,9 +53,11 @@ export const viewport: Viewport = {
 /** Without JavaScript a page keeps its words and code, and loses what can't work. */
 const WITHOUT_SCRIPTS = `
   .bar-button, .copy-code, .look-switch, .example-preview:empty, .example-toggle,
-  .code-gap { display: none !important }
+  .code-gap, .finder-field, .row-summary > .icon { display: none !important }
   .code-rest, .code-indent { display: inline !important }
-  .example-code .code-block { display: block !important }`
+  .example-code .code-block { display: block !important }
+  /* Tailwind hides what's \`hidden\` in a layer, and there the first layer wins. */
+  @layer theme { .row-details { display: block !important; padding: 0 0 1rem 1.625rem !important } }`
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

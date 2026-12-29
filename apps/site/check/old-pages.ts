@@ -2,12 +2,10 @@
 export const oldPages: readonly string[] = [
   'combobox',
   'command-menu',
-  'command-menu/api-reference',
   'components',
   'context-menu',
   'data-table-filter',
   'dropdown-menu',
-  'dropdown-menu/api-reference',
   'feedback',
   'filters/actions',
   'filters/blocks',
@@ -34,6 +32,5 @@ export const oldPages: readonly string[] = [
   'introduction',
   'select',
   'suggestion-menu',
-  'suggestion-menu/api-reference',
   'video-player',
 ]

@@ -198,6 +198,7 @@ describe('what a page points at', () => {
       ]),
       {
         comingPages: new Set(['menus/focus']),
+        reference: new Map([['reference/select', new Set(['item.value'])]]),
         hasExample: (path) =>
           [
             'styled/dropdown-menu/basic',
@@ -213,6 +214,7 @@ describe('what a page points at', () => {
     '/docs/menus/items',
     '/docs/menus/items#add-a-row',
     '/docs/menus/focus#what-tab-does',
+    '/docs/reference/select#item.value',
     '/',
     '/changelog/latest',
     'https://example.com',
@@ -222,8 +224,9 @@ describe('what a page points at', () => {
 
   test.each([
     ['/docs/nowhere', "start: There's no page at /docs/nowhere"],
-    ['/docs/menus/items#gone', 'start: /docs/menus/items has no heading #gone'],
-    ['#gone', 'start: This page has no heading #gone'],
+    ['/docs/menus/items#gone', 'start: /docs/menus/items has nothing at #gone'],
+    ['/docs/reference/select#item.gone', 'has nothing at #item.gone'],
+    ['#gone', 'start: This page has nothing at #gone'],
     ['/menus/items', 'start: Link to "/menus/items" by its address'],
     ['./items.mdx', 'start: Link to "./items.mdx" by its address'],
     ['http://example.com', 'start: Link to "http://example.com" by its'],
@@ -272,7 +275,7 @@ describe('what the packages export', () => {
           page(body, { menus: '[dropdown-menu, context-menu]', covers }),
         ],
       ]),
-      { comingPages: new Set(), hasExample: () => true },
+      { comingPages: new Set(), reference: new Map(), hasExample: () => true },
     )
     return checkCoverage(checked, api, uncovered, notTaught)
   }
