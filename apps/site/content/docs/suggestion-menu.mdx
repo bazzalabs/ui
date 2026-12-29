@@ -1,0 +1,262 @@
+---
+title: Suggestion Menu
+summary: Suggest people, commands or emoji while someone writes, after an “@”, a “/” or a “:”.
+kind: component
+menus: [suggestion-menu]
+covers:
+  - createHandle
+  - useTextTrigger
+  - attachTextTrigger
+  - Root
+  - Root.handle
+  - Root.query
+  - Root.anchor
+  - Root.noResults
+  - Root.getAriaResultsText
+  - Portal
+  - Positioner
+  - Popup
+  - Surface
+  - List
+---
+
+Suggestion Menu opens a list next to the text someone is writing. They keep typing in your own field, and the list narrows to what matches. Type “@ha” for a person, or “/” for a command:
+
+<Example name="suggestion-menu/basic" summary="A comment field. An “@” in it opens a list of four people, and a “/” opens three commands: Assign to me, Mark as done and Copy link. Picking a person puts their name in the text." />
+
+For a field that holds one value from a list, use a [Combobox](/docs/combobox).
+
+## Installation
+
+If this is your first menu, [Installation](/docs/installation) says what your project needs.
+
+<Install menu="suggestion-menu" />
+
+## Anatomy
+
+The text field is yours, and it isn't inside the menu. A **handle** connects the two:
+
+```tsx title="src/comment-field.tsx"
+import { useState } from 'react'
+import {
+  SuggestionMenu,
+  type SuggestionMenuTextTriggerMatch,
+} from '@/components/ui/suggestion-menu-preview'
+
+const people = ['Hana Suzuki', 'Omar Haddad']
+
+export function CommentField() {
+  const [menu] = useState(() =>
+    SuggestionMenu.createHandle<SuggestionMenuTextTriggerMatch>(),
+  )
+  const field = SuggestionMenu.useTextTrigger(menu, {
+    triggers: [{ char: '@' }],
+  })
+  return (
+    <>
+      <textarea ref={field} aria-label="Comment" />
+      <SuggestionMenu.Root handle={menu}>
+        <SuggestionMenu.Portal>
+          <SuggestionMenu.Positioner>
+            <SuggestionMenu.Popup>
+              <SuggestionMenu.Surface>
+                <SuggestionMenu.List>
+                  {people.map((name) => (
+                    <SuggestionMenu.Item key={name}>{name}</SuggestionMenu.Item>
+                  ))}
+                  <SuggestionMenu.Empty>No one by that name.</SuggestionMenu.Empty>
+                </SuggestionMenu.List>
+              </SuggestionMenu.Surface>
+            </SuggestionMenu.Popup>
+          </SuggestionMenu.Positioner>
+        </SuggestionMenu.Portal>
+      </SuggestionMenu.Root>
+    </>
+  )
+}
+```
+
+- `createHandle` makes the handle. `useState` keeps the same one for as long as the field is there.
+- `useTextTrigger` watches the field. It gives you the `ref` for an `<input>` or a `<textarea>`.
+- `Root` takes the `handle`, and knows whether the menu is open.
+- `Portal` puts the menu at the end of the page, where nothing around the field can cut it off.
+- `Positioner` keeps the menu under the “@”, or above it without room below. It stays there as people type.
+- `Popup` is the box people see.
+- `Surface` matches the rows with the text after the “@”, and keeps the highlighted one.
+- `List` holds the rows, and `Item` is one.
+- `Empty` shows when [nothing matches](#when-nothing-matches).
+
+The rest you add when you need it:
+
+| Parts | What they add |
+| --- | --- |
+| `Group`, `GroupLabel`, `Separator` | [Groups of rows, with a name or a line](/docs/menus/items#group-rows) |
+| `LinkItem` | [A row that is a link](/docs/menus/items) |
+| `Tree`, `TreeItem` | [Rows nested under other rows](/docs/menus/trees) |
+| `Loading` | [Rows from a server](/docs/menus/loading-rows) |
+| `Header`, `Footer` | [Buttons around the rows, for the mouse only](/docs/menus/focus) |
+| `Arrow` | [An arrow to the text](/docs/menus/styling-and-animation) |
+
+It has no `Trigger` and no `Input`, because your field is both. It has no submenus, subpages, checkboxes or radio rows either. The [API reference](/docs/reference/suggestion-menu) has every prop of every part.
+
+## Insert the pick
+
+The menu never changes the text. Do that in `onSelect`, with the handle's `payload`: it says which part of the text people typed for the menu.
+
+```ts title="src/insert.ts"
+import type {
+  SuggestionMenuHandle,
+  SuggestionMenuTextTriggerMatch,
+} from '@bazza-ui/react/suggestion-menu'
+
+export function insert(
+  menu: SuggestionMenuHandle<SuggestionMenuTextTriggerMatch>,
+  text: string,
+) {
+  const field = menu.host as HTMLTextAreaElement
+  const match = menu.payload
+  if (!match) return
+  field.setSelectionRange(match.from, match.to)
+  document.execCommand('insertText', false, text)
+}
+```
+
+A person's row then has `onSelect={() => insert(menu, '@Hana Suzuki ')}`. The space at the end lets people type on.
+
+- `host` is the field, and `match.from` to `match.to` is the “@” with what follows it.
+- `insert(menu, '')` takes the text out. That's for a command that does something else, such as “/Assign to me”.
+- `onChange` runs as if people had typed the text, so a field with its `value` in your state works too.
+
+**`setRangeText`, or a new `value`, breaks undo in the field.** `execCommand` is an old function, and your editor may cross it out. It's still the one that keeps <kbd>Ctrl</kbd> <kbd>Z</kbd> working.
+
+## Choose what opens it
+
+Each trigger has a `char`, and three settings that are off unless you set them:
+
+| Setting | What it does |
+| --- | --- |
+| `allowSpaces` | Lets people type a space, as in “@Hana S” |
+| `startOfLine` | Only opens the menu at the start of a line |
+| `minLength` | Waits for this many letters after the `char` |
+
+A trigger counts at the start of the text, or after a space or a new line. An email address or “1/2” never opens the menu.
+
+With several triggers, one menu shows different rows for each. Give `Root` a function, and look at the trigger in the `payload`:
+
+```tsx title="src/comment-field.tsx" fragment
+<SuggestionMenu.Root handle={menu}>
+  {({ payload }) => (
+    <SuggestionMenu.Portal>
+      …
+      {payload?.trigger.char === '/' ? <CommandRows /> : <PeopleRows />}
+      …
+    </SuggestionMenu.Portal>
+  )}
+</SuggestionMenu.Root>
+```
+
+After a pick or <kbd>Esc</kbd>, the menu stays closed until someone types the trigger again. It also closes when they leave the field. If they come back to the end of an “@ha”, it opens again.
+
+## When nothing matches
+
+The menu stays open and shows `Empty`. That's right for an “@”, where people want to know the person isn't there.
+
+A “:” or a “/” is often just text. With `noResults="close"`, the menu goes away as soon as nothing matches. Type “:ro” and press <kbd>Enter</kbd> to pick, then once more to send:
+
+<Example name="suggestion-menu/emoji" summary="A one-line reply field. A “:” with a letter after it opens a list of five emoji by name. Picking one puts it in the text." />
+
+`minLength` is 1 here, so the menu waits for a letter after the “:”. `noResults` counts for all the triggers of a menu.
+
+When <kbd>Enter</kbd> picks a row, your own `onKeyDown` and `onSubmit` don't run. The form is only sent when there was nothing to pick.
+
+## Use it in a rich text editor
+
+`useTextTrigger` reads an `<input>` or a `<textarea>`. In an editor, your own code finds the “@” and tells the handle. This small one is a `contenteditable`. Click behind the text, type “@” and pick someone:
+
+<Example name="suggestion-menu/editor" summary="A comment editor with a line of text in it. Picking a person after an “@” puts their name in the text as one piece, with a background of its own." />
+
+The menu needs four things from an editor:
+
+- `menu.attach(element)` once, with the element people type in. It returns a function that lets go of it.
+- `menu.update({ query, anchor, payload })` each time the text or the cursor changes and there's an “@” before the cursor. It opens the menu, or changes it.
+- `menu.close()` when there's no “@” there.
+- `menu.handleKeyDown(event)` for every key. If it returns `true`, the menu used the key, and the editor should leave it alone.
+
+`query` is the text after the “@”. `anchor` is a function that returns where the “@” is on the screen, as a `DOMRect`. `payload` is for you, and here it's the part of the text to replace:
+
+```tsx title="src/comment-editor.tsx" fragment
+const range = findMention(editor)
+if (!range || dismissed) return menu.close()
+menu.update({
+  query: range.toString().slice(1),
+  anchor: () => range.getBoundingClientRect(),
+  payload: range,
+})
+```
+
+**After <kbd>Esc</kbd>, the next letter opens the menu again.** Remember that `handleKeyDown` used an <kbd>Esc</kbd>, and don't call `update` until the “@” is gone.
+
+In ProseMirror, and so in Tiptap, this is one plugin. Attach `view.dom`, update or close in the plugin view's `update`, and measure with `view.coordsAtPos`. The plugin has a `handleKeyDown` of its own, which returns what the menu's returns.
+
+If the “@” is already in your React state, use props instead of `update`. `Root` takes `open`, `query` and `anchor`. You still attach the field and pass on its keys.
+
+## Attach a field without the hook
+
+`attachTextTrigger` does what `useTextTrigger` does, for a field that React didn't make:
+
+```ts title="src/attach-comment-field.ts"
+import {
+  SuggestionMenu,
+  type SuggestionMenuTextTriggerMatch,
+} from '@/components/ui/suggestion-menu-preview'
+
+export const menu = SuggestionMenu.createHandle<SuggestionMenuTextTriggerMatch>()
+
+export function attachCommentField(field: HTMLTextAreaElement) {
+  return SuggestionMenu.attachTextTrigger(menu, field, {
+    triggers: [{ char: '@' }],
+  })
+}
+```
+
+It returns a function that lets go of the field. The `Root` with the same `handle` can be anywhere on the page.
+
+Several fields can share a handle. The menu opens for the one people are in. A handle works for one `Root` at a time.
+
+## Say the results in your language
+
+A screen reader hears how many rows match and what the first is: “2 results, first: Hana Suzuki”. Write that sentence yourself with `getAriaResultsText`:
+
+```tsx title="src/comment-field.tsx" fragment
+<SuggestionMenu.Root
+  handle={menu}
+  getAriaResultsText={(count, label) =>
+    count === 0 ? 'Niemand gefunden' : `${count} Treffer, zuerst ${label}`
+  }
+>
+```
+
+While the menu is open, it sets the field's `aria-` attributes. It puts yours back when it closes.
+
+## Keyboard
+
+Focus never leaves the field. While the menu is open, it takes these keys:
+
+| Key | What it does |
+| --- | --- |
+| <kbd>↓</kbd>, <kbd>↑</kbd> | Move through the rows |
+| <kbd>Home</kbd>, <kbd>End</kbd> | Go to the first row, or the last |
+| <kbd>Enter</kbd> | Pick the highlighted row |
+| <kbd>Esc</kbd> | Close the menu, and nothing around it |
+
+Every other key does what it always does in your field, so <kbd>Shift</kbd> <kbd>Enter</kbd> starts a new line and <kbd>Tab</kbd> leaves. So does <kbd>Enter</kbd> when no row matches.
+
+## Guides
+
+What Suggestion Menu shares with the other menus has a guide of its own. Besides the ones above:
+
+- [Loading rows](/docs/menus/loading-rows): search your server, and show the rows you already have right away.
+- [Search](/docs/menus/search): change how rows are matched, and add words to find them by.
+- [Placement](/docs/menus/placement): change the side, or the room between the menu and the text.
+- [Opening and closing](/docs/menus/opening-and-closing): run code when the menu closes, or stop it from closing.
+- [Styling and animation](/docs/menus/styling-and-animation): change how it looks and moves.

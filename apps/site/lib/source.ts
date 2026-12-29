@@ -1,6 +1,5 @@
-import type { TOCItemType } from 'fumadocs-core/toc'
 import { defineCollections } from 'fumadocs-mdx/macro'
-import { nav, unlisted } from '@/content/nav'
+import { nav } from '@/content/nav'
 import { arrange, showsPrivatePages } from './arrange'
 import { mdxOptions } from './mdx-options'
 import { changelogMeta, pageMeta, pageName } from './page-format'
@@ -39,13 +38,11 @@ const reference = entries.map(({ name, title, summary }) => ({
     summary,
     kind: 'reference',
     audience: 'public',
-    tiers: undefined,
   } as const,
 }))
 
 export const { sidebar, findPage, pageParams, placeOf } = arrange(
   nav,
-  unlisted,
   [...written, ...reference],
   showsPrivatePages(process.env),
 )
@@ -61,7 +58,7 @@ export const explained = explainedIn(
   sidebar
     .flatMap(({ pages }) => pages)
     .filter(isWritten)
-    .flatMap(({ url, content }) => (content.kind ? [{ url, ...content }] : [])),
+    .map(({ url, content }) => ({ url, ...content })),
 )
 
 export const changelogEntries = changelog.entries.map((content) => {
@@ -71,28 +68,14 @@ export const changelogEntries = changelog.entries.map((content) => {
 
 /**
  * A page's title where it stands alone, with what it's about when other pages
- * have the same one: "API Reference / Select", "Select (primitive)".
+ * have the same one: "Styling / Filters".
  */
-export function fullTitle({ name, tier, content }: Page) {
+export function fullTitle({ name, content }: Page) {
   const { title } = content
   const [folder = '', ...rest] = name.split('/')
-  if (rest.length === 0)
-    return tier === content.tiers?.[0] ? title : `${title} (primitive)`
+  if (rest.length === 0) return title
   const subject = folder
     .replaceAll('-', ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase())
   return subject.startsWith(title) ? title : `${title} / ${subject}`
-}
-
-type Outline = readonly TOCItemType[]
-
-/** The sections a page has in its tier. */
-export async function outlineOf({
-  tier,
-  content,
-}: WrittenPage): Promise<Outline> {
-  const toc = (await content.load())._exports.toc as
-    | Outline
-    | ((props: object) => Outline)
-  return typeof toc === 'function' ? toc({ tier }) : toc
 }

@@ -14,6 +14,14 @@ export const notTaught: readonly NotTaught[] = [
   },
   {
     reason:
+      'Where the popup ended up, for a part of your own. `Popup` says the same with `data-side` and `data-align`.',
+    names: [
+      'Combobox.useComboboxPositionerContext',
+      'Select.useSelectPositionerContext',
+    ],
+  },
+  {
+    reason:
       "Command Menu has the engine's names for this, but no radio rows and no virtualized list to use it in.",
     names: [
       'CommandMenu.CheckboxGroupValue',
@@ -30,6 +38,20 @@ export const notTaught: readonly NotTaught[] = [
   },
   {
     reason:
+      'Select takes the prop from the shared `Input`, but has no subpages.',
+    names: ['Select.Input.backspaceGoesBack'],
+  },
+  {
+    reason:
+      'Combobox searches with the text of its field. `inputValue` on `Root` reads and sets it.',
+    names: [
+      'Combobox.Surface.defaultSearch',
+      'Combobox.Surface.onSearchChange',
+      'Combobox.Surface.search',
+    ],
+  },
+  {
+    reason:
       'The type has it from the shared Surface, but Select and Combobox have nothing that draws rows from data.',
     names: ['Select', 'Combobox'].flatMap((menu) =>
       [
@@ -41,6 +63,24 @@ export const notTaught: readonly NotTaught[] = [
         'includeInDeepSearch',
       ].map((prop) => `${menu}.Surface.${prop}`),
     ),
+  },
+  {
+    reason:
+      'Moves the popup and not the field, which ends up behind it. Set `layout` on `Root`.',
+    names: ['Combobox.Positioner.layout'],
+  },
+  {
+    reason: 'Only counts for a Command Menu inside another one.',
+    names: ['CommandMenu.Backdrop.forceRender'],
+  },
+  {
+    reason:
+      'Does nothing in Suggestion Menu, which searches with the text of your field and never clears it.',
+    names: ['SuggestionMenu.Surface.clearSearchOnClose'],
+  },
+  {
+    reason: "The element's own `id`. No other prop takes it.",
+    names: ['CommandMenu.Trigger.id'],
   },
   {
     reason:

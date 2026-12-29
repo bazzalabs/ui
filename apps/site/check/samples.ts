@@ -4,14 +4,13 @@ import type { Diagnostic, Project } from 'typescript/unstable/sync'
 import {
   type Look,
   looks,
-  menuNames,
   menus,
   namespaceOf,
   styledFile,
   toUnstyled,
 } from '../lib/menus'
 import type { CodeBlock, Problem } from './page'
-import { hasStyledFile, MADE_UP } from './project'
+import { MADE_UP } from './project'
 
 export interface PageProblem extends Problem {
   readonly page: string
@@ -101,17 +100,7 @@ const uses = (code: string, name: string) =>
  */
 export function prepareSamples(
   pages: ReadonlyMap<string, readonly CodeBlock[]>,
-  hasStyled = hasStyledFile,
 ) {
-  /** The menus a sample needs that have no styled version yet. */
-  const missingMenus = ({ code }: Sample) =>
-    menus.filter(
-      (menu) =>
-        !hasStyled(menu) &&
-        (code.includes(styledFile(menu)) ||
-          (!isFile(code) && uses(code, namespaceOf(menu)))),
-    )
-
   const files = new Map([
     ['scope.tsx', scope],
     [
@@ -120,26 +109,11 @@ export function prepareSamples(
     ],
   ])
   const made: (Made & { readonly look: Look })[] = []
-  const missing: PageProblem[] = []
-  for (const [page, blocks] of pages) {
-    const samples = samplesOf(page, blocks)
-    const needed = new Map(
-      samples
-        .toReversed()
-        .flatMap((sample) =>
-          missingMenus(sample).map((menu) => [menu, sample]),
-        ),
-    )
-    for (const [menu, { line }] of needed)
-      missing.push({
-        page,
-        line,
-        rule: 'no-styled-menu',
-        message: `There's no styled ${menuNames[menu]} yet (registry/ui/${menu}/index.tsx), so its samples are only checked unstyled`,
-      })
-    for (const [index, version] of versionsOf(samples).entries())
+  for (const [page, blocks] of pages)
+    for (const [index, version] of versionsOf(
+      samplesOf(page, blocks),
+    ).entries())
       add(`${page}/${index}`, version)
-  }
   return { files, read }
 
   function add(folder: string, { files: shown, stale, parts }: Version) {
@@ -192,7 +166,6 @@ export function prepareSamples(
         const at = samples.findLast(({ before }) => line > before)
         if (!at) continue
         const { sample, before } = at
-        if (look === 'styled' && missingMenus(sample).length > 0) continue
         // An unclosed bracket is found after the sample, at the end of the file.
         const inSample = Math.min(line - before, sample.code.split('\n').length)
         const key = `${sample.page}:${sample.line + inSample}:${code}`
@@ -214,14 +187,12 @@ export function prepareSamples(
           })
       }
     }
-    return [
-      ...missing,
-      ...[...found.values()].map(({ problem, sample, looks: [look, other] }) =>
-        !other && unstyled.has(sample) && missingMenus(sample).length === 0
+    return [...found.values()].map(
+      ({ problem, sample, looks: [look, other] }) =>
+        !other && unstyled.has(sample)
           ? { ...problem, message: `Only ${look}: ${problem.message}` }
           : problem,
-      ),
-    ]
+    )
   }
 }
 

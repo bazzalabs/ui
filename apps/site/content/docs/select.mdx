@@ -1,0 +1,289 @@
+---
+title: Select
+summary: Pick a value from a short list, and show it on the button.
+kind: component
+menus: [select]
+covers:
+  - Root
+  - Root.value
+  - Root.defaultValue
+  - Root.onValueChange
+  - Root.placeholder
+  - Root.items
+  - Trigger
+  - Trigger.openOnHover
+  - Trigger.delay
+  - Trigger.closeDelay
+  - Value
+  - Value.placeholder
+  - Portal
+  - Positioner
+  - Positioner.alignItemWithTrigger
+  - Popup
+  - Surface
+  - List
+  - Item
+  - Item.value
+  - Item.textValue
+  - Item.onSelect
+  - ItemLabel
+  - ItemIndicator
+  - ItemIndicator.keepMounted
+  - ItemIndicator.forceMount
+  - Icon
+  - useSelectContext
+  - useSelectItemContext
+---
+
+Select is a button that holds a value, such as the status of an issue. Its menu opens over the button, so the picked row covers the text it came from. Open this one and pick another status:
+
+<Example name="select/basic" summary="A button that says In progress. It opens a list of five statuses, and shows the one you pick." />
+
+For a list long enough to type a name, use [Combobox](/docs/combobox). For rows that do something instead of being a value, use [Dropdown Menu](/docs/dropdown-menu).
+
+## Installation
+
+If this is your first menu, [Installation](/docs/installation) says what your project needs.
+
+<Install menu="select" />
+
+## Anatomy
+
+A Select has these parts, nested like this:
+
+```tsx title="src/status-select.tsx"
+import { Select } from '@/components/ui/select-preview'
+
+const statuses = { todo: 'Todo', 'in-progress': 'In progress', done: 'Done' }
+
+export function StatusSelect() {
+  return (
+    <Select.Root items={statuses} defaultValue="todo">
+      <Select.Trigger aria-label="Status">
+        <Select.Value />
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Positioner>
+          <Select.Popup>
+            <Select.Surface>
+              <Select.List>
+                {Object.keys(statuses).map((status) => (
+                  <Select.Item key={status} value={status}>
+                    <Select.ItemLabel />
+                    <Select.ItemIndicator>✓</Select.ItemIndicator>
+                  </Select.Item>
+                ))}
+              </Select.List>
+            </Select.Surface>
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
+  )
+}
+```
+
+- `Root` keeps the value, and knows whether the menu is open.
+- `Trigger` is the button. `render` swaps in [your own button](/docs/composition).
+- `Value` is the text of the picked row, inside the button.
+- `Portal` puts the menu at the end of the page, where nothing around the button can cut it off.
+- `Positioner` puts the menu over the button, or [beside it](#open-the-menu-below-the-button).
+- `Popup` is the box people see.
+- `Surface` keeps the search and the highlighted row.
+- `List` holds the rows.
+- `Item` is a row. Its `value` is what you get when it's picked.
+- `ItemLabel` is the name of the row.
+- `ItemIndicator` marks the picked row.
+
+The rest you add when you need it. `Icon` goes in the button, `Input` above `List`, and groups inside it:
+
+| Parts | What they add |
+| --- | --- |
+| `Group`, `GroupLabel`, `Separator` | [Groups of rows, with a name or a line](/docs/menus/items#group-rows) |
+| `Input`, `Empty` | [A search field, and a text for no results](/docs/menus/search) |
+| `Icon`, `Arrow`, `Backdrop` | [A chevron in the button, an arrow to it, and a layer behind the menu](/docs/menus/styling-and-animation) |
+
+Select has no links, submenus, checkboxes or header. The [API reference](/docs/reference/select) has every prop of every part.
+
+## Read and set the value
+
+Keep the value in state with `value` and `onValueChange`, or let the menu keep it and set a `defaultValue`:
+
+```tsx title="src/status-select.tsx"
+<Select.Root
+  items={{ todo: 'Todo', 'in-progress': 'In progress' }}
+  value={status}
+  onValueChange={setStatus}
+>
+  <Select.Trigger aria-label="Status">
+    <Select.Value />
+  </Select.Trigger>
+</Select.Root>
+```
+
+`onValueChange` runs when the value changes. Picking the row that's already picked closes the menu and doesn't call it. `onSelect` on an `Item` runs on every pick.
+
+A value can be a string, a number or [an object](/docs/menus/forms#use-objects-as-values). To send it with a form, give `Root` a [`name`](/docs/menus/forms).
+
+## Give each value a name
+
+A value is often an id, such as `in-progress`. Set `items` on `Root` to say what people see instead. It's an array, or an object such as `{ todo: 'Todo' }`:
+
+```tsx title="src/status-select.tsx"
+const statuses = [
+  { value: 'todo', label: 'Todo' },
+  { value: 'in-progress', label: 'In progress', keywords: ['started'] },
+  { value: 'done', label: 'Done' },
+]
+
+export function StatusSelect() {
+  return (
+    <Select.Root items={statuses} defaultValue="in-progress">
+      <Select.Trigger aria-label="Status">
+        <Select.Value />
+      </Select.Trigger>
+    </Select.Root>
+  )
+}
+```
+
+An empty `ItemLabel` then fills in the name of its row. `keywords` are other words a [search](/docs/menus/search) finds the row by. Only the array has them.
+
+If your values are numbers, use the object: `{ 1: 'Urgent', 2: 'High' }`. The array takes strings.
+
+**Without `items`, the button shows the value itself, `in-progress`.** The rows aren't on the page before the menu opens, so the button can't read a name from them. Leave `items` out only when the values read well as they are.
+
+You can also write the name in the `ItemLabel`. If you put an icon in there with it, tell the menu the name with `textValue` on the `Item`.
+
+## Start empty
+
+Before anyone picks, the button says “Select...”. Write your own text with `placeholder` on `Value`, or on `Root`:
+
+```tsx title="src/priority-select.tsx"
+<Select.Trigger aria-label="Priority">
+  <Select.Value placeholder="No priority" />
+</Select.Trigger>
+```
+
+`Trigger` has the attribute `data-placeholder` for as long as nothing is picked, so you can make the text lighter.
+
+## Let people clear it
+
+Add a row whose value is `null`. Pick “No assignee” here to clear the button:
+
+<Example name="select/assignee" summary="A button that says Hana Suzuki. Its list starts with No assignee, then three people." />
+
+That row's name is the placeholder too, so you write it once:
+
+```tsx title="src/assignee-select.tsx"
+const people = [
+  { value: null, label: 'No assignee' },
+  { value: 'hana', label: 'Hana Suzuki' },
+  { value: 'omar', label: 'Omar Haddad' },
+]
+```
+
+Picking it calls `onValueChange` with `null`, which the type leaves out. Keep `null` in the type of your state.
+
+## Pick several
+
+With `multiple`, a click checks a row or takes it off, and the menu stays open. Add a label here:
+
+<Example name="select/labels" summary="A button with three coloured dots that says 3 labels. It opens a list of five labels, three of them checked." />
+
+The props have other names then: `values`, `defaultValues` and `onValuesChange`, all with an array. [Forms](/docs/menus/forms#pick-several) shows them. A `null` row takes everything off.
+
+The button shows up to two names, such as “Bug, Docs”. From three on it says “3 selected”.
+
+## Write the button's text yourself
+
+Give `Value` a function. It gets the value, and what it returns goes in the button. The labels above draw their dots like this:
+
+```tsx title="src/label-select.tsx"
+<Select.Value<string>>
+  {({ values }) => (
+    <>
+      {labels
+        .filter((label) => values.includes(label.id))
+        .map((label) => (
+          <span key={label.id} style={{ background: label.color }} />
+        ))}
+      {values.length} labels
+    </>
+  )}
+</Select.Value>
+```
+
+For a single value, read `value`. `getValueText(value)` gives its name.
+
+This function takes over the placeholder too. Check `hasValue`, and show `placeholder` when it's `false`.
+
+## Open the menu below the button
+
+Set `alignItemWithTrigger` to `false` when the menu shouldn't cover the button:
+
+```tsx title="src/status-select.tsx"
+<Select.Positioner alignItemWithTrigger={false} sideOffset={4}>
+  <Select.Popup>…</Select.Popup>
+</Select.Positioner>
+```
+
+[Placement](/docs/menus/placement) has the props that count from then on, such as `side` and `align`. The menu also stops covering the button by itself:
+
+- on a tap, where people need to see the whole list
+- with a search field in it, from the moment that shows
+- close to the top or bottom of the screen
+
+A menu that does cover the button closes when the window changes size.
+
+## Mark the picked row
+
+`ItemIndicator` is on the page only in the picked row. `keepMounted` keeps its box in every row, so the names stay lined up, with what you put in it still only in the picked one. To draw both states, use `forceMount` with a function:
+
+```tsx title="src/status-select.tsx"
+<Select.ItemIndicator forceMount>
+  {({ selected }) => (selected ? '●' : '○')}
+</Select.ItemIndicator>
+```
+
+<Styled>
+The styled `ItemIndicator` has a tick and `keepMounted` already.
+</Styled>
+
+A component of your own reads its row with `useSelectItemContext`, and the whole Select with `useSelectContext`. This one counts what's picked:
+
+```tsx title="src/picked-count.tsx"
+import { useSelectContext } from '@bazza-ui/react/select'
+
+export function PickedCount() {
+  const { values } = useSelectContext()
+  return <p>{values.length} picked</p>
+}
+```
+
+## Open on hover
+
+`openOnHover` on the `Trigger` opens the menu when the pointer rests on the button. `delay` is how long it has to, 100 milliseconds unless you change it, and `closeDelay` how long the menu waits after the pointer leaves:
+
+```tsx title="src/view-select.tsx"
+<Select.Trigger openOnHover delay={200} closeDelay={150}>
+  <Select.Value />
+</Select.Trigger>
+```
+
+## Keyboard
+
+<kbd>Enter</kbd> and <kbd>Space</kbd> open the menu from its button, with the picked row highlighted. <kbd>Enter</kbd> picks a row, and <kbd>Esc</kbd> closes the menu without a change.
+
+Two keys of a native `<select>` do nothing here. The arrow keys don't open the menu, and typing a letter doesn't jump to a row. For a long list, add an `Input`.
+
+[Keyboard](/docs/menus/keyboard) has the keys for moving through the rows.
+
+## Guides
+
+What Select shares with the other menus has a guide of its own. Besides the ones above:
+
+- [Forms](/docs/menus/forms): send the value, ask for an answer, and add a label and an error.
+- [Opening and closing](/docs/menus/opening-and-closing): run code when the menu closes, or stop it from closing.
+- [Large lists](/docs/menus/large-lists): keep a list with thousands of rows fast.
+- [Accessibility](/docs/menus/accessibility): what a screen reader hears.

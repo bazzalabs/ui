@@ -3,7 +3,6 @@ import type { MDXComponents } from 'mdx/types'
 import { type ComponentType, createElement } from 'react'
 import { pageParts } from '@/components/page-parts'
 import { description, fillVariables } from './config'
-import type { Tier } from './page-format'
 import { referencePage } from './reference-data'
 import { referenceMarkdown } from './reference-markdown'
 import { findPage, fullTitle, isWritten, type Page, sidebar } from './source'
@@ -15,20 +14,10 @@ const linkToMarkdown = (body: string) =>
   body.replace(
     /(\]\()\/docs\/([\w/-]+)((?:#[\w.-]+)?\))/g,
     (link, before, address, after) => {
-      const slug = address.split('/')
-      const page =
-        findPage(slug) ??
-        // A link to a menu can leave the tier out.
-        findPage(['components', ...slug]) ??
-        findPage(['primitives', ...slug])
+      const page = findPage(address.split('/'))
       return page ? `${before}${markdownUrl(page)}${after}` : link
     },
   )
-
-interface MarkdownProps {
-  readonly tier?: Tier
-  readonly components: MDXComponents
-}
 
 /** The one place a page becomes markdown: `.md` addresses and `llms-full.txt` both use it. */
 export async function pageMarkdown(page: Page): Promise<string> {
@@ -42,13 +31,11 @@ async function bodyOf(page: Page): Promise<string> {
     const reference = referencePage(page.name.replace('reference/', ''))
     return reference ? referenceMarkdown(reference) : ''
   }
-  const { tier, content } = page
   // `getText` renders this too, but without our components.
-  const { _markdown } = (await content.load())._exports
+  const { _markdown } = (await page.content.load())._exports
   const body = await renderToMarkdown(
-    createElement(_markdown as ComponentType<MarkdownProps>, {
-      tier,
-      components: pageParts(content.kind, tier),
+    createElement(_markdown as ComponentType<{ components: MDXComponents }>, {
+      components: pageParts,
     }),
   )
   return fillVariables(body)

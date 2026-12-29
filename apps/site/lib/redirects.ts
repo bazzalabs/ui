@@ -14,8 +14,8 @@ const moved = (from: string, now: string) => [
   to(`${from}.:extension(mdx?)`, `${now}.:extension`),
 ]
 
-/** The menus whose old page has an address in each tier. */
-const inTiers = ['dropdown-menu', 'command-menu', 'suggestion-menu']
+/** The menus that had a page for the styled menu and one for the primitive. */
+const hadTwoPages = ['dropdown-menu', 'command-menu', 'suggestion-menu']
 
 /** The Filters pages there were, and the new one that has what each was about. */
 const oldFilters = {
@@ -37,34 +37,25 @@ const oldFilters = {
   'integrations/nuqs': 'state',
 }
 
-/**
- * Every address the site used to have. A menu's one new page takes the place of
- * the two its old page has, so `isNew` says which pages in `content/docs` are new.
- */
-export const redirects = (isNew: (page: string) => boolean): Redirects => [
+/** Every address the site used to have. */
+export const redirects: Redirects = [
   to('/docs', '/docs/introduction'),
   ...moved('/docs/intro', '/docs/introduction'),
   ...moved('/docs/getting-started', '/docs/installation'),
   to('/llms.mdx/docs/:path+', '/docs/:path+.md'),
-  to('/docs/primitives', '/docs/components'),
+  ...moved('/docs/components', '/docs/introduction'),
+  ...moved('/docs/primitives', '/docs/introduction'),
   to('/filters', '/docs/filters/introduction'),
   // It has a link for whoever still has that older component.
   ...moved('/docs/data-table-filter', '/docs/filters/introduction'),
   ...Object.entries(oldFilters).flatMap(([page, now]) =>
     moved(`/docs/filters/${page}`, `/docs/filters/${now}`),
   ),
-  ...inTiers.flatMap((menu) => [
-    ...(isNew(menu)
-      ? [
-          ...moved(`/docs/components/${menu}`, `/docs/${menu}`),
-          to(`/docs/primitives/${menu}`, `/docs/${menu}?styles=unstyled`),
-          // As markdown, a page shows both.
-          to(
-            `/docs/primitives/${menu}.:extension(mdx?)`,
-            `/docs/${menu}.:extension`,
-          ),
-        ]
-      : moved(`/docs/${menu}`, `/docs/components/${menu}`)),
+  ...hadTwoPages.flatMap((menu) => [
+    ...moved(`/docs/components/${menu}`, `/docs/${menu}`),
+    to(`/docs/primitives/${menu}`, `/docs/${menu}?styles=unstyled`),
+    // As markdown, a page shows both.
+    to(`/docs/primitives/${menu}.:extension(mdx?)`, `/docs/${menu}.:extension`),
     ...['', '/primitives'].flatMap((tier) =>
       moved(`/docs${tier}/${menu}/api-reference`, `/docs/reference/${menu}`),
     ),

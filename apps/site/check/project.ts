@@ -1,16 +1,12 @@
-import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { API, type Project } from 'typescript/unstable/sync'
-import { type Menu, menus, styledFile } from '../lib/menus'
+import { menus, styledFile } from '../lib/menus'
 
 const site = resolve(import.meta.dirname, '..')
 const packages = resolve(site, '../../packages')
 
 /** Where the files we make up are. The folder doesn't exist: the compiler is told what it holds. */
 export const MADE_UP = join(site, '.docs-check')
-
-const styledSource = (menu: Menu) => join(site, `registry/ui/${menu}/index.tsx`)
-export const hasStyledFile = (menu: Menu) => existsSync(styledSource(menu))
 
 /** The packages as this repo has them, unbuilt, and installed components where an app has them. */
 const paths = {
@@ -20,7 +16,10 @@ const paths = {
     join(packages, 'filters/src/integrations/tanstack-table/index.ts'),
   ],
   ...Object.fromEntries(
-    menus.map((menu) => [`@/${styledFile(menu)}`, [styledSource(menu)]]),
+    menus.map((menu) => [
+      `@/${styledFile(menu)}`,
+      [join(site, `registry/ui/${menu}/index.tsx`)],
+    ]),
   ),
   '@/components/ui/filter': [join(site, 'registry/ui/filter/index.ts')],
   '@/components/ui/filter/*': [join(site, 'registry/ui/filter/*')],

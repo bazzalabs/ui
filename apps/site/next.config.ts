@@ -1,17 +1,7 @@
-import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createMDX } from 'fumadocs-mdx/next'
 import type { NextConfig } from 'next'
-import { isNew, pageName } from './lib/page-format'
 import { redirects } from './lib/redirects'
-
-const content = join(import.meta.dirname, 'content/docs')
-// Read when the server starts, so restart it after a menu's page becomes new.
-const newPages = new Set(
-  globSync('**/*.mdx', { cwd: content })
-    .filter((file) => isNew(readFileSync(join(content, file), 'utf8')))
-    .map(pageName),
-)
 
 const config: NextConfig = {
   turbopack: { root: join(import.meta.dirname, '../..') },
@@ -21,7 +11,7 @@ const config: NextConfig = {
   // Next would write its own instructions into an AGENTS.md here.
   agentRules: false,
   experimental: { agentUpgrade: false },
-  redirects: async () => redirects((page) => newPages.has(page)),
+  redirects: async () => redirects,
 }
 
 export default createMDX()(config)

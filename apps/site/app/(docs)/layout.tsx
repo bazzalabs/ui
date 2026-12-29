@@ -3,28 +3,18 @@ import { Shell, type SidebarPage } from '@/components/shell'
 import { SkipLink } from '@/components/skip-link'
 import { type Page, sidebar } from '@/lib/source'
 
-/** What the sidebar, which runs in the browser, needs of the pages with one name. */
+/** What the sidebar, which runs in the browser, needs of the pages. */
 function toSidebar(pages: readonly Page[]): SidebarPage[] {
-  const names = [...new Set(pages.map(({ name }) => name))]
-  const parentOf = (name: string) =>
-    names.find((other) => name.startsWith(`${other}/`))
-  const describe = (name: string): SidebarPage[] => {
-    const at = pages.filter((page) => page.name === name)
-    const [first] = at
-    if (!first) return []
-    return [
-      {
-        name,
-        title: first.content.title,
-        urls: at.map(({ url }) => url),
-        isPrivate: first.content.audience === 'private',
-        under: names
-          .filter((other) => parentOf(other) === name)
-          .flatMap(describe),
-      },
-    ]
-  }
-  return names.filter((name) => !parentOf(name)).flatMap(describe)
+  const parentOf = ({ name }: Page) =>
+    pages.find((other) => name.startsWith(`${other.name}/`))
+  const describe = (page: Page): SidebarPage => ({
+    name: page.name,
+    title: page.content.title,
+    url: page.url,
+    isPrivate: page.content.audience === 'private',
+    under: pages.filter((other) => parentOf(other) === page).map(describe),
+  })
+  return pages.filter((page) => !parentOf(page)).map(describe)
 }
 
 const sections = sidebar.map(({ title, pages, links = [] }) => ({

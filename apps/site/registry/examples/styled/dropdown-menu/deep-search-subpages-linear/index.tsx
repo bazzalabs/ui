@@ -20,7 +20,6 @@ import {
   DropdownMenu,
   LabelWithBreadcrumbs,
 } from '@/registry/ui/dropdown-menu'
-import { AIFilterIcon } from '../subpage-linear/icons'
 import {
   createAssigneeItemNode,
   createItemNode,
@@ -31,6 +30,7 @@ import {
   LabelDot,
 } from './components'
 import {
+  AIFilterIcon,
   AssigneeIcon,
   LabelsIcon,
   ProjectLeadIcon,

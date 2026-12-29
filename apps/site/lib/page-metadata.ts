@@ -11,7 +11,7 @@ export function pageMetadata(page: Page): Metadata {
     ...shared(title, summary),
     ...(audience === 'private' && { robots: { index: false, follow: false } }),
     alternates: {
-      canonical: page.canonical,
+      canonical: page.url,
       types: { 'text/markdown': markdownUrl(page) },
     },
   }

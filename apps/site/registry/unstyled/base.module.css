@@ -272,6 +272,20 @@
   visibility: hidden;
 }
 
+.ItemIndicator {
+  display: flex;
+  margin-left: auto;
+}
+
+.ItemIndicator svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ItemIndicator:not([data-selected]) svg {
+  visibility: hidden;
+}
+
 .Icon {
   display: flex;
   flex: none;
@@ -367,38 +381,12 @@
   overflow: visible;
 }
 
-.Avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  overflow: hidden;
-  border-radius: 50%;
-  background-color: light-dark(#e5e5e5, #404040);
-  color: light-dark(#0a0a0a, white);
-}
-
-.AvatarImage {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.AvatarFallback {
-  font-size: 0.5rem;
-}
-
 /* for: text-sm */
 .Text {
   font-size: 0.875rem;
 }
 
-/*
- * for:
- * flex items-center gap-2
- * flex items-center gap-2 flex-1
- */
+/* for: flex items-center gap-2 */
 .Row {
   display: flex;
   flex: 1;
@@ -407,67 +395,12 @@
   min-width: 0;
 }
 
-/*
- * for:
- * flex items-center gap-1
- * inline-flex items-center gap-1.5
- */
-.TightRow {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-/*
- * for:
- * truncate
- * whitespace-nowrap truncate
- * whitspace-nowrap truncate
- * min-w-0 flex-1 truncate
- */
+/* for: truncate */
 .Truncated {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/*
- * for:
- * text-muted-foreground
- * text-[10px] text-muted-foreground
- */
-.Muted {
-  opacity: 0.6;
-}
-
-/* for: ml-auto */
-.AtEnd {
-  margin-left: auto;
-}
-
-/*
- * for:
- * ml-auto size-4 shrink-0
- * ml-2 size-3.5 shrink-0
- */
-.Check {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  margin-left: auto;
-}
-
-/*
- * for:
- * fill-muted-foreground size-4
- * size-4 fill-muted-foreground group-data-highlighted:fill-primary
- * size-4 text-muted-foreground group-data-[highlighted]/row:text-primary
- */
-.Glyph {
-  width: 1rem;
-  height: 1rem;
-  fill: currentColor;
 }
 
 /* for: size-4 text-muted-foreground */
@@ -478,54 +411,12 @@
   opacity: 0.6;
 }
 
-/* for: size-3.5 fill-muted-foreground group-data-highlighted:fill-primary */
-.SmallGlyph {
-  width: 0.875rem;
-  height: 0.875rem;
-  fill: currentColor;
-}
-
-/*
- * for:
- * fill-muted-foreground
- * fill-muted-foreground group-data-highlighted:fill-primary
- */
-.Filled {
-  fill: currentColor;
-}
-
-/* for: stroke-muted-foreground */
-.Stroked {
-  stroke: currentColor;
-}
-
-/* The part of an icon that is cut out of it */
-
-/* for: fill-popover */
-.CutOut {
-  fill: light-dark(white, #0a0a0a);
-}
-
-[data-highlighted] .CutOut {
-  fill: light-dark(#0a0a0a, white);
-}
-
-/*
- * for:
- * rounded-full size-2.5
- * size-2.5 rounded-full
- */
+/* for: size-2.5 rounded-full */
 .Dot {
   flex: none;
   width: 0.625rem;
   height: 0.625rem;
   border-radius: 50%;
-}
-
-/* for: size-2 */
-.SmallDot {
-  width: 0.5rem;
-  height: 0.5rem;
 }
 
 /* for: bg-red-500 */
@@ -548,29 +439,14 @@
   background-color: #eab308;
 }
 
-/* for: bg-lime-500 */
-.Lime {
-  background-color: #84cc16;
-}
-
 /* for: bg-green-500 */
 .Green {
   background-color: #22c55e;
 }
 
-/* for: bg-emerald-500 */
-.Emerald {
-  background-color: #10b981;
-}
-
 /* for: bg-teal-500 */
 .Teal {
   background-color: #14b8a6;
-}
-
-/* for: bg-cyan-500 */
-.Cyan {
-  background-color: #06b6d4;
 }
 
 /* for: bg-sky-500 */
@@ -583,11 +459,6 @@
   background-color: #3b82f6;
 }
 
-/* for: bg-indigo-500 */
-.Indigo {
-  background-color: #6366f1;
-}
-
 /* for: bg-violet-500 */
 .Violet {
   background-color: #8b5cf6;
@@ -598,11 +469,6 @@
   background-color: #a855f7;
 }
 
-/* for: bg-fuchsia-500 */
-.Fuchsia {
-  background-color: #d946ef;
-}
-
 /* for: bg-pink-500 */
 .Pink {
   background-color: #ec4899;
@@ -611,9 +477,4 @@
 /* for: bg-rose-500 */
 .Rose {
   background-color: #f43f5e;
-}
-
-/* for: bg-neutral-500 */
-.Neutral {
-  background-color: #737373;
 }

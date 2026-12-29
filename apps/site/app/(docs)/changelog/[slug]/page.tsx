@@ -2,7 +2,8 @@ import { format } from 'date-fns'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
-import { pageParts } from '@/components/page-parts'
+import { ResponsiveImage } from '@/components/media'
+import { prose } from '@/components/prose'
 import { Toc } from '@/components/toc'
 import { Topbar } from '@/components/topbar'
 import { shared } from '@/lib/metadata'
@@ -55,7 +56,7 @@ export default async function ChangelogPage({ params }: Props) {
             <Image src={author} alt="" width={24} height={24} />
             Kian Bazza
           </a>
-          <Body components={pageParts(undefined)} />
+          <Body components={{ ...prose, ResponsiveImage }} />
         </article>
         {toc.length > 0 && <Toc items={toc} />}
       </div>

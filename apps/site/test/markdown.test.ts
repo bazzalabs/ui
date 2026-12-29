@@ -1,7 +1,7 @@
 import { asMarkdown } from 'fumadocs-core/server'
 import { NextRequest } from 'next/server'
 import { describe, expect, test } from 'vitest'
-import { nav, unlisted } from '../content/nav'
+import { nav } from '../content/nav'
 import { siteUrl } from '../lib/config'
 import { llmsFull, llmsIndex, pageMarkdown } from '../lib/markdown'
 import { findPage, isWritten, type Page, sidebar } from '../lib/source'
@@ -17,7 +17,7 @@ describe('a page as markdown', () => {
   test('has its title, its summary and its text, without the frontmatter', async () => {
     const markdown = await pageMarkdown(page('feedback'))
     expect(markdown).toMatch(
-      /^# Feedback\n\nHow to submit feature requests, bug reports, and general feedback\.\n\nWe are always looking/,
+      /^# Feedback\n\nAsk a question, report a bug, or suggest something\.\n\nbazza\/ui gets better/,
     )
     expect(markdown).not.toContain('summary:')
   })
@@ -49,31 +49,6 @@ describe('a page as markdown', () => {
   })
 })
 
-describe("a menu's page as markdown", () => {
-  const inTier = (tier: string) => pageMarkdown(page(tier, 'suggestion-menu'))
-
-  test('has only the parts for its tier', async () => {
-    expect(await inTier('components')).toContain('\n### Slash commands\n')
-    expect(await inTier('primitives')).not.toContain('\n### Slash commands\n')
-  })
-
-  test('has the source of its examples, in its tier', async () => {
-    expect(await inTier('components')).toMatch(
-      /```tsx[^`]*from '@\/components\/ui\/suggestion-menu'/,
-    )
-    expect(await inTier('primitives')).toMatch(
-      /```tsx[^`]*from '@bazza-ui\/react\/suggestion-menu'/,
-    )
-  })
-
-  test('has its props in a table', async () => {
-    const markdown = await pageMarkdown(page('context-menu'))
-    expect(markdown).toMatch(
-      /\n\| Property \| Type \| Default \| Description \|\n\| --- \| --- \| --- \| --- \|\n\| `\w+\?` \| `.+` \|/,
-    )
-  })
-})
-
 test("a reference page's links go to markdown too", async () => {
   expect(await pageMarkdown(page('reference', 'select'))).toContain(
     '[Styling](/docs/styling.md)',
@@ -86,22 +61,15 @@ test('install commands name this site', async () => {
   )
 })
 
-test("llms.txt links every page's markdown at each of its addresses, in the sidebar's order", () => {
+test("llms.txt links every page's markdown once, in the sidebar's order", () => {
   const links = [
     ...llmsIndex().matchAll(/^- \[.+?\]\(\/docs\/(.+?)\.md\): .+$/gm),
-  ]
-    .map((match) => match[1] ?? '')
-    .map((address) => address.replace(/^(?:components|primitives)\//, ''))
-  expect([...new Set(links)]).toEqual(nav.flatMap(({ pages }) => pages))
-  expect(links.filter((name) => name === 'command-menu')).toHaveLength(2)
+  ].map(([, address]) => address)
+  expect(links).toEqual(nav.flatMap(({ pages }) => pages))
 })
 
 test("no page's markdown has a component left in it", async () => {
-  const pages = [
-    ...sidebar.flatMap(({ pages }) => pages),
-    ...unlisted.map((name) => page(...name.split('/'))),
-  ]
-  for (const found of pages) {
+  for (const found of sidebar.flatMap(({ pages }) => pages)) {
     const prose = (await pageMarkdown(found)).replace(
       /^ *(`{3,}).*\n[\s\S]*?^ *\1$|`[^`]*`/gm,
       '',

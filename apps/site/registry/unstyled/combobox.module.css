@@ -1,0 +1,87 @@
+/*
+ * What the Combobox examples need beside `base.module.css`. A rule here takes
+ * the place of the base's rule with the same selector.
+ *
+ * Classes under `nothing for:` just go.
+ */
+
+/* nothing for: max-w-64 */
+
+/* The field: a box around the input, its clear button and its arrow */
+.InputWrapper {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 16rem;
+  max-width: 100%;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+  color: light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+}
+
+.InputWrapper:focus-within {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: -1px;
+}
+
+.Input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.Clear {
+  display: flex;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.Clear svg,
+.Icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.Popup {
+  box-sizing: border-box;
+  min-width: var(--anchor-width);
+  border: 1px solid light-dark(#0a0a0a, white);
+  outline: 0;
+  background-color: light-dark(white, #0a0a0a);
+  box-shadow: 0.25rem 0.25rem 0 light-dark(rgb(0 0 0 / 12%), transparent);
+  color: light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+  line-height: 1rem;
+}
+
+/* for: flex w-64 flex-col gap-2 */
+.Field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 16rem;
+  max-width: 100%;
+}
+
+/* for: flex min-h-8 flex-wrap gap-2 */
+.Picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 2rem;
+}

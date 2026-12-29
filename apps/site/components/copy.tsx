@@ -82,21 +82,3 @@ export function CopyCode() {
     </button>
   )
 }
-
-/** A short piece of code that copies itself. */
-export function CopySnippet({ code }: { code: string }) {
-  const { outcome, copy } = useCopy()
-  return (
-    <button
-      type="button"
-      className="snippet"
-      onClick={() => copy(Promise.resolve(code))}
-    >
-      <code className="md-code">{code}</code>
-      <Icon name={outcome === 'copied' ? 'check' : 'copy'} />
-      <span className="sr-only" aria-live="polite">
-        {(outcome && said[outcome]) ?? 'Copy'}
-      </span>
-    </button>
-  )
-}

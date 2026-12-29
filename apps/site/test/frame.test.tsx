@@ -20,7 +20,7 @@ afterEach(() => {
 const page = (name: string, title: string, more?: Partial<SidebarPage>) => ({
   name,
   title,
-  urls: [`/docs/${name}`],
+  url: `/docs/${name}`,
   isPrivate: false,
   under: [],
   ...more,
@@ -36,16 +36,8 @@ const sections = [
     title: 'Menus',
     pages: [
       page('menu', 'Menu', {
-        urls: ['/docs/components/menu', '/docs/primitives/menu'],
         isPrivate: true,
-        under: [
-          page('menu/api-reference', 'API Reference', {
-            urls: ['/docs/primitives/menu/api-reference'],
-          }),
-        ],
-      }),
-      page('dialog', 'Dialog', {
-        urls: ['/docs/components/dialog', '/docs/primitives/dialog'],
+        under: [page('menu/captions', 'Captions')],
       }),
     ],
     links: [],
@@ -72,27 +64,16 @@ test('the sidebar marks the changelog on every entry', () => {
   expect(link('Changelog').getAttribute('aria-current')).toBe('page')
 })
 
-test("a menu's API reference shows only in that menu", () => {
+test('a page under another one shows only in that one', () => {
   const { rerender } = render(shell())
-  const reference = () => screen.queryByRole('link', { name: 'API Reference' })
-  expect(reference()).toBeNull()
-  for (const pathname of [
-    '/docs/components/menu',
-    '/docs/primitives/menu/api-reference',
-  ]) {
+  const under = () => screen.queryByRole('link', { name: 'Captions' })
+  expect(under()).toBeNull()
+  for (const pathname of ['/docs/menu', '/docs/menu/captions']) {
     at.pathname = pathname
     rerender(shell())
-    expect(reference()).not.toBeNull()
+    expect(under()).not.toBeNull()
   }
-})
-
-test('a link in the sidebar stays in the tier the reader is in', () => {
-  at.pathname = '/docs/primitives/dialog'
-  render(shell())
-  expect(link('Menu (private)').getAttribute('href')).toBe(
-    '/docs/primitives/menu',
-  )
-  expect(link('Dialog').getAttribute('aria-current')).toBe('page')
+  expect(link('Menu (private)').getAttribute('href')).toBe('/docs/menu')
 })
 
 test("the phone's menu keeps the page behind it out of reach, and Escape closes it", () => {
