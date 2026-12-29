@@ -19,8 +19,7 @@ const icons: Readonly<Record<string, IconName>> = {
 export interface SidebarPage {
   readonly name: string
   readonly title: string
-  /** One address, or one for each tier. */
-  readonly urls: readonly string[]
+  readonly url: string
   readonly isPrivate: boolean
   /** The pages under it, which show while it or one of them is open. */
   readonly under: readonly SidebarPage[]
@@ -49,9 +48,8 @@ function PageIcon({ name: page }: { name: string }) {
   )
 }
 
-/** A page's link, to the tier the reader is in when it has that one. */
 function PageLink({
-  page: { name, title, urls, isPrivate, under },
+  page: { name, title, url, isPrivate, under },
   isUnder = false,
   onClick,
 }: {
@@ -60,17 +58,13 @@ function PageLink({
   onClick: () => void
 }) {
   const pathname = usePathname()
-  const [, , tier] = pathname.split('/')
-  const url = urls.find((url) => url.startsWith(`/docs/${tier}/`)) ?? urls[0]
-  const isOpen = [...urls, ...under.flatMap((page) => page.urls)].includes(
-    pathname,
-  )
+  const isOpen = [url, ...under.map((page) => page.url)].includes(pathname)
   return (
     <li>
       <Link
         className="sidebar-link"
-        href={url ?? ''}
-        aria-current={urls.includes(pathname) ? 'page' : undefined}
+        href={url}
+        aria-current={pathname === url ? 'page' : undefined}
         data-under={isUnder || undefined}
         onClick={onClick}
       >

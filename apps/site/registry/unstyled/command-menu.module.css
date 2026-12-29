@@ -1,0 +1,101 @@
+/*
+ * What the Command Menu examples need beside `base.module.css`. A rule here
+ * takes the place of the base's rule with the same selector.
+ */
+
+.Backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgb(0 0 0 / 20%);
+  transition: opacity 100ms ease-out;
+}
+
+.Backdrop[data-starting-style],
+.Backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+/* A dialog near the top of the screen, so it grows downwards as rows come and go */
+.Popup {
+  box-sizing: border-box;
+  position: fixed;
+  top: 20%;
+  left: 50%;
+  z-index: 50;
+  width: min(40rem, 100vw - 2rem);
+  border: 1px solid light-dark(#0a0a0a, white);
+  outline: 0;
+  background-color: light-dark(white, #0a0a0a);
+  box-shadow: 0.25rem 0.25rem 0 light-dark(rgb(0 0 0 / 12%), transparent);
+  color: light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+  line-height: 1rem;
+  translate: -50%;
+}
+
+.Input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 1px solid light-dark(#0a0a0a, white);
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.List {
+  box-sizing: border-box;
+  max-height: min(26rem, 60vh);
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 0.25rem 0;
+  outline: 0;
+}
+
+.SubpageBack {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.SubpageBack svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.SubpageBack:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+/* for: flex gap-1 text-xs text-muted-foreground */
+.Hotkey {
+  display: flex;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+/* for: w-full max-w-md rounded-md border */
+.Panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+  line-height: 1rem;
+}

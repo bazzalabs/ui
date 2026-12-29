@@ -10,12 +10,7 @@ import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import { parse as parseYaml, type YAMLParseError } from 'yaml'
 import { menus } from '../lib/menus'
-import {
-  frontmatterOf,
-  type NewPageMeta,
-  newPageMeta,
-  pageComponents,
-} from '../lib/page-format'
+import { type PageMeta, pageComponents, pageMeta } from '../lib/page-format'
 import {
   fillerPhrases,
   hashOf,
@@ -50,7 +45,7 @@ export interface CodeBlock extends At {
 
 export interface CheckedPage {
   readonly problems: readonly Problem[]
-  readonly meta: NewPageMeta | undefined
+  readonly meta: PageMeta | undefined
   /** The ids its headings get, which links can point at. */
   readonly anchors: ReadonlySet<string>
   readonly links: readonly (At & { readonly url: string })[]
@@ -178,16 +173,18 @@ export function checkPage(source: string): CheckedPage {
     code: [...inline, ...blocks.map(({ value }) => value)].join('\n'),
   }
 
-  function checkMeta(): NewPageMeta | undefined {
+  function checkMeta(): PageMeta | undefined {
+    const [, frontmatter = ''] =
+      /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(source) ?? []
     let written: unknown
     try {
-      written = parseYaml(frontmatterOf(source)) ?? {}
+      written = parseYaml(frontmatter) ?? {}
     } catch (error) {
       const { message, linePos } = error as YAMLParseError
       report((linePos?.[0].line ?? 0) + 1, 'frontmatter', message)
       return
     }
-    const parsed = newPageMeta.safeParse(written)
+    const parsed = pageMeta.safeParse(written)
     if (parsed.success) return parsed.data
     for (const { path, message } of parsed.error.issues) {
       const field = String(path[0] ?? '')
@@ -200,11 +197,7 @@ export function checkPage(source: string): CheckedPage {
   }
 }
 
-function checkHeadings(
-  tree: Root,
-  meta: NewPageMeta | undefined,
-  report: Report,
-) {
+function checkHeadings(tree: Root, meta: PageMeta | undefined, report: Report) {
   const anchors = new Set<string>()
   visit(tree, 'heading', (heading: Heading, _, parent) => {
     const anchor = slug(textOf(heading))

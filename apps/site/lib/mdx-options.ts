@@ -4,68 +4,14 @@ import {
 } from 'fumadocs-core/mdx-plugins'
 import { applyMdxPreset } from 'fumadocs-mdx/config'
 import type { Code, Root } from 'mdast'
-import type {
-  MdxJsxAttributeValueExpression,
-  MdxJsxFlowElement,
-} from 'mdast-util-mdx-jsx'
 import { visit } from 'unist-util-visit'
 import { IN_BOTH_LOOKS, importInBothLooks } from './code-lines'
 import { fillVariables } from './config'
-import type { Tier } from './page-format'
 import { remarkLooks } from './remark-looks'
 
 const remarkVariables = () => (tree: Root) => {
   visit(tree, 'code', (node: Code) => {
     node.value = fillVariables(node.value)
-  })
-}
-
-const onlyFor: Readonly<Record<string, Tier>> = {
-  ComponentOnly: 'components',
-  PrimitiveOnly: 'primitives',
-}
-
-/** The expression `props.tier === '<tier>'`, as MDX needs it: its text, and that text parsed. */
-const isTier = (tier: Tier): MdxJsxAttributeValueExpression => ({
-  type: 'mdxJsxAttributeValueExpression',
-  value: `props.tier === '${tier}'`,
-  data: {
-    estree: {
-      type: 'Program',
-      sourceType: 'module',
-      body: [
-        {
-          type: 'ExpressionStatement',
-          expression: {
-            type: 'BinaryExpression',
-            operator: '===',
-            left: {
-              type: 'MemberExpression',
-              object: { type: 'Identifier', name: 'props' },
-              property: { type: 'Identifier', name: 'tier' },
-              computed: false,
-              optional: false,
-            },
-            right: { type: 'Literal', value: tier },
-          },
-        },
-      ],
-    },
-  },
-})
-
-/**
- * Makes `<ComponentOnly>` and `<PrimitiveOnly>` branches on the page's `tier`,
- * which the page's text, outline and markdown all follow.
- */
-const remarkTiers = () => (tree: Root) => {
-  visit(tree, 'mdxJsxFlowElement', (node: MdxJsxFlowElement) => {
-    const tier = node.name && onlyFor[node.name]
-    if (!tier) return
-    node.name = 'show'
-    node.attributes = [
-      { type: 'mdxJsxAttribute', name: 'when', value: isTier(tier) },
-    ]
   })
 }
 
@@ -95,12 +41,7 @@ const lookLines: Transformer = {
 
 /** How every page and changelog entry is compiled. */
 export const mdxOptions = applyMdxPreset({
-  remarkPlugins: (preset) => [
-    remarkTiers,
-    remarkLooks,
-    remarkVariables,
-    ...preset,
-  ],
+  remarkPlugins: (preset) => [remarkLooks, remarkVariables, ...preset],
   remarkNpmOptions: { persist: { id: 'package-manager' } },
   rehypeCodeOptions: {
     transformers: [

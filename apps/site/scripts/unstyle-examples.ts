@@ -1,12 +1,11 @@
 /**
- * Writes the unstyled version of every styled example of a menu, for the menus
- * that have a stylesheet in `registry/unstyled`.
+ * Writes the unstyled version of every styled example of a menu.
  *
  *   bun run docs:examples
  *
  * The package's part takes the styled one's place, with the class of its own
  * name when the stylesheets have a rule for it. What the styled file adds that a
- * class can't is in `additions`, `replacements` and `pieces`. For anything an
+ * class can't is in `additions` and `pieces`. For anything an
  * example itself does with Tailwind, `base.module.css` or the menu's own
  * stylesheet needs a rule whose comment says which classes it stands for, as in
  * "for: flex items-center gap-2" above `.Row`.
@@ -55,11 +54,14 @@ const site = resolve(import.meta.dirname, '..')
 const examples = join(site, 'registry/examples')
 const sources = join(site, 'registry/unstyled')
 
-/** The examples someone wrote by hand, and why they can't be turned. */
-export const byHand: Record<string, string> = {
-  'dropdown-menu/deep-search':
-    'Its classes give every part another look than the styled file does, and it draws a second arrow beside the one of the styled file.',
-}
+/** Examples that only `/playground` shows, and only styled. */
+const onlyStyled = [
+  'dropdown-menu/deep-search-linear',
+  'dropdown-menu/deep-search-linear-async',
+  'dropdown-menu/deep-search-linear-async-tanstack',
+  'dropdown-menu/deep-search-subpages-linear',
+  'dropdown-menu/linear-subpage-label-creation',
+]
 
 /** What the styled file does for a part that the package leaves to you. Props an example sets itself win. */
 interface Addition {
@@ -90,14 +92,35 @@ const additions: Record<string, Addition> = {
   Empty: { children: noResults },
   Loading: { children: '<Spinner />' },
 }
-
-/** What takes the place of a component from the reader's own app or the styled file. Its classes go: ours has its own. */
-const replacements: Record<string, string> = {
-  Avatar: 'Avatar.Root',
-  AvatarImage: 'Avatar.Image',
-  AvatarFallback: 'Avatar.Fallback',
-  DiamondSpinner: 'Spinner',
-  BrailleMorphSpinner: 'Spinner',
+/** The same, where one menu's styled file differs from the others. */
+const ownAdditions: Partial<Record<Menu, Record<string, Addition>>> = {
+  'command-menu': {
+    Input: { props: { placeholder: '"Type a command or search..."' } },
+    Empty: { children: 'No commands found.' },
+    SubpageBack: { children: '<ChevronLeftIcon /> Back' },
+  },
+  'context-menu': {
+    // It opens at the pointer itself.
+    Positioner: {
+      submenuProps: { align: '"list-start"', sideOffset: '{-2}' },
+    },
+  },
+  select: {
+    Surface: { props: { autoHighlightFirst: '"selected"' } },
+    ItemIndicator: { props: { keepMounted: '' }, children: '<CheckIcon />' },
+  },
+  combobox: {
+    // Its placeholder comes from the `Root`.
+    Input: {},
+    Clear: { children: '<XIcon />' },
+    Icon: { children: '<ChevronDownIcon />' },
+    Surface: { props: { autoHighlightFirst: '"selected"' } },
+    ItemIndicator: { props: { keepMounted: '' }, children: '<CheckIcon />' },
+  },
+  'suggestion-menu': {
+    Positioner: { props: { sideOffset: '{8}' } },
+    Empty: { children: 'No results.' },
+  },
 }
 
 /** Components written by hand in `registry/unstyled`, each copied into the folder of an example that uses it. */
@@ -108,43 +131,31 @@ const pieces: Record<string, string> = {
 }
 
 /** Icons the additions use. */
-const icons = ['CheckIcon', 'ChevronRightIcon']
-
-/** What a styled example imports that has no place in an unstyled one. */
-const importsWeReplace = [
-  '@/components/ui/avatar',
-  '@/components/ui/button',
-  '@/lib/utils',
+const icons = [
+  'CheckIcon',
+  'ChevronDownIcon',
+  'ChevronLeftIcon',
+  'ChevronRightIcon',
+  'XIcon',
 ]
 
-/** Every file of every unstyled example of the menus that have a stylesheet, by its path in `registry/examples/unstyled`. */
+/** What a styled example imports that has no place in an unstyled one. */
+const importsWeReplace = ['@/components/ui/button', '@/lib/utils']
+
+/** Every file of every unstyled example, by its path in `registry/examples/unstyled`. */
 export function unstyleExamples(): Map<string, string> {
   const written = new Map<string, string>()
-  for (const menu of turnedMenus())
+  for (const menu of menus)
     for (const [path, text] of unstyleMenu(menu)) written.set(path, text)
   return format(written)
 }
-
-const turnedMenus = () =>
-  menus.filter((menu) => existsSync(join(sources, `${menu}.module.css`)))
-
-/** The folders in `registry/examples/unstyled` that this script writes. */
-export const generatedFolders = () =>
-  turnedMenus()
-    .flatMap((menu) => {
-      const folder = join(examples, 'unstyled', menu)
-      return existsSync(folder)
-        ? readdirSync(folder).map((name) => `${menu}/${name}`)
-        : []
-    })
-    .filter((path) => !(path in byHand))
 
 function unstyleMenu(menu: Menu): Map<string, string> {
   const styled = join(examples, 'styled', menu)
   const names = readdirSync(styled).filter(
     (name) =>
       existsSync(join(styled, name, 'index.tsx')) &&
-      !(`${menu}/${name}` in byHand),
+      !onlyStyled.includes(`${menu}/${name}`),
   )
   const files = names.flatMap((name) =>
     readdirSync(join(styled, name)).map((file) => `${name}/${file}`),
@@ -206,7 +217,7 @@ function unstyleMenu(menu: Menu): Map<string, string> {
 
   if (missing.size > 0)
     throw new Error(
-      `Give these a rule with a "for:" comment in registry/unstyled, in base.module.css or ${menu}.module.css, or write the example by hand and say why in \`byHand\` in scripts/unstyle-examples.ts:\n${[...missing].map(([what, names]) => `  ${what} in ${[...names].join(', ')}`).join('\n')}`,
+      `Give these a rule with a "for:" comment in registry/unstyled, in base.module.css or ${menu}.module.css:\n${[...missing].map(([what, names]) => `  ${what} in ${[...names].join(', ')}`).join('\n')}`,
     )
   return new Map(
     [...written].map(([file, text]) => [
@@ -361,8 +372,11 @@ function unstyle(
       ? classes(value.expression)
       : []
   }
+  // The trigger of a Context Menu is an area of the page, not a button.
   const partClass = (part: string) =>
-    css.classes.has(part) ? [`styles.${part}`] : []
+    css.classes.has(part) && !(menu === 'context-menu' && part === 'Trigger')
+      ? [`styles.${part}`]
+      : []
 
   const attributesOf = (element: Opening) => {
     const named = new Map<string, JsxAttribute>()
@@ -446,23 +460,21 @@ function unstyle(
           miss(`${part} renders a Button with ${name}`)
     }
 
-    const addition: Addition = additions[part] ?? {}
+    const addition: Addition =
+      ownAdditions[menu]?.[part] ?? additions[part] ?? {}
     const props =
       (around(element, 'Submenu') && addition.submenuProps) ||
       addition.props ||
       {}
     let after = addition.after ?? ''
     if (part === 'List') {
-      const viewport = attributes.get('viewportRef')
-      if (viewport)
-        edit(viewport.name.getStart(source), viewport.name.end, 'ref')
       // The styled list ends with one. A menu that can't be searched doesn't need it.
       const surface = around(element, 'Surface')
       const isOwnComponent = /^\s*<[A-Z]\w* \/>\s*$/.test(childrenOf(element))
       const has = (part: string) =>
         (isOwnComponent ? text : surface).includes(`<${namespace}.${part}`)
       if (surface.includes(`<${namespace}.Input`) && !has('Empty'))
-        after = `<${namespace}.Empty className={styles.Empty}>${noResults}</${namespace}.Empty>`
+        after = `<${namespace}.Empty className={styles.Empty}>${ownAdditions[menu]?.Empty?.children ?? noResults}</${namespace}.Empty>`
       // It ends with one of these too, for rows that are on their way.
       if (surface.includes('asyncContent=') && !has('Loading'))
         after = `<${namespace}.Loading className={styles.Loading}><Spinner /></${namespace}.Loading>${after}`
@@ -499,14 +511,6 @@ function unstyle(
       return rewrite(element, {
         tag: 'button',
         attributes: ` type="button"${classAttribute([...partClass('Button'), ...ownClasses(className)])}`,
-      })
-    }
-    const replacement = replacements[tag]
-    if (replacement) {
-      removeAttributes(element, ['className'])
-      return rewrite(element, {
-        tag: replacement,
-        attributes: replacement in pieces ? '' : classAttribute(partClass(tag)),
       })
     }
     if (className)
@@ -584,22 +588,21 @@ function unstyle(
   const from = (name: string) => {
     if (name === namespace) return `@bazza-ui/react/${menu}`
     if (name === 'clsx') return 'clsx'
-    if (name === 'Avatar') return '@base-ui/react/avatar'
     if (name in pieces) return `./${pieces[name]}`
     if (/^[A-Z]\w*Icon\b/.test(name)) return 'lucide-react'
     miss(`uses ${name}, which an unstyled example can't import`)
     return ''
   }
-  for (const name of ['clsx', 'Avatar', ...Object.keys(pieces)])
+  for (const name of ['clsx', ...Object.keys(pieces)])
     if (
       new RegExp(`<${name}\\b|\\b${name}\\(`).test(body) &&
       !body.includes(`function ${name}(`)
     )
       taken.add(name)
   for (const icon of icons) if (added.includes(`<${icon} />`)) taken.add(icon)
-  const imports = [...taken]
-    .filter((name) => !(name in replacements) || name === 'Avatar')
-    .map((name) => `import { ${name} } from '${from(name)}'`)
+  const imports = [...taken].map(
+    (name) => `import { ${name} } from '${from(name)}'`,
+  )
   if (/\bstyles\./.test(body))
     imports.push("import styles from './index.module.css'")
   return `${before}\n${imports.join('\n')}\n${body}`
@@ -658,8 +661,7 @@ if (process.argv[1] === import.meta.filename) {
   const files = unstyleExamples()
   const unstyled = join(examples, 'unstyled')
   // One whose styled example is gone goes too.
-  for (const path of generatedFolders())
-    rmSync(join(unstyled, path), { recursive: true })
+  rmSync(unstyled, { recursive: true, force: true })
   writeAll(unstyled, files)
   console.log(`Wrote ${files.size} files to registry/examples/unstyled`)
 }

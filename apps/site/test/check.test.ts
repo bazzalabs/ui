@@ -2,7 +2,6 @@ import { describe, expect, test, vi } from 'vitest'
 import { checkCoverage } from '../check/coverage'
 import { checkPage, sentencesOf } from '../check/page'
 import { checkSite } from '../check/site'
-import { isNew } from '../lib/page-format'
 
 vi.mock(import('../check/words'), async (original) => {
   const words = await original()
@@ -181,7 +180,6 @@ describe('frontmatter', () => {
       5,
       /^covers.0: /,
     ],
-    ['tiers', { tiers: '[components]' }, 6, /^tiers: /],
     ['YAML that cannot be read', { covers: '[' }, 6, /./],
   ])('is refused with %s, at its line', (_, meta, line, message) => {
     const [problem] = checkPage(page('Fine.', meta)).problems
@@ -191,11 +189,6 @@ describe('frontmatter', () => {
     })
     expect(problem?.line).toBeLessThanOrEqual(line)
     expect(problem?.line).toBeGreaterThan(1)
-  })
-
-  test('with a kind makes a page new, and nothing in its text does', () => {
-    expect(isNew(page('Fine.'))).toBe(true)
-    expect(isNew('---\ntitle: Items\n---\n\nkind: guide')).toBe(false)
   })
 })
 
@@ -226,7 +219,6 @@ describe('what a page points at', () => {
         ['menus/items', page('## Add a row\n\nDo it.')],
       ]),
       {
-        comingPages: new Set(['menus/focus']),
         reference: new Map([['reference/select', new Set(['item.value'])]]),
         hasExample: (path) =>
           [
@@ -242,7 +234,6 @@ describe('what a page points at', () => {
   test.each([
     '/docs/menus/items',
     '/docs/menus/items#add-a-row',
-    '/docs/menus/focus#what-tab-does',
     '/docs/reference/select#item.value',
     '/',
     '/changelog/latest',
@@ -291,12 +282,7 @@ describe('what the packages export', () => {
     ['makeHandle', 'createHandle'],
   ])
   const reference = [{ reason: 'Internal.', names: ['Root.debug'] }]
-  const covering = (
-    covers: string,
-    body: string,
-    uncovered: string[] = [],
-    notTaught = reference,
-  ) => {
+  const covering = (covers: string, body: string, notTaught = reference) => {
     const { checked } = checkSite(
       new Map([
         [
@@ -304,20 +290,22 @@ describe('what the packages export', () => {
           page(body, { menus: '[dropdown-menu, context-menu]', covers }),
         ],
       ]),
-      { comingPages: new Set(), reference: new Map(), hasExample: () => true },
+      { reference: new Map(), hasExample: () => true },
     )
-    return checkCoverage(checked, api, uncovered, notTaught)
+    return checkCoverage(checked, api, notTaught)
   }
 
   test('is explained for each menu a page is about, a prop apart from its part', () => {
     const { problems, missing, stale } = covering(
       '[Item, makeHandle]',
       'Use `Item` and `makeHandle`.',
-      ['DropdownMenu.Item.keywords'],
     )
     expect(problems).toEqual([])
-    expect(missing).toEqual(['ContextMenu.Item.keywords'])
-    expect(stale).toEqual({ uncovered: [], notTaught: [] })
+    expect(missing).toEqual([
+      'DropdownMenu.Item.keywords',
+      'ContextMenu.Item.keywords',
+    ])
+    expect(stale).toEqual([])
   })
 
   test('has to exist, and to be on the page', () => {
@@ -353,16 +341,11 @@ describe('what the packages export', () => {
       ])
   })
 
-  test('leaves the lists when it is explained or gone', () => {
-    const { stale } = covering(
-      '[Item]',
-      'Use `Item`.',
-      ['DropdownMenu.Item', 'DropdownMenu.Gone', 'createHandle'],
-      [...reference, { reason: 'Old.', names: ['Item', 'Gone'] }],
-    )
-    expect(stale).toEqual({
-      uncovered: ['DropdownMenu.Item', 'DropdownMenu.Gone'],
-      notTaught: ['Item', 'Gone'],
-    })
+  test('leaves the list when it is explained or gone', () => {
+    const { stale } = covering('[Item]', 'Use `Item`.', [
+      ...reference,
+      { reason: 'Old.', names: ['Item', 'Gone'] },
+    ])
+    expect(stale).toEqual(['Item', 'Gone'])
   })
 })

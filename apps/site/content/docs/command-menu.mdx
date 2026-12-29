@@ -1,0 +1,262 @@
+---
+title: Command Menu
+summary: Search everything an app can do, from anywhere in it.
+kind: component
+menus: [command-menu]
+covers:
+  - Root
+  - Root.hotkey
+  - Root.inline
+  - Trigger
+  - Trigger.nativeButton
+  - Portal
+  - Backdrop
+  - Popup
+  - Surface
+  - List
+  - Kbd.Root
+  - Kbd.Root.keys
+  - Kbd.Root.platform
+  - Kbd.Root.separator
+  - Kbd.Key
+  - Kbd.Key.label
+  - getChordLabels
+  - getKeyLabel
+  - isApplePlatform
+  - parseKeybinding
+  - usePlatform
+---
+
+Command Menu is a dialog with a search field and every command of your app, also known as a command palette. Press <kbd>⌘</kbd> <kbd>K</kbd>, or <kbd>Ctrl</kbd> <kbd>K</kbd> outside a Mac, and type “theme”:
+
+<Example name="command-menu/basic" summary="A button that opens a dialog with a search field and five commands in two groups, Issues and App. The keys that open it are on the button." />
+
+For the actions of one thing on the page, use a [Dropdown Menu](/docs/dropdown-menu) next to it.
+
+## Installation
+
+If this is your first menu, [Installation](/docs/installation) says what your project needs.
+
+<Install menu="command-menu" />
+
+## Anatomy
+
+A Command Menu opens in the middle of the screen. It has a `Backdrop` where the other menus have a `Positioner`:
+
+```tsx title="src/app-commands.tsx"
+import { CommandMenu } from '@/components/ui/command-menu-preview'
+
+export function AppCommands() {
+  return (
+    <CommandMenu.Root hotkey="mod+k">
+      <CommandMenu.Trigger>Search commands</CommandMenu.Trigger>
+      <CommandMenu.Portal>
+        <CommandMenu.Backdrop />
+        <CommandMenu.Popup aria-label="Commands">
+          <CommandMenu.Surface>
+            <CommandMenu.Input />
+            <CommandMenu.List>
+              <CommandMenu.Item>Create issue</CommandMenu.Item>
+              <CommandMenu.Item>Sign out</CommandMenu.Item>
+              <CommandMenu.Empty>No commands found.</CommandMenu.Empty>
+            </CommandMenu.List>
+          </CommandMenu.Surface>
+        </CommandMenu.Popup>
+      </CommandMenu.Portal>
+    </CommandMenu.Root>
+  )
+}
+```
+
+- `Root` knows whether the menu is open, and listens for the hotkey.
+- `Trigger` is a button that opens it. Leave it out if the keys are enough.
+- `Portal` puts the menu at the end of the page.
+- `Backdrop` is the layer between the page and the menu. A press on it closes the menu.
+- `Popup` is the dialog. Give it an `aria-label`: a screen reader says that name as it opens.
+- `Surface` keeps the search and the highlighted row.
+- `Input` is the [search field](/docs/menus/search).
+- `List` holds the rows.
+- `Item` is a row.
+- `Empty` shows when nothing matches.
+
+The rest you add when you need it:
+
+| Parts | What they add |
+| --- | --- |
+| `LinkItem`, `Shortcut`, `Group`, `GroupLabel`, `Separator` | [Links, shortcuts and groups of rows](/docs/menus/items) |
+| `Subpage`, `SubpageTrigger`, `SubpageBack` | [Another set of rows in the same dialog](/docs/menus/subpages) |
+| `CheckboxItem`, `CheckboxGroup` | [Rows that you check](/docs/menus/checkboxes-and-radios) |
+| `Header`, `Footer`, `FocusZone` | [Buttons and fields around the rows](/docs/menus/focus) |
+| `Loading` | [A row to show while others load](/docs/menus/loading-rows) |
+
+The [API reference](/docs/reference/command-menu) has every prop of every part.
+
+## Open it with a hotkey
+
+`hotkey` on `Root` opens the menu from anywhere on the page, also while someone types in a field. The same keys close it:
+
+```tsx title="src/app-commands.tsx"
+<CommandMenu.Root hotkey="mod+shift+p">
+  <CommandMenu.Portal>…</CommandMenu.Portal>
+</CommandMenu.Root>
+```
+
+Join the keys with `+`. `mod` is <kbd>⌘</kbd> on a Mac and <kbd>Ctrl</kbd> everywhere else. The others are `ctrl`, `alt`, `shift` and `meta`.
+
+**A hotkey without `mod`, `ctrl` or `alt` takes that key out of every text field.** With `hotkey="k"`, nobody can type a “k” anymore. Two keys after each other, such as `g i`, don't work at all.
+
+## Show the hotkey
+
+`Kbd` shows keys the way each platform writes them: ⌘K on a Mac, Ctrl K elsewhere. Give it the same text as `hotkey`:
+
+```tsx title="src/app-commands.tsx"
+import { Kbd } from '@bazza-ui/react/kbd'
+import { CommandMenu } from '@/components/ui/command-menu-preview'
+
+export function CommandButton() {
+  return (
+    <CommandMenu.Trigger>
+      Search commands <Kbd.Root keys="mod+k" />
+    </CommandMenu.Trigger>
+  )
+}
+```
+
+- `keys` can also have two hotkeys after each other. `g i` shows as “G then I”, and `separator` changes the “then”.
+- `platform` shows the keys of one platform to everyone: `"apple"` or `"other"`.
+- `Kbd.Key` is one key with your own text in it, or in its `label`.
+
+To draw the keys yourself, turn the text into labels. `parseKeybinding` reads it, and `usePlatform` says whose keys to show:
+
+```tsx title="src/ui/hotkey.tsx"
+import {
+  getChordLabels,
+  parseKeybinding,
+  usePlatform,
+} from '@bazza-ui/react/kbd'
+
+export function Hotkey({ keys }: { keys: string }) {
+  const platform = usePlatform()
+  const { chords } = parseKeybinding(keys)
+  return <>{chords.map((chord) => getChordLabels(chord, platform).join(' '))}</>
+}
+```
+
+`getKeyLabel` does it for a single key, and `isApplePlatform` is the check behind `usePlatform`, for code outside a component.
+
+`Kbd` only shows keys. For a key that picks a row, set a [`shortcut`](/docs/menus/items#add-a-shortcut) on that row. In a menu with an `Input`, it takes its letter away from the search, so leave it out there.
+
+## Put it over your app
+
+Render one Command Menu near the root of your app, so it's there on every page:
+
+```tsx title="src/layout.tsx" fragment
+import type { ReactNode } from 'react'
+import { AppCommands } from './app-commands'
+
+export function Layout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {children}
+      <AppCommands />
+    </>
+  )
+}
+```
+
+It has no handle, so a button elsewhere can't be its `Trigger`. Keep `open` in your own state, and let that button set it. [Opening and closing](/docs/menus/opening-and-closing) shows how.
+
+Use a `LinkItem` for a page and an `Item` for an action. People don't know your words for things, so give rows the ones they'd type as [`keywords`](/docs/menus/search).
+
+A `Trigger` can also look like a search field. If you `render` something else than a button, set `nativeButton` to `false`, and it still works with <kbd>Enter</kbd> and <kbd>Space</kbd>.
+
+## Ask a second question
+
+Command Menu has no submenus. A command that needs an answer opens a subpage, which takes the place of the rows. Pick “Assign to…”, then press <kbd>Backspace</kbd> to go back:
+
+<Example name="command-menu/subpage" summary="A dialog with Assign to, Duplicate and Archive. Assign to swaps the rows for a list of four people, with its own search field and a Back button." />
+
+The `Subpage` goes in the `Popup`, after the first `Surface`:
+
+```tsx title="src/issue-commands.tsx"
+<CommandMenu.Popup aria-label="Issue commands">
+  <CommandMenu.Surface>
+    <CommandMenu.Input />
+    <CommandMenu.List>
+      <CommandMenu.SubpageTrigger value="Assign to" targetPageId="assign">
+        Assign to…
+      </CommandMenu.SubpageTrigger>
+    </CommandMenu.List>
+  </CommandMenu.Surface>
+  <CommandMenu.Subpage pageId="assign">
+    <CommandMenu.Surface>
+      <CommandMenu.Input placeholder="Find a person..." />
+      <CommandMenu.List>
+        {people.map((person) => (
+          <CommandMenu.Item key={person.id}>{person.name}</CommandMenu.Item>
+        ))}
+      </CommandMenu.List>
+    </CommandMenu.Surface>
+  </CommandMenu.Subpage>
+</CommandMenu.Popup>
+```
+
+[Subpages](/docs/menus/subpages) has the rest: more than one level, and a row that saves something before it goes back.
+
+## Draw it in the page
+
+With `inline`, the menu is part of the page: always there, with no dialog around it. Find a view here:
+
+<Example name="command-menu/inline" summary="A search field with four views under it, in a box on the page. Typing narrows the list." />
+
+Leave out the `Trigger`, `Portal`, `Backdrop` and `Popup`. The `Surface` goes straight into the `Root`:
+
+```tsx title="src/view-list.tsx"
+<CommandMenu.Root inline>
+  <CommandMenu.Surface>
+    <CommandMenu.Input placeholder="Find a view..." />
+    <CommandMenu.List>
+      {views.map((view) => (
+        <CommandMenu.Item key={view.id} onSelect={() => setView(view.id)}>
+          {view.name}
+        </CommandMenu.Item>
+      ))}
+    </CommandMenu.List>
+  </CommandMenu.Surface>
+</CommandMenu.Root>
+```
+
+Nothing closes it, and picking a row leaves it as it is. It doesn't take focus when the page loads either. If that's the point of the page, set `autoFocus` on the `Input`.
+
+It suits a sidebar, a start page, or a dialog of your own.
+
+## What it doesn't have
+
+Command Menu leaves out a few things the Dropdown Menu has:
+
+- radio rows: use one `Item` for each choice, or a subpage
+- trees: use groups or subpages
+- large lists that only draw the rows on screen: show the best matches, and leave out the rest
+- `actionsRef` and `onHighlightChange`
+
+## Keyboard
+
+| Key | What it does |
+| --- | --- |
+| The `hotkey` | Open the menu, or close it |
+| <kbd>Enter</kbd> | Pick the highlighted row, or open its subpage |
+| <kbd>Backspace</kbd>, in an empty field | Go back from a subpage |
+| <kbd>Esc</kbd> | Close the menu, also from a subpage |
+| <kbd>Tab</kbd> | Go to the buttons around the rows. Without any, it does nothing |
+
+An `inline` menu differs in two. <kbd>Esc</kbd> only goes back from a subpage, and <kbd>Tab</kbd> moves on through the page.
+
+[Keyboard](/docs/menus/keyboard) has the keys for moving through the rows.
+
+## Guides
+
+What Command Menu shares with the other menus has a guide of its own. Besides the ones above:
+
+- [Data-first menus](/docs/menus/data-first): write the commands as data, and let one search reach into every subpage.
+- [Styling and animation](/docs/menus/styling-and-animation): change how it looks and moves.
+- [Accessibility](/docs/menus/accessibility): what a screen reader hears.

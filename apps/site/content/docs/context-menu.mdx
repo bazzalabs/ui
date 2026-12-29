@@ -1,0 +1,224 @@
+---
+title: Context Menu
+summary: Open a menu of actions where people right-click or hold a finger.
+kind: component
+menus: [context-menu]
+covers:
+  - Root
+  - Trigger
+  - Trigger.disabled
+  - Portal
+  - Positioner
+  - Popup
+  - Surface
+  - List
+---
+
+Context Menu opens at the pointer, over the thing its actions are for. Right-click this issue, or hold a finger on it:
+
+<Example name="context-menu/basic" summary="An issue in a box. A right-click on it opens a menu at the pointer: Duplicate, Copy link, Archive and Delete." />
+
+Nothing on the screen says the menu is there. Put the same actions behind a button too, in a [Dropdown Menu](/docs/dropdown-menu).
+
+## Installation
+
+If this is your first menu, [Installation](/docs/installation) says what your project needs.
+
+<Install menu="context-menu" />
+
+## Anatomy
+
+A Context Menu nests like a Dropdown Menu. Only its `Trigger` is another thing:
+
+```tsx title="src/issue-row.tsx"
+import { ContextMenu } from '@/components/ui/context-menu-preview'
+
+export function IssueRow() {
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger>Search skips archived issues</ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner>
+          <ContextMenu.Popup>
+            <ContextMenu.Surface>
+              <ContextMenu.List>
+                <ContextMenu.Item>Duplicate</ContextMenu.Item>
+                <ContextMenu.Item>Archive</ContextMenu.Item>
+              </ContextMenu.List>
+            </ContextMenu.Surface>
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  )
+}
+```
+
+- `Root` knows whether the menu is open.
+- `Trigger` is the area that answers a right-click. It goes around your content.
+- `Portal` puts the menu at the end of the page, where nothing around the area can cut it off.
+- `Positioner` keeps the menu at the pointer.
+- `Popup` is the box people see.
+- `Surface` keeps the search and the highlighted row.
+- `List` holds the rows.
+- `Item` is a row.
+
+The rest you add when you need it. `Input` and `Header` go above `List`, `Footer` goes below it, and rows go inside:
+
+| Parts | What they add |
+| --- | --- |
+| `LinkItem`, `Shortcut`, `Group`, `GroupLabel`, `Separator` | [Links, shortcuts and groups of rows](/docs/menus/items) |
+| `Input`, `Empty` | [A search field, and a text for no results](/docs/menus/search) |
+| `CheckboxItem`, `CheckboxGroup`, `RadioItem`, `RadioGroup` | [Rows that keep a choice](/docs/menus/checkboxes-and-radios) |
+| `Submenu`, `SubmenuTrigger` | [A second menu beside a row](/docs/menus/submenus) |
+| `Subpage`, `SubpageTrigger`, `SubpageBack` | [Another set of rows in the same popup](/docs/menus/subpages) |
+| `Tree`, `TreeItem` | [Rows nested under other rows](/docs/menus/trees) |
+| `Header`, `Footer`, `FocusZone` | [Buttons and fields around the rows](/docs/menus/focus) |
+| `Arrow`, `Backdrop` | [An arrow to the pointer, and a layer behind the menu](/docs/menus/styling-and-animation) |
+
+The [API reference](/docs/reference/context-menu) has every prop of every part.
+
+## Choose the area
+
+`Trigger` is a `div` around whatever you put in it. When a `div` doesn't fit, such as in a table, `render` makes it another element:
+
+```tsx title="src/issue-table.tsx"
+<ContextMenu.Trigger render={<tr />}>
+  <td>{issue.title}</td>
+  <td>{issue.status.name}</td>
+</ContextMenu.Trigger>
+```
+
+It has the attribute `data-popup-open` while its menu is open. Give the row another background with it, so people see what the menu is about.
+
+An area can have another one inside it, such as an issue in a list. The inner one's menu opens. With `disabled`, an area shows the browser's own menu.
+
+## One menu for a whole list
+
+A list of fifty issues doesn't need fifty menus. Put one `Trigger` around the list, and note which issue was under the pointer:
+
+<Example name="context-menu/issue-list" summary="A list of three issues in one area. A right-click on any of them opens the same menu, and its actions name the issue under the pointer." />
+
+`onContextMenu` on a row runs before the menu opens:
+
+```tsx title="src/issue-list.tsx"
+export function IssueList() {
+  const [issue, setIssue] = useState<Issue>()
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger>
+        {issues.map((each) => (
+          <button
+            key={each.id}
+            type="button"
+            onClick={() => openIssue(each.id)}
+            onContextMenu={() => setIssue(each)}
+            onTouchStart={() => setIssue(each)}
+          >
+            {each.title}
+          </button>
+        ))}
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner>
+          <ContextMenu.Popup>
+            <ContextMenu.Surface>
+              <ContextMenu.List>
+                <ContextMenu.Item
+                  onSelect={() => issue && archiveIssue(issue.id)}
+                >
+                  Archive
+                </ContextMenu.Item>
+              </ContextMenu.List>
+            </ContextMenu.Surface>
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  )
+}
+```
+
+`onTouchStart` does the same for a finger. Leave no gaps between the rows: a right-click there opens the menu for the issue before.
+
+## Fields and links inside the area
+
+**In your area, the browser's own menu is gone.** In a text field, that takes Paste and the spelling suggestions away. On a link, it takes “Open in new tab” away.
+
+Stop the event on a field to give it the browser's menu back:
+
+```tsx title="src/issue-row.tsx"
+<ContextMenu.Trigger>
+  <input
+    aria-label="Title"
+    defaultValue={issue.title}
+    onContextMenu={(event) => event.stopPropagation()}
+    onTouchStart={(event) => event.stopPropagation()}
+  />
+</ContextMenu.Trigger>
+```
+
+For a link, add a [row that opens it](/docs/menus/items#link-to-a-page) in a new tab.
+
+Text in the area can't be selected, so that holding a finger on it doesn't. If people need to copy some of it, turn that back on:
+
+```tsx title="src/issue-row.tsx"
+<ContextMenu.Trigger style={{ userSelect: 'text' }}>
+  {issue.title}
+</ContextMenu.Trigger>
+```
+
+## On a touch screen
+
+The menu opens after half a second, where the finger is. Moving it more than 10 pixels before then cancels that, so the page still scrolls.
+
+`Trigger` has the attribute `data-pressed` while a finger is down and the menu isn't open yet. Use it to show that something is about to happen, with a background or a small change in size.
+
+## Use the same rows in a Dropdown Menu
+
+Write the rows once, as a component that takes the part to use:
+
+```tsx title="src/issue-actions.tsx"
+interface IssueActionsProps {
+  issue: Issue
+  Item: typeof ContextMenu.Item | typeof DropdownMenu.Item
+}
+
+export function IssueActions({ issue, Item }: IssueActionsProps) {
+  return (
+    <>
+      <Item onSelect={() => duplicateIssue(issue.id)}>Duplicate</Item>
+      <Item onSelect={() => archiveIssue(issue.id)}>Archive</Item>
+    </>
+  )
+}
+```
+
+Then put `<IssueActions issue={issue} Item={ContextMenu.Item} />` in the `List` of one, and the same with `DropdownMenu.Item` in the other.
+
+## Open it from code
+
+Set `open` and `onOpenChange` on `Root`. A menu that nobody right-clicked has no pointer to open at, so it opens in the top left corner of the screen. Give `Positioner` an [`anchor`](/docs/menus/placement#place-it-against-something-else), or use a Dropdown Menu, which has a [handle](/docs/dropdown-menu#open-it-from-code) for this.
+
+Context Menu has no handle, no `openOnHover` and no `Loading`.
+
+## Keyboard
+
+<kbd>Shift</kbd> <kbd>F10</kbd> or the menu key opens the menu, when focus is on something in the area. That can be a button or a link. If there's nothing like that, give the `Trigger` a `tabIndex`:
+
+```tsx title="src/issue-row.tsx"
+<ContextMenu.Trigger tabIndex={0}>{issue.title}</ContextMenu.Trigger>
+```
+
+A Mac has neither key. That's one more reason to have the actions behind a button too.
+
+<kbd>Esc</kbd> closes the menu and puts focus back where it was. [Keyboard](/docs/menus/keyboard) has the keys for moving through the rows.
+
+## Guides
+
+What Context Menu shares with the other menus has a guide of its own. Besides the ones above:
+
+- [Opening and closing](/docs/menus/opening-and-closing): run code when the menu closes, or stop it from closing.
+- [Styling and animation](/docs/menus/styling-and-animation): change how it looks and moves.
+- [Data-first menus](/docs/menus/data-first): write the rows as data, and let one search reach into every submenu.
+- [Loading rows](/docs/menus/loading-rows): show rows that come from a server.

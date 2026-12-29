@@ -1,7 +1,7 @@
 import type { NavGroup } from '@/lib/page-format'
 import { entries } from '@/lib/reference'
 
-/** The sidebar. Every page in `content/docs` is here or in `unlisted`. */
+/** The sidebar. Every page in `content/docs` is here. */
 export const nav: readonly NavGroup[] = [
   {
     title: 'Basics',
@@ -86,6 +86,3 @@ export const nav: readonly NavGroup[] = [
     pages: entries.map(({ name }) => `reference/${name}`),
   },
 ]
-
-/** Pages that keep their address but aren't in the sidebar or `llms.txt`. */
-export const unlisted: readonly string[] = ['components']

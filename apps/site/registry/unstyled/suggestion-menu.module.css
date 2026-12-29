@@ -1,0 +1,84 @@
+/*
+ * What the Suggestion Menu examples need beside `base.module.css`. A rule here
+ * takes the place of the base's rule with the same selector.
+ */
+
+/* for: w-full max-w-md resize-none rounded-md border bg-transparent p-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50 */
+.TextArea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  resize: none;
+}
+
+/* for: h-9 w-full rounded-md border bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50 */
+.TextField {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.TextArea::placeholder,
+.TextField::placeholder {
+  color: light-dark(#737373, #a3a3a3);
+  opacity: 1;
+}
+
+/* for: min-h-24 w-full max-w-md whitespace-pre-wrap rounded-md border p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 **:data-mention:rounded-sm **:data-mention:bg-accent **:data-mention:px-1 **:data-mention:font-medium */
+.Editor {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 6rem;
+  padding: 0.75rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+
+.Editor [data-mention] {
+  padding: 0 0.25rem;
+  background-color: light-dark(#e5e5e5, #404040);
+}
+
+.TextArea:focus-visible,
+.TextField:focus-visible,
+.Editor:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: -1px;
+}
+
+/* for: w-full max-w-md */
+.Form {
+  width: 100%;
+  max-width: 28rem;
+}
+
+/* There's no search field to leave room for. */
+.List {
+  box-sizing: border-box;
+  width: min(max(var(--row-width, 0px), 12.5rem), 31.25rem, 100vw - 2rem);
+  min-width: 100%;
+  max-height: min(21.5rem, var(--available-height) - 2px);
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 0.25rem 0;
+  outline: 0;
+}

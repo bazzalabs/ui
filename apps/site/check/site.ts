@@ -8,8 +8,6 @@ const examples = resolve(import.meta.dirname, '../registry/examples')
 
 /** What the rest of the site has, that pages point at. */
 export interface Site {
-  /** Pages that are still to be written, which others may link to. */
-  readonly comingPages: ReadonlySet<string>
   /** The pages of the API reference by name, with every address on them. */
   readonly reference: ReadonlyMap<string, ReadonlySet<string>>
   /** Whether an example has a file at `<styled or unstyled>/<name>`. */
@@ -19,10 +17,10 @@ export interface Site {
 export const hasExample = (path: string) =>
   existsSync(join(examples, path, 'index.tsx'))
 
-/** Checks every new page, the links between them, and the examples they show. `pages` is each page's source by name. */
+/** Checks every page, the links between them, and the examples they show. `pages` is each page's source by name. */
 export function checkSite(
   pages: ReadonlyMap<string, string>,
-  { comingPages, reference, hasExample }: Site,
+  { reference, hasExample }: Site,
 ): { checked: ReadonlyMap<string, CheckedPage>; problems: PageProblem[] } {
   const checked = new Map(
     [...pages].map(([page, source]) => [page, checkPage(source)]),
@@ -63,10 +61,7 @@ export function checkSite(
       return `Link to "${url}" by its address, like /docs/menus/search, or with https://`
     const name = address === '' ? from : address.slice('/docs/'.length)
     const anchors = checked.get(name)?.anchors ?? reference.get(name)
-    if (!anchors)
-      return comingPages.has(name)
-        ? undefined
-        : `There's no page at ${address}, and check/coming-pages.ts doesn't have it`
+    if (!anchors) return `There's no page at ${address}`
     if (anchor && !anchors.has(anchor))
       return `${address || 'This page'} has nothing at #${anchor}`
   }

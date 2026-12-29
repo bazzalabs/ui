@@ -1,0 +1,10 @@
+/*
+ * What the Select examples need beside `base.module.css`. A rule here takes the
+ * place of the base's rule with the same selector.
+ */
+
+/* for: w-40 justify-between */
+.Wide {
+  justify-content: space-between;
+  width: 10rem;
+}

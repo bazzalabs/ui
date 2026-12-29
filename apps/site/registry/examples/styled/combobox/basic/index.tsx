@@ -1,6 +1,5 @@
 'use client'
 
-import * as React from 'react'
 import { Combobox } from '@/registry/ui/combobox'
 
 const people = [
@@ -11,33 +10,28 @@ const people = [
   { value: 'omar', label: 'Omar Haddad' },
 ]
 
-export default function ComboboxBasic() {
-  const [assignee, setAssignee] = React.useState<string | null>(null)
-
+export default function AssigneeCombobox() {
   return (
-    <Combobox.Root
-      items={people}
-      value={assignee}
-      onValueChange={setAssignee}
-      placeholder="Assign to..."
-    >
+    <Combobox.Root items={people} placeholder="Assign to...">
+      {/* focus-start */}
       <Combobox.InputWrapper className="max-w-64">
         <Combobox.Input aria-label="Assignee" />
         <Combobox.Clear />
         <Combobox.Icon />
       </Combobox.InputWrapper>
+      {/* focus-end */}
       <Combobox.Portal>
         <Combobox.Positioner>
           <Combobox.Popup>
             <Combobox.Surface>
               <Combobox.List>
-                <Combobox.Empty>No one by that name.</Combobox.Empty>
-                {people.map(({ value, label }) => (
-                  <Combobox.Item key={value} value={value} textValue={label}>
+                {people.map(({ value }) => (
+                  <Combobox.Item key={value} value={value}>
                     <Combobox.ItemLabel />
                     <Combobox.ItemIndicator />
                   </Combobox.Item>
                 ))}
+                <Combobox.Empty>No one by that name.</Combobox.Empty>
               </Combobox.List>
             </Combobox.Surface>
           </Combobox.Popup>

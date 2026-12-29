@@ -1,12 +1,11 @@
 import type { NavGroup } from './page-format'
 
-/** Throws unless every page is named exactly once, in `nav` or in `unlisted`, so none is left out of the sidebar by accident. */
+/** Throws unless every page is named exactly once in `nav`, so none is left out of the sidebar by accident. */
 export function checkNav(
   nav: readonly NavGroup[],
-  unlisted: readonly string[],
   pages: readonly string[],
 ): void {
-  const named = [...nav.flatMap((group) => group.pages), ...unlisted]
+  const named = nav.flatMap((group) => group.pages)
   const problems = [
     ...named
       .filter((page) => !pages.includes(page))

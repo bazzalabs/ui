@@ -10,14 +10,12 @@ export interface NotTaught {
 }
 
 /**
- * Checks that everything the packages export is explained by a page, waiting in
- * `uncovered`, or left to the API reference. `stale` are the entries of those
- * two lists that have to go.
+ * Checks that everything the packages export is explained by a page or left to
+ * the API reference. `stale` are the names in `notTaught` that have to go.
  */
 export function checkCoverage(
   pages: ReadonlyMap<string, CheckedPage>,
   api: Api,
-  uncovered: readonly string[],
   notTaught: readonly NotTaught[],
 ) {
   /** A name as code has it, `DropdownMenu.Item`, or short, `Item`, for each of the menus. */
@@ -59,27 +57,20 @@ export function checkCoverage(
         )
     }
 
-  const waiting = new Set(uncovered)
   const left = notTaught.flatMap(({ names }) =>
     names.map((name) => ({ name, ids: idsOf(name, menus) })),
   )
   const reference = new Set(left.flatMap(({ ids }) => ids))
-  const ids = new Set(api.values())
   return {
     problems,
     /** What nothing accounts for. */
-    missing: [...ids].filter(
-      (id) => !covered.has(id) && !waiting.has(id) && !reference.has(id),
+    missing: [...new Set(api.values())].filter(
+      (id) => !covered.has(id) && !reference.has(id),
     ),
-    stale: {
-      uncovered: uncovered.filter(
-        (id) => !ids.has(id) || covered.has(id) || reference.has(id),
-      ),
-      notTaught: left
-        .filter(
-          ({ ids }) => ids.length === 0 || ids.every((id) => covered.has(id)),
-        )
-        .map(({ name }) => name),
-    },
+    stale: left
+      .filter(
+        ({ ids }) => ids.length === 0 || ids.every((id) => covered.has(id)),
+      )
+      .map(({ name }) => name),
   }
 }

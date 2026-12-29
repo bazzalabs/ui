@@ -46,21 +46,7 @@ export const CodeTabPanel = ({ value, children }: TabProps) => (
   </Tabs.Panel>
 )
 
-interface File {
-  readonly name: string
-  readonly code: ReactNode
-}
-
-/** The files of a preview, one at a time. */
-export const FileTabs = ({ files }: { files: readonly File[] }) => (
-  <PanelTabs
-    className="code-tabs"
-    panels={files.map(({ name, code }) => ({ name, content: code }))}
-  />
-)
-
 interface PanelTabsProps {
-  readonly className?: string
   readonly panels: readonly {
     readonly name: string
     readonly content: ReactNode
@@ -68,11 +54,8 @@ interface PanelTabsProps {
 }
 
 /** A row of names, and what belongs to the one that's picked. */
-export const PanelTabs = ({
-  className = 'page-tabs',
-  panels,
-}: PanelTabsProps) => (
-  <Tabs.Root className={className} defaultValue={panels[0]?.name}>
+export const PanelTabs = ({ panels }: PanelTabsProps) => (
+  <Tabs.Root className="page-tabs" defaultValue={panels[0]?.name}>
     <CodeTabsList>
       {panels.map(({ name }) => (
         <CodeTab key={name} value={name}>

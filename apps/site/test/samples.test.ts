@@ -8,15 +8,11 @@ import {
   referenceSource,
 } from '../check/reference'
 import { prepareSamples } from '../check/samples'
-import type { Menu } from '../lib/menus'
 
 const block = (file: string, code: string, mark = '') =>
   `\`\`\`tsx title="${file}"${mark}\n${code}\n\`\`\`\n`
 
-function checkSamples(
-  pages: Record<string, string>,
-  hasStyled?: (menu: Menu) => boolean,
-) {
+function checkSamples(pages: Record<string, string>) {
   const samples = prepareSamples(
     new Map(
       Object.entries(pages).map(([page, source]) => [
@@ -24,7 +20,6 @@ function checkSamples(
         checkPage(source).blocks,
       ]),
     ),
-    hasStyled,
   )
   return compile(samples.files, samples.read)
 }
@@ -127,31 +122,6 @@ test('a sample has to compile unstyled too', () => {
     {
       line: 2,
       message: expect.stringMatching(/^Only unstyled: .*withScrollFade/),
-    },
-  ])
-})
-
-test('a menu with no styled version is reported once, and still checked unstyled', () => {
-  const problems = checkSamples(
-    {
-      select:
-        block('src/a.tsx', '<Select.Item value="a" withNothing />') +
-        block('src/b.tsx', '<Select.Item value="b" />'),
-    },
-    (menu) => menu !== 'select',
-  )
-  expect(problems).toEqual([
-    {
-      page: 'select',
-      line: 1,
-      rule: 'no-styled-menu',
-      message: expect.stringContaining('registry/ui/select/index.tsx'),
-    },
-    {
-      page: 'select',
-      line: 2,
-      rule: 'sample',
-      message: expect.stringContaining('withNothing'),
     },
   ])
 })

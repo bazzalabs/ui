@@ -1,15 +1,6 @@
 /*
  * What the Dropdown Menu examples need beside `base.module.css`. A rule here
  * takes the place of the base's rule with the same selector.
- *
- * Classes under `nothing for:` just go.
- */
-
-/*
- * nothing for:
- * relative
- * scroll-py-1
- * !outline-none
  */
 
 /* for: flex flex-col gap-2 */
@@ -25,140 +16,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-}
-
-/* for: flex flex-col items-center gap-y-8 */
-.Demo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2rem;
-}
-
-/* for: flex flex-col items-center gap-y-2 text-sm text-muted-foreground */
-.Hint {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  text-align: center;
-  opacity: 0.6;
-}
-
-/* for: rounded-2xl border px-2.5 h-7.5 flex items-center gap-2 */
-.Tag {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2rem;
-  padding: 0 0.625rem;
-  border: 1px solid;
-}
-
-/* for: text-xs font-medium */
-.Initials {
-  font-size: 0.75rem;
-}
-
-/* for: h-9 w-64 justify-between px-3 font-normal */
-.Wide {
-  justify-content: flex-start;
-  width: 16rem;
-}
-
-/* for: mr-2 w-10 shrink-0 tabular-nums text-muted-foreground */
-.Code {
-  flex: none;
-  width: 2.5rem;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.6;
-}
-
-/* for: w-(--anchor-width) */
-.AsWideAsTrigger {
-  min-width: var(--anchor-width);
-}
-
-/* for: h-7.5 */
-.AddLabel {
-  height: 2rem;
-}
-
-/*
- * for:
- * size-7.5 rounded-full
- * rounded-full size-7 text-muted-foreground hover:text-primary aria-expanded:text-primary
- */
-.IconOnly {
-  width: 2rem;
-  padding: 0;
-}
-
-/* A checkbox that shows on the row you're on, and on checked rows */
-
-/* for: opacity-0 data-checked:opacity-100 data-unchecked:group-data-highlighted/row:opacity-100 */
-.QuietCheckbox:not([data-checked]) {
-  opacity: 0;
-}
-
-[data-highlighted] > .QuietCheckbox {
-  opacity: 1;
-}
-
-/* for: absolute -z-10 -top-8 pb-4 left-0 right-0 rounded-t-2xl bg-muted border */
-.Banner {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  left: 0;
-  z-index: -1;
-  margin-bottom: -1px;
-  border: 1px solid light-dark(#0a0a0a, white);
-  background-color: light-dark(#f5f5f5, #262626);
-  color: light-dark(#0a0a0a, white);
-}
-
-/* for: px-4.5 py-2 text-xs flex items-center gap-2 */
-.BannerText {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  font-size: 0.75rem;
-}
-
-/* for: px-4 py-1.5 text-xs text-muted-foreground border-b border-border bg-muted/30 -mt-1 mb-1 */
-.SearchStatus {
-  margin: -0.25rem 0 0.25rem;
-  padding: 0.375rem 1rem;
-  border-bottom: 1px solid light-dark(#0a0a0a, white);
-  color: light-dark(#737373, #a3a3a3);
-  font-size: 0.75rem;
-}
-
-/*
- * for:
- * flex items-center h-8 w-[min(500px,max(var(--row-width,200px),200px))]
- * flex items-center w-full h-8
- */
-.LoadingRow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 2rem;
-}
-
-/*
- * for:
- * flex items-center justify-center text-muted-foreground w-full
- * flex items-center justify-center gap-2 text-muted-foreground
- */
-.LoadingText {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: light-dark(#737373, #a3a3a3);
 }
 
 /* for: pl-[calc(var(--tree-depth)*1rem+1rem)] */
@@ -210,12 +67,6 @@
 .Description {
   font-size: 0.75rem;
   opacity: 0.6;
-}
-
-/* for: size-4 */
-.Chevron {
-  width: 1rem;
-  height: 1rem;
 }
 
 /* A dialog the menu opens */

@@ -1,0 +1,54 @@
+/*
+ * What the Context Menu examples need beside `base.module.css`. A rule here
+ * takes the place of the base's rule with the same selector.
+ */
+
+/* for: flex w-full max-w-md items-center justify-between gap-6 rounded-md border px-3 py-2.5 text-sm data-popup-open:bg-accent */
+.Issue {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 28rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+}
+
+.Issue[data-popup-open] {
+  background-color: light-dark(#e5e5e5, #404040);
+}
+
+/* for: shrink-0 text-muted-foreground */
+.Status {
+  flex: none;
+  opacity: 0.6;
+}
+
+/* for: w-full max-w-md divide-y rounded-md border */
+.Issues {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+}
+
+/* for: block w-full px-3 py-2.5 text-left text-sm */
+.IssueRow {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.IssueRow + .IssueRow {
+  border-top: 1px solid light-dark(#0a0a0a, white);
+}

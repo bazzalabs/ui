@@ -1,32 +1,14 @@
 import { checkNav } from './nav'
-import type { NavGroup, PageMeta, Tier } from './page-format'
+import type { NavGroup, PageMeta } from './page-format'
 
 interface Written {
-  /** Its path in `content/docs`, without what isn't in its address. */
+  /** Its path in `content/docs`. */
   readonly name: string
-  readonly content: Pick<PageMeta, 'audience' | 'tiers'>
+  readonly content: Pick<PageMeta, 'audience'>
 }
 
-/** A page at one of its addresses. */
-type At<Page> = Page & {
-  readonly url: string
-  readonly tier?: Tier
-  /** The address that stands for all of the page's own. */
-  readonly canonical: string
-}
-
-function addresses<Page extends Written>(page: Page): At<Page>[] {
-  const { name, content } = page
-  const url = `/docs/${name}`
-  if (!content.tiers) return [{ ...page, url, canonical: url }]
-  const canonical = `/docs/${content.tiers[0]}/${name}`
-  return content.tiers.map((tier) => ({
-    ...page,
-    tier,
-    url: `/docs/${tier}/${name}`,
-    canonical,
-  }))
-}
+/** A page at its address. */
+type At<Page> = Page & { readonly url: string }
 
 /**
  * The pages a reader may open, in the sidebar's order. Everything that lists or
@@ -34,25 +16,25 @@ function addresses<Page extends Written>(page: Page): At<Page>[] {
  */
 export function arrange<Page extends Written>(
   nav: readonly NavGroup[],
-  unlisted: readonly string[],
   written: readonly Page[],
   showPrivate: boolean,
 ) {
   checkNav(
     nav,
-    unlisted,
     written.map(({ name }) => name),
   )
-  const pages = written
-    .filter(({ content }) => showPrivate || content.audience !== 'private')
-    .flatMap(addresses)
-  const byUrl = new Map(pages.map((page) => [page.url, page]))
+  const byName = new Map(
+    written
+      .filter(({ content }) => showPrivate || content.audience !== 'private')
+      .map((page): [string, At<Page>] => [
+        page.name,
+        { ...page, url: `/docs/${page.name}` },
+      ]),
+  )
   const sidebar = nav
     .map((group) => ({
       ...group,
-      pages: group.pages.flatMap((name) =>
-        pages.filter((page) => page.name === name),
-      ),
+      pages: group.pages.flatMap((name) => byName.get(name) ?? []),
     }))
     .filter(({ pages }) => pages.length > 0)
   const inOrder = sidebar.flatMap(({ title: section, pages }) =>
@@ -61,21 +43,19 @@ export function arrange<Page extends Written>(
   return {
     sidebar,
     /** The page at an address's segments after `/docs/`. */
-    findPage: (slug: readonly string[]) => byUrl.get(`/docs/${slug.join('/')}`),
+    findPage: (slug: readonly string[]) => byName.get(slug.join('/')),
     /** `generateStaticParams` for a route that serves every page. */
     pageParams: () =>
-      pages.map(({ url }) => ({ slug: url.split('/').slice(2) })),
-    /** A page's section, the page it's under, and the pages on each side of it. An unlisted page has none. */
-    placeOf: ({ name, url, tier: own = 'components' }: At<Page>) => {
-      const inTier = inOrder.filter(({ page: { tier = own } }) => tier === own)
-      const at = inTier.findIndex(({ page }) => page.url === url)
-      if (at < 0) return {}
+      [...byName.keys()].map((name) => ({ slug: name.split('/') })),
+    /** A page's section, the page it's under, and the pages on each side of it. */
+    placeOf: ({ name }: At<Page>) => {
+      const at = inOrder.findIndex(({ page }) => page.name === name)
       return {
-        section: inTier[at]?.section,
-        parent: inTier.find(({ page }) => name.startsWith(`${page.name}/`))
+        section: inOrder[at]?.section,
+        parent: inOrder.find(({ page }) => name.startsWith(`${page.name}/`))
           ?.page,
-        previous: inTier[at - 1]?.page,
-        next: inTier[at + 1]?.page,
+        previous: inOrder[at - 1]?.page,
+        next: inOrder[at + 1]?.page,
       }
     },
   }

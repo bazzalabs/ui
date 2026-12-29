@@ -8,7 +8,6 @@ import type {
   PropMeta,
   TypeMeta,
 } from '@/scripts/build-types-meta'
-import { CopySnippet } from './copy'
 import { DocComment } from './doc-comment'
 import { PropRow } from './prop-row'
 
@@ -322,25 +321,5 @@ export function CssVarsTable(name: TypeName) {
         ],
       }))}
     />
-  )
-}
-
-/** The selector that finds a part in a stylesheet. */
-export function CssSelector(name: TypeName) {
-  const slot = findType(name)?.members?.find(isSlot)?.value
-  if (asMarkdown())
-    return (
-      slot && (
-        <p>
-          CSS selector: <code>{`[${slot}]`}</code>
-        </p>
-      )
-    )
-  return (
-    slot && (
-      <p className="md-p css-selector">
-        CSS selector <CopySnippet code={`[${slot}]`} />
-      </p>
-    )
   )
 }

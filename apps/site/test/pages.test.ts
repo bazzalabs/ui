@@ -6,7 +6,12 @@ import { redirects } from '../lib/redirects'
 import { changelogEntries, findPage } from '../lib/source'
 
 describe("a page's frontmatter", () => {
-  const page = { title: 'Select', summary: 'Pick one of a list.' }
+  const page = {
+    title: 'Select',
+    summary: 'Pick one of a list.',
+    kind: 'component',
+    covers: [],
+  }
 
   test('makes a page public unless it says otherwise', () => {
     expect(pageMeta.parse(page).audience).toBe('public')
@@ -17,6 +22,7 @@ describe("a page's frontmatter", () => {
 
   test.each([
     ['no summary', { ...page, summary: undefined }],
+    ['no kind', { ...page, kind: undefined }],
     ['an unknown audience', { ...page, audience: 'preview' }],
     ["a field we don't know", { ...page, section: 'Basics' }],
   ])('is refused with %s', (_, meta) => {
@@ -27,103 +33,58 @@ describe("a page's frontmatter", () => {
 describe('the sidebar', () => {
   const nav = [{ title: 'Basics', pages: ['introduction', 'select'] }]
 
-  test('names every page once, or leaves it out on purpose', () => {
-    expect(() =>
-      checkNav(nav, ['old'], ['select', 'old', 'introduction']),
-    ).not.toThrow()
+  test('names every page once', () => {
+    expect(() => checkNav(nav, ['select', 'introduction'])).not.toThrow()
   })
 
   test('is refused when a page is missing from it', () => {
-    expect(() => checkNav(nav, [], ['introduction', 'select', 'menu'])).toThrow(
+    expect(() => checkNav(nav, ['introduction', 'select', 'menu'])).toThrow(
       'the page "menu" is missing',
     )
   })
 
-  test.each([
-    ['nav', nav, []],
-    ['unlisted', nav.slice(1), ['introduction', 'select']],
-  ])("is refused when %s names a page that doesn't exist", (_, nav, unlisted) => {
-    expect(() => checkNav(nav, unlisted, ['introduction'])).toThrow(
+  test("is refused when it names a page that doesn't exist", () => {
+    expect(() => checkNav(nav, ['introduction'])).toThrow(
       '"select" isn\'t a page',
     )
   })
 
-  test.each([
-    ['twice', [...nav, ...nav], []],
-    ['and leaves it out', nav, ['select']],
-  ])('is refused when it names a page %s', (_, nav, unlisted) => {
-    expect(() => checkNav(nav, unlisted, ['introduction', 'select'])).toThrow(
-      '"select" is there more than once',
-    )
+  test('is refused when it names a page twice', () => {
+    expect(() =>
+      checkNav([...nav, ...nav], ['introduction', 'select']),
+    ).toThrow('"select" is there more than once')
   })
 })
 
-type Content = Pick<PageMeta, 'audience' | 'tiers'>
-
-const page = (name: string, content: Partial<Content> = {}) => ({
+const page = (name: string, audience: PageMeta['audience'] = 'public') => ({
   name,
-  content: { audience: 'public', ...content } satisfies Content,
+  content: { audience },
 })
 
-describe('a page with tiers', () => {
-  const nav = [
-    { title: 'Basics', pages: ['introduction'] },
-    { title: 'Menus', pages: ['menu', 'menu/api-reference', 'select'] },
-  ]
-  const written = [
-    page('introduction'),
-    page('menu', { tiers: ['components', 'primitives'] }),
-    page('menu/api-reference', { tiers: ['primitives'] }),
-    page('select'),
-    page('old'),
-  ]
-  const { sidebar, findPage, pageParams, placeOf } = arrange(
-    nav,
-    ['old'],
-    written,
+test("a page's place is in its section, beside its neighbours and under its parent", () => {
+  const { findPage, placeOf } = arrange(
+    [
+      { title: 'Basics', pages: ['introduction'] },
+      { title: 'Menus', pages: ['menu', 'menu/search', 'select'] },
+    ],
+    [page('introduction'), page('menu'), page('menu/search'), page('select')],
     true,
   )
   const at = (address: string) => {
     const found = findPage(address.split('/'))
     if (!found) throw new Error(`no page at /docs/${address}`)
-    return found
+    return placeOf(found)
   }
-
-  test('has an address in each, and none without', () => {
-    expect(at('components/menu').tier).toBe('components')
-    expect(at('primitives/menu').tier).toBe('primitives')
-    expect(findPage(['menu'])).toBeUndefined()
-    expect(findPage(['components', 'menu', 'api-reference'])).toBeUndefined()
-    expect(pageParams()).toContainEqual({ slug: ['primitives', 'menu'] })
+  expect(at('menu')).toMatchObject({
+    section: 'Menus',
+    parent: undefined,
+    previous: { url: '/docs/introduction' },
+    next: { url: '/docs/menu/search' },
   })
-
-  test('is known by its first one', () => {
-    expect(at('primitives/menu').canonical).toBe('/docs/components/menu')
-    expect(at('primitives/menu/api-reference').canonical).toBe(
-      '/docs/primitives/menu/api-reference',
-    )
-    expect(at('select').canonical).toBe('/docs/select')
-  })
-
-  test('turns to the pages of its own tier', () => {
-    expect(placeOf(at('components/menu'))).toMatchObject({
-      section: 'Menus',
-      previous: { url: '/docs/introduction' },
-      next: { url: '/docs/select' },
-    })
-    expect(placeOf(at('primitives/menu/api-reference'))).toMatchObject({
-      parent: { url: '/docs/primitives/menu' },
-      previous: { url: '/docs/primitives/menu' },
-      next: { url: '/docs/select' },
-    })
-  })
-
-  test('left out of the sidebar still has its address', () => {
-    expect(
-      sidebar.flatMap(({ pages }) => pages.map(({ name }) => name)),
-    ).not.toContain('old')
-    expect(pageParams()).toContainEqual({ slug: ['old'] })
-    expect(placeOf(at('old'))).toEqual({})
+  expect(at('menu/search')).toMatchObject({
+    parent: { url: '/docs/menu' },
+    previous: { url: '/docs/menu' },
+    next: { url: '/docs/select' },
   })
 })
 
@@ -133,11 +94,10 @@ describe('a private page', () => {
     { title: 'Internal', pages: ['secret'] },
   ]
   const written = [
-    page('secret', { audience: 'private' }),
+    page('secret', 'private'),
     page('select'),
-    page('draft', { audience: 'private', tiers: ['components', 'primitives'] }),
+    page('draft', 'private'),
     page('introduction'),
-    page('old', { audience: 'private' }),
   ]
   const urls = (pages: readonly { url: string }[]) =>
     pages.map(({ url }) => url)
@@ -145,15 +105,13 @@ describe('a private page', () => {
   test('is nowhere when private pages are hidden', () => {
     const { sidebar, findPage, pageParams, placeOf } = arrange(
       nav,
-      ['old'],
       written,
       false,
     )
     expect(sidebar.map(({ title, pages }) => [title, urls(pages)])).toEqual([
       ['Basics', ['/docs/introduction', '/docs/select']],
     ])
-    expect(findPage(['components', 'draft'])).toBeUndefined()
-    expect(findPage(['old'])).toBeUndefined()
+    expect(findPage(['draft'])).toBeUndefined()
     expect(pageParams()).toEqual([
       { slug: ['select'] },
       { slug: ['introduction'] },
@@ -163,17 +121,15 @@ describe('a private page', () => {
   })
 
   test('has its place when they are shown', () => {
-    const { sidebar, findPage, placeOf } = arrange(nav, ['old'], written, true)
+    const { sidebar, findPage, placeOf } = arrange(nav, written, true)
     expect(sidebar.map(({ title }) => title)).toEqual(['Basics', 'Internal'])
-    expect(findPage(['old'])).toBeDefined()
+    expect(findPage(['secret'])).toBeDefined()
     const introduction = findPage(['introduction'])
-    expect(introduction && placeOf(introduction).next?.url).toBe(
-      '/docs/components/draft',
-    )
+    expect(introduction && placeOf(introduction).next?.url).toBe('/docs/draft')
   })
 
   test('still needs its place in nav.ts when it is hidden', () => {
-    expect(() => arrange(nav.slice(0, 1), ['old'], written, false)).toThrow(
+    expect(() => arrange(nav.slice(0, 1), written, false)).toThrow(
       'the page "secret" is missing',
     )
   })
@@ -192,15 +148,19 @@ describe('a private page', () => {
 
 describe('an older address', () => {
   /** Where a reader who asks for it ends up. */
-  const follow = (
-    address: string,
-    isNew = (page: string) => Boolean(findPage([page])?.content.kind),
-  ): string => {
-    const found = redirects(isNew).find(({ source }) => source === address)
-    return found ? follow(found.destination, isNew) : address
+  const follow = (address: string): string => {
+    const found = redirects.find(({ source }) => source === address)
+    return found ? follow(found.destination) : address
   }
   const isPage = (address: string) =>
     findPage(address.replace(/\?.*/, '').split('/').slice(2)) !== undefined
+
+  test('goes to markdown when it asks for that', () => {
+    for (const old of ['components', 'primitives'])
+      expect(follow(`/docs/${old}.:extension(mdx?)`)).toBe(
+        '/docs/introduction.:extension',
+      )
+  })
 
   // Every address the old site's sidebar and redirects had.
   test.each([
@@ -250,18 +210,14 @@ describe('an older address', () => {
     expect(isPage(follow(address))).toBe(true)
   })
 
-  test('of a menu leads to its new page once it has one, in the look it was for', () => {
-    const isNew = (page: string) => page === 'dropdown-menu'
-    const from = (address: string) => follow(address, isNew)
-    expect(from('/docs/dropdown-menu')).toBe('/docs/dropdown-menu')
-    expect(from('/docs/components/dropdown-menu')).toBe('/docs/dropdown-menu')
-    expect(from('/docs/primitives/dropdown-menu')).toBe(
+  test('of a menu leads to its page in the look it was for', () => {
+    expect(follow('/docs/components/dropdown-menu')).toBe('/docs/dropdown-menu')
+    expect(follow('/docs/primitives/dropdown-menu')).toBe(
       '/docs/dropdown-menu?styles=unstyled',
     )
-    expect(from('/docs/primitives/dropdown-menu/api-reference')).toBe(
+    expect(follow('/docs/primitives/dropdown-menu/api-reference')).toBe(
       '/docs/reference/dropdown-menu',
     )
-    expect(from('/docs/command-menu')).toBe('/docs/components/command-menu')
   })
 
   test('/changelog leads to the newest entry', () => {

@@ -10,13 +10,13 @@ import { Example } from '../components/example'
 import { pageParts } from '../components/page-parts'
 import { mdxOptions } from '../lib/mdx-options'
 import { type Look, toUnstyled } from '../lib/menus'
-import { newPageMeta } from '../lib/page-format'
+import { pageMeta } from '../lib/page-format'
 
 const pages = defineCollections({
   type: 'doc',
   dir: 'test/pages',
   files: ['*.mdx'],
-  schema: newPageMeta,
+  schema: pageMeta,
   mdxOptions,
   postprocess: {
     includeProcessedMarkdown: { headingIds: false, output: 'function' },
@@ -25,7 +25,7 @@ const pages = defineCollections({
 const loadPage = async () => {
   const [page] = pages.entries
   if (!page) throw new Error('test/pages has no page')
-  return { ...(await page.load()), components: pageParts(page.kind, undefined) }
+  return { ...(await page.load()), components: pageParts }
 }
 
 const parse = (element: ReactNode): HTMLElement =>
@@ -41,7 +41,7 @@ function textFor(look: Look, element: ReactNode) {
   return page.textContent
 }
 
-describe('a new page', () => {
+describe('a page', () => {
   test('has the words and the imports of each look', async () => {
     const { body: Body, components } = await loadPage()
     const body = <Body components={{ ...components, Example: () => null }} />
