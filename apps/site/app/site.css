@@ -95,6 +95,7 @@
     .toc-link,
     .turn-link,
     .copy-code,
+    .look,
     .code-pre,
     .md-link,
     .md-heading-link,
@@ -322,6 +323,43 @@
   .copy-page-label {
     min-inline-size: 4.25rem;
     text-align: start;
+  }
+
+  /* The reader's look, which a script in the root layout puts on `html` before the first paint. */
+
+  :root:not([data-styles="unstyled"]) [data-only="unstyled"],
+  :root[data-styles="unstyled"] [data-only="styled"],
+  .main:not(:has([data-only])) .look-switch {
+    display: none;
+  }
+
+  .look-switch {
+    display: flex;
+    flex: none;
+    block-size: 2rem;
+    padding: 0.125rem;
+    border: 1px solid var(--line);
+    border-radius: 99rem;
+  }
+
+  .look {
+    display: flex;
+    align-items: center;
+    padding-inline: 0.625rem;
+    border-radius: 99rem;
+    color: var(--quiet);
+    font-size: 0.8125rem;
+    font-weight: 510;
+    line-height: 1;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+
+  /* Not its own state, which is the server's until the page is hydrated. */
+  :root:not([data-styles="unstyled"]) .look:first-of-type,
+  :root[data-styles="unstyled"] .look:last-of-type {
+    background: var(--tile);
+    color: var(--ink);
   }
 
   /* Page */
@@ -771,9 +809,38 @@
   }
 
   /* Within reach while the code it closes is on the screen. */
-  .example-toggle[data-panel-open] {
+  .example-toggle[aria-expanded="true"] {
     position: sticky;
     inset-block-end: 0;
+  }
+
+  .example-code > .tabs {
+    padding-inline: 1rem;
+    border-block-start: 1px solid var(--line);
+    background: var(--tile);
+  }
+
+  .example-code > .tabs ~ * .code-block {
+    border: 0;
+  }
+
+  /* Until a reader opens the rest, only the lines in focus show, from their own first column. */
+  .example-code:not([data-open])
+  :is(.tabs, .code-title, .code-rest, .code-indent) {
+    display: none;
+  }
+
+  .example-code:not([data-open])
+    .code-block:not(:has(.line:not(.code-rest *))) {
+    display: none;
+  }
+
+  .example-code[data-open] .code-gap {
+    display: none;
+  }
+
+  .code-gap {
+    user-select: none;
   }
 
   .component-frame {
@@ -1055,6 +1122,7 @@
     }
 
     .tab:hover,
+    .look:hover,
     .example-toggle:hover,
     .snippet:hover {
       color: var(--ink);
@@ -1202,6 +1270,23 @@
   }
 
   @media (max-width: 40rem) {
+    /* Beside the switch there's only room for the page's own name. */
+    .main:has([data-only]) .breadcrumb > :not(:last-child) {
+      display: none;
+    }
+
+    .main:has([data-only]) .copy-page {
+      padding-inline: 0;
+    }
+
+    .main:has([data-only]) .copy-page > .copy-page-label {
+      position: absolute;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
     /* A prop's default is in what it opens to. */
     .props-head,
     .prop-summary {

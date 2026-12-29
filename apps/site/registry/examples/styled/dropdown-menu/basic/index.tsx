@@ -17,6 +17,7 @@ export default function DropdownMenuBasic() {
               <DropdownMenu.Input />
               <DropdownMenu.List>
                 <DropdownMenu.Empty />
+                {/* focus-start */}
                 <DropdownMenu.Item
                   onSelect={() => toast('Copied to clipboard')}
                 >
@@ -30,6 +31,7 @@ export default function DropdownMenuBasic() {
                 >
                   Paste
                 </DropdownMenu.Item>
+                {/* focus-end */}
               </DropdownMenu.List>
             </DropdownMenu.Surface>
           </DropdownMenu.Popup>

@@ -36,7 +36,7 @@ export async function pageMarkdown({ tier, content }: Page): Promise<string> {
   const body = await renderToMarkdown(
     createElement(_markdown as ComponentType<MarkdownProps>, {
       tier,
-      components: pageParts(tier),
+      components: pageParts(content.kind, tier),
     }),
   )
   return `# ${title}\n\n${summary}\n\n${fillVariables(linkToMarkdown(body))}\n`

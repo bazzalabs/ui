@@ -1,0 +1,21 @@
+---
+title: A menu
+summary: What a new page can use.
+kind: component
+menus: [dropdown-menu]
+covers: []
+---
+
+Rows are <Styled>grey</Styled><Unstyled>yours to colour</Unstyled> when highlighted.
+
+<Install menu="dropdown-menu" />
+
+<Example name="dropdown-menu/basic" summary="A menu with three rows." />
+
+```tsx title="src/view-menu.tsx"
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export const zoom = <DropdownMenu.Item>Zoom in</DropdownMenu.Item>
+```
+
+<Unstyled>Give the row a class name.</Unstyled>

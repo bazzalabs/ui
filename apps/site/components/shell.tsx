@@ -3,9 +3,10 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { menus } from '@/lib/menus'
 import { Brand } from './brand'
 import { Icon, type IconName } from './icons'
-import { MenuIcon, menus } from './menu-icons'
+import { MenuIcon } from './menu-icons'
 
 /** The icon beside a page in the sidebar, by the page's name in `nav.ts`. A menu has its own. */
 const icons: Readonly<Record<string, IconName>> = {

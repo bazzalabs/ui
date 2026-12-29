@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { type Menu, MenuIcon, menuNames } from '@/components/menu-icons'
+import { MenuIcon } from '@/components/menu-icons'
+import { type Menu, menuNames } from '@/lib/menus'
 import { cn } from '@/lib/utils'
 import { tile } from './feature-card'
 import { docs } from './links'

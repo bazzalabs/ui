@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import { ThemeProvider } from 'next-themes'
 import type { ReactNode } from 'react'
 import { description, siteUrl } from '@/lib/config'
+import { applyLook } from '@/lib/look-script'
 import { shared } from '@/lib/metadata'
 import './site.css'
 import { Stats } from './stats'
@@ -50,7 +51,11 @@ export const viewport: Viewport = {
 }
 
 /** Without JavaScript a page keeps its words and code, and loses what can't work. */
-const WITHOUT_SCRIPTS = '.bar-button, .copy-code { display: none !important }'
+const WITHOUT_SCRIPTS = `
+  .bar-button, .copy-code, .look-switch, .example-preview:empty, .example-toggle,
+  .code-gap { display: none !important }
+  .code-rest, .code-indent { display: inline !important }
+  .example-code .code-block { display: block !important }`
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -61,6 +66,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: our own script */}
+        <script dangerouslySetInnerHTML={{ __html: applyLook }} />
         <noscript>
           <style>{WITHOUT_SCRIPTS}</style>
         </noscript>

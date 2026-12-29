@@ -20,6 +20,8 @@
     "sgrep:watch": "sgrep watch .",
     "build": "turbo run build",
     "registry:build": "turbo run registry:build",
+    "docs:check": "bun run --cwd apps/site docs:check",
+    "docs:examples": "bun run --cwd apps/site docs:examples",
     "docs:type-gen": "turbo run type-gen --filter site",
     "start": "turbo run start",
     "start:portless": "turbo run start:portless",

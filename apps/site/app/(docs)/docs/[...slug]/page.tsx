@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CopyPage } from '@/components/copy'
+import { LookSwitch } from '@/components/look-switch'
 import { pageParts } from '@/components/page-parts'
 import { TierSwitch } from '@/components/tier-switch'
 import { Toc } from '@/components/toc'
@@ -53,6 +54,7 @@ export default async function DocsPage({ params }: Props) {
           (step) => step !== undefined,
         )}
       >
+        {content.kind && <LookSwitch />}
         <CopyPage url={markdownUrl(page)} />
       </Topbar>
       <div className="page-columns">
@@ -60,7 +62,7 @@ export default async function DocsPage({ params }: Props) {
           <h1 className="page-title">{content.title}</h1>
           <p className="page-summary">{content.summary}</p>
           <TierSwitch {...page} />
-          <Body components={pageParts(tier)} tier={tier} />
+          <Body components={pageParts(content.kind, tier)} tier={tier} />
           <nav className="turn" aria-label="Previous and next page">
             {previous && (
               <Link className="turn-link" href={previous.url} rel="prev">

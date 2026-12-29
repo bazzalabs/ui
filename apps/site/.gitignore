@@ -14,3 +14,6 @@ next-env.d.ts
 
 # vercel
 .vercel
+
+# What `docs:examples` formats in
+.unstyled-*

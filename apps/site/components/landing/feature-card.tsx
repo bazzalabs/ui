@@ -1,4 +1,5 @@
-import { type Menu, MenuIcon, menuNames, menus } from '@/components/menu-icons'
+import { MenuIcon } from '@/components/menu-icons'
+import { type Menu, menuNames, menus } from '@/lib/menus'
 import { cn } from '@/lib/utils'
 import { ScenePlayer } from './scene/scene-player'
 import type { SceneId } from './scenes'

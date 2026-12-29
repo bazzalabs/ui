@@ -1,16 +1,6 @@
 import type { ReactNode } from 'react'
+import type { Menu } from '@/lib/menus'
 import { cn } from '@/lib/utils'
-
-export const menuNames = {
-  'dropdown-menu': 'Dropdown Menu',
-  'command-menu': 'Command Menu',
-  'suggestion-menu': 'Suggestion Menu',
-  select: 'Select',
-  'context-menu': 'Context Menu',
-  combobox: 'Combobox',
-} as const
-export type Menu = keyof typeof menuNames
-export const menus = Object.keys(menuNames) as Menu[]
 
 /** Drawn for 16, 20 and 24px. */
 const drawings: Record<Menu, ReactNode> = {

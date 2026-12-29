@@ -45,6 +45,11 @@ jobs:
       - name: Lint packages/react and packages/menu-core (oxlint)
         run: bun run lint:oxlint
 
+      # Style, links, samples and coverage of `apps/site/content/docs`, against
+      # the packages' source: nothing is built.
+      - name: Check the docs
+        run: bun run docs:check
+
       # Lists every allowlisted file and inline exception (also in the job
       # summary). Fails only on a malformed exception comment.
       - name: Report lint exceptions

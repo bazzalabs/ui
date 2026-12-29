@@ -5,7 +5,7 @@
    3. Name real things: Maya, “is any of”, TanStack Query.
    4. Say it to one person, the way you'd say it across a desk. Short sentences, no sales words.
    5. One line with some character per section, on its opening. Everything under it is plain. */
-import type { Menu } from '@/components/menu-icons'
+import type { Menu } from '@/lib/menus'
 
 export const hero = {
   title: 'Opinionated tools for building interfaces.',

@@ -1,43 +1,25 @@
-import type { ReactNode } from 'react'
-import { IssuesTableWrapper } from '@/app/demos/client/tst-static/_/issues-table-wrapper'
-import type { Tier } from '@/lib/page-format'
-import { Example, type ExampleProps } from './example'
-import {
-  ComponentFrame,
-  ComponentsList,
-  Media,
-  PageUnderConstruction,
-  ResponsiveImage,
-} from './media'
+import type { MDXComponents } from 'mdx/types'
+import type { PageMeta, pageComponents, Tier } from '@/lib/page-format'
+import { Example } from './example'
+import { Styled, Unstyled } from './look'
+import { oldPageParts } from './old-page-parts'
 import { prose } from './prose'
-import {
-  CssSelector,
-  CssVarsTable,
-  DataAttrsTable,
-  StateTableAuto,
-  TypeDiff,
-  TypeTableAuto,
-} from './reference'
+
+/** `<Install>` is no component: `remarkLooks` writes what it stands for. */
+const newPageParts = {
+  Example,
+  Styled,
+  Unstyled,
+} satisfies Record<
+  Exclude<(typeof pageComponents)[number], 'Install'>,
+  MDXComponents[string]
+>
 
 /**
  * What a page can use: its text, and our components. A component that calls
  * `asMarkdown()` also has a form for the page's markdown.
  */
-export const pageParts = (tier?: Tier) => ({
+export const pageParts = (kind: PageMeta['kind'], tier?: Tier) => ({
   ...prose,
-  Example: Object.assign((props: ExampleProps) => Example({ tier, ...props }), {
-    PreviewCode: ({ children }: { children: ReactNode }) => children,
-  }),
-  ComponentFrame,
-  ComponentsList,
-  CssSelector,
-  CssVarsTable,
-  DataAttrsTable,
-  IssuesTableWrapper,
-  Media,
-  PageUnderConstruction,
-  ResponsiveImage,
-  StateTableAuto,
-  TypeDiff,
-  TypeTableAuto,
+  ...(kind ? newPageParts : oldPageParts(tier)),
 })

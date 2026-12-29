@@ -9,8 +9,10 @@ import type {
   MdxJsxFlowElement,
 } from 'mdast-util-mdx-jsx'
 import { visit } from 'unist-util-visit'
+import { IN_BOTH_LOOKS, importInBothLooks } from './code-lines'
 import { fillVariables } from './config'
 import type { Tier } from './page-format'
+import { remarkLooks } from './remark-looks'
 
 const remarkVariables = () => (tree: Root) => {
   visit(tree, 'code', (node: Code) => {
@@ -82,14 +84,29 @@ const namedLines: Transformer = {
   },
 }
 
+/** Shows the import of each look, where `remarkLooks` left its mark. */
+const lookLines: Transformer = {
+  name: 'look-lines',
+  code(node) {
+    if (this.options.meta?.__raw?.includes(IN_BOTH_LOOKS))
+      importInBothLooks(node)
+  },
+}
+
 /** How every page and changelog entry is compiled. */
 export const mdxOptions = applyMdxPreset({
-  remarkPlugins: (preset) => [remarkTiers, remarkVariables, ...preset],
+  remarkPlugins: (preset) => [
+    remarkTiers,
+    remarkLooks,
+    remarkVariables,
+    ...preset,
+  ],
   remarkNpmOptions: { persist: { id: 'package-manager' } },
   rehypeCodeOptions: {
     transformers: [
       ...(rehypeCodeDefaultOptions.transformers ?? []),
       namedLines,
+      lookLines,
     ],
   },
 })

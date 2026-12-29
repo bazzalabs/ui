@@ -14,15 +14,31 @@ const moved = (from: string, now: string) => [
   to(`${from}.:extension(mdx?)`, `${now}.:extension`),
 ]
 
-export const redirects: Redirects = [
+/** The menus whose old page has an address in each tier. */
+const inTiers = ['dropdown-menu', 'command-menu', 'suggestion-menu']
+
+/**
+ * Every address the site used to have. A menu's one new page takes the place of
+ * the two its old page has, so `isNew` says which pages in `content/docs` are new.
+ */
+export const redirects = (isNew: (page: string) => boolean): Redirects => [
   to('/docs', '/docs/introduction'),
   ...moved('/docs/intro', '/docs/introduction'),
   to('/llms.mdx/docs/:path+', '/docs/:path+.md'),
   to('/docs/primitives', '/docs/components'),
   to('/filters', '/docs/data-table-filter'),
-  // A menu's page is in a tier.
-  ...['dropdown-menu', 'command-menu', 'suggestion-menu'].flatMap((menu) => [
-    ...moved(`/docs/${menu}`, `/docs/components/${menu}`),
+  ...inTiers.flatMap((menu) => [
+    ...(isNew(menu)
+      ? [
+          ...moved(`/docs/components/${menu}`, `/docs/${menu}`),
+          to(`/docs/primitives/${menu}`, `/docs/${menu}?styles=unstyled`),
+          // As markdown, a page shows both.
+          to(
+            `/docs/primitives/${menu}.:extension(mdx?)`,
+            `/docs/${menu}.:extension`,
+          ),
+        ]
+      : moved(`/docs/${menu}`, `/docs/components/${menu}`)),
     ...moved(
       `/docs/${menu}/api-reference`,
       `/docs/primitives/${menu}/api-reference`,
