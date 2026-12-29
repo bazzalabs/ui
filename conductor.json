@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "setup": "ln -sf ~/repos/bazzalabs/ui/apps/web/.env.local apps/web/.env.local && bun install",
-    "run": "bun run dev --filter web"
+    "setup": "ln -sf ~/repos/bazzalabs/ui/apps/site/.env.local apps/site/.env.local && bun install",
+    "run": "bun run dev --filter site"
   }
 }

@@ -2,11 +2,13 @@ import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import { LandingPage } from '@/components/landing/page'
 import { hero } from '@/components/landing/words'
+import { shared } from '@/lib/metadata'
 
 export const metadata: Metadata = {
   title: { absolute: 'bazza/ui' },
   description: hero.text,
   alternates: { canonical: '/' },
+  ...shared('bazza/ui', hero.text),
 }
 
 /** Its headings' lines sit 1.05em apart. Unlike the docs' heading font, this keeps Inter's baseline.

@@ -9,5 +9,8 @@ next-env.d.ts
 # typescript
 *.tsbuildinfo
 
+# written by scripts/build-types-meta.ts while it runs
+/.tsconfig.types-meta.*.json
+
 # vercel
 .vercel

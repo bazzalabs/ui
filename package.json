@@ -20,7 +20,7 @@
     "sgrep:watch": "sgrep watch .",
     "build": "turbo run build",
     "registry:build": "turbo run registry:build",
-    "docs:type-gen": "turbo run type-gen --filter web",
+    "docs:type-gen": "turbo run type-gen --filter site",
     "start": "turbo run start",
     "start:portless": "turbo run start:portless",
     "prepare": "husky",
@@ -49,12 +49,10 @@
     "apps/*",
     "packages/*",
     "tooling/*",
-    "apps/web/registry/ui/*",
-    "apps/web/registry/components/*"
+    "apps/site/registry/ui/*"
   ],
   "trustedDependencies": [
     "@biomejs/biome",
-    "@repo/web",
     "@swc/core"
   ]
 }

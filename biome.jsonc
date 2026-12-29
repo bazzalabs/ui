@@ -10,13 +10,11 @@
     "includes": [
       "**",
       "!**/node_modules",
-      "!apps/web/app/globals.css",
-      "!apps/web/public/r/base",
+      "!apps/site/public/r/base",
       // Generated and gitignored, but Biome reads only the root .gitignore
       "!**/next-env.d.ts",
-      "!apps/web/.source",
       // Generated (`gen-types`), and past `files.maxSize`
-      "!apps/web/.types/types-meta.json"
+      "!apps/site/.types/types-meta.json"
     ]
   },
   "formatter": {
@@ -62,11 +60,7 @@
         "useKeyWithClickEvents": "off"
       }
     },
-    "includes": [
-      "**",
-      "!apps/web/lib/rehype-npm-command.ts",
-      "!examples/vite-basic/**"
-    ]
+    "includes": ["**", "!examples/vite-basic/**"]
   },
   "javascript": {
     "formatter": {

@@ -2127,7 +2127,7 @@ export const y = x
 
   it('does not lint anything outside packages/react and packages/menu-core', async () => {
     const findings = await lintWithRepoConfig({
-      'apps/web/a.tsx': `import * as React from 'react'
+      'apps/site/a.tsx': `import * as React from 'react'
 import { useDirection } from '@base-ui/react/internals/direction-context'
 export function A({ open }: { open: boolean }) {
   if (open) React.useState(0)

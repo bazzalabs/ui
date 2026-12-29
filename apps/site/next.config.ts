@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { createMDX } from 'fumadocs-mdx/next'
 import type { NextConfig } from 'next'
+import { redirects } from './lib/redirects'
 
 const config: NextConfig = {
   turbopack: { root: join(import.meta.dirname, '../..') },
@@ -10,20 +11,7 @@ const config: NextConfig = {
   // Next would write its own instructions into an AGENTS.md here.
   agentRules: false,
   experimental: { agentUpgrade: false },
-  redirects: async () => [
-    { source: '/docs', destination: '/docs/introduction', permanent: false },
-    // The page's old name, also as markdown.
-    {
-      source: '/docs/intro',
-      destination: '/docs/introduction',
-      permanent: false,
-    },
-    {
-      source: '/docs/intro.:extension(mdx?)',
-      destination: '/docs/introduction.:extension',
-      permanent: false,
-    },
-  ],
+  redirects: async () => redirects,
 }
 
 export default createMDX()(config)

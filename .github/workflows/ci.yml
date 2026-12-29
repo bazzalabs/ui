@@ -117,6 +117,11 @@ jobs:
         working-directory: packages/react
         run: bunx playwright install-deps chromium
 
+      # The site's tests import the packages' builds. Built here first, they
+      # don't slow the test suites that would otherwise run beside them.
+      - name: Build the packages the site's tests import
+        run: bunx --bun turbo run build --filter='site^...'
+
       - name: Run tests
         run: bun run test
 

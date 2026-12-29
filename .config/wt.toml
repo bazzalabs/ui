@@ -11,7 +11,7 @@ install = "bun install"
 
 # Extra excludes applied after the .worktreeinclude whitelist. Mostly moot now
 # that only env files are whitelisted, but kept as belt-and-braces: a copied
-# Turbopack dev cache (apps/web/.next-dev) references the source worktree's
+# Turbopack dev cache (apps/site/.next/dev) references the source worktree's
 # absolute paths and sends `next dev` into an invalidation storm.
 [step.copy-ignored]
 exclude = [
@@ -32,7 +32,7 @@ exclude = [
 release = """
 set -- {{ args }}
 release_type=${1:-}
-env_file={{ worktree_path }}/apps/web/.env.local
+env_file={{ worktree_path }}/apps/site/.env.local
 
 case "$release_type" in
   stable|canary|rc) ;;

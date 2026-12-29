@@ -65,7 +65,7 @@ worktree — run `portless list` for live routes or `wt list` for expected URLs.
 
 To open the web app from another device, run `bun run dev:tailnet` instead of
 `bun run dev`: it runs everything `bun run dev` does (the package watchers too),
-and also shares `apps/web` on the tailnet over HTTPS at
+and also shares `apps/site` on the tailnet over HTTPS at
 `https://<machine>.<tailnet>.ts.net:<port>` with devdoor, an internal bazzalabs
 tool installed once per machine. The port belongs to the worktree for good, so
 the URL is the same after every restart: devdoor prints it when the server

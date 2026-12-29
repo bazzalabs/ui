@@ -46,7 +46,7 @@ import { RadioGroupStore } from './store/RadioGroupStore.js'
 // the same settings at the root level and in an open submenu, the same
 // placement passes, and the same calls into the engine's stores and
 // controllers. The parts come from each family's namespace, and their props
-// from apps/web/.types/types-meta.json (`bun run docs:type-gen`), which a test
+// from apps/site/.types/types-meta.json (`bun run docs:type-gen`), which a test
 // checks is up to date: an object, array or function prop missing from the
 // table fails.
 
@@ -518,13 +518,13 @@ interface MetaType {
   props?: Array<{ name: string; type: string }>
 }
 
-const WEB = join(import.meta.dirname, '../../../../../apps/web')
+const SITE = join(import.meta.dirname, '../../../../../apps/site')
 const readMeta = (file: string) =>
   JSON.parse(readFileSync(file, 'utf8'))['@bazza-ui/react'].types as Record<
     string,
     MetaType
   >
-const meta = readMeta(join(WEB, '.types/types-meta.json'))
+const meta = readMeta(join(SITE, '.types/types-meta.json'))
 
 /** The docs' Props entry of `Family.Part`. */
 const propsNameOf = (part: string) => `${part.replace('.', '')}Props`
@@ -652,7 +652,7 @@ describe('the prop identity table', () => {
     try {
       const out = join(dir, 'types-meta.json')
       execFileSync(
-        join(WEB, 'node_modules/.bin/tsx'),
+        join(SITE, 'node_modules/.bin/tsx'),
         [
           'scripts/build-types-meta.ts',
           '--out',
@@ -662,7 +662,7 @@ describe('the prop identity table', () => {
           '--pkg',
           '@bazza-ui/react=../../packages/react/src/docs-types-entry.ts',
         ],
-        { cwd: WEB, stdio: 'ignore' },
+        { cwd: SITE, stdio: 'ignore' },
       )
       const fresh = readMeta(out)
       const propsOf = (types: Record<string, MetaType>) =>
