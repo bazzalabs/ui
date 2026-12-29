@@ -459,11 +459,13 @@ function unstyle(
       // The styled list ends with one. A menu that can't be searched doesn't need it.
       const surface = around(element, 'Surface')
       const isOwnComponent = /^\s*<[A-Z]\w* \/>\s*$/.test(childrenOf(element))
-      const hasOne = (isOwnComponent ? text : surface).includes(
-        `<${namespace}.Empty`,
-      )
-      if (surface.includes(`<${namespace}.Input`) && !hasOne)
+      const has = (part: string) =>
+        (isOwnComponent ? text : surface).includes(`<${namespace}.${part}`)
+      if (surface.includes(`<${namespace}.Input`) && !has('Empty'))
         after = `<${namespace}.Empty className={styles.Empty}>${noResults}</${namespace}.Empty>`
+      // It ends with one of these too, for rows that are on their way.
+      if (surface.includes('asyncContent=') && !has('Loading'))
+        after = `<${namespace}.Loading className={styles.Loading}><Spinner /></${namespace}.Loading>${after}`
     }
     // The package's own connector knows its row's depth.
     if (part === 'TreeConnector') removeAttributes(element, ['tree'])

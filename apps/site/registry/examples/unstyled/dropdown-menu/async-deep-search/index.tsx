@@ -259,6 +259,9 @@ function createAsyncFoodSubmenu(
                 />
                 <DropdownMenu.List className={styles.List}>
                   <AsyncSubmenuListContent />
+                  <DropdownMenu.Loading className={styles.Loading}>
+                    <Spinner />
+                  </DropdownMenu.Loading>
                 </DropdownMenu.List>
               </DropdownMenu.Surface>
             </DropdownMenu.Popup>

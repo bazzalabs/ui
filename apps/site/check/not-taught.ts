@@ -4,6 +4,46 @@ import type { NotTaught } from './coverage'
 export const notTaught: readonly NotTaught[] = [
   {
     reason:
+      "The engine's own store and hooks, for making a new kind of row or list. Pages show what to do with the parts.",
+    names: [
+      'useDataSurfaceContext',
+      'useItem',
+      'useSubmenuContext',
+      'useSurfaceContext',
+    ],
+  },
+  {
+    reason:
+      "Command Menu has the engine's names for this, but no radio rows and no virtualized list to use it in.",
+    names: [
+      'CommandMenu.CheckboxGroupValue',
+      'CommandMenu.CheckboxGroupValue.disabled',
+      'CommandMenu.CheckboxGroupValue.groupId',
+      'CommandMenu.CheckboxGroupValue.onValueChange',
+      'CommandMenu.CheckboxGroupValue.value',
+      'CommandMenu.defineRadioGroup',
+      'CommandMenuRadioGroupValue',
+      'CommandMenuRadioGroupValue.disabled',
+      'CommandMenuRadioGroupValue.onValueChange',
+      'CommandMenuRadioGroupValue.value',
+    ],
+  },
+  {
+    reason:
+      'The type has it from the shared Surface, but Select and Combobox have nothing that draws rows from data.',
+    names: ['Select', 'Combobox'].flatMap((menu) =>
+      [
+        'asyncContent',
+        'asyncContentMode',
+        'asyncContentReveal',
+        'content',
+        'deepSearch',
+        'includeInDeepSearch',
+      ].map((prop) => `${menu}.Surface.${prop}`),
+    ),
+  },
+  {
+    reason:
       'Draws how a submenu reads the pointer, for work on the library itself.',
     names: ['Root.debug'],
   },

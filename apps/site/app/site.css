@@ -760,7 +760,7 @@
 
   .md-th,
   .md-td {
-    padding: 0.625rem 1.5rem 0.625rem 0;
+    padding: 0.625rem 1.25rem 0.625rem 0;
     border-block-end: 1px solid var(--line);
     text-align: start;
     vertical-align: top;

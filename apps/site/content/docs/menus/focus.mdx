@@ -1,0 +1,123 @@
+---
+title: Focus
+summary: Add buttons around the rows, open a dialog from a row, and choose where focus goes.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
+covers:
+  - Header
+  - Footer
+  - FocusZone
+  - Popup.initialFocus
+  - Popup.finalFocus
+  - Surface.skipAutoFocus
+---
+
+When a menu opens, focus moves into it: to its search field, or to the list if it has none. When it closes, focus goes back to the button. The rows never have it. The arrow keys move a highlight, and focus stays where it is, so you can type and move at once.
+
+Suggestion Menu is the exception. Focus never leaves the text people are writing.
+
+## Put buttons around the rows
+
+A `Header` or a `Footer` holds what isn't a row. Open this menu and press <kbd>Tab</kbd>. It goes from the search to each button and round again:
+
+<Example name="dropdown-menu/footer" summary="A label menu with a search field, five checkboxes, and a footer with the buttons Clear and Edit labels." />
+
+Put it in the `Surface`, above or below the `List`:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.Surface>
+  <DropdownMenu.Input />
+  <DropdownMenu.List>…</DropdownMenu.List>
+  <DropdownMenu.Footer>
+    <button type="button" onClick={() => setLabelIds([])}>
+      Clear
+    </button>
+  </DropdownMenu.Footer>
+</DropdownMenu.Surface>
+```
+
+Clicking such a button doesn't close the menu. To do both, use [`closeAll`](/docs/composition#build-your-own-part).
+
+`Header` and `Footer` are focus zones. A **focus zone** is a part of the popup that <kbd>Tab</kbd> can reach. For one without that look, such as a bar between two groups, wrap it in a `FocusZone`:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.FocusZone className="toolbar">
+  <button type="button">Sort labels</button>
+</DropdownMenu.FocusZone>
+```
+
+In a menu without one, <kbd>Tab</kbd> closes the menu and moves on down the page. In a Command Menu it does nothing.
+
+Dropdown Menu, Context Menu and Command Menu have all three. Suggestion Menu has `Header` and `Footer`, for the mouse only. Select and Combobox have none.
+
+## Open a dialog from a row
+
+No part does this for you. What works is a dialog beside the menu, opened by the row's `onSelect`:
+
+<Example name="dropdown-menu/rename-dialog" summary="A menu with Rename and Copy link. Rename closes the menu and opens a dialog with a text field." />
+
+Two things matter:
+
+- **A dialog inside the menu goes away with it.** Render it next to `Root`, with its own `open` state.
+- **Focus is lost when the dialog closes**, because the row that opened it is gone. Send it back to the menu's button, here with `finalFocus`.
+
+The example uses Base UI's `Dialog`. In Radix and shadcn/ui, do the second with `onCloseAutoFocus` on the content.
+
+## Send focus somewhere else
+
+`finalFocus` on `Popup` takes a ref to the element that gets focus after closing. Say a row adds a comment, and you want the comment box ready:
+
+```tsx title="src/issue-menu.tsx"
+import { useRef } from 'react'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function IssueActions() {
+  const comment = useRef<HTMLTextAreaElement>(null)
+  return (
+    <>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup finalFocus={comment}>
+              <DropdownMenu.Surface>
+                <DropdownMenu.List>
+                  <DropdownMenu.Item>Comment</DropdownMenu.Item>
+                </DropdownMenu.List>
+              </DropdownMenu.Surface>
+            </DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+      <textarea ref={comment} />
+    </>
+  )
+}
+```
+
+It can also be a function that returns the element, or `false` to leave focus alone.
+
+`initialFocus` does the same for opening. The menu takes focus right after, so set `skipAutoFocus` on its `Surface` too:
+
+```tsx title="src/label-menu.tsx"
+import { useRef } from 'react'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function LabelPopup() {
+  const add = useRef<HTMLButtonElement>(null)
+  return (
+    <DropdownMenu.Popup initialFocus={add}>
+      <DropdownMenu.Surface skipAutoFocus>
+        <DropdownMenu.List>…</DropdownMenu.List>
+        <DropdownMenu.Footer>
+          <button ref={add} type="button">
+            New label
+          </button>
+        </DropdownMenu.Footer>
+      </DropdownMenu.Surface>
+    </DropdownMenu.Popup>
+  )
+}
+```
+
+People expect a menu to be ready for the arrow keys. Move focus only when a button is what they came for.
