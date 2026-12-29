@@ -7,7 +7,17 @@
       "name": "dropdown-menu",
       "title": "Dropdown menu",
       "type": "registry:component",
-      "dependencies": ["@bazza-ui/react", "lucide-react"],
+      "dependencies": [
+        "@base-ui/react",
+        "@bazza-ui/react",
+        "class-variance-authority",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "checkbox",
+        "menu-shared",
+        "menu-virtualized-list"
+      ],
       "files": [
         {
           "path": "registry/ui/dropdown-menu/index.tsx",
@@ -17,10 +27,40 @@
       ]
     },
     {
+      "name": "context-menu",
+      "title": "Context menu",
+      "type": "registry:component",
+      "dependencies": [
+        "@base-ui/react",
+        "@bazza-ui/react",
+        "class-variance-authority",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "checkbox",
+        "menu-shared",
+        "menu-virtualized-list"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/context-menu/index.tsx",
+          "type": "registry:file",
+          "target": "components/ui/context-menu-preview.tsx"
+        }
+      ]
+    },
+    {
       "name": "command-menu",
       "title": "Command menu",
       "type": "registry:component",
-      "dependencies": ["@bazza-ui/react", "lucide-react"],
+      "dependencies": [
+        "@base-ui/react",
+        "@bazza-ui/react",
+        "class-variance-authority",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": ["checkbox", "menu-shared"],
       "files": [
         {
           "path": "registry/ui/command-menu/index.tsx",
@@ -34,10 +74,11 @@
       "title": "Suggestion menu",
       "type": "registry:component",
       "dependencies": [
-        "@bazza-ui/react",
         "@base-ui/react",
+        "@bazza-ui/react",
         "class-variance-authority"
       ],
+      "registryDependencies": ["menu-shared"],
       "files": [
         {
           "path": "registry/ui/suggestion-menu/index.tsx",
@@ -47,12 +88,84 @@
       ]
     },
     {
+      "name": "select",
+      "title": "Select",
+      "type": "registry:component",
+      "dependencies": [
+        "@base-ui/react",
+        "@bazza-ui/react",
+        "class-variance-authority",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/select/index.tsx",
+          "type": "registry:file",
+          "target": "components/ui/select-preview.tsx"
+        }
+      ]
+    },
+    {
+      "name": "combobox",
+      "title": "Combobox",
+      "type": "registry:component",
+      "dependencies": [
+        "@base-ui/react",
+        "@bazza-ui/react",
+        "class-variance-authority",
+        "lucide-react"
+      ],
+      "registryDependencies": ["menu-shared"],
+      "files": [
+        {
+          "path": "registry/ui/combobox/index.tsx",
+          "type": "registry:file",
+          "target": "components/ui/combobox-preview.tsx"
+        }
+      ]
+    },
+    {
+      "name": "menu-shared",
+      "title": "What the menus share",
+      "type": "registry:component",
+      "dependencies": ["@bazza-ui/react", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/ui/menu-shared/index.tsx",
+          "type": "registry:file",
+          "target": "components/ui/menu-shared.tsx"
+        }
+      ]
+    },
+    {
+      "name": "menu-virtualized-list",
+      "title": "The virtualized list of a menu",
+      "type": "registry:component",
+      "dependencies": [
+        "@base-ui/react",
+        "@bazza-ui/react",
+        "@tanstack/react-virtual"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/menu-virtualized-list/index.tsx",
+          "type": "registry:file",
+          "target": "components/ui/menu-virtualized-list.tsx"
+        }
+      ]
+    },
+    {
       "name": "filters",
       "title": "Filters",
       "description": "A powerful data table filter component inspired by Linear.",
       "author": "Kian Bazarjani <kian@bazza.dev>",
       "type": "registry:block",
-      "dependencies": ["@bazza-ui/filters", "date-fns"],
+      "dependencies": [
+        "@bazza-ui/filters",
+        "date-fns",
+        "lucide-react",
+        "react-day-picker"
+      ],
       "registryDependencies": [
         "button",
         "calendar",
@@ -170,6 +283,11 @@
           "target": "components/ui/filter/hooks/use-debounce-callback.tsx"
         },
         {
+          "path": "registry/ui/filter/hooks/use-mobile.ts",
+          "type": "registry:file",
+          "target": "components/ui/filter/hooks/use-mobile.ts"
+        },
+        {
           "path": "registry/ui/filter/hooks/use-unmount.tsx",
           "type": "registry:file",
           "target": "components/ui/filter/hooks/use-unmount.tsx"
@@ -196,8 +314,10 @@
         "@base-ui/react",
         "@bazza-ui/filters",
         "@bazza-ui/react",
-        "@tanstack/react-virtual",
-        "date-fns"
+        "class-variance-authority",
+        "date-fns",
+        "lucide-react",
+        "react-day-picker"
       ],
       "registryDependencies": [
         "button",
@@ -206,7 +326,9 @@
         "command",
         "input",
         "slider",
-        "tabs"
+        "tabs",
+        "menu-shared",
+        "menu-virtualized-list"
       ],
       "files": [
         {
@@ -350,6 +472,11 @@
           "target": "components/ui/filter/hooks/use-debounce-callback.tsx"
         },
         {
+          "path": "registry/ui/filter/hooks/use-mobile.ts",
+          "type": "registry:file",
+          "target": "components/ui/filter/hooks/use-mobile.ts"
+        },
+        {
           "path": "registry/ui/filter/hooks/use-unmount.tsx",
           "type": "registry:file",
           "target": "components/ui/filter/hooks/use-unmount.tsx"
@@ -373,7 +500,8 @@
       "type": "registry:block",
       "dependencies": [
         "@bazza-ui/filters",
-        "@tanstack/react-table",
+        "@tanstack/react-table@^8.21.2",
+        "lucide-react",
         "date-fns",
         "nanoid",
         "remeda"

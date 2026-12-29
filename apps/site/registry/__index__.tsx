@@ -309,6 +309,13 @@ const examples = {
       ),
     },
 
+    'context-menu': {
+      basic: ex(() => import('@/registry/examples/styled/context-menu/basic')),
+    },
+    combobox: {
+      basic: ex(() => import('@/registry/examples/styled/combobox/basic')),
+    },
+
     'video-player': {
       linear: ex(
         () => import('@/registry/examples/styled/video-player/linear'),

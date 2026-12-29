@@ -9,9 +9,8 @@ import { motion } from 'motion/react'
 import type * as React from 'react'
 import { forwardRef, useEffect, useMemo, useRef } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
-import { mergeRefs } from '@/lib/merge-refs'
 import { cn } from '@/lib/utils'
-import { LabelWithBreadcrumbs } from '../dropdown-menu'
+import { LabelWithBreadcrumbs, mergeRefs } from '@/registry/ui/menu-shared'
 
 const menuItemVariants = cva(
   [
@@ -611,6 +610,31 @@ const Kbd = Object.assign(KbdRoot, {
   Key: KbdKey,
 })
 
+// What a menu made from data needs beside the parts
+export type {
+  AsyncNodesConfig,
+  BreadcrumbNode,
+  CheckboxGroupDef,
+  CheckboxItemDef,
+  CheckboxItemRenderParams,
+  GroupDef,
+  GroupRenderParams,
+  ItemDef,
+  ItemRenderParams,
+  LinkItemDef,
+  LinkItemRenderParams,
+  NodeDef,
+  RowRenderContext,
+  SeparatorDef,
+  SubpageContentRenderParams,
+  SubpageDef,
+  SubpageTriggerRenderParams,
+} from '@bazza-ui/react/command-menu'
+export {
+  defineCheckboxGroup,
+  useAsyncMenuCoordinator,
+  useDataList,
+} from '@bazza-ui/react/command-menu'
 export { LabelWithBreadcrumbs }
 
 export const CommandMenu = {
@@ -643,4 +667,6 @@ export const CommandMenu = {
   SubpageBackItem,
   Surface,
   Kbd,
+  defineNodes: Primitive.defineNodes,
+  useLoader: Primitive.useLoader,
 }

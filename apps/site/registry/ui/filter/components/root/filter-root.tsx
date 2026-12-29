@@ -1,8 +1,8 @@
 'use client'
 
 import { type ComponentPropsWithoutRef, forwardRef, type Ref } from 'react'
-import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
+import { useIsMobile } from '../../hooks/use-mobile'
 
 export interface FilterRootProps extends ComponentPropsWithoutRef<'div'> {
   ref?: Ref<HTMLDivElement>

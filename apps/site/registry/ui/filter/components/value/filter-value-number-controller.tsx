@@ -129,7 +129,7 @@ export function FilterValueNumberController<TData>({
           {minMax && (
             <Slider
               value={[values[0]!]}
-              onValueChange={(value) => changeNumber(value)}
+              onValueChange={(value) => changeNumber(value as number[])}
               min={sliderMin}
               max={sliderMax}
               step={1}
@@ -150,7 +150,7 @@ export function FilterValueNumberController<TData>({
           {minMax && (
             <Slider
               value={values}
-              onValueChange={changeNumber}
+              onValueChange={(value) => changeNumber(value as number[])}
               min={sliderMin}
               max={sliderMax}
               step={1}
