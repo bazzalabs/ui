@@ -1,7 +1,7 @@
 /**
  * `bazza/data-attrs-enum`: data-attribute and CSS-variable files export enums.
  *
- * The docs type generator (`apps/web/scripts/build-types-meta.ts`) reads only
+ * The docs type generator (`apps/site/scripts/build-types-meta.ts`) reads only
  * `enum` declarations named `*DataAttributes` or `*CssVars`. Anything else in
  * these files is invisible to it, so its `DataAttrsTable` renders empty.
  * Which files the rule applies to is set in `.oxlintrc.json`; a file whose name

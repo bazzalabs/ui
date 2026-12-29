@@ -6,7 +6,7 @@
       "type": "node-terminal",
       "request": "launch",
       "command": "bun dev",
-      "cwd": "${workspaceFolder}/apps/web"
+      "cwd": "${workspaceFolder}/apps/site"
     },
     {
       "name": "Next.js: debug client-side",
@@ -32,7 +32,7 @@
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/node_modules/.bin/next",
-      "cwd": "${workspaceFolder}/apps/web",
+      "cwd": "${workspaceFolder}/apps/site",
       "runtimeArgs": ["--inspect"],
       "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {

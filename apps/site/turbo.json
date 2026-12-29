@@ -5,6 +5,10 @@
     "build": {
       // `next dev` keeps its own output in `.next/dev`.
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+    },
+    "test": {
+      // The tests render pages, which import the packages' builds.
+      "dependsOn": ["^build"]
     }
   }
 }

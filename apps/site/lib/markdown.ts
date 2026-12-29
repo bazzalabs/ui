@@ -1,5 +1,10 @@
-import { description } from './config'
-import { findPage, type Page, sidebar } from './source'
+import { renderToMarkdown } from 'fumadocs-core/server'
+import type { MDXComponents } from 'mdx/types'
+import { type ComponentType, createElement } from 'react'
+import { pageParts } from '@/components/page-parts'
+import { description, fillVariables } from './config'
+import type { Tier } from './page-format'
+import { findPage, fullTitle, type Page, sidebar } from './source'
 
 export const markdownUrl = (page: Page) => `${page.url}.md`
 
@@ -8,16 +13,33 @@ const linkToMarkdown = (body: string) =>
   body.replace(
     /(\]\()\/docs\/([\w/-]+)((?:#[\w-]+)?\))/g,
     (link, before, address, after) => {
-      const page = findPage(address.split('/'))
+      const slug = address.split('/')
+      const page =
+        findPage(slug) ??
+        // A link to a menu can leave the tier out.
+        findPage(['components', ...slug]) ??
+        findPage(['primitives', ...slug])
       return page ? `${before}${markdownUrl(page)}${after}` : link
     },
   )
 
+interface MarkdownProps {
+  readonly tier?: Tier
+  readonly components: MDXComponents
+}
+
 /** The one place a page becomes markdown: `.md` addresses and `llms-full.txt` both use it. */
-export async function pageMarkdown(page: Page): Promise<string> {
-  const { title, summary } = page.content
-  const body = (await page.content.getText('processed')).trim()
-  return `# ${title}\n\n${summary}\n\n${linkToMarkdown(body)}\n`
+export async function pageMarkdown({ tier, content }: Page): Promise<string> {
+  const { title, summary } = content
+  // `getText` renders this too, but without our components.
+  const { _markdown } = (await content.load())._exports
+  const body = await renderToMarkdown(
+    createElement(_markdown as ComponentType<MarkdownProps>, {
+      tier,
+      components: pageParts(tier),
+    }),
+  )
+  return `# ${title}\n\n${summary}\n\n${fillVariables(linkToMarkdown(body))}\n`
 }
 
 /** `llms.txt`: every page's name, markdown address and summary, in the sidebar's order. */
@@ -27,7 +49,7 @@ export function llmsIndex(): string {
       `## ${title}\n\n${pages
         .map(
           (page) =>
-            `- [${page.content.title}](${markdownUrl(page)}): ${page.content.summary}`,
+            `- [${fullTitle(page)}](${markdownUrl(page)}): ${page.content.summary}`,
         )
         .join('\n')}`,
   )

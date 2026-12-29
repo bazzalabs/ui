@@ -5,20 +5,30 @@ import { usePathname } from 'next/navigation'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { Brand } from './brand'
 import { Icon, type IconName } from './icons'
+import { MenuIcon, menus } from './menu-icons'
 
-/** The icon beside a page in the sidebar, by the page's name in `nav.ts`. */
+/** The icon beside a page in the sidebar, by the page's name in `nav.ts`. A menu has its own. */
 const icons: Readonly<Record<string, IconName>> = {
   introduction: 'book',
   'getting-started': 'steps',
+  feedback: 'message',
+  'video-player': 'video',
+}
+
+export interface SidebarPage {
+  readonly name: string
+  readonly title: string
+  /** One address, or one for each tier. */
+  readonly urls: readonly string[]
+  readonly isPrivate: boolean
+  /** The pages under it, which show while it or one of them is open. */
+  readonly under: readonly SidebarPage[]
 }
 
 interface Section {
   readonly title: string
-  readonly pages: readonly {
-    readonly name: string
-    readonly url: string
-    readonly title: string
-  }[]
+  readonly pages: readonly SidebarPage[]
+  readonly links: readonly { readonly title: string; readonly url: string }[]
 }
 
 interface ShellProps {
@@ -28,6 +38,60 @@ interface ShellProps {
   readonly children: ReactNode
 }
 
+function PageIcon({ name }: { name: string }) {
+  const menu = menus.find((menu) => menu === name)
+  return menu ? (
+    <MenuIcon menu={menu} size={16} />
+  ) : (
+    <Icon name={icons[name] ?? 'file'} />
+  )
+}
+
+/** A page's link, to the tier the reader is in when it has that one. */
+function PageLink({
+  page: { name, title, urls, isPrivate, under },
+  isUnder = false,
+  onClick,
+}: {
+  page: SidebarPage
+  isUnder?: boolean
+  onClick: () => void
+}) {
+  const pathname = usePathname()
+  const [, , tier] = pathname.split('/')
+  const url = urls.find((url) => url.startsWith(`/docs/${tier}/`)) ?? urls[0]
+  const isOpen = [...urls, ...under.flatMap((page) => page.urls)].includes(
+    pathname,
+  )
+  return (
+    <li>
+      <Link
+        className="sidebar-link"
+        href={url ?? ''}
+        aria-current={urls.includes(pathname) ? 'page' : undefined}
+        data-under={isUnder || undefined}
+        onClick={onClick}
+      >
+        {!isUnder && <PageIcon name={name} />}
+        {title}{' '}
+        {isPrivate && (
+          <>
+            <Icon name="lock" className="sidebar-lock" />
+            <span className="sr-only">(private)</span>
+          </>
+        )}
+      </Link>
+      {isOpen && under.length > 0 && (
+        <ul className="sidebar-pages">
+          {under.map((page) => (
+            <PageLink key={page.name} page={page} isUnder onClick={onClick} />
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
+
 /** The sidebar and the page. On a phone the sidebar is a menu over the page. */
 export function Shell({ sections, content, children }: ShellProps) {
   const pathname = usePathname()
@@ -35,6 +99,7 @@ export function Shell({ sections, content, children }: ShellProps) {
   const scroller = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const closeMenu = () => setOpen(false)
   // Bring the open page's link into view when it's further down the list.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `pathname` decides which link is current.
   useEffect(() => {
@@ -69,7 +134,7 @@ export function Shell({ sections, content, children }: ShellProps) {
     <>
       <nav className="sidebar" aria-label="Docs">
         <div className="sidebar-head">
-          <Brand onClick={() => setOpen(false)} />
+          <Brand onClick={closeMenu} />
           <button
             type="button"
             className="menu-button"
@@ -84,19 +149,26 @@ export function Shell({ sections, content, children }: ShellProps) {
           </button>
         </div>
         <div className="sidebar-list" ref={scroller} id={list} data-open={open}>
-          {sections.map(({ title, pages }) => (
+          {sections.map(({ title, pages, links }) => (
             <section key={title} className="sidebar-group">
               <h2 className="sidebar-title">{title}</h2>
               <ul className="sidebar-pages">
-                {pages.map(({ name, url, title }) => (
-                  <li key={name}>
+                {pages.map((page) => (
+                  <PageLink key={page.name} page={page} onClick={closeMenu} />
+                ))}
+                {links.map(({ title, url }) => (
+                  <li key={url}>
                     <Link
                       className="sidebar-link"
                       href={url}
-                      aria-current={url === pathname ? 'page' : undefined}
-                      onClick={() => setOpen(false)}
+                      aria-current={
+                        pathname.startsWith(url.replace(/[^/]*$/, ''))
+                          ? 'page'
+                          : undefined
+                      }
+                      onClick={closeMenu}
                     >
-                      <Icon name={icons[name] ?? 'file'} />
+                      <Icon name="clock" />
                       {title}
                     </Link>
                   </li>

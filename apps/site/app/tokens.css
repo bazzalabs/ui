@@ -15,7 +15,7 @@
   /* Where the mark's red and blue overlap. */
   --both: #3b5bd0;
 
-  /* The same names and values as in `apps/web`, for the components we ship. */
+  /* shadcn's names, for the components we ship. */
   --site-background: oklab(0.985 0 0 / 0.25);
   --surface: oklch(1 0 0);
   --background: oklch(1 0 0);

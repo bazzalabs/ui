@@ -21,5 +21,5 @@ memory = "4G"
 # Makes a checkout ready on another machine, for `berth run --on`. Ignored files
 # aren't sent, so the web app gets the example environment it needs to build.
 [checkout]
-setup = "bun install --frozen-lockfile && cp apps/web/.env.example apps/web/.env.local && cd packages/react && bunx playwright install chromium"
-setup_files = ["bun.lock", "apps/web/.env.example", "apps/web/source.config.ts"]
+setup = "bun install --frozen-lockfile && cp apps/site/.env.example apps/site/.env.local && cd packages/react && bunx playwright install chromium"
+setup_files = ["bun.lock", "apps/site/.env.example"]

@@ -4,7 +4,7 @@
 # and runs this script again inside its share; the app's own URL is then the tailnet one, since
 # that's where it's opened from.
 if [ "${BAZZA_UI_TAILNET:-}" = 1 ] && [ -z "${DEVDOOR_URL:-}" ]; then
-  exec devdoor run site -- sh "$0" "$@"
+  exec devdoor run web -- sh "$0" "$@"
 fi
 app_url="${DEVDOOR_URL:-${PORTLESS_URL:-}}"
 if [ -n "$app_url" ]; then

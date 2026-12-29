@@ -3,7 +3,7 @@
   "tag": "canary",
   "initialVersions": {
     "playground-nextjs": "0.1.0",
-    "web": "0.0.0",
+    "site": "0.0.0",
     "@bazza-ui/filters": "0.3.2025091001",
     "@bazza-ui/registry-filters": "0.2.0-canary.3",
     "@bazza-ui/react": "0.1.0-canary.0",

@@ -1,8 +1,8 @@
 [
   {
-    "label": "web: dev",
+    "label": "site: dev",
     "command": "bun",
-    "args": ["run", "dev", "--filter", "web"],
+    "args": ["run", "dev", "--filter", "site"],
     "cwd": "$ZED_WORKTREE_ROOT",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,

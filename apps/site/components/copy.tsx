@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from './icons'
 
-type Outcome = 'copied' | 'failed'
+const said = { copied: 'Copied', failed: "Can't copy" }
+type Outcome = keyof typeof said
 
 /** Copies text, and says how it went for two seconds. */
 function useCopy() {
@@ -40,11 +41,7 @@ export function CopyPage({ url }: { url: string }) {
     >
       <Icon name={outcome === 'copied' ? 'check' : 'copy'} />
       <span className="copy-page-label" aria-live="polite">
-        {outcome === 'copied'
-          ? 'Copied'
-          : outcome === 'failed'
-            ? "Can't copy"
-            : 'Copy page'}
+        {(outcome && said[outcome]) ?? 'Copy page'}
       </span>
     </button>
   )
@@ -65,11 +62,25 @@ export function CopyCode() {
     >
       <Icon name={outcome === 'copied' ? 'check' : 'copy'} />
       <span className="sr-only" aria-live="polite">
-        {outcome === 'copied'
-          ? 'Copied'
-          : outcome === 'failed'
-            ? "Can't copy"
-            : 'Copy code'}
+        {(outcome && said[outcome]) ?? 'Copy code'}
+      </span>
+    </button>
+  )
+}
+
+/** A short piece of code that copies itself. */
+export function CopySnippet({ code }: { code: string }) {
+  const { outcome, copy } = useCopy()
+  return (
+    <button
+      type="button"
+      className="snippet"
+      onClick={() => copy(Promise.resolve(code))}
+    >
+      <code className="md-code">{code}</code>
+      <Icon name={outcome === 'copied' ? 'check' : 'copy'} />
+      <span className="sr-only" aria-live="polite">
+        {(outcome && said[outcome]) ?? 'Copy'}
       </span>
     </button>
   )

@@ -3,7 +3,9 @@ import localFont from 'next/font/local'
 import { ThemeProvider } from 'next-themes'
 import type { ReactNode } from 'react'
 import { description, siteUrl } from '@/lib/config'
+import { shared } from '@/lib/metadata'
 import './site.css'
+import { Stats } from './stats'
 
 const inter = localFont({
   src: './fonts/inter-latin.woff2',
@@ -26,6 +28,18 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: 'bazza/ui', template: '%s · bazza/ui' },
   description,
+  keywords: [
+    'React',
+    'shadcn/ui',
+    'Next.js',
+    'Tailwind CSS',
+    'TypeScript',
+    'Radix UI',
+  ],
+  authors: [{ name: 'Kian Bazza', url: 'https://bazza.dev' }],
+  creator: 'Kian Bazza',
+  manifest: '/site.webmanifest',
+  ...shared('bazza/ui', description),
 }
 
 export const viewport: Viewport = {
@@ -51,8 +65,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <style>{WITHOUT_SCRIPTS}</style>
         </noscript>
         <ThemeProvider attribute="class" disableTransitionOnChange>
-          {children}
+          {/* Popups go in `body`, outside of this, so the site's text styles don't reach them. */}
+          <div className="site">{children}</div>
         </ThemeProvider>
+        <Stats />
       </body>
     </html>
   )

@@ -1,24 +1,22 @@
 import type { NavGroup } from './page-format'
 
-/** Throws unless `nav` names every page exactly once, so a page can't be published without a place in the sidebar. */
+/** Throws unless every page is named exactly once, in `nav` or in `unlisted`, so none is left out of the sidebar by accident. */
 export function checkNav(
   nav: readonly NavGroup[],
+  unlisted: readonly string[],
   pages: readonly string[],
 ): void {
-  const listed = nav.flatMap((group) => group.pages)
+  const named = [...nav.flatMap((group) => group.pages), ...unlisted]
   const problems = [
-    ...listed
+    ...named
       .filter((page) => !pages.includes(page))
-      .map(
-        (page) =>
-          `"${page}" is in nav.ts but content/docs/${page}.mdx doesn't exist`,
-      ),
+      .map((page) => `"${page}" isn't a page in content/docs`),
     ...pages
-      .filter((page) => !listed.includes(page))
-      .map((page) => `content/docs/${page}.mdx isn't in nav.ts`),
-    ...listed
-      .filter((page, index) => listed.indexOf(page) !== index)
-      .map((page) => `"${page}" is in nav.ts more than once`),
+      .filter((page) => !named.includes(page))
+      .map((page) => `the page "${page}" is missing`),
+    ...named
+      .filter((page, index) => named.indexOf(page) !== index)
+      .map((page) => `"${page}" is there more than once`),
   ]
   if (problems.length > 0)
     throw new Error(`content/nav.ts: ${problems.join('; ')}`)
