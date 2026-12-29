@@ -11,8 +11,6 @@ const config: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   redirects: async () => [
-    // Until the landing page is here.
-    { source: '/', destination: '/docs/introduction', permanent: false },
     { source: '/docs', destination: '/docs/introduction', permanent: false },
     // The page's old name, also as markdown.
     {

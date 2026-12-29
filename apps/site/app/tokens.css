@@ -1,5 +1,6 @@
 /* The site's colours, the page's own first, then the ones our components read. */
 :root {
+  color-scheme: light;
   --page: #fff;
   --tile: #f3f3f4;
   --tile-2: #ebebed;
@@ -54,6 +55,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --page: #0a0a0b;
   --tile: #161618;
   --tile-2: #1e1e21;

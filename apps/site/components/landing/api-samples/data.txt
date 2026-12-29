@@ -1,0 +1,46 @@
+const nodes = DropdownMenu.defineNodes([
+  {
+    kind: 'item',
+    value: 'Rename',
+    onSelect: rename,
+    render: ({ props }) => <DropdownMenu.Item {...props}>Rename</DropdownMenu.Item>,
+  },
+  {
+    kind: 'submenu',
+    value: 'Status',
+    nodes: statuses.map((status) => ({
+      kind: 'item',
+      value: status,
+      onSelect: () => setStatus(status),
+      render: ({ props, context }) => (
+        <DropdownMenu.Item {...props}>
+          {context.isDeepSearchResult ? `Status › ${status}` : status}
+        </DropdownMenu.Item>
+      ),
+    })),
+    render: ({ props, nodes }) => (
+      <DropdownMenu.Submenu>
+        <DropdownMenu.SubmenuTrigger {...props}>Status</DropdownMenu.SubmenuTrigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup>
+              <DropdownMenu.Surface content={nodes}>
+                <DropdownMenu.List><Rows /></DropdownMenu.List>
+              </DropdownMenu.Surface>
+            </DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Submenu>
+    ),
+  },
+])
+
+function Rows() {
+  const { nodes, renderNode } = DropdownMenu.useDataList()
+  return nodes.map(renderNode)
+}
+
+<DropdownMenu.Surface content={nodes} deepSearch>
+  <DropdownMenu.Input placeholder="Change…" />
+  <DropdownMenu.List><Rows /></DropdownMenu.List>
+</DropdownMenu.Surface>
