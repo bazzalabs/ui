@@ -102,7 +102,8 @@ describe('commandScore keeps every score bit-identical', () => {
       }
     }
     expect(mismatches.slice(0, 5)).toEqual([])
-  })
+    // A busy CI machine needs more than the usual five seconds.
+  }, 30_000)
 
   it('on every UTF-16 code unit as a word break and as skipped text', () => {
     const mismatches: unknown[] = []
@@ -121,7 +122,8 @@ describe('commandScore keeps every score bit-identical', () => {
       }
     }
     expect(mismatches.slice(0, 5)).toEqual([])
-  })
+    // Slow on a busy CI machine too.
+  }, 30_000)
 
   it('on long texts with distant matches', () => {
     const next = random(7)

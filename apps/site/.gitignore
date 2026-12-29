@@ -1,0 +1,13 @@
+# next.js
+/.next/
+next-env.d.ts
+
+# env files
+.env*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+
+# vercel
+.vercel
