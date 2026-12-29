@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "canary-next": false,
+      "ui-875-*": false,
+      "ui-876-*": false,
+      "ui-877-*": false,
+      "ui-878-*": false
+    }
+  }
+}

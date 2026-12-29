@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - canary
+      - canary-next
       - rc
     types: [opened, synchronize, reopened]
 
