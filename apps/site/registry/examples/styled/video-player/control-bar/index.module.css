@@ -1,0 +1,127 @@
+/* The film with a bar under it, so nothing ever covers the picture. */
+.Root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid light-dark(#d4d4d4, #404040);
+  border-radius: 0.75rem;
+  background: light-dark(white, #171717);
+  color: light-dark(#262626, #e5e5e5);
+  font-size: 0.8125rem;
+}
+
+.Root:focus-visible {
+  outline: 2px solid #3f8cff;
+  outline-offset: 2px;
+}
+
+.Root[data-fullscreen] {
+  border: 0;
+  border-radius: 0;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: black;
+}
+
+.Root[data-fullscreen] .Video {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+/* Keeps its height while nobody speaks, so the bar doesn't jump. */
+.CaptionLine {
+  min-height: 1.25rem;
+  padding: 0.5rem 0.75rem 0;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.Controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.375rem;
+}
+
+.Button {
+  display: grid;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.Button svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.Button:disabled {
+  opacity: 0.4;
+}
+
+.Button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .Button:not(:disabled):hover {
+    background: light-dark(#f0f0f0, #2e2e2e);
+  }
+}
+
+.Volume {
+  width: 4.5rem;
+  margin-inline: 0.375rem;
+}
+
+.VolumeControl {
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
+  touch-action: none;
+}
+
+.VolumeTrack {
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: light-dark(#d4d4d4, #525252);
+}
+
+.VolumeRange {
+  border-radius: inherit;
+  background: currentColor;
+}
+
+.VolumeThumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.VolumeThumb:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.Time {
+  margin: 0 auto 0 0.5rem;
+  white-space: nowrap;
+}

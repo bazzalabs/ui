@@ -48,7 +48,19 @@ export const nav: readonly NavGroup[] = [
       'menus/loading-rows',
     ],
   },
-  { title: 'Video', pages: ['video-player'] },
+  {
+    title: 'Video',
+    pages: [
+      'video-player',
+      'video-player/controls',
+      'video-player/seek-bar',
+      'video-player/captions',
+      'video-player/sources',
+      'video-player/state',
+      'video-player/keyboard',
+      'video-player/styling',
+    ],
+  },
   {
     title: 'Filters',
     pages: [

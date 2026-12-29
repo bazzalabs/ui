@@ -1,0 +1,227 @@
+---
+title: Controls
+summary: Add buttons, volume, time and speed to a player, and decide when they hide.
+kind: guide
+covers:
+  - VideoPlayer.PlayButton
+  - VideoPlayer.MuteButton
+  - VideoPlayer.VolumeSlider
+  - VideoPlayer.VolumeSliderControl
+  - VideoPlayer.VolumeSliderTrack
+  - VideoPlayer.VolumeSliderRange
+  - VideoPlayer.VolumeSliderThumb
+  - VideoPlayer.TimeDisplay
+  - VideoPlayer.TimeDisplay.format
+  - VideoPlayer.TimeDisplay.fixedWidth
+  - VideoPlayer.TimeDisplay.align
+  - VideoPlayer.PlaybackRateButton
+  - VideoPlayer.PlaybackRateButton.rates
+  - VideoPlayer.PlaybackRateMenu
+  - VideoPlayer.PlaybackRateMenu.rates
+  - VideoPlayer.PlaybackRateMenuItem
+  - VideoPlayer.PlaybackRateMenuItem.rate
+  - VideoPlayer.QualityMenu
+  - VideoPlayer.QualityMenuItem
+  - VideoPlayer.QualityMenuItem.quality
+  - VideoPlayer.FullscreenButton
+  - VideoPlayer.PictureInPictureButton
+  - VideoPlayer.Controls
+  - VideoPlayer.Controls.idleTimeout
+  - VideoPlayer.Overlay.idleTimeout
+  - VideoPlayer.Video.toggleOnClick
+  - VideoPlayer.Root.defaultVolume
+  - VideoPlayer.Root.defaultPlaybackRate
+  - VideoPlayer.Root.playbackRate
+  - VideoPlayer.Root.idleTimeout
+  - VideoPlayer.Root.preventIdleWhenPaused
+  - VideoPlayer.Root.hideCursorWhenIdle
+  - VideoPlayer.Root.idle
+  - VideoPlayer.Root.onIdleChange
+---
+
+A player's controls are buttons and sliders that you put anywhere inside `Root`. This player keeps them in a bar under the film:
+
+<Example name="video-player/control-bar" summary="A film with a bar under it: play, mute, a volume slider, the time, speed, captions, picture-in-picture and fullscreen. The bar never hides." height="min(24.5rem, 56.25vw)" />
+
+## Buttons and icons
+
+Each button does its job and has a label for screen readers that follows the film. What you see in it is up to you. Pass an icon as its child:
+
+```tsx title="src/fullscreen-button.tsx"
+import { VideoPlayer } from '@bazza-ui/react/video-player'
+import { MaximizeIcon } from 'lucide-react'
+
+export function FullscreenButton() {
+  return (
+    <VideoPlayer.FullscreenButton>
+      <MaximizeIcon />
+    </VideoPlayer.FullscreenButton>
+  )
+}
+```
+
+For an icon that changes, use `render`. It gets the button's props, and what the button knows:
+
+```tsx title="src/play-button.tsx"
+import { VideoPlayer } from '@bazza-ui/react/video-player'
+import { PauseIcon, PlayIcon, RotateCcwIcon } from 'lucide-react'
+
+export function PlayButton() {
+  return (
+    <VideoPlayer.PlayButton
+      render={(props, { playing, ended }) => (
+        <button {...props}>
+          {playing ? <PauseIcon /> : ended ? <RotateCcwIcon /> : <PlayIcon />}
+        </button>
+      )}
+    />
+  )
+}
+```
+
+Spread `props` on your button, since the click and the label are in there.
+
+| Part | Its label | What `render` gets |
+| --- | --- | --- |
+| `PlayButton` | Play, Pause | `playing`, `paused`, `ended`, `waiting` |
+| `MuteButton` | Mute, Unmute | `muted`, `volume` |
+| `PlaybackRateButton` | Playback speed: 1x | `playbackRate`, `rates` |
+| `CaptionsButton` | Enable captions, Disable captions | `active`, `available`, `trackCount` |
+| `PictureInPictureButton` | Enter picture-in-picture, Exit picture-in-picture | `pictureInPicture`, `supported` |
+| `FullscreenButton` | Enter fullscreen, Exit fullscreen | `fullscreen`, `supported` |
+
+The labels are in English. Your own `aria-label` replaces both of a button's labels, so write one that fits either state, or choose it in `render`.
+
+While the film waits for data, `PlayButton` says "Play", and pressing it doesn't pause.
+
+## Set the volume
+
+`MuteButton` turns the sound off, and back on at the same volume. For a slider, nest these parts:
+
+```tsx title="src/volume.tsx"
+<VideoPlayer.VolumeSlider>
+  <VideoPlayer.VolumeSliderControl>
+    <VideoPlayer.VolumeSliderTrack>
+      <VideoPlayer.VolumeSliderRange />
+      <VideoPlayer.VolumeSliderThumb aria-label="Volume" />
+    </VideoPlayer.VolumeSliderTrack>
+  </VideoPlayer.VolumeSliderControl>
+</VideoPlayer.VolumeSlider>
+```
+
+- `VolumeSliderControl` is what people press. Give it a height and `touch-action: none`.
+- `VolumeSliderTrack` is the line, and `VolumeSliderRange` its filled part.
+- `VolumeSliderThumb` is the handle. A screen reader needs its `aria-label`.
+
+The slider is empty while the film is muted, and moving it turns the sound on. For an upright one, set `orientation="vertical"` on `VolumeSlider`, and give `VolumeSliderControl` a width instead.
+
+A volume goes from 0 to 1. `defaultVolume` on `Root` is where it starts.
+
+## Show the time
+
+`TimeDisplay` writes "0:12 / 0:48". Choose another text with `format`:
+
+```tsx title="src/controls.tsx"
+<VideoPlayer.TimeDisplay format="remaining" />
+```
+
+`format` is `current / duration`, `current / remaining`, `current`, `duration`, `remaining` or `hover`. The last is for a [preview on the seek bar](/docs/video-player/seek-bar#show-a-preview).
+
+The part keeps room for its widest time, so the buttons beside it stay still. `align` puts the text to the `left`, `center` or `right` of that room. With `fixedWidth={false}` it's only as wide as its text.
+
+## Change the speed
+
+Each click on `PlaybackRateButton` picks the next speed. Without a child, it shows the current one:
+
+```tsx title="src/controls.tsx"
+<VideoPlayer.PlaybackRateButton rates={[1, 1.25, 1.5, 2]} />
+```
+
+Without `rates`, it goes from 0.25 to 2 in steps of a quarter.
+
+**`playbackRate` and `defaultPlaybackRate` on `Root` change the label, not the film.** To start at another speed, call `setPlaybackRate` from a component inside `Root`:
+
+```tsx title="src/start-speed.tsx"
+import { useVideoPlayer } from '@bazza-ui/react/video-player'
+import { useEffect } from 'react'
+
+export function StartSpeed({ rate }: { rate: number }) {
+  const { setPlaybackRate } = useVideoPlayer()
+  // Once, at the start, so people can still pick another speed.
+  useEffect(() => setPlaybackRate(rate), [])
+  return null
+}
+```
+
+`PlaybackRateMenu` isn't a menu that opens. It's a list of buttons that always shows, one `PlaybackRateMenuItem` for each of its `rates`. For a list of your own, give each item its `rate`. For a menu behind a button, use a [Dropdown Menu](/docs/dropdown-menu), as [Captions](/docs/video-player/captions#choose-a-language) does.
+
+`QualityMenu` stays empty: nothing can tell it which qualities a film has, so `QualityMenuItem` and its `quality` have no use yet.
+
+## Fullscreen and picture-in-picture
+
+`FullscreenButton` puts the whole player on the screen, controls included. [Styling](/docs/video-player/styling#fullscreen) has the CSS for it.
+
+`PictureInPictureButton` moves the picture into a small window that stays above other apps. Your controls and captions stay on the page.
+
+Both are `disabled` in a browser that can't do it. Dim them, or hide them:
+
+```css title="src/controls.css"
+.button:disabled {
+  display: none;
+}
+```
+
+## When controls hide
+
+The player is **idle** when nobody has touched it for a while. `Controls` then leaves the page, and comes back when someone moves the pointer, taps, or presses a key.
+
+- It goes idle after 3 seconds. `idleTimeout` on `Root` changes that, in milliseconds.
+- It goes idle at once when the pointer leaves the player.
+- A new player starts idle. With `preventIdleWhenPaused`, it's only idle while the film plays.
+- In fullscreen, the pointer hides too. `hideCursorWhenIdle` can be `'always'` or `false` instead.
+
+On a touch screen, a tap on the film shows the controls and pauses it at the same time. To make the first tap only show them, set `toggleOnClick` to `false` and add an [`Overlay`](/docs/video-player/styling#dim-the-film-behind-the-controls):
+
+```tsx title="src/player.tsx"
+<VideoPlayer.Video src={film.src} playsInline toggleOnClick={false} />
+<VideoPlayer.Overlay className="overlay" />
+```
+
+`Overlay` hides with the controls and plays or pauses when clicked. So the second tap lands on it.
+
+## Keep them up
+
+Set `idleTimeout={0}` on `Controls` for controls that never hide:
+
+```tsx title="src/player.tsx"
+<VideoPlayer.Controls idleTimeout={0}>
+  <VideoPlayer.PlayButton>Play or pause</VideoPlayer.PlayButton>
+</VideoPlayer.Controls>
+```
+
+Zero is the only number that works on `Controls` and `Overlay`. Set any other on `Root`.
+
+**Controls also hide while someone is on them with the keyboard, and the keys stop working.** Keep them up while a button has the focus, with `idle` and `onIdleChange`:
+
+```tsx title="src/player.tsx"
+const [idle, setIdle] = useState(true)
+const [hasFocus, setHasFocus] = useState(false)
+
+return (
+  <VideoPlayer.Root
+    preventIdleWhenPaused
+    idle={hasFocus ? false : idle}
+    onIdleChange={setIdle}
+  >
+    <VideoPlayer.Video src={film.src} playsInline />
+    <VideoPlayer.Controls
+      onFocus={(event) => setHasFocus(event.target.matches(':focus-visible'))}
+      onBlur={() => setHasFocus(false)}
+    >
+      <VideoPlayer.PlayButton>Play or pause</VideoPlayer.PlayButton>
+    </VideoPlayer.Controls>
+  </VideoPlayer.Root>
+)
+```
+
+`:focus-visible` leaves out a button that was clicked, so the controls still hide for a mouse. Use the same two props to keep them up while a menu is open.

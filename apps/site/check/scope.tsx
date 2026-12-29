@@ -109,5 +109,4 @@ export declare const film: {
   src: string
   poster: string
   captions: string
-  thumbnails: string
 }

@@ -780,6 +780,15 @@
     color: var(--ink);
   }
 
+  :is(.md-th, .md-td):last-child {
+    padding-inline-end: 0;
+  }
+
+  /* A name stays whole: the table scrolls instead. */
+  .md-table:not(.reference) .md-code {
+    overflow-wrap: break-word;
+  }
+
   /* Examples */
 
   .example {

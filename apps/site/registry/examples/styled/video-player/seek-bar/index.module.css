@@ -1,0 +1,79 @@
+.Root {
+  position: relative;
+  width: 100%;
+  color: light-dark(#262626, #e5e5e5);
+  font-size: 0.8125rem;
+}
+
+.Root:focus-visible {
+  outline: 2px solid #3f8cff;
+  outline-offset: 4px;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: black;
+}
+
+/* Taller than the line inside it, so it's easy to press. */
+.Control {
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.Track {
+  width: 100%;
+  height: 6px;
+  background: light-dark(#e5e5e5, #333);
+}
+
+.Buffered,
+.Hover {
+  background: light-dark(rgb(0 0 0 / 14%), rgb(255 255 255 / 18%));
+}
+
+.Progress {
+  background: currentColor;
+}
+
+.Thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.Thumb:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* What the preview stands on. */
+.PreviewThumb {
+  top: 0.5rem;
+}
+
+/* The pointer goes through the preview, so moving up off the bar closes it. */
+.Root [data-seek-slider-preview-tooltip-positioner] {
+  pointer-events: none;
+}
+
+.Preview {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 80%);
+  color: white;
+}
+
+.Thumbnail {
+  width: 10rem;
+  border-radius: 0.25rem;
+}

@@ -1,0 +1,131 @@
+---
+title: Keyboard
+summary: See which keys control a player, choose where they work, and check it for screen readers.
+kind: guide
+covers:
+  - VideoPlayer.Root.keyboardShortcuts
+---
+
+A player answers to a few keys once it has the focus. Click this one, then use <kbd>Space</kbd> and the arrow keys:
+
+<Example name="video-player/control-bar" summary="A film with a bar under it: play, mute, a volume slider, the time, speed, captions, picture-in-picture and fullscreen. The bar never hides." height="min(24.5rem, 56.25vw)" />
+
+## The keys
+
+| Key | What it does |
+| --- | --- |
+| <kbd>Space</kbd> | Plays or pauses |
+| <kbd>←</kbd> <kbd>→</kbd> | Goes 5 seconds back or ahead |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Turns the volume up or down by a tenth |
+| <kbd>F</kbd> | Opens or closes fullscreen |
+
+<kbd>Esc</kbd> also closes fullscreen, as it does on any page. Holding <kbd>←</kbd> or <kbd>→</kbd> pauses a film that's playing, and letting go plays it on. There are no other keys: nothing for mute or captions.
+
+Two of them do more than you'd expect:
+
+- **<kbd>Space</kbd> on a focused button plays or pauses, and doesn't press the button.** <kbd>Enter</kbd> presses it.
+- **<kbd>Ctrl</kbd> or <kbd>Cmd</kbd> with <kbd>F</kbd> opens fullscreen instead of the browser's search**, while the player has the focus.
+
+Someone who is typing in a field inside the player keeps all of its keys.
+
+## Choose where they work
+
+`keyboardShortcuts` on `Root` says where the player listens:
+
+```tsx title="src/player.tsx"
+<VideoPlayer.Root keyboardShortcuts="global">
+  <VideoPlayer.Video src={film.src} playsInline />
+</VideoPlayer.Root>
+```
+
+- `'focused'` is the default: the player, or something inside it, has the focus.
+- `'global'` is the whole page. Use it when the film is all there is to the page.
+- `'none'` turns the keys off. The player itself can't be focused then, but its buttons and sliders can.
+
+**With `'global'`, <kbd>Space</kbd> and the arrow keys no longer scroll the page or press its buttons.** Every player on the page answers too, so use it for one player only.
+
+You can't change or drop a single key. For your own set, use `'none'` and call the [player's actions](/docs/video-player/state#build-your-own-control):
+
+```tsx title="src/shortcuts.tsx"
+import { useVideoPlayer } from '@bazza-ui/react/video-player'
+import { useEffect } from 'react'
+
+export function Shortcuts() {
+  const { rootRef, toggle, toggleMute } = useVideoPlayer()
+  useEffect(() => {
+    const root = rootRef.current
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.key === 'k') toggle()
+      if (event.key === 'm') toggleMute()
+    }
+    root?.addEventListener('keydown', onKeyDown)
+    return () => root?.removeEventListener('keydown', onKeyDown)
+  }, [rootRef, toggle, toggleMute])
+  return null
+}
+```
+
+Put `Shortcuts` inside `Root`. It hears keys pressed on any of the player's buttons.
+
+## On a slider
+
+With the focus on the seek bar or the volume, the slider gets the keys:
+
+| Key | Seek bar | Volume |
+| --- | --- | --- |
+| Arrow keys | A tenth of a second | One percent |
+| <kbd>Shift</kbd> and an arrow key, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> | 10 seconds | All the way up or down |
+| <kbd>Home</kbd>, <kbd>End</kbd> | The start or the end | Silent or full |
+| <kbd>Space</kbd> | Plays or pauses | Plays or pauses |
+
+<kbd>F</kbd> does nothing there. A tenth of a second is a small step, so set a larger `step` on `SeekSlider`:
+
+```tsx title="src/seek-bar.tsx"
+<VideoPlayer.SeekSlider step={5} largeStep={30}>
+  <VideoPlayer.SeekSliderControl>
+    <VideoPlayer.SeekSliderTrack>
+      <VideoPlayer.SeekSliderProgress />
+      <VideoPlayer.SeekSliderThumb aria-label="Seek" />
+    </VideoPlayer.SeekSliderTrack>
+  </VideoPlayer.SeekSliderControl>
+</VideoPlayer.SeekSlider>
+```
+
+Dragging then moves in steps of 5 seconds as well.
+
+## Show the focus
+
+The player and its parts have no focus style of their own. Add one for each thing the <kbd>Tab</kbd> key reaches:
+
+```css title="src/player.css"
+.player:focus-visible,
+.button:focus-visible,
+.thumb:has(:focus-visible) {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+```
+
+A slider's thumb holds the real focus in an `<input>` inside it, which is why it needs `:has`.
+
+Controls that hide take the focus with them. [Keep them up](/docs/video-player/controls#keep-them-up) while someone is on them.
+
+## For screen readers
+
+The buttons have labels. These need something from you:
+
+- **The sliders have no name.** Put an `aria-label` on `SeekSliderThumb` and `VolumeSliderThumb`.
+- **The seek bar reads a bare number.** Turn it into a time with `getAriaValueText`:
+
+```tsx title="src/seek-bar.tsx"
+<VideoPlayer.SeekSliderThumb
+  aria-label="Seek"
+  getAriaValueText={(_, seconds) =>
+    `${Math.floor(seconds / 60)} minutes ${Math.floor(seconds % 60)} seconds`
+  }
+/>
+```
+
+- **The player has no role or name.** Give `Root` a `role="region"` and an `aria-label` with the film's title.
+- **Every line of `Captions` is read aloud, over the sound.** To stop that, pass `aria-live="off"` and `role="none"` to it.
