@@ -1,0 +1,729 @@
+/* The landing page. Everything is scoped to `.landing`, and all but the base rules are outside any
+   cascade layer on purpose: several have to win over Tailwind's utilities. */
+
+.landing {
+  overflow-x: clip;
+
+  /* The drawings: names and what's pointed at, hairlines, and the faces of plates. */
+  --pen: #2563eb;
+  --hair: #868992;
+  --face: #fff;
+  --face-yours: rgb(255 255 255 / 0.5);
+  --danger: #d92d20;
+  --key-top: #fff;
+  --key-side: #c9cacd;
+
+  /* The pictures: the floor's light and dark ends, a window's edges, shadows and grain. */
+  --shot-a: #fbfbfa;
+  --shot-b: #d3d4d3;
+  --shot-rim: rgb(255 255 255 / 0.95);
+  --shot-edge: rgb(20 20 24 / 0.1);
+  --shot-cast: rgb(30 32 36 / 0.34);
+  --grain: 0.5;
+  --pop-cast: 0 24px 48px -16px rgb(30 32 36 / 0.32);
+}
+.dark .landing,
+.landing .dark {
+  --pen: #7aabff;
+  --hair: #74767f;
+  --face: #17181a;
+  --face-yours: rgb(255 255 255 / 0.03);
+  --danger: #ff7b72;
+  --key-top: #2c2d32;
+  --key-side: #121316;
+  --shot-a: #1d1e21;
+  --shot-b: #060607;
+  --shot-rim: rgb(255 255 255 / 0.2);
+  --shot-edge: rgb(255 255 255 / 0.1);
+  --shot-cast: rgb(0 0 0 / 0.9);
+  --grain: 0.85;
+  --pop-cast:
+    0 0 0 1px rgb(255 255 255 / 0.09), 0 30px 60px 0 rgb(0 0 0 / 0.75);
+}
+
+/* Links on the page land where each section says, not below the docs' bar. */
+html:has(.landing) {
+  scroll-padding-block-start: 0;
+}
+
+@layer base {
+  /* The docs' text settings, undone. */
+  .landing {
+    font-size: 1rem;
+    line-height: 1.5;
+    font-feature-settings: normal;
+    letter-spacing: normal;
+  }
+  .landing,
+  .landing :is(*, ::before, ::after) {
+    border-color: var(--border);
+  }
+  .landing :is(h1, h2, h3) {
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .landing :is(p, h4) {
+    text-wrap: pretty;
+  }
+  .landing :is(a, button) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .landing button {
+    cursor: pointer;
+  }
+  .landing :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+}
+
+.landing :is(h1, h2, h3) {
+  font-family: var(--landing-heading), var(--font-sans);
+}
+
+.landing .press {
+  transition:
+    transform 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    background-color 120ms ease;
+}
+.landing .press:active {
+  transform: scale(0.97);
+}
+
+/* ---------- The header, and the band that's always dark ---------- */
+.landing .site-header {
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 220ms ease,
+    border-color 220ms ease;
+}
+.landing .section-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px -1px;
+  height: 2px;
+  background: var(--ink);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.landing .section-link[aria-current]::after {
+  opacity: 1;
+}
+.landing .band {
+  --page: #0d0e10;
+  --ink: #f6f6f7;
+  --body: #c3c4ca;
+  --tile: #17181b;
+  --tile-2: #202126;
+  --line: #292a2f;
+}
+.dark .landing .band {
+  --page: #141518;
+  --tile: #1c1d21;
+  --tile-2: #26272c;
+}
+
+/* ---------- The row of menus ---------- */
+@property --row-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.landing .no-scrollbars,
+.landing .menus-row {
+  scrollbar-width: none;
+}
+.landing .no-scrollbars::-webkit-scrollbar,
+.landing .menus-row::-webkit-scrollbar {
+  display: none;
+}
+.landing .menus-rail {
+  container-type: inline-size;
+}
+/* Its first card lines up with the page's column, and its right end fades until it's reached. */
+.landing .menus-row {
+  --edge: max(12px, (100cqw - 1600px) / 2 + 12px);
+  --row-fade: clamp(48px, 13cqw, 220px);
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(
+    90deg,
+    #000 calc(100% - var(--row-fade)),
+    transparent
+  );
+  transition: --row-fade 260ms ease;
+}
+@container (min-width: 640px) {
+  .landing .menus-row {
+    --edge: max(32px, (100cqw - 1600px) / 2 + 32px);
+  }
+}
+.landing .menus-row[data-end] {
+  --row-fade: 0px;
+}
+.landing .menus-row > a {
+  width: clamp(280px, 27.5cqw, 440px);
+  scroll-snap-align: start;
+}
+
+/* ---------- Pictures: a live interface, tilted, with a camera's focus and grain ---------- */
+@property --focus-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+@property --focus-y {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+@property --focus-rx {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 300px;
+}
+@property --focus-ry {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 300px;
+}
+.landing .scene-root,
+.landing .scene-root .relative:not([data-popup] *) {
+  transform-style: preserve-3d;
+}
+.landing .scene-root [data-popup] {
+  transform: translateZ(var(--lift));
+  box-shadow: var(--pop-cast);
+}
+.landing .scene-root [data-popup="sub"] {
+  transform: translateZ(calc(var(--lift) * 1.6));
+}
+.landing .camera-move {
+  transition: transform 1300ms cubic-bezier(0.65, 0.02, 0.23, 1);
+}
+.landing .lens-blur {
+  transition:
+    --focus-x 1100ms cubic-bezier(0.5, 0.02, 0.2, 1),
+    --focus-y 1100ms cubic-bezier(0.5, 0.02, 0.2, 1),
+    --focus-rx 1100ms cubic-bezier(0.5, 0.02, 0.2, 1),
+    --focus-ry 1100ms cubic-bezier(0.5, 0.02, 0.2, 1);
+}
+.landing .lens-blur > i {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(var(--blur));
+  mask-image: radial-gradient(
+    ellipse calc(var(--focus-rx) * var(--reach))
+      calc(var(--focus-ry) * var(--reach)) at var(--focus-x) var(--focus-y),
+    transparent 62%,
+    #000 100%
+  );
+}
+.landing .grain {
+  opacity: var(--grain);
+  background: url("/landing/grain.png") 0 0 / 256px;
+  image-rendering: pixelated;
+}
+@media (min-resolution: 1.5dppx) {
+  .landing .grain {
+    background-size: 128px;
+  }
+}
+.landing .grain[data-live] {
+  animation: landing-grain 0.5s step-end infinite;
+}
+@keyframes landing-grain {
+  0% {
+    background-position: 0 0;
+  }
+  17% {
+    background-position: 71px -43px;
+  }
+  34% {
+    background-position: -29px 97px;
+  }
+  50% {
+    background-position: 103px 37px;
+  }
+  67% {
+    background-position: -83px -61px;
+  }
+  84% {
+    background-position: 47px 113px;
+  }
+}
+
+/* A popup opens the way the real one does: 150ms ease-out, opacity and scale from 95%. */
+.landing .pop {
+  transition:
+    opacity 150ms ease-out,
+    scale 150ms ease-out;
+}
+@starting-style {
+  .landing .pop {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+.landing .caret {
+  display: inline-block;
+  width: 1px;
+  height: 1.15em;
+  margin-inline: 0 -1px;
+  vertical-align: -0.2em;
+  background: var(--ship-text-primary);
+  animation: landing-caret 1.06s steps(1) infinite;
+}
+@keyframes landing-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.landing .spinner-dot {
+  opacity: 0.2;
+  animation: landing-spinner 960ms linear infinite;
+}
+@keyframes landing-spinner {
+  0% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0.2;
+  }
+}
+/* The pause button stops these too: carets stay visible, spinners where they are. */
+.landing[data-paused] .caret {
+  animation: none;
+}
+.landing[data-paused] .spinner-dot {
+  animation-play-state: paused;
+}
+/* A label that's made: the ring of dots turns square, then a tick is drawn dot by dot. */
+.landing .progress-turn {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: landing-turn cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+.landing .progress-fade {
+  animation: landing-fade ease-out forwards;
+}
+.landing .progress-tick {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: landing-tick cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes landing-turn {
+  to {
+    transform: rotate(45deg);
+  }
+}
+@keyframes landing-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes landing-tick {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.landing .key-top {
+  background: var(--key-top);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--shot-edge),
+    inset 0 1px 0 var(--shot-rim);
+  transform: translateZ(14px);
+  transition:
+    transform 120ms ease-out,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.landing .key-top[data-down] {
+  transform: translateZ(8px);
+  background: var(--pen);
+  color: #fff;
+}
+
+/* ---------- Pictures that come apart ---------- */
+.landing .ground {
+  background:
+    linear-gradient(transparent 60%, var(--tile) 97%),
+    radial-gradient(120% 110% at 28% 12%, var(--shot-a), var(--shot-b));
+}
+/* The grain lies over the ground, so it has to leave with it, or it ends on a hard line above the words. */
+.landing .exploded-view .grain {
+  mask-image: linear-gradient(#000 60%, transparent 97%);
+}
+.landing .live-picture {
+  transition:
+    opacity 420ms cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s;
+}
+.landing .live-picture[data-away] {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition-delay: 0s, 420ms;
+}
+.landing .exploded-view :is(.foot, .post, .body, .face, .edge, .thread) {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.landing .exploded-view :is(.foot, .post) {
+  stroke: var(--hair);
+  stroke-width: 1;
+  stroke-dasharray: 1.5 4;
+  opacity: calc(var(--line-opacity) * 0.8);
+}
+.landing .exploded-view .body {
+  fill: var(--face);
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+.landing .exploded-view .face {
+  fill: var(--face);
+}
+.landing .exploded-view [data-yours] .body {
+  display: none;
+}
+.landing .exploded-view [data-yours] .face {
+  fill: var(--face-yours);
+}
+.landing .exploded-view .edge {
+  stroke: var(--hair);
+  stroke-width: 1;
+  transition: stroke 200ms ease;
+}
+.landing .exploded-view .edge[data-yours] {
+  stroke-dasharray: 5 4;
+}
+.landing .exploded-view .edge[data-on] {
+  stroke: var(--pen);
+  stroke-width: 1.75;
+}
+.landing .exploded-view .thread {
+  stroke: var(--pen);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 3;
+}
+.landing .exploded-view .plate {
+  transform-origin: 0 0;
+  opacity: var(--shown, 1);
+  transition: opacity 260ms ease;
+}
+.landing .exploded-view[data-pointing] .plate:not([data-on]) {
+  opacity: calc(var(--shown, 1) * 0.58);
+}
+.landing .exploded-view .plate[data-solid] {
+  box-shadow: var(--pop-cast);
+}
+.landing .exploded-view .plate .pop {
+  transition: none;
+}
+.landing .exploded-view .caret {
+  animation: none;
+}
+.landing .lead-line {
+  stroke: var(--hair);
+  fill: none;
+}
+.landing .lead-line circle {
+  fill: var(--hair);
+  stroke: none;
+}
+.landing .lead-line :is(path, circle) {
+  transition:
+    stroke 200ms ease,
+    fill 200ms ease;
+}
+.landing .lead-line[data-on] {
+  stroke: var(--pen);
+}
+.landing .lead-line[data-on] circle {
+  fill: var(--pen);
+}
+.landing .callout-name {
+  color: var(--body);
+  transition: color 160ms ease;
+}
+.landing .callout-name:is(:hover, [data-on]) {
+  color: var(--pen);
+}
+.landing .code-line {
+  opacity: 0;
+  transform: translateX(10px);
+  transition:
+    opacity 320ms ease,
+    transform 420ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.landing .code-lines[data-open] .code-line {
+  opacity: 1;
+  transform: none;
+}
+.landing .code-line[data-on] {
+  color: var(--pen);
+  background: color-mix(in srgb, var(--pen) 9%, transparent);
+}
+
+/* ---------- Code ---------- */
+.landing .code pre {
+  background: transparent !important;
+}
+.landing .code code {
+  font-family: var(--font-mono);
+}
+.dark .landing .code .shiki span,
+.landing .dark .code .shiki span {
+  color: var(--shiki-dark) !important;
+}
+
+/* Two APIs. Both sit in one place, so nothing around them moves when they're flipped. */
+.landing .flip {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 120ms ease,
+    visibility 0s 120ms;
+}
+.landing .flip[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 220ms ease 60ms,
+    visibility 0s;
+}
+.landing .tab-thumb {
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* A picture beside its code runs into it, as one above its words does. */
+@media (min-width: 1024px) {
+  .landing .beside-code {
+    mask-image: linear-gradient(to left, transparent, #000 15%);
+  }
+}
+.landing .source pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.landing .source .line {
+  display: inline-block;
+  width: calc(100% + 16px);
+  min-height: 18px;
+  margin-inline: -8px;
+  padding-inline: calc(8px + var(--indent, 0ch)) 8px;
+  text-indent: calc(-1 * var(--indent, 0ch));
+  vertical-align: top;
+  transition: background-color 240ms ease;
+}
+.landing .source .line[data-lit] {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.landing .source .line:not([data-lit]) + .line[data-lit] {
+  border-radius: 6px 6px 0 0;
+}
+.landing .source .line[data-lit]:has(+ .line:not([data-lit])) {
+  border-radius: 0 0 6px 6px;
+}
+.landing
+  .source
+  .line:not([data-lit])
+  + .line[data-lit]:has(+ .line:not([data-lit])) {
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .pop {
+    transition:
+      opacity 150ms ease,
+      fill 200ms ease;
+  }
+  .landing :is(.caret, .grain[data-live], .spinner-dot) {
+    animation: none;
+  }
+  .landing
+    :is(.camera-move, .lens-blur, .live-picture, .site-header, .tab-thumb) {
+    transition: none;
+  }
+  .landing .code-line {
+    transform: none;
+    transition: opacity 120ms ease;
+  }
+}
+
+/* ---------- Ship: the app in the pictures, in its own colours ---------- */
+.landing .ship {
+  --background: var(--ship-bg-base);
+  --foreground: var(--ship-text-secondary);
+  --popover: var(--ship-bg-elevated);
+  --primary: var(--ship-text-secondary);
+  --primary-foreground: var(--ship-bg-elevated);
+  --muted: var(--ship-bg-shade);
+  --muted-foreground: var(--ship-text-tertiary);
+  --accent: var(--ship-menu-highlight-bg);
+  --accent-foreground: var(--ship-text-primary);
+  --border: var(--ship-border-faint);
+  --input: var(--ship-border-strong);
+  --ship-chip: var(--ship-control-filled-bg);
+  font-weight: 450;
+  color: var(--ship-text-secondary);
+}
+/* Popups stand out more in the dark, where they're close up. */
+.dark .landing .menu-pictures .ship {
+  --accent: rgb(255 255 255 / 0.11);
+  --border: rgb(255 255 255 / 0.16);
+}
+.landing .menu-pictures [data-row] .truncate {
+  overflow: visible;
+}
+.landing .ship [data-popup] {
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.landing .ship [data-row] {
+  font-size: 13px;
+  padding-inline: 14px;
+}
+.landing .ship [data-row]::before {
+  border-radius: 9.5px;
+}
+.landing .ship [data-row][data-pending]:has(+ [data-pending])::before {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.landing .ship [data-row][data-pending] + [data-row][data-pending]::before {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.landing .ship [data-check] {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 14px;
+  border-radius: 4px;
+  box-shadow: none;
+  opacity: 0;
+}
+.landing .ship :is([data-highlighted], [data-pending]) [data-check] {
+  opacity: 1;
+}
+.landing .ship [data-check="on"] {
+  opacity: 1;
+  background: var(--ship-accent);
+  border-color: var(--ship-accent);
+  color: #fff;
+}
+.landing .ship .sidebar-chips {
+  --ship-chip: var(--ship-bg-tint);
+}
+/* Chips lying straight on a tile, with no window behind them. */
+.landing .ship .lone-chips {
+  --ship-chip: var(--ship-bg-elevated);
+  filter: drop-shadow(0 0 0.5px var(--ship-border-strong))
+    drop-shadow(0 4px 8px rgb(0 0 0 / 0.1));
+}
+
+/* Its tokens, copied from the app. `light-dark()` follows the `color-scheme` of whatever it's in. */
+.landing .ship {
+  --ship-bg-sub: light-dark(lch(94.44% 0.5 282), lch(3.22% 0.4 272));
+  --ship-bg-base: light-dark(lch(97.94% 0.5 282), lch(7% 0.4 272));
+  --ship-bg-shade: light-dark(lch(92.44% 0.5 282), lch(13.21% 0.4 272));
+  --ship-bg-shade-row-current: light-dark(
+    lch(87.89% 0.5 282),
+    lch(19.38% 0.4 272)
+  );
+  --ship-bg-elevated: light-dark(lch(100% 0 282), lch(10.33% 0.7 272));
+  --ship-bg-tint: light-dark(lch(0% 0 0 / 0.06), lch(100% 0 0 / 0.08));
+  --ship-bg-code: light-dark(lch(0% 0 0 / 0.05), lch(100% 0 0 / 0.075));
+  --ship-border-faint: light-dark(lch(91.94% 0.5 282), lch(13.75% 0.4 272));
+  --ship-border-base: light-dark(lch(88.44% 0.5 282), lch(17.17% 0.4 272));
+  --ship-border-strong: light-dark(lch(81.94% 0.5 282), lch(23.02% 0.4 272));
+  --ship-border-edge: light-dark(lch(89.84% 0.5 282), lch(15.82% 0.4 272));
+  --ship-border-image: lch(0% 0 0 / 0.075);
+  --ship-text-primary: light-dark(lch(3.92% 0 282), lch(100% 0 272));
+  --ship-text-secondary: light-dark(lch(14.69% 0 282), lch(90.7% 0 272));
+  --ship-text-tertiary: light-dark(lch(39.18% 0 282), lch(66.52% 0 272));
+  --ship-text-quaternary: light-dark(lch(60.72% 0 282), lch(44.2% 0 272));
+  --ship-accent: light-dark(lch(53% 52.26 286.91), lch(47.92% 59.3 288.42));
+  --ship-control-secondary-bg: light-dark(lch(100% 0 282), lch(10.33% 0.7 272));
+  --ship-control-filled-bg: light-dark(
+    lch(94.44% 0.5 282),
+    lch(11.14% 0.4 272)
+  );
+  --ship-tab-hover: light-dark(lch(100% 0 282), lch(15.73% 0.7 272));
+  --ship-menu-highlight-bg: light-dark(
+    lch(94.44% 0.5 282),
+    lch(11.14% 0.4 272)
+  );
+  --ship-green-text: light-dark(lch(50% 64.37 141.95), lch(80% 64.37 141.95));
+  --ship-orange-text: light-dark(lch(50% 80 48), lch(80% 78 48));
+  --ship-orange-tint: light-dark(
+    lch(93.15% 11.76 46.32),
+    lch(13.6% 9.11 46.46)
+  );
+  --ship-red-text: light-dark(lch(50% 73 29), lch(80% 70 29));
+  --ship-blue-bg: light-dark(lch(60% 70 267), lch(55% 68 267));
+  --ship-blue-text: light-dark(lch(50% 70 267), lch(80% 68 267));
+  --ship-shadow-low:
+    0 3px 6px -2px light-dark(lch(0% 0 0 / 0.02), transparent),
+    0 1px 1px light-dark(lch(0% 0 0 / 0.04), transparent),
+    0 0.5px 1px 1px light-dark(transparent, lch(0% 0 0 / 0.3));
+  --ship-shadow-code: inset 0 0 0 0.5px
+    light-dark(lch(0% 0 0 / 0.118), lch(100% 0 0 / 0.129));
+}
+
+/* The unstyled parts, with the browser's own looks. After the app's rules, which it undoes. */
+.landing .unstyled {
+  --text: #000;
+  --paper: #fff;
+  --muted-foreground: var(--text);
+  --accent: transparent;
+  --primary: var(--text);
+  --border: var(--text);
+  --ship-text-primary: var(--text);
+  background: var(--paper);
+  color: var(--text);
+}
+.dark .landing .unstyled {
+  --text: #fff;
+  --paper: #0a0a0b;
+}
+.landing .unstyled,
+.landing .unstyled * {
+  font-family: "Times New Roman", Tinos, Times, serif !important;
+  letter-spacing: 0 !important;
+}
+.landing .unstyled [data-row] {
+  font-size: 15px;
+  color: var(--text);
+}
+.landing .unstyled [data-row]::before {
+  border-radius: 0;
+}
+.landing .unstyled [data-row][data-highlighted],
+.landing .unstyled [data-row][data-highlighted] * {
+  color: #fff;
+}
+.landing .unstyled [data-row][data-highlighted]::before {
+  background: #0a5bd6;
+}
+.landing .unstyled [data-row] svg {
+  opacity: 0;
+}
