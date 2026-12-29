@@ -8,12 +8,19 @@ import {
   isValidElement,
   type ReactNode,
 } from 'react'
+import { MENU } from '@/lib/chosen-menu'
 import { CopyCode } from './copy'
 import { Icon, type IconName } from './icons'
 import { CodeTab, CodeTabPanel, CodeTabs, CodeTabsList } from './tabs'
 
 const A = ({ href = '', ...props }: ComponentProps<'a'>) => (
-  <Link className="md-link" href={href} {...props} />
+  <Link
+    className="md-link"
+    href={href}
+    // Loading a link that names a menu ahead of the click would choose that menu.
+    prefetch={href.includes(`?${MENU}=`) ? false : undefined}
+    {...props}
+  />
 )
 
 /** A section's heading, which links to itself so a reader can copy its address. */

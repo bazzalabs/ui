@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { arrange, showsPrivatePages } from '../lib/arrange'
 import { checkNav } from '../lib/nav'
-import { type PageMeta, pageMeta } from '../lib/page-format'
+import { type NavGroup, type PageMeta, pageMeta } from '../lib/page-format'
 import { redirects } from '../lib/redirects'
 import { changelogEntries, findPage } from '../lib/source'
 
@@ -31,7 +31,9 @@ describe("a page's frontmatter", () => {
 })
 
 describe('the sidebar', () => {
-  const nav = [{ title: 'Basics', pages: ['introduction', 'select'] }]
+  const nav: NavGroup[] = [
+    { title: 'Basics', pages: ['introduction', 'select'] },
+  ]
 
   test('names every page once', () => {
     expect(() => checkNav(nav, ['select', 'introduction'])).not.toThrow()
@@ -58,34 +60,63 @@ describe('the sidebar', () => {
 
 const page = (name: string, audience: PageMeta['audience'] = 'public') => ({
   name,
-  content: { audience },
+  content: { title: name, audience },
 })
 
-test("a page's place is in its section, beside its neighbours and under its parent", () => {
-  const { findPage, placeOf } = arrange(
+test("a page is in its component's sidebar, beside its neighbours", () => {
+  const { around, inOrder } = arrange(
     [
       { title: 'Basics', pages: ['introduction'] },
-      { title: 'Menus', pages: ['menu', 'menu/search', 'select'] },
+      {
+        title: 'Components',
+        pages: [
+          {
+            page: 'menus',
+            groups: [
+              {
+                pages: [
+                  { page: 'menus', label: 'Overview' },
+                  { page: 'select', reference: 'reference/select' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { title: 'More', pages: ['feedback'] },
     ],
-    [page('introduction'), page('menu'), page('menu/search'), page('select')],
+    ['introduction', 'menus', 'select', 'reference/select', 'feedback'].map(
+      (name) => page(name),
+    ),
     true,
   )
-  const at = (address: string) => {
-    const found = findPage(address.split('/'))
-    if (!found) throw new Error(`no page at /docs/${address}`)
-    return placeOf(found)
-  }
-  expect(at('menu')).toMatchObject({
-    section: 'Menus',
-    parent: undefined,
-    previous: { url: '/docs/introduction' },
-    next: { url: '/docs/menu/search' },
-  })
-  expect(at('menu/search')).toMatchObject({
-    parent: { url: '/docs/menu' },
-    previous: { url: '/docs/menu' },
-    next: { url: '/docs/select' },
-  })
+  expect(inOrder.map(({ entry }) => entry.label)).toEqual([
+    'introduction',
+    'Overview',
+    'select',
+    'feedback',
+  ])
+  // A page's API reference is a tab of it, so it has the same place.
+  for (const name of ['select', 'reference/select'])
+    expect(around(name)).toMatchObject({
+      layer: { label: 'menus' },
+      entry: { label: 'select' },
+      previous: { entry: { label: 'Overview' } },
+      next: { entry: { page: { url: '/docs/feedback' } } },
+    })
+  expect(around('introduction').layer).toBeUndefined()
+})
+
+test('the sidebar lists the headings of a page unless its line says not to', () => {
+  const { groups } = arrange(
+    [{ pages: [{ page: 'menus', headings: false }, 'select'] }],
+    [page('menus'), page('select')],
+    false,
+  )
+  expect(groups[0]?.entries.map(({ showsHeadings }) => showsHeadings)).toEqual([
+    false,
+    true,
+  ])
 })
 
 describe('a private page', () => {
@@ -99,33 +130,32 @@ describe('a private page', () => {
     page('draft', 'private'),
     page('introduction'),
   ]
-  const urls = (pages: readonly { url: string }[]) =>
-    pages.map(({ url }) => url)
 
   test('is nowhere when private pages are hidden', () => {
-    const { sidebar, findPage, pageParams, placeOf } = arrange(
+    const { groups, findPage, pageParams, around } = arrange(
       nav,
       written,
       false,
     )
-    expect(sidebar.map(({ title, pages }) => [title, urls(pages)])).toEqual([
-      ['Basics', ['/docs/introduction', '/docs/select']],
-    ])
+    expect(
+      groups.map(({ title, entries }) => [
+        title,
+        entries.map(({ page }) => page.url),
+      ]),
+    ).toEqual([['Basics', ['/docs/introduction', '/docs/select']]])
     expect(findPage(['draft'])).toBeUndefined()
     expect(pageParams()).toEqual([
       { slug: ['select'] },
       { slug: ['introduction'] },
     ])
-    const introduction = findPage(['introduction'])
-    expect(introduction && placeOf(introduction).next?.url).toBe('/docs/select')
+    expect(around('introduction').next?.entry.page.url).toBe('/docs/select')
   })
 
   test('has its place when they are shown', () => {
-    const { sidebar, findPage, placeOf } = arrange(nav, written, true)
-    expect(sidebar.map(({ title }) => title)).toEqual(['Basics', 'Internal'])
+    const { groups, findPage, around } = arrange(nav, written, true)
+    expect(groups.map(({ title }) => title)).toEqual(['Basics', 'Internal'])
     expect(findPage(['secret'])).toBeDefined()
-    const introduction = findPage(['introduction'])
-    expect(introduction && placeOf(introduction).next?.url).toBe('/docs/draft')
+    expect(around('introduction').next?.entry.page.url).toBe('/docs/draft')
   })
 
   test('still needs its place in nav.ts when it is hidden', () => {
@@ -153,7 +183,12 @@ describe('an older address', () => {
     return found ? follow(found.destination) : address
   }
   const isPage = (address: string) =>
-    findPage(address.replace(/\?.*/, '').split('/').slice(2)) !== undefined
+    findPage(
+      address
+        .replace(/[?#].*/, '')
+        .split('/')
+        .slice(2),
+    ) !== undefined
 
   test('goes to markdown when it asks for that', () => {
     for (const old of ['components', 'primitives'])

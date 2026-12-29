@@ -1,64 +1,70 @@
 ---
 title: Sources
-summary: Choose what a player plays, show a poster, handle errors, and add a streaming library.
+summary: Play files and streams, show a poster and handle errors.
 kind: guide
 covers:
   - VideoPlayer.Poster
   - VideoPlayer.Poster.keepMounted
 ---
 
-Video Player plays what the browser's own `<video>` plays: a file at an address. It adds no formats. What it can't do alone is [at the end of this page](#what-it-doesnt-play).
+Video Player plays what the browser's own `<video>` plays: a file at a URL. It adds no formats. [What the player can't play](#what-the-player-cant-play) lists the rest.
 
-## Give it a file
+## Play a file
 
-Pass the address to `src`:
+Pass the URL to `src`:
 
 ```tsx title="src/player.tsx"
-<VideoPlayer.Video src="/film.mp4" playsInline />
+<VideoPlayer.Video src="/video.mp4" playsInline />
 ```
 
 An MP4 file with H.264 video and AAC sound plays in every current browser. To offer a smaller format first, write several sources. The browser takes the first one it can play:
 
 ```tsx title="src/player.tsx"
 <VideoPlayer.Video playsInline>
-  <source src="/film.webm" type="video/webm" />
-  <source src="/film.mp4" type="video/mp4" />
+  <source src="/video.webm" type="video/webm" />
+  <source src="/video.mp4" type="video/mp4" />
 </VideoPlayer.Video>
 ```
 
-Before someone presses play, only the film's length and size load. Set `preload="none"` to load nothing, or `preload="auto"` to load ahead.
+Before someone presses play, only the video's length and size load. Set `preload="none"` to load nothing, or `preload="auto"` to load ahead.
 
-## Change the film
+## Change the video
 
-Give `Root` a `key` along with the new address:
+Give `Root` a `key` that changes with the URL:
 
 ```tsx title="src/player.tsx"
-<VideoPlayer.Root key={film.src}>
-  <VideoPlayer.Video src={film.src} playsInline />
-</VideoPlayer.Root>
+import { VideoPlayer } from '@bazza-ui/react/video-player'
+
+export function Player({ src }: { src: string }) {
+  return (
+    <VideoPlayer.Root key={src}>
+      <VideoPlayer.Video src={src} playsInline />
+    </VideoPlayer.Root>
+  )
+}
 ```
 
-**Without the `key`, the old film's state stays.** The button can say "Pause" and "2x" while the new film stands still at normal speed.
+**Without the `key`, the old video's state stays.** The button can say "Pause" and "2x" while the new video stands still at normal speed.
 
 ## Show a poster
 
-A `poster` is a picture to show before the film. It stays until the film first plays:
+A `poster` is a picture to show before the video. It stays until the video first plays:
 
 ```tsx title="src/player.tsx"
-<VideoPlayer.Video src={film.src} poster={film.poster} playsInline />
+<VideoPlayer.Video src="/video.mp4" poster="/poster.jpg" playsInline />
 ```
 
-For anything that isn't a picture, such as a shimmer or a title, use the `Poster` part. It's an empty box that you fill and place over the film:
+For anything that isn't a picture, such as a shimmer or a title, use the `Poster` part. It's an empty box that you fill and place over the video:
 
 ```tsx title="src/player.tsx"
-<VideoPlayer.Poster className="shimmer">Loading the film</VideoPlayer.Poster>
+<VideoPlayer.Poster className="shimmer">Loading the video</VideoPlayer.Poster>
 ```
 
-`Poster` leaves the page as soon as the film can play, before anyone presses play. It fades out if your CSS has a transition for [`data-ending-style`](/docs/video-player/styling#fade-in-and-out). With `keepMounted` it stays, and `data-loaded` says when to hide it.
+`Poster` leaves the page as soon as the video can play, before anyone presses play. It fades out if your CSS has a transition for [`data-ending-style`](/docs/video-player/styling#fade-in-and-out). With `keepMounted` it stays, and `data-loaded` says when to hide it.
 
-## Show that it's loading
+## Show a loading spinner
 
-`Root` has `data-waiting` while the film has stopped to load more. Use it to show a spinner of your own:
+`Root` has `data-waiting` while the video has stopped to load more. Use it to show a spinner of your own:
 
 ```css title="src/player.css"
 .spinner {
@@ -72,19 +78,19 @@ For anything that isn't a picture, such as a shimmer or a title, use the `Poster
 
 Put the spinner anywhere inside `Root`.
 
-## Handle a film that won't load
+## Handle errors
 
-The player has no error state. A film that fails looks like one that's paused, so listen for `onError` on `Video`:
+The player has no error state. A video that fails looks like one that's paused, so listen for `onError` on `Video`:
 
 ```tsx title="src/player.tsx"
 const [failed, setFailed] = useState(false)
 
-if (failed) return <p>This film didn't load. Try again later.</p>
+if (failed) return <p>This video didn't load. Try again later.</p>
 
 return (
   <VideoPlayer.Root>
     <VideoPlayer.Video
-      src={film.src}
+      src="/video.mp4"
       playsInline
       onError={() => setFailed(true)}
     />
@@ -96,7 +102,7 @@ With `<source>` elements, put `onError` on the last one instead. On `Video`, it 
 
 ## Play a stream
 
-An HLS address ends in `.m3u8`, and most browsers need a library for it. The library works on the `<video>`, which you reach with a ref. This is [hls.js](https://github.com/video-dev/hls.js):
+An HLS URL ends in `.m3u8`, and most browsers need a library for it. The library works on the `<video>`, which you reach with a ref. This is [hls.js](https://github.com/video-dev/hls.js):
 
 ```tsx title="src/stream-player.tsx" fragment
 import { VideoPlayer } from '@bazza-ui/react/video-player'
@@ -109,7 +115,7 @@ export function StreamPlayer({ src }: { src: string }) {
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
-    // Safari on iPhone can play the address itself.
+    // Safari on iPhone can play the URL itself.
     if (!Hls.isSupported()) {
       video.src = src
       return
@@ -128,14 +134,14 @@ export function StreamPlayer({ src }: { src: string }) {
 }
 ```
 
-**Use a ref from `useRef`, not a function.** `Video` calls a ref function again each time the film's state changes, so the library would start over many times a second.
+**Use a ref from `useRef`, not a function.** `Video` calls a ref function again each time the video's state changes, so the library would start over many times a second.
 
 Play, seek, volume and speed then work as they do for a file. [Thumbnails](/docs/video-player/seek-bar#add-thumbnails) don't: they stay empty for a stream.
 
-## What it doesn't play
+## What the player can't play
 
 - **HLS and DASH on their own.** Add a library, as above.
-- **Live streams.** The seek bar and the times need a film with an end. For a live one, leave both out.
+- **Live streams.** The seek bar and the times need a video with an end. For a live one, leave both out.
 - **A choice of quality.** The player can't tell which ones a stream has. Read them from the library, and offer them in your own [Dropdown Menu](/docs/dropdown-menu).
 - **Casting.** There's no AirPlay or Chromecast button.
 - **Players from other sites.** An embedded player in an `<iframe>` has its own controls.

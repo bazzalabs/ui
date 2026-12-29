@@ -1,0 +1,266 @@
+/* A menu that comes apart. Outside any cascade layer, to win over the menu's own styles in both looks. */
+
+.layers {
+  --rise: 3.25rem;
+  --glass: color-mix(in srgb, var(--page) 55%, transparent);
+  --turn: 0.8s cubic-bezier(0.65, 0, 0.2, 1);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16.5rem;
+  margin-block-start: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.layers-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 33rem;
+  padding: 1rem 1rem 3.5rem;
+  overflow: hidden;
+}
+
+.layers-page {
+  /* The height of the button. */
+  --button: 2.25rem;
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 16rem;
+  block-size: 16rem;
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  outline: 1px solid transparent;
+}
+
+/* Between a part and the next there can be boxes of its own, and all of them have to pass the depth on. */
+.layers-page,
+.layers-page div:not([data-part="Item"], [data-part="Item"] *) {
+  overflow: visible !important;
+  filter: none;
+  transform-style: preserve-3d;
+}
+
+.layers-page,
+.layers-page [data-part]:not([data-part="Trigger"]) {
+  transition:
+    transform var(--turn),
+    translate var(--turn),
+    outline-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+/* The fade at the ends of a list that scrolls. */
+.layers-page div::before,
+.layers-page div::after {
+  display: none;
+}
+
+.layers-page [data-part="Item"]::before {
+  display: block;
+}
+
+/* A sheet over the whole page, with the menu under the button. */
+.layers-page .layers-place {
+  position: absolute;
+  inset: 0;
+  padding: calc(1.5rem + var(--button) + 0.5rem) 1.5rem 0;
+  border-radius: 0.75rem;
+  pointer-events: none;
+}
+
+.layers-page .layers-place > *,
+.layers[data-apart] .layers-place {
+  pointer-events: auto;
+}
+
+.layers-page [data-part="Positioner"] {
+  /* The menu reads it as the room it has, which it measures over the page. */
+  --available-height: 40rem !important;
+  position: relative !important;
+  inline-size: fit-content;
+  transform: none !important;
+}
+
+.layers-page [data-part="Popup"] {
+  opacity: 1;
+  scale: 1;
+  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.1);
+}
+
+.layers-page [data-part] {
+  outline: 1px solid transparent;
+}
+
+/* These two only have a place, and draw nothing. */
+.layers-page :is([data-part="Portal"], [data-part="Positioner"]) {
+  outline-style: dashed;
+}
+
+/* Each part has the corners of the popup it's in: `--corner` is the popup's own. */
+.layers-page {
+  --corner: var(--radius-lg);
+  --inner: calc(var(--corner) - 1px);
+}
+
+.layers-page[data-look="unstyled"] {
+  --button: 2rem;
+  --corner: 0px;
+  --inner: 0px;
+}
+
+.layers-page [data-part="Positioner"] {
+  border-radius: var(--corner);
+}
+
+.layers-page [data-part="Surface"] {
+  border-radius: var(--inner);
+}
+
+.layers-page [data-part="List"] {
+  border-radius: 0 0 var(--inner) var(--inner);
+}
+
+/* Inline, it would lose its height when a line measures where it is. */
+.layers-page [data-part="Input"] {
+  display: block;
+  border-radius: var(--inner) var(--inner) 0 0;
+}
+
+.layers-page [data-part="Item"] {
+  border-radius: min(0.375rem, var(--corner));
+  outline-offset: -3px;
+}
+
+.layers[data-apart] .layers-page {
+  outline-color: var(--line);
+  transform: translateY(7rem) rotateX(52deg) rotateZ(-30deg);
+}
+
+.layers[data-apart] .layers-page [data-part]:not([data-part="Trigger"]) {
+  translate: 0 0 var(--rise);
+  outline-color: color-mix(in srgb, var(--quiet) 60%, var(--page));
+}
+
+/* As high as the items, which are on the list, or they would cover it. */
+.layers[data-apart] .layers-page [data-part="Input"][data-part] {
+  translate: 0 0 calc(2 * var(--rise));
+}
+
+.layers[data-apart]
+  .layers-page
+  :is([data-part="Surface"], [data-part="List"]) {
+  background: var(--glass);
+}
+
+.layers[data-apart] .layers-page :is([data-part="Input"], [data-part="Item"]) {
+  background: var(--page);
+}
+
+.layers .layers-page [data-part][data-on] {
+  outline-color: var(--blue) !important;
+  outline-width: 2px;
+}
+
+.layers-toggle {
+  position: absolute;
+  inset: auto auto 1rem 1rem;
+  padding-inline: 0.875rem;
+}
+
+.layers-names {
+  display: grid;
+  align-content: center;
+  gap: 0.125rem;
+  padding: 1rem 0.75rem 1rem 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.layers-names .md-p {
+  margin: 1rem 0 0.125rem;
+  padding-inline: 0.625rem;
+  font-size: 0.75rem;
+}
+
+.layers-names .md-p:first-child {
+  margin-block-start: 0;
+}
+
+.layers-names .md-p .md-strong {
+  color: var(--quiet);
+  font-weight: 510;
+}
+
+.layers-names .md-ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layers-names .md-li {
+  margin: 0;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  transition: background-color 0.15s ease;
+}
+
+.layers-names .md-li::before {
+  content: none;
+}
+
+.layers-names .md-li[data-on] {
+  background: var(--tile);
+}
+
+.layers-lines {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  fill: none;
+  stroke: color-mix(in srgb, var(--quiet) 55%, var(--page));
+}
+
+.layers-lines[data-shown] {
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.layers-lines circle {
+  fill: color-mix(in srgb, var(--quiet) 55%, var(--page));
+  stroke: none;
+}
+
+.layers-lines [data-on] {
+  stroke: var(--blue);
+}
+
+.layers-lines [data-on] circle {
+  fill: var(--blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layers {
+    /* Not none, or nothing says that the parts are in place. */
+    --turn: 1ms linear;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .layers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .layers-names {
+    padding: 1rem 0.5rem;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .layers-lines {
+    display: none;
+  }
+}

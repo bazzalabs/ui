@@ -1,0 +1,58 @@
+---
+title: Menus
+summary: What the six menus are for, and what each can do.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
+covers: []
+---
+
+bazza/ui has six menus. They share their items, their keys and most of their parts, so what you learn in one works in the next. What sets them apart is how they open and what an item is for:
+
+| You're building | Use |
+| --- | --- |
+| Actions or settings behind a button | [Dropdown Menu](/docs/dropdown-menu) |
+| The same, on a right-click or a long press | [Context Menu](/docs/context-menu) |
+| A search over everything your app can do | [Command Menu](/docs/command-menu) |
+| Suggestions while someone types “@” or “/” in a text | [Suggestion Menu](/docs/suggestion-menu) |
+| A field with a short list of values | [Select](/docs/select) |
+| A field with a list long enough to search | [Combobox](/docs/combobox) |
+
+Each menu has a page of its own. The guides cover what they share, one thing at a time: [Submenus](/docs/menus/submenus), [Placement](/docs/menus/placement), and so on.
+
+## An action or a value
+
+In the first four menus an item does something: it archives an issue, or opens a page. Each item has its own `onSelect`.
+
+In Select and Combobox an item is a value. The menu remembers which one is picked, shows it in the field, and sends it with a form.
+
+A setting can go either way. The status of an issue is a value in a form that creates the issue. On a page where a click saves it at once, [radio items](/docs/menus/checkboxes-and-radios#add-a-radio-group) in a Dropdown Menu fit better.
+
+## Compare similar menus
+
+**Select or Combobox?** In Select you click a button and see the list. In Combobox you type into the field itself, so it suits a name people know, such as a teammate's.
+
+**Combobox or Suggestion Menu?** Combobox has its own field and fills it with one value. Suggestion Menu belongs to a field you already have, such as a comment box, and never takes the focus out of it.
+
+**Dropdown Menu or Command Menu?** Dropdown Menu opens beside its button, for the thing next to it. Command Menu opens in the middle of the screen, for the whole app.
+
+## Compare features
+
+| | Dropdown | Context | Command | Suggestion | Select | Combobox |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Groups and separators](/docs/menus/actions-and-links#group-items) | Yes | Yes | Yes | Yes | Yes | Yes |
+| [Links](/docs/menus/actions-and-links#link-to-a-page) | Yes | Yes | Yes | Yes | No | No |
+| [Shortcuts](/docs/menus/actions-and-links#add-a-shortcut) | Yes | Yes | Yes | No | No | No |
+| [Search](/docs/menus/search) | Optional | Optional | Optional | Your field | Optional | Always |
+| [Pick several](/docs/menus/checkboxes-and-radios) | Yes | Yes | Yes | No | Yes | Yes |
+| [Radio items](/docs/menus/checkboxes-and-radios#add-a-radio-group) | Yes | Yes | No | No | No | No |
+| [Submenus](/docs/menus/submenus) | Yes | Yes | No | No | No | No |
+| [Subpages](/docs/menus/subpages) | Yes | Yes | Yes | No | No | No |
+| [Trees](/docs/menus/trees) | Yes | Yes | No | Yes | No | No |
+| [Header and footer](/docs/menus/actions-and-links#add-a-header-or-footer) | Yes | Yes | Yes | Yes | No | No |
+| [Placement](/docs/menus/placement) | Yes | At the pointer | No | At the text | Yes | Yes |
+| [Large lists](/docs/menus/large-lists) | Yes | Yes | No | Yes | Yes | Yes |
+| [Items from data](/docs/menus/items-from-data) | Yes | Yes | Yes | Yes | No | No |
+| [Items from a server](/docs/menus/loading-items) | Yes | Yes | Yes | Yes | [Your own fetch](/docs/combobox#search-on-your-server) | [Your own fetch](/docs/combobox#search-on-your-server) |
+| [Values and forms](/docs/menus/forms) | No | No | No | No | Yes | Yes |
+
+None of them keeps a value that isn't in its list. To let people add one, show an item that [adds it](/docs/menus/search#create-a-new-item-from-the-search).

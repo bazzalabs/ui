@@ -1,0 +1,126 @@
+! command-menu | support for thousands of items | Show the best matches, and leave out the rest.
+
+? virtualize-the-list | Submenu | list that does it by itself
+? group-virtualized-items | GroupValue | groups in a virtualized list
+
+@ dropdown-menu, context-menu, suggestion-menu, select, combobox
+- Command Menu can't do it. Show the best matches there, and leave out the rest.
+
+@ dropdown-menu, context-menu
+- Dropdown Menu and Context Menu have these props. In the other menus, [use your own virtualizer](#use-your-own-virtualizer).
+
+- ## Virtualize the other menus
+- 
+- Context Menu and Suggestion Menu work the same way. So does a `Submenu`, which takes the three props itself.
+~
+-   …
+- </Select.Root>
+- ```
++ ## Virtualize a submenu
++ 
++ A `Submenu` works the same way. It takes the three props itself, and its own `Surface` has the search.
+
+@ suggestion-menu
+
+- ## Virtualize the other menus
+~
+-   …
+- </Select.Root>
+- ```
+
+- The arrow keys go by this list, so search it yourself and pass what's left.
++ The arrow keys go by this list, so match it with what people type yourself, and pass what's left.
+- export function LinkIssueMenu({ issues }: { issues: { value: string }[] }) {
+-   const [search, setSearch] = useState('')
++ interface IssueRowsProps {
++   menu: SuggestionMenuHandle<SuggestionMenuTextTriggerMatch>
++   /** What people have typed after the “@”. */
++   search: string
++   issues: { value: string }[]
++ }
++ 
++ export function LinkIssueMenu({ menu, search, issues }: IssueRowsProps) {
+- import { DropdownMenu } from '@bazza-ui/react/dropdown-menu'
+- import { useVirtualizer } from '@tanstack/react-virtual'
++ import {
++   DropdownMenu,
++   type SuggestionMenuHandle,
++   type SuggestionMenuTextTriggerMatch,
++ } from '@bazza-ui/react/dropdown-menu'
++ import { useVirtualizer } from '@tanstack/react-virtual'
+-             <DropdownMenu.Surface
+-               filter={false}
+-               search={search}
+-               onSearchChange={setSearch}
+-             >
++             <DropdownMenu.Surface filter={false}>
+
+- `CheckboxGroupValue` and `RadioGroupValue` do the same for items that share a value. They take the `value`, `onValueChange` and `disabled` of the group. A `CheckboxGroupValue` needs the same `groupId` on each item too.
+
+@ select, combobox
+
+- ## Virtualize the other menus
+~
+-   …
+- </Select.Root>
+- ```
+
+- - `items` has every item that can be reached
++ - `virtualItems` has every item that can be reached
+
+@ select
+-       items={items}
+-       onHighlightChange={(_id, _node, index, { reason }) => {
++       virtualItems={items}
++       onHighlightChange={(_value, index, { reason }) => {
+- export function LinkIssueMenu(
++ export function LinkIssueSelect(
+-       <DropdownMenu.Trigger>Link an issue</DropdownMenu.Trigger>
++       <DropdownMenu.Trigger aria-label="Issue">
++         <DropdownMenu.Value placeholder="Link an issue" />
++       </DropdownMenu.Trigger>
+
+@ combobox
+- export function LinkIssueMenu(
++ export function LinkIssueCombobox(
+-   const items = issues.filter(({ value }) =>
+-     value.toLowerCase().includes(search.toLowerCase()),
++   const [picked, setPicked] = useState<string | null>(null)
++ 
++   // The field opens with the value in it. That's not a search.
++   const query = search === picked ? '' : search
++   const items = issues.filter(({ value }) =>
++     value.toLowerCase().includes(query.toLowerCase()),
+-       items={items}
+-       onHighlightChange={(_id, _node, index, { reason }) => {
++       virtualItems={items}
++       value={picked}
++       onValueChange={setPicked}
++       onInputValueChange={setSearch}
++       onHighlightChange={(_value, index, { reason }) => {
+-             <DropdownMenu.Surface
+-               filter={false}
+-               search={search}
+-               onSearchChange={setSearch}
+-             >
++             <DropdownMenu.Surface filter={false}>
+
+@ context-menu
+- This menu has 5,000 issues. Hold
++ Right-click this issue for a menu with 5,000 others. Hold
+- <Example name="dropdown-menu/large-list" summary="A menu with
++ <Example name="dropdown-menu/large-list" summary="An issue in a box. A right-click on it opens a menu with
+
+@ suggestion-menu
+- This menu has 5,000 issues. Hold <kbd>↓</kbd>, press <kbd>End</kbd>, or search for a number:
++ Type “#” here for 5,000 issues. Hold <kbd>↓</kbd>, press <kbd>End</kbd>, or type a number:
+- <Example name="dropdown-menu/large-list" summary="A menu with a search field and 5,000
++ <Example name="dropdown-menu/large-list" summary="A comment field. A “#” in it opens a list of 5,000
+
+@ select
+- <Example name="dropdown-menu/large-list" summary="A menu with a search field and
++ <Example name="dropdown-menu/large-list" summary="A button that opens a menu with a search field and
+
+@ combobox
+- <Example name="dropdown-menu/large-list" summary="A menu with a search field and 5,000 issues, of
++ <Example name="dropdown-menu/large-list" summary="A text field that opens a list of 5,000 issues, of

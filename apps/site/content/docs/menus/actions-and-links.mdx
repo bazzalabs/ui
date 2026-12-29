@@ -1,0 +1,239 @@
+---
+title: Actions and links
+summary: Run code or open a page from an item, and sort the items into groups.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
+covers:
+  - Item
+  - Item.value
+  - Item.keywords
+  - Item.disabled
+  - Item.activatable
+  - Item.onSelect
+  - Item.closeOnClick
+  - Item.shortcut
+  - LinkItem
+  - LinkItem.value
+  - LinkItem.keywords
+  - LinkItem.disabled
+  - LinkItem.onSelect
+  - LinkItem.closeOnClick
+  - LinkItem.shortcut
+  - Shortcut
+  - Group
+  - GroupLabel
+  - Header
+  - Footer
+  - Separator
+  - Separator.alwaysRender
+  - Select.Item.disabled
+  - Select.Item.keywords
+  - Select.Group
+  - Select.GroupLabel
+  - Select.Separator
+  - Select.Separator.alwaysRender
+  - Combobox.Item.disabled
+  - Combobox.Item.keywords
+  - Combobox.Group
+  - Combobox.GroupLabel
+  - Combobox.Separator
+  - Combobox.Separator.alwaysRender
+---
+
+An `Item` does something when you pick it. A `LinkItem` goes to another page. This menu has both, and an item you can't pick yet:
+
+<Example name="dropdown-menu/rows" summary="A menu for an issue with icons and shortcuts, a link to GitHub, and a labelled group whose last item is disabled." />
+
+This page is about Dropdown Menu, Context Menu, Command Menu and Suggestion Menu. In [Select](/docs/select) and [Combobox](/docs/combobox) an item stands for a value. They share only groups, separators, disabled items and keywords.
+
+## Run an action
+
+Put what the item does in `onSelect`:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Item onSelect={() => archiveIssue(issue.id)}>
+  Archive
+</DropdownMenu.Item>
+```
+
+It runs for a click, for <kbd>Enter</kbd> and for a shortcut. **`onClick` only runs for a click**, so people on a keyboard would get nothing.
+
+The menu closes after `onSelect`.
+
+## Open a dialog from an item
+
+Put the dialog beside the menu, and open it in `onSelect`:
+
+<Example name="dropdown-menu/rename-dialog" summary="A menu with Rename and Copy link. Rename closes the menu and opens a dialog with a text field." />
+
+Two things matter:
+
+- **A dialog inside the menu goes away with it.** Render it next to `Root`, with its own `open` state.
+- **Focus is lost when the dialog closes**, because the item that opened it is gone. Send it back to the menu's button, here with the dialog's `finalFocus`.
+
+The example uses Base UI's `Dialog`. In Radix and shadcn/ui, send focus back with `onCloseAutoFocus` on the content.
+
+## Keep the menu open
+
+Set `closeOnClick` to `false` for something people do several times. Open this menu and press <kbd>Enter</kbd> on Zoom in a few times:
+
+<Example name="dropdown-menu/keep-open" summary="A zoom menu. Zoom in and Zoom out leave it open, and Zoom to 100% closes it." />
+
+The first two items have the prop, and the last one doesn't:
+
+```tsx title="src/zoom-menu.tsx"
+<DropdownMenu.Item closeOnClick={false} onSelect={zoomIn}>
+  Zoom in
+</DropdownMenu.Item>
+```
+
+[Checkboxes and radios](/docs/menus/checkboxes-and-radios) stay open without it.
+
+## Link to a page
+
+`LinkItem` is an `<a>`, so a middle click or a right-click works like on any link:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.LinkItem href="https://github.com/bazzalabs/ui/issues">
+  View on GitHub
+</DropdownMenu.LinkItem>
+```
+
+If your router has its own link, pass it to `render`. **The menu stays open when someone follows a link in it.** With a router the page doesn't reload, so close the menu with `closeOnClick`:
+
+```tsx title="src/account-menu.tsx"
+import Link from 'next/link'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function SettingsLink() {
+  return (
+    <DropdownMenu.LinkItem closeOnClick render={<Link href="/settings" />}>
+      Settings
+    </DropdownMenu.LinkItem>
+  )
+}
+```
+
+A click with <kbd>Ctrl</kbd> or <kbd>⌘</kbd> opens a new tab and leaves the menu open. A disabled `LinkItem` goes nowhere.
+
+## Add a shortcut
+
+Give the item a `shortcut`, and put a `Shortcut` in it to show the key:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Item
+  value="Duplicate"
+  shortcut="d"
+  onSelect={() => duplicateIssue(issue.id)}
+>
+  Duplicate
+  <DropdownMenu.Shortcut />
+</DropdownMenu.Item>
+```
+
+The key works while the menu is open and nothing is typed in its search. It's one character, and upper or lower case makes no difference. In a menu with a search field, a shortcut takes its letter away from the search, so nobody can start a search with it.
+
+Leave out `n`, `p`, `l` and `h`. The menu has them for its own keys, such as <kbd>Ctrl</kbd> <kbd>N</kbd>, and in most menus they do nothing as a shortcut.
+
+To show a key that works all over your app, write it as the `Shortcut`'s children, as in `<DropdownMenu.Shortcut>⌘K</DropdownMenu.Shortcut>`. That only shows it. The key itself stays yours to handle.
+
+In Suggestion Menu `shortcut` does nothing, because what you type there goes into your text.
+
+## Disable an item
+
+`disabled` leaves the item where it is, and nothing can pick it:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Item disabled={issue.assignee === null}>
+  Unassign
+</DropdownMenu.Item>
+```
+
+The arrow keys and the pointer skip it, and a click on it doesn't close the menu.
+
+To let people reach an item that does nothing, set `activatable={false}` instead. The item is highlighted like any other, which suits one that only explains something.
+
+## Add an icon
+
+Whatever you put in an item shows up in it, so an icon is a child like the text:
+
+```tsx title="src/issue-menu.tsx"
+import { ArchiveIcon } from 'lucide-react'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function ArchiveItem() {
+  return (
+    <DropdownMenu.Item>
+      <ArchiveIcon size={16} />
+      Archive
+    </DropdownMenu.Item>
+  )
+}
+```
+
+The part called `Icon` isn't for this. It's for the chevron in the menu's button.
+
+## Group items
+
+Put items that belong together in a `Group`, with a `GroupLabel` for its name. A `Separator` draws a line between items, inside a group or out:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Item>Duplicate</DropdownMenu.Item>
+<DropdownMenu.Separator />
+<DropdownMenu.Group>
+  <DropdownMenu.GroupLabel>Clean up</DropdownMenu.GroupLabel>
+  <DropdownMenu.Item>Archive</DropdownMenu.Item>
+  <DropdownMenu.Item>Delete</DropdownMenu.Item>
+</DropdownMenu.Group>
+```
+
+During a search, a group goes away with its label when none of its items match. Separators go too, unless you set `alwaysRender` on one.
+
+## Add a header or footer
+
+A `Header` or a `Footer` holds what isn't an item, such as a button:
+
+<Example name="dropdown-menu/footer" summary="A label menu with a search field, five checkboxes, and a footer with the buttons Clear and Edit labels." />
+
+Put it in the `Surface`, above or below the `List`:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.Surface>
+  <DropdownMenu.Input />
+  <DropdownMenu.List>…</DropdownMenu.List>
+  <DropdownMenu.Footer>
+    <button type="button" onClick={() => setLabelIds([])}>
+      Clear
+    </button>
+  </DropdownMenu.Footer>
+</DropdownMenu.Surface>
+```
+
+Clicking such a button doesn't close the menu. To do both, use [`closeAll`](/docs/menus/your-own-parts#build-your-own-part). <kbd>Tab</kbd> [goes to the buttons](/docs/menus/keyboard#reach-the-buttons-around-the-items), but not in a Suggestion Menu. Select and Combobox have no header or footer.
+
+## Add keywords
+
+[Search](/docs/menus/search) looks at the item's text. Add `keywords` for the other words people might type:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Item keywords={['remove', 'trash']}>
+  Delete
+</DropdownMenu.Item>
+```
+
+Now “trash” finds Delete, and the item still says Delete.
+
+## Set the value
+
+An item's `value` is its name inside the menu. Without one, the menu uses all the text in the item, a `Shortcut`'s letter included. Set it when an item has more in it than its name:
+
+```tsx title="src/assignee-menu.tsx"
+{people.map((person) => (
+  <DropdownMenu.Item key={person.id} value={person.name}>
+    {person.name}
+    <span>{person.email}</span>
+  </DropdownMenu.Item>
+))}
+```
+
+**Two items with the same `value` count as one**, so make each different. If you set it on one item of a menu, set it on all of them.

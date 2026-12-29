@@ -1,0 +1,101 @@
+.Root {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: black;
+  color: light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+  line-height: 1rem;
+}
+
+.Root:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.Controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+}
+
+.Button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.Button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (hover: hover) {
+  .Button:hover {
+    background-color: light-dark(#f5f5f5, #262626);
+  }
+}
+
+.Button:active {
+  background-color: light-dark(#e5e5e5, #404040);
+}
+
+.Button:disabled {
+  opacity: 0.5;
+}
+
+.Button:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: -2px;
+}
+
+.SeekSlider {
+  flex: 1;
+  margin: 0 0.75rem 0 0.5rem;
+}
+
+/* Taller than the line inside it, so it's easy to press. */
+.SeekSliderControl {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  touch-action: none;
+}
+
+.SeekSliderTrack {
+  box-sizing: border-box;
+  width: 100%;
+  height: 0.5rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+}
+
+.SeekSliderProgress,
+.SeekSliderThumb {
+  background-color: light-dark(#0a0a0a, white);
+}
+
+.SeekSliderThumb {
+  width: 0.5rem;
+  height: 1rem;
+}
+
+.SeekSliderThumb:has(:focus-visible) {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}

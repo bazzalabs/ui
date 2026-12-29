@@ -2,8 +2,9 @@
 
 import { Dialog } from '@base-ui/react/dialog'
 import { Input } from '@base-ui/react/input'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { Name } from './name'
 import { Outline } from './outline'
 
 /** A section of the page, and those of the parts that go inside it. */
@@ -68,15 +69,7 @@ const Tree = ({
           aria-current={url === current ? 'location' : undefined}
           onClick={() => onClick(url)}
         >
-          {/* A name that's too long breaks between its words. */}
-          {[...title.matchAll(/[A-Z]?[^A-Z]+|[A-Z]/g)].map(
-            ({ 0: word, index }) => (
-              <Fragment key={index}>
-                {index > 0 && <wbr />}
-                {word}
-              </Fragment>
-            ),
-          )}
+          <Name>{title}</Name>
         </a>
         {inside.length > 0 && (
           <Tree places={inside} current={current} onClick={onClick} />
@@ -89,7 +82,7 @@ const Tree = ({
 const urlsOf = (places: readonly Place[]): string[] =>
   places.flatMap(({ url, inside }) => [url, ...urlsOf(inside)])
 
-/** The search over the names on the page, and its parts as they go inside each other. */
+/** The search over the names on the page, and on a phone its parts as they go inside each other. The sidebar lists them too. */
 export function Finder({
   places,
   namespace,
@@ -112,6 +105,11 @@ export function Finder({
   useEffect(() => {
     const onHash = () =>
       show(decodeURIComponent(location.hash.slice(1)), () => setQuery(''))
+    // A link to where you are changes no address, and the search can have hidden it since.
+    const onClick = ({ target }: MouseEvent) => {
+      const link = target instanceof Element ? target.closest('a') : null
+      if (link?.hash && link.href === location.href) onHash()
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey)
         return
@@ -122,9 +120,11 @@ export function Finder({
     }
     onHash()
     addEventListener('hashchange', onHash)
+    addEventListener('click', onClick)
     addEventListener('keydown', onKey)
     return () => {
       removeEventListener('hashchange', onHash)
+      removeEventListener('click', onClick)
       removeEventListener('keydown', onKey)
     }
   }, [])
@@ -161,21 +161,6 @@ export function Finder({
 
   const find = namespace ? 'Find a part or prop' : 'Find a function or type'
   const contents = namespace ? 'Parts' : 'Contents'
-  const outline = (
-    <Outline label={contents} urls={urls}>
-      {(current) => (
-        <Tree
-          places={places}
-          current={current}
-          onClick={(url) => {
-            chosen.current = url
-            setQuery('')
-            setSheet(false)
-          }}
-        />
-      )}
-    </Outline>
-  )
   return (
     <div className="finder">
       {match && <style>{onlyMatching(match)}</style>}
@@ -213,7 +198,6 @@ export function Finder({
           </span>
         )}
       </div>
-      {outline}
       <Dialog.Root
         open={sheet}
         onOpenChange={(open) => {
@@ -239,7 +223,19 @@ export function Finder({
                 Close
               </Dialog.Close>
             </div>
-            {outline}
+            <Outline label={contents} urls={urls}>
+              {(current) => (
+                <Tree
+                  places={places}
+                  current={current}
+                  onClick={(url) => {
+                    chosen.current = url
+                    setQuery('')
+                    setSheet(false)
+                  }}
+                />
+              )}
+            </Outline>
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>

@@ -1,15 +1,16 @@
 ---
 title: Operators
-summary: Every operator, by type of column, and how one value becomes many.
-kind: concept
-covers: [determineNewOperator]
+summary: Every operator by column type, and when it changes.
+kind: guide
+covers:
+  - determineNewOperator
 ---
 
 An operator is the part of a filter between the column and the value: "is", "contains", "is between". Which ones a filter can have depends on the column's type, and on how many values it has. Click Todo and pick a second status, then watch the operator:
 
 <Example name="filters/operators" summary="A filter bar that starts with Status is Todo. Under it is each filter as your code sees it: the column, the operator and the values." />
 
-## One value becomes many
+## When the operator changes
 
 With one value, the filter says "is". With two or more it says "is any of", so it still reads as a sentence. Back at one value, it goes back to "is". "Not" stays "not" both ways.
 
@@ -26,7 +27,7 @@ A comparison, such as `is less than`, becomes `is between` when it gets a second
 
 The bar offers only the operators that fit the number of values a filter has. To get "is between" for a number, open the value and pick Range.
 
-## The full table
+## All operators
 
 These are the strings in `operator`, in the list of filters. The first of each kind is what a new filter starts with.
 
@@ -39,9 +40,9 @@ These are the strings in `operator`, in the list of filters. The first of each k
 | `option` | `is`, `is not` | `is any of`, `is none of` |
 | `multiOption` | `include`, `exclude` | `include any of`, `include all of`, `exclude if any of`, `exclude if all` |
 
-The bar writes a few of them another way: `include` as "includes", and `is greater than` as "greater than". What's in `operator` stays the same in [every language](/docs/filters/translate), so it's safe to save.
+The bar writes a few of them another way: `include` as "includes", and `is greater than` as "greater than". What's in `operator` stays the same in [every language](/docs/filters/languages), so it's safe to save.
 
-## Lists of values
+## Operators for multi-option columns
 
 A `multiOption` field has several values itself, so it has more ways to match. Take an issue with the labels Bug and Search:
 
@@ -57,14 +58,14 @@ A `multiOption` field has several values itself, so it has more ways to match. T
 - Text ignores upper and lower case, and spaces at the start and end.
 - "Between" includes both ends.
 - Dates compare by day. 3 March is the whole of that day, in the time zone of whoever is looking.
-- **`is after` lets in the later hours of the day itself**, so 3 March at 15:00 is after 3 March. If your dates have a time, leave it out of [what you give `filterRow`](/docs/filters/filter-data#rows-with-objects-in-them).
+- **`is after` lets in the later hours of the day itself**, so 3 March at 15:00 is after 3 March. If your dates have a time, leave it out of [what you give `filterRow`](/docs/filters/browser#rows-with-objects-in-them).
 - A filter with no values matches every row.
 
-[Filter your data](/docs/filters/filter-data#when-a-field-is-empty) says what happens to rows where the field is empty.
+[Filter in the browser](/docs/filters/browser#when-a-field-is-empty) says what happens to rows where the field is empty.
 
-## In your own code
+## Pick an operator in code
 
-The bar's [actions](/docs/filters/actions) pick the operator for you as values come and go. If you change the list of filters without them, `determineNewOperator` says which operator fits. Give it the type, the values before, the values after and the present operator:
+The bar's [actions](/docs/filters/state#all-actions) pick the operator for you as values come and go. If you change the list of filters without them, `determineNewOperator` says which operator fits. Give it the type, the values before, the values after and the present operator:
 
 ```ts title="src/pick-status.ts"
 import { determineNewOperator } from '@bazza-ui/filters'

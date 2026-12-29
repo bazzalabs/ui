@@ -1,0 +1,150 @@
+! command-menu | placement | It opens in the middle of the screen.
+
+? place-a-submenu | Submenu | submenus
+
+@ dropdown-menu, context-menu, suggestion-menu, select, combobox
+- Every menu has a `Positioner` except Command Menu, which is a dialog in the middle of the screen. In a Context Menu it starts from the pointer, and in a Suggestion Menu from the text.
+
+@ dropdown-menu, context-menu, suggestion-menu, select
+- **Combobox ignores the element you give `anchor`.** It only opens under its own field.
+
+@ dropdown-menu, context-menu, suggestion-menu, combobox
+- Select does one thing more. With a mouse, its popup lies over the button, so the picked item sits where its text was. `side` and `align` count once you turn that off: see [Select](/docs/select).
+
+@ dropdown-menu
+- `Positioner` puts the menu beside what it belongs to: a button, a field, the pointer. Pick
++ `Positioner` puts the menu beside its button. Pick
+- The styled Dropdown Menu opens below its button, lined up with its start, 8 pixels away.
++ The styled menu opens below its button, lined up with its start, 8 pixels away.
+- A Dropdown Menu opens below its button, centred, with no gap. Context Menu, Suggestion Menu, Select and Combobox line up with the start.
++ The menu opens below its button, centred, with no gap.
+
+@ context-menu
+- `Positioner` puts the menu beside what it belongs to: a button, a field, the pointer. Pick
++ `Positioner` puts the menu beside the pointer. Pick
+- and `align` is which edge lines up with the button:
++ and `align` is which edge lines up with the pointer:
+- <Styled>
+- The styled Dropdown Menu opens below its button, lined up with its start, 8 pixels away.
+- </Styled>
+- 
+- <Unstyled>
+- A Dropdown Menu opens below its button, centred, with no gap. Context Menu, Suggestion Menu, Select and Combobox line up with the start.
+- </Unstyled>
++ The menu opens below the pointer, lined up with its start, with no gap.
+- a menu above or below its button flips to the other side. A menu on the left or right slides back until it fits, on top of its button if it has to.
++ a menu above or below the pointer flips to the other side. A menu on the left or right slides back until it fits.
+- An open menu follows its button as the page scrolls or changes. `disableAnchorTracking` leaves it where it opened. That helps when picking an item moves the button, as in a list of labels that grows.
+~
+- If the menu trails behind in a scrolling panel, try `positionMethod="fixed"`.
++ The menu stays where the pointer was. The page doesn't scroll while the menu is open, unless you set [`modal`](/docs/menus/opening-and-closing#scroll-and-click-the-page-behind-it) to `false`.
+- `anchor` takes another element, or a ref to one. Here the menu opens under the whole search bar instead of the small button in it:
+~
+-           <DropdownMenu.Popup>…</DropdownMenu.Popup>
+-         </DropdownMenu.Positioner>
+-       </DropdownMenu.Portal>
+-     </DropdownMenu.Root>
+-   )
+- }
+- ```
++ `anchor` takes an element, or a ref to one, for a menu that you [open from code](/docs/menus/opening-and-closing#open-it-from-your-own-code). There's no pointer to open at then, so this one opens at the issue:
++ 
++ ```tsx title="src/issue-row.tsx"
++ <DropdownMenu.Positioner anchor={() => document.querySelector('#issue')}>
++   <DropdownMenu.Popup>…</DropdownMenu.Popup>
++ </DropdownMenu.Positioner>
++ ```
+- to stay at the middle of the button:
++ to stay at the pointer:
+
+@ suggestion-menu
+- `Positioner` puts the menu beside what it belongs to: a button, a field, the pointer. Pick
++ `Positioner` puts the menu above or below the “@” in the text. Pick
+- and `align` is which edge lines up with the button:
++ and `align` is which edge lines up with the “@”:
+- The styled Dropdown Menu opens below its button, lined up with its start, 8 pixels away.
++ The styled menu opens below the “@”, lined up with its start, 8 pixels away.
+- A Dropdown Menu opens below its button, centred, with no gap. Context Menu, Suggestion Menu, Select and Combobox line up with the start.
++ The menu opens below the “@”, lined up with its start, with no gap.
+- a menu above or below its button flips to the other side. A menu on the left or right slides back until it fits, on top of its button if it has to.
++ the menu flips to the other side. It stays on that side until it closes, so it doesn't jump while people type.
+- The styled `List` stops at 342 pixels in most menus.
++ The styled `List` stops at 320 pixels.
+- An open menu follows its button as the page scrolls or changes. `disableAnchorTracking` leaves it where it opened. That helps when picking an item moves the button, as in a list of labels that grows.
++ An open menu follows the “@” as the page scrolls or changes. `disableAnchorTracking` leaves it where it opened.
+- Once the button scrolls out of view,
++ Once the “@” scrolls out of view,
+- `anchor` takes another element, or a ref to one. Here the menu opens under the whole search bar instead of the small button in it:
+~
+-           <DropdownMenu.Popup>…</DropdownMenu.Popup>
+-         </DropdownMenu.Positioner>
+-       </DropdownMenu.Portal>
+-     </DropdownMenu.Root>
+-   )
+- }
+- ```
++ The [handle](/docs/suggestion-menu#anatomy) knows where the “@” is in an `<input>` or a `<textarea>`. In an editor of your own, you say it with `anchor`, a function that returns the place on the screen: see [Use it in a rich text editor](/docs/suggestion-menu#use-it-in-a-rich-text-editor).
+- to stay at the middle of the button:
++ to stay at the “@”:
+
+@ select
+- `Positioner` puts the menu beside what it belongs to: a button, a field, the pointer. Pick
++ `Positioner` puts the menu over its button or beside it. Pick
+- Select does one thing more. With a mouse, its popup lies over the button, so the picked item sits where its text was. `side` and `align` count once you turn that off: see [Select](/docs/select).
++ **With a mouse, the menu lies over its button**, so the picked item sits where its text was. `side` and `align` only count once you [turn that off](/docs/select#open-the-menu-below-the-button).
+- The styled Dropdown Menu opens below its button, lined up with its start, 8 pixels away.
++ Beside its button, the styled menu opens below it, lined up with its start, 8 pixels away.
+- A Dropdown Menu opens below its button, centred, with no gap. Context Menu, Suggestion Menu, Select and Combobox line up with the start.
++ Beside its button, the menu opens below it, lined up with its start, with no gap.
+-         <DropdownMenu.Positioner anchor={bar}>
++         <DropdownMenu.Positioner anchor={bar} alignItemWithTrigger={false}>
+
+@ combobox
+- `Positioner` puts the menu beside what it belongs to: a button, a field, the pointer. Pick
++ `Positioner` puts the menu beside its field. Pick
+- and `align` is which edge lines up with the button:
++ and `align` is which edge lines up with the field:
+- The styled Dropdown Menu opens below its button, lined up with its start, 8 pixels away.
++ The styled menu opens below its field, lined up with its start, 8 pixels away.
+- A Dropdown Menu opens below its button, centred, with no gap. Context Menu, Suggestion Menu, Select and Combobox line up with the start.
++ The menu opens below its field, lined up with its start, 4 pixels away.
+- a menu above or below its button flips to the other side. A menu on the left or right slides back until it fits, on top of its button if it has to.
++ a menu above or below its field flips to the other side. A menu on the left or right slides back until it fits, on top of its field if it has to.
+- An open menu follows its button as the page scrolls or changes. `disableAnchorTracking` leaves it where it opened. That helps when picking an item moves the button,
++ An open menu follows its field as the page scrolls or changes. `disableAnchorTracking` leaves it where it opened. That helps when picking an item moves the field,
+- Once the button scrolls out of view,
++ Once the field scrolls out of view,
+- `anchor` takes another element, or a ref to one. Here the menu opens under the whole search bar instead of the small button in it:
+~
+- **Combobox ignores the element you give `anchor`.** It only opens under its own field.
++ **Combobox ignores the element you give `anchor`.** It only opens beside its own field.
+- to stay at the middle of the button:
++ to stay at the middle of the field:
+
+@ suggestion-menu, select, combobox
+- `direction` on a `Positioner` does it for one menu. Two things don't turn around by themselves:
+~
+- - <kbd>→</kbd> opens a submenu and <kbd>←</kbd> closes it, whichever side it's on.
++ `direction` on a `Positioner` does it for one menu.
+
+@ dropdown-menu, context-menu, select, combobox
+- The styled `List` stops at 342 pixels in most menus.
++ The styled `List` stops at 342 pixels.
+
+@ context-menu
+- and this menu moves:
++ and this menu moves. Right-click the area:
+- <Example name="dropdown-menu/side-and-align" summary="A menu with
++ <Example name="dropdown-menu/side-and-align" summary="An area to right-click, which opens a menu with
+
+@ suggestion-menu
+- Pick a side and an alignment, and this menu moves:
++ Type “/” to open this menu. Another alignment moves it right away, and another side counts from the next “/”:
+- <Example name="dropdown-menu/side-and-align" summary="A menu with two groups of radio items, one for its side and one for its alignment.
++ <Example name="dropdown-menu/side-and-align" summary="A comment field. A “/” in it opens a menu with two sides and three alignments. Picking a side closes it.
+
+@ select, combobox
+- Pick a side and an alignment, and this menu moves:
++ Pick a side, and this menu moves:
+- <Example name="dropdown-menu/side-and-align" summary="A menu with two groups of radio items, one for its side and one for its alignment.
++ <Example name="dropdown-menu/side-and-align" summary="A menu with the four sides in it, lined up with the middle.

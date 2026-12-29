@@ -30,7 +30,7 @@ const content = DropdownMenu.defineNodes([
   group('Your team', ['Amara Okafor', 'Diego Santos', 'Lena Fischer']),
 ])
 
-function Rows() {
+function Items() {
   const { nodes, renderNode } = DropdownMenu.useDataList()
   return nodes.map(renderNode)
 }
@@ -47,7 +47,7 @@ export default function AssigneeMenu() {
             <DropdownMenu.Surface content={content}>
               <DropdownMenu.Input placeholder="Find a person..." />
               <DropdownMenu.List>
-                <Rows />
+                <Items />
               </DropdownMenu.List>
             </DropdownMenu.Surface>
           </DropdownMenu.Popup>

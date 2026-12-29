@@ -1,0 +1,54 @@
+.Root {
+  width: 100%;
+}
+
+.Root:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: black;
+}
+
+.Chapters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.Chapter {
+  height: 2rem;
+  padding: 0;
+  border: 1px solid light-dark(#0a0a0a, white);
+  border-radius: 0;
+  background-color: light-dark(white, #0a0a0a);
+  color: light-dark(#0a0a0a, white);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .Chapter:hover {
+    background-color: light-dark(#f5f5f5, #262626);
+  }
+}
+
+.Chapter:active {
+  background-color: light-dark(#e5e5e5, #404040);
+}
+
+.Chapter[aria-current="true"] {
+  background-color: light-dark(#0a0a0a, white);
+  color: light-dark(white, #0a0a0a);
+}
+
+.Chapter:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}

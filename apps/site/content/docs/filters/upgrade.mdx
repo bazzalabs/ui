@@ -9,21 +9,19 @@ The first version of Filters was one component, `DataTableFilter`, with all its 
 
 Your saved filters keep working. A filter has the same shape, and every operator has the same name.
 
-## The short way
+## Upgrade step by step
 
-1. Add the new version next to the old one. Nothing is overwritten in `components/data-table-filter`:
+1. Add the new version next to the old one, as in [Quick start](/docs/filters/quick-start#add-filters). Nothing is overwritten in `components/data-table-filter`.
 
-   ```npm
-   npx shadcn@latest add {{REGISTRY_URL}}/r/filters
-   ```
-
+   <Styled>
    Your project has to be on shadcn's Radix components. Projects that ran the old version are, unless you've moved them since.
+   </Styled>
 
-2. Make a `FilterBar` out of [the parts](/docs/filters/build-the-bar#put-it-together).
+2. Make a `FilterBar` out of [the parts](/docs/filters/filter-bar#put-the-parts-together).
 3. Change the imports, with the tables below.
 4. Change `<DataTableFilter … />` to `<FilterBar … />`. The props have the same names.
 5. Rename `transformOptionFn` to `transformValueToOptionFn` in your columns, and look at each `orderFn`.
-6. Delete `components/data-table-filter`. If you'd changed anything in it, make that change in `components/ui/filter` first.
+6. Delete `components/data-table-filter`. If you'd changed anything in it, make that change in the new bar first.
 
 ## The component
 
@@ -34,7 +32,7 @@ Your saved filters keep working. A filter has the same shape, and every operator
 | `columns`, `filters`, `actions`, `strategy` | The same props on `Filter.Provider` |
 | `locale` | The same, with six languages in the package |
 | Its layout | `Filter.Root` and what you put in it |
-| Its layout on a small screen | [Yours to write](/docs/filters/build-the-bar#fit-a-small-screen), with `Filter.ListMobileContainer` |
+| Its layout on a small screen | [Yours to write](/docs/filters/filter-bar#fit-a-small-screen), with `Filter.ListMobileContainer` |
 
 The old bar changed its layout by itself on a small screen. The new one wraps onto more lines, until you write something else.
 
@@ -62,6 +60,10 @@ Each file in `components/data-table-filter` has one of these in its place:
 | `lib/debounce.ts` | The same file in `components/ui/filter` |
 | `lib/memo.ts` | Gone. It's inside the package |
 
+<Unstyled>
+The unstyled bar is one file, `components/ui/filter.tsx`, with a short wait of its own. It has none of the last files that are the same.
+</Unstyled>
+
 There are no add-ons any more. `/r/filters/i18n` and `/r/filters/tst` are part of the package.
 
 So this is most of the work in your own files:
@@ -86,9 +88,9 @@ import { FilterBar } from './filter-bar'
 `useDataTableFilters` has every option it had, with the same names. Two behave differently:
 
 - `onFiltersChange` gets the new filters. It used to get a function that made them from the old ones. `setState` from `useState` takes both, so nothing changes there. A handler of your own that called that function has to stop.
-- With two parameters or more, it gets [the filters before and after](/docs/filters/state#keep-them-yourself).
+- With two parameters or more, it gets [the filters before and after](/docs/filters/state#control-the-state).
 
-It has one new option, `entityName`, for [yes/no columns](/docs/filters/columns#yes-or-no). Its actions have the same names, with [`batch`](/docs/filters/actions#make-several-changes-at-once) added.
+It has one new option, `entityName`, for [yes/no columns](/docs/filters/columns#boolean-columns). Its actions have the same names, with [`batch`](/docs/filters/state#make-several-changes-at-once) added.
 
 ## The columns
 
@@ -116,7 +118,7 @@ column
   .build()
 ```
 
-`orderFn` also sorts by name or count now, and `.transformOptionsFn()`, `.hidden()`, `.meta()` and `.toggledStateName()` are new. [Options](/docs/filters/options) and [Columns](/docs/filters/columns) have them.
+`orderFn` also sorts by name or count now, and `.transformOptionsFn()`, `.hidden()`, `.meta()` and `.toggledStateName()` are new. [Options and counts](/docs/filters/options) has the first two, and [Define columns](/docs/filters/columns) the rest.
 
 ## The types
 
@@ -146,7 +148,7 @@ The helpers in `core/filters.ts` are methods of a column, which they already wer
 | `getFacetedMinMaxValues(column, …)` | `column.getFacetedMinMaxValues()` |
 | `createColumns(…)` | The hook's `columns` |
 
-If you wrote a loop to filter your rows, [`filterData`](/docs/filters/filter-data) can replace it.
+If you wrote a loop to filter your rows, [`filterData`](/docs/filters/browser) can replace it.
 
 ## TanStack Table
 

@@ -11,15 +11,15 @@ export const metadata: Metadata = {
   ...shared('bazza/ui', hero.text),
 }
 
-/** Its headings' lines sit 1.05em apart. Unlike the docs' heading font, this keeps Inter's baseline.
+/** Its headings' lines sit 1.05em apart. Unlike the docs' heading font, this keeps the font's own baseline.
     Next names the font after this constant, so it can't share a name with one in the layout. */
 const landingHeading = localFont({
-  src: './fonts/inter-latin.woff2',
-  weight: '100 900',
+  src: './fonts/timeless-sans-latin.woff2',
+  weight: '300 800',
   variable: '--landing-heading',
   declarations: [
-    { prop: 'ascent-override', value: '88.88%' },
-    { prop: 'descent-override', value: '16.12%' },
+    { prop: 'ascent-override', value: '88.21%' },
+    { prop: 'descent-override', value: '16.79%' },
     { prop: 'line-gap-override', value: '0%' },
   ],
 })

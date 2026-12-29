@@ -49,7 +49,7 @@ It never keeps a text that isn't in its list. [Accept a name that isn't listed](
 
 ## Installation
 
-If this is your first menu, [Installation](/docs/installation) says what your project needs.
+If this is your first menu, [Get started](/docs/get-started) says what your project needs.
 
 <Install menu="combobox" />
 
@@ -103,19 +103,19 @@ export function AssigneeCombobox() {
 - `Portal` puts the menu at the end of the page, where nothing around the field can cut it off.
 - `Positioner` keeps the menu [under the field](/docs/menus/placement).
 - `Popup` is the box people see.
-- `Surface` matches the rows with the text, and keeps the highlighted one.
-- `List` holds the rows.
-- `Item` is a row. Its `value` is what you get when it's picked.
-- `ItemLabel` is the name of the row.
-- `ItemIndicator` marks the picked row. `keepMounted` keeps its box in the others, so the names stay lined up.
-- `Empty` shows when [nothing matches](/docs/menus/search).
+- `Surface` matches the items with the text, and keeps the highlighted one.
+- `List` holds the items.
+- `Item` is one of them. Its `value` is what you get when it's picked.
+- `ItemLabel` is the item's name.
+- `ItemIndicator` marks the picked item. `keepMounted` keeps its box in the others, so the names stay lined up.
+- `Empty` shows when [nothing matches](/docs/menus/search#add-an-empty-state).
 
 The rest you add when you need it:
 
 | Parts | What they add |
 | --- | --- |
-| `Group`, `GroupLabel`, `Separator` | [Groups of rows, with a name or a line](/docs/menus/items#group-rows) |
-| `Arrow`, `Backdrop` | [An arrow to the field, and a layer behind the menu](/docs/menus/styling-and-animation) |
+| `Group`, `GroupLabel`, `Separator` | [Groups of items, with a name or a line](/docs/menus/actions-and-links#group-items) |
+| `Arrow`, `Backdrop` | [An arrow to the field](/docs/menus/placement#add-an-arrow), and [a layer behind the menu](/docs/menus/styling#add-a-backdrop) |
 
 Combobox has no links, submenus, checkboxes or header. The [API reference](/docs/reference/combobox) has every prop of every part.
 
@@ -133,15 +133,15 @@ A Combobox keeps two things. The **value** is what's picked, and the **text** is
 </Combobox.Root>
 ```
 
-`onValueChange` runs when someone picks a row. `onInputValueChange` runs as they type. Closing the menu empties the text, and the field shows the name of the value again.
+`onValueChange` runs when someone picks an item. `onInputValueChange` runs as they type. Closing the menu empties the text, and the field shows the name of the value again.
 
 - `value` and `inputValue` keep the two in your own state. `defaultValue` sets the value to start with.
 - `defaultInputValue` is a text that's there the first time the menu opens.
 - `clearSearchOnClose={false}` on `Surface` brings the last text back the next time.
 
-**Emptying the field doesn't clear the value.** The name is back when people leave. Give them a `Clear`, or a row whose value is `null`, as in [Select](/docs/select#let-people-clear-it).
+**Emptying the field doesn't clear the value.** The name is back when people leave. Give them a `Clear`, or an item whose value is `null`, as in [Select](/docs/select#let-people-clear-it).
 
-`Clear` sets the value to an empty string, and a `null` row sets it to `null`. Treat both as nothing picked.
+`Clear` sets the value to an empty string, and a `null` item sets it to `null`. Treat both as nothing picked.
 
 ## Give each value a name
 
@@ -149,7 +149,7 @@ A Combobox keeps two things. The **value** is what's picked, and the **text** is
 
 **Without `items`, the field shows the value itself, such as `hana`.** You need them whenever the value isn't the name and something is picked from the start.
 
-## Make room for a new text
+## Select the text on focus
 
 A click on a field with a value puts the cursor in the name, and typing adds to it: “Hana Suzukio” matches no one. Select the whole name instead, so the first letter replaces it:
 
@@ -157,11 +157,11 @@ A click on a field with a value puts the cursor in the name, and typing adds to 
 <Combobox.Input aria-label="Assignee" cursorBehavior="select-all" />
 ```
 
-`"end"` puts the cursor after the last letter. Either way, all the rows show until someone types.
+`"end"` puts the cursor after the last letter. Either way, all the items show until someone types.
 
 ## Pick several
 
-With `multiple`, a click checks a row or takes it off, and the menu stays open. Type “sec”, press <kbd>Enter</kbd>, then take a label off below the field:
+With `multiple`, a click checks an item or takes it off, and the menu stays open. Type “sec”, press <kbd>Enter</kbd>, then take a label off below the field:
 
 <Example name="combobox/labels" summary="A field that opens a list of six labels, with Bug and Docs checked. The checked labels are also buttons under the field, and a click on one takes it off." height="22rem" />
 
@@ -177,11 +177,26 @@ A closed field shows up to two names, such as “Bug, Docs”, then “3 selecte
 
 What people typed stays there after a pick. Set `closeOnSelect` to close the menu each time, or to `false` to keep a menu for one value open.
 
+## Use it in a form
+
+Give `Root` a `name`, and its value goes out with the form, like that of any field:
+
+```tsx title="src/new-issue.tsx"
+<form action="/issues" method="post">
+  <Combobox.Root name="assignee" items={{ hana: 'Hana Suzuki' }}>
+    <Combobox.Input aria-label="Assignee" />
+  </Combobox.Root>
+  <button type="submit">Create issue</button>
+</form>
+```
+
+[Values and forms](/docs/menus/forms) shows how to require a value, and how to add a label and an error.
+
 ## Accept a name that isn't listed
 
 Combobox has no mode for free text. When people leave the field, what they typed is gone.
 
-Add a row whose value is the text itself. People pick it like any other:
+Add an item whose value is the text itself. People pick it like any other:
 
 ```tsx title="src/label-combobox.tsx"
 import { useState } from 'react'
@@ -219,9 +234,24 @@ export function LabelCombobox() {
 }
 ```
 
-`onSelect` on that row is the place to save the new label.
+`onSelect` on that item is the place to save the new label.
 
 For a field that takes any text and only suggests some, such as a search box, use an [Autocomplete](https://base-ui.com/react/components/autocomplete) from Base UI.
+
+## Search on your server
+
+When there are too many names to send at once, let the server search. Type “login”:
+
+<Example name="combobox/search-the-server" summary="A field to link an issue. Typing shows “Searching...” for a moment, then the issues that match." />
+
+The [loaders](/docs/menus/loading-items) of the other menus don't work here, so you fetch in your own component:
+
+- `onInputValueChange` gives you what people type. It also gives you the name of the value as the menu opens. Don't search for that, or the value is all they can pick.
+- `filter={false}` on `Surface` shows every item you render, so the menu doesn't search the answer again.
+- `orderedItems` is the `value` of each item, in the order you show them. Without it, no issue is highlighted as you type, and <kbd>Enter</kbd> does nothing.
+- `Empty` shows while there's nothing to list. Use it to say that you're searching, or that nothing matches.
+
+Every letter sends a request. Stop the last one when a new one starts, as here, or use [the library you fetch with](/docs/menus/loading-items#use-tanstack-query-or-swr).
 
 ## Decide when it opens
 
@@ -255,7 +285,7 @@ To style the two layouts apart, use the attribute `data-input-embedded`. `Input`
 
 ## Read the value in your own part
 
-A component of your own reads the whole Combobox with `useComboboxContext`, and its row with `useComboboxItemContext`. This one counts what's picked:
+A component of your own reads the whole Combobox with `useComboboxContext`, and its item with `useComboboxItemContext`. This one counts what's picked:
 
 ```tsx title="src/picked-count.tsx"
 import { useComboboxContext } from '@bazza-ui/react/combobox'
@@ -270,20 +300,20 @@ export function PickedCount() {
 
 | Key | What it does |
 | --- | --- |
-| <kbd>↓</kbd>, <kbd>↑</kbd> | Open the menu, then move through the rows |
-| <kbd>Enter</kbd> | Open the menu, then pick the highlighted row |
+| <kbd>↓</kbd>, <kbd>↑</kbd> | Open the menu, then move through the items |
+| <kbd>Enter</kbd> | Open the menu, then pick the highlighted item |
 | <kbd>Esc</kbd> | Close the menu, and put the name back |
 | <kbd>Tab</kbd> | Leave the field, and close the menu |
 
 The first match is highlighted, so <kbd>Enter</kbd> picks it. `Clear` and `Icon` are for the mouse: <kbd>Tab</kbd> skips both.
 
-[Keyboard](/docs/menus/keyboard) has the rest of the keys.
+[Keyboard and focus](/docs/menus/keyboard) has the rest of the keys.
 
 ## Guides
 
-What Combobox shares with the other menus has a guide of its own. Besides the ones above:
+These guides cover what it shares with other menus:
 
-- [Forms](/docs/menus/forms): send the value, ask for an answer, and add a label and an error.
-- [Search](/docs/menus/search): change how rows are matched, and add words to find them by.
-- [Large lists](/docs/menus/large-lists): keep a list with thousands of rows fast.
-- [Opening and closing](/docs/menus/opening-and-closing): run code when the menu closes, or stop it from closing.
+- **Items**: [Actions and links](/docs/menus/actions-and-links).
+- **Search and data**: [Search](/docs/menus/search) and [Large lists](/docs/menus/large-lists).
+- **Behaviour**: [Opening and closing](/docs/menus/opening-and-closing), [Placement](/docs/menus/placement), [Keyboard and focus](/docs/menus/keyboard), [Accessibility](/docs/menus/accessibility) and [Values and forms](/docs/menus/forms).
+- **Customize**: [Styling](/docs/menus/styling) and [Your own parts](/docs/menus/your-own-parts).

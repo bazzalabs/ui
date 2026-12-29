@@ -11,24 +11,24 @@ covers:
   - VideoPlayer.useTransitionStatus
 ---
 
-The parts come without CSS. Give each a `className`, and use the attributes below to follow what the film is doing. [Put the parts in place](/docs/video-player#put-the-parts-in-place) has the CSS to start from, and this is where it can end:
+The parts come without CSS. Give each a `className`, and use the attributes below to follow what the video is doing. [Put the parts in place](/docs/video-player#put-the-parts-in-place) has the CSS to start from. This player does most of what follows:
 
-<Example name="video-player/cinema" summary="A complete player whose controls and shade fade out while the film plays. The captions move down as they go." height="min(24.5rem, 56.25vw)" />
+<Example name="video-player/cinema" summary="A complete player whose controls fade out while the video plays. The captions move down as they go." height="min(24.5rem, 56.25vw)" />
 
-## Follow the film
+## Style by state
 
 `Root` has an attribute for each thing that's true right now:
 
 | Attribute | When it's there |
 | --- | --- |
-| `data-playing`, `data-paused`, `data-ended` | One of them says what the film is doing |
-| `data-waiting` | The film stopped to load more |
-| `data-seeking` | The film is moving to another moment |
+| `data-playing`, `data-paused`, `data-ended` | One of them says what the video is doing |
+| `data-waiting` | The video stopped to load more |
+| `data-seeking` | The video is moving to another moment |
 | `data-muted` | The sound is off |
 | `data-fullscreen`, `data-pip` | The player is in fullscreen, or in picture-in-picture |
 | `data-idle` | The controls are hidden |
 
-Style anything inside the player from there. This large button is gone while the film plays:
+Style anything inside the player from there. This large button is gone while the video plays:
 
 ```css title="src/player.css"
 .player[data-playing] .big-play-button {
@@ -90,9 +90,9 @@ export function Hint({ open }: { open: boolean }) {
 }
 ```
 
-## Dim the film behind the controls
+## Dim the video behind the controls
 
-White icons are hard to see on a bright film. `Overlay` is a layer for the shade. It appears and goes with the controls, and a click on it plays or pauses:
+White icons are hard to see on a bright video, unless their bar has a solid background. `Overlay` is a layer for a shade instead. It appears and goes with the controls, and a click on it plays or pauses:
 
 ```css title="src/player.css"
 .overlay {
@@ -144,7 +144,7 @@ const [player, setPlayer] = useState<HTMLDivElement | null>(null)
 
 return (
   <VideoPlayer.Root ref={setPlayer}>
-    <VideoPlayer.Video src={film.src} playsInline />
+    <VideoPlayer.Video src="/video.mp4" playsInline />
     <VideoPlayer.Portal container={player}>
       <p>Shown in fullscreen too</p>
     </VideoPlayer.Portal>
@@ -154,7 +154,7 @@ return (
 
 Without a `container`, `Portal` puts its children at the end of the page.
 
-## Draw a part yourself
+## Render your own element
 
 `render` is a function. It gets the props the part needs and what the part knows, and returns the element:
 
@@ -170,7 +170,7 @@ Without a `container`, `Portal` puts its children at the end of the page.
 
 Buttons and `Overlay` pass on everything you give them, such as a `className`. Most other parts pass on only their own props, and drop yours without a word: `Controls`, `Captions`, `Poster`, `TimeDisplay`, `Thumbnail` and the lists. Always put yours on the element you return, and it works everywhere.
 
-`Root` and `Video` have no `render`. Don't use it on `SeekSliderThumb`: a seek bar with a drawn thumb can't be clicked or dragged.
+`Root` and `Video` have no `render`. Don't use it on `SeekSliderThumb`: a seek bar with a thumb of your own can't be clicked or dragged.
 
 ## Reduced motion
 
@@ -185,4 +185,4 @@ The parts don't move on their own, so this is only about your CSS:
 }
 ```
 
-The controls then come and go at once. If your film starts by itself, leave `autoPlay` off for these people too.
+The controls then come and go at once. If your video starts by itself, leave `autoPlay` off for these people too.

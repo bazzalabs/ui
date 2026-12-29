@@ -129,8 +129,11 @@ test('an example has the files it shares with others, as if they were its own', 
   const page = parse(
     await Example({ name: 'filters/server', summary: 'A filter bar.' }),
   )
-  const names = [...page.querySelectorAll('[role=tab]')]
-  expect(names.map((tab) => tab.textContent)).toEqual([
+  const filesIn = (look: Look) =>
+    [...page.querySelectorAll(`[data-only="${look}"] [role=tab]`)].map(
+      (tab) => tab.textContent,
+    )
+  expect(filesIn('styled')).toEqual([
     'index.tsx',
     'server.ts',
     'columns.ts',
@@ -138,6 +141,14 @@ test('an example has the files it shares with others, as if they were its own', 
     'issue-table.tsx',
     'data.ts',
   ])
+  // A stylesheet can be shared too.
+  expect(filesIn('unstyled')).toEqual(
+    expect.arrayContaining([
+      'filter-bar.tsx',
+      'filter.tsx',
+      'filter.module.css',
+    ]),
+  )
   expect(page.textContent).toContain("from './columns'")
   expect(page.textContent).not.toContain("'../")
 })

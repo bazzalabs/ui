@@ -267,10 +267,7 @@ export const select = still(
                   selected={name === 'Medium'}
                   className="!h-[39px]"
                 >
-                  <span
-                    className="text-[17px] tracking-[-0.01em]"
-                    style={{ fontWeight: weight }}
-                  >
+                  <span className="text-[17px]" style={{ fontWeight: weight }}>
                     {name}
                   </span>
                 </Row>

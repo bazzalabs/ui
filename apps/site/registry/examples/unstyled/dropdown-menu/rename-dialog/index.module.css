@@ -135,6 +135,7 @@
 .Item[data-disabled] {
   opacity: 0.5;
 }
+
 /* A dialog the menu opens */
 .DialogBackdrop {
   position: fixed;

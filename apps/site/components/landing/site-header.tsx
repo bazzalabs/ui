@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Brand } from '@/components/brand'
+import { ThemeSwitch } from '@/components/theme-switch'
 import { cn } from '@/lib/utils'
 import { docs } from './links'
 import { useReducedMotion } from './scene/use-media'
@@ -101,9 +102,13 @@ export function SiteHeader({
           ))}
         </nav>
         <div className="flex h-13 items-center gap-2 text-[13.5px] font-medium">
-          <Link className="px-2.5 text-body hover:text-ink" href={docs.start}>
+          <Link
+            className="px-2.5 text-body hover:text-ink max-sm:hidden"
+            href={docs.start}
+          >
             Docs
           </Link>
+          <ThemeSwitch />
           <Link
             className="press rounded-full bg-solid px-3.5 py-1.5 text-[13px] text-on-solid"
             href={docs.start}

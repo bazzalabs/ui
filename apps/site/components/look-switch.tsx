@@ -16,9 +16,9 @@ const readLook = (): Look => {
   return isLook(kept) ? kept : 'styled'
 }
 
-/** The reader's choice: `styled` on the server, and until the page is hydrated. */
+/** The reader's choice. That's `styled` on the server, and until the page is hydrated. */
 export const useLook = (): Look =>
-  useSyncExternalStore(subscribe, readLook, () => 'styled')
+  useSyncExternalStore<Look>(subscribe, readLook, () => 'styled')
 
 /** Takes the choice out of the page's address, so it doesn't undo a later one. */
 function TakeFromAddress() {
@@ -33,9 +33,8 @@ function TakeFromAddress() {
   return null
 }
 
-/** Styled or unstyled, for every page of the site. Only shows on a page where it changes something. */
-export function LookSwitch() {
-  const look = useLook()
+/** Keeps the page in the look that's chosen, here, on another page or in an address. */
+function FollowLook() {
   useLayoutEffect(() => {
     const show = () => {
       document.documentElement.dataset.styles = readLook()
@@ -44,10 +43,18 @@ export function LookSwitch() {
     return subscribe(show)
   }, [])
   return (
+    <Suspense>
+      <TakeFromAddress />
+    </Suspense>
+  )
+}
+
+/** Styled or unstyled, for every page of the site. Only shows on a page where it changes something. */
+export function LookSwitch() {
+  const look = useLook()
+  return (
     <>
-      <Suspense>
-        <TakeFromAddress />
-      </Suspense>
+      <FollowLook />
       <RadioGroup
         className="look-switch"
         aria-label="Code and examples"

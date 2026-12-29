@@ -1,6 +1,6 @@
 ---
 title: Seek bar
-summary: Build the bar people drag, with what has loaded and a thumbnail on hover.
+summary: Show what has loaded, and a thumbnail on hover.
 kind: guide
 covers:
   - VideoPlayer.SeekSlider
@@ -32,9 +32,9 @@ covers:
   - VideoPlayer.BufferedIndicator
 ---
 
-`SeekSlider` shows where the film is, and moves it when someone drags. Point at this one to see the moment you'd jump to:
+`SeekSlider` shows where the video is, and moves it when someone drags. Point at this one to see the moment you'd jump to:
 
-<Example name="video-player/seek-bar" summary="A film with a seek bar under it. The bar shows what has played and what has loaded. Pointing at it opens a small picture of that moment, with its time." height="min(24.5rem, 56.25vw)" />
+<Example name="video-player/seek-bar" summary="A video with a seek bar under it. The bar shows what has played and what has loaded. Pointing at it opens a small picture of that moment, with its time." height="min(26.5rem, 56.25vw + 2rem)" />
 
 ## Anatomy
 
@@ -61,12 +61,12 @@ A bar with everything on it nests like this:
 - `SeekSliderControl` is what people press and drag.
 - `SeekSliderTrack` is the line.
 - `SeekSliderBuffered`, `SeekSliderHover` and `SeekSliderProgress` fill it: what has loaded, up to the pointer, and what has played. The last one written lies on top.
-- `SeekSliderThumb` is the handle. A screen reader needs its `aria-label`.
+- `SeekSliderThumb` is the handle.
 - `SeekSliderPreviewThumb` follows the pointer, and `SeekSliderPreviewTooltip` opens above it.
 
 Keep `Control`, `Track`, `Progress` and `Thumb`, and leave out what you don't need.
 
-## Give it a size
+## Size the seek bar
 
 The parts know how wide to be, but not how tall or what colour:
 
@@ -105,11 +105,11 @@ A tall `.control` around a thin `.track` is easier to hit. `touch-action: none` 
 
 **A `style` prop on `SeekSliderBuffered` or `SeekSliderPreviewThumb` replaces its position and width.** Use `className` on those two.
 
-While someone drags, the film pauses and shows each moment. It plays on when they let go.
+While someone drags, the video pauses and shows each moment. It plays on when they let go.
 
 ## Show what has loaded
 
-`SeekSliderBuffered` fills the track up to where the browser has loaded the film. After a jump, it shows the stretch around the current moment.
+`SeekSliderBuffered` fills the track up to where the browser has loaded the video. After a jump, it shows the stretch around the current moment.
 
 `BufferedIndicator` is the same for a place outside the seek bar. It only sets `--buffered-percentage`, so you give it a width:
 
@@ -157,17 +157,17 @@ Put `Thumbnail` in the popup:
 </VideoPlayer.SeekSliderPreviewTooltip>
 ```
 
-There are no pictures to make. `Thumbnail` opens the film a second time, out of sight, and draws the frame under the pointer. It's 160 pixels wide, and as tall as the film's shape asks for. For a sharper one, set `width` and size it with CSS.
+There are no pictures to make. `Thumbnail` loads the file a second time, out of sight, and draws the frame under the pointer. It's 160 pixels wide, and as tall as the video's shape asks for. For a sharper one, set `width` and size it with CSS.
 
 Set `time` to draw a moment of your choice, in seconds, instead of the one under the pointer.
 
-`Thumbnail` looks for the film once, when it appears. Inside the popup, that's always late enough. Elsewhere on the page it may come before the film and stay empty.
+`Thumbnail` looks for the `<video>` once, when it appears. Inside the popup, that's always late enough. Elsewhere on the page it may come before the `<video>` and stay empty.
 
-## Allow thumbnails from another address
+## Thumbnails from another domain
 
-A film on another address, such as a CDN, plays without any setup. Its thumbnails don't.
+A video on another domain, such as a CDN, plays without any setup. Its thumbnails don't.
 
-**Without a CORS header on the film, `Thumbnail` stays empty.** Have the film's server send this one:
+**Without a CORS header on the video, `Thumbnail` stays empty.** Have the video's server send this one:
 
 ```http
 Access-Control-Allow-Origin: https://your-app.com
@@ -175,9 +175,9 @@ Access-Control-Allow-Origin: https://your-app.com
 
 If the server also needs your cookies, set `crossOrigin="use-credentials"` on `Thumbnail`.
 
-`Thumbnail` also stays empty for a film from a [streaming library](/docs/video-player/sources#play-a-stream). Show only the time there. It can't use a sheet of small pictures or a thumbnail track either.
+`Thumbnail` also stays empty for a video from a [streaming library](/docs/video-player/sources#play-a-stream). Show only the time there. It can't use a sheet of small pictures or a thumbnail track either.
 
-## Style it as it's used
+## Style the seek bar by state
 
 `SeekSlider` has `data-hovering`, `data-pressing` and `data-dragging` while each is true. Here the line grows under the pointer:
 
@@ -194,4 +194,4 @@ If the server also needs your cookies, set `crossOrigin="use-credentials"` on `T
 
 It also has the numbers behind the bar, such as `--seek-progress` and `--seek-hover-progress`. [Styling](/docs/video-player/styling#css-variables) lists them.
 
-[Keyboard](/docs/video-player/keyboard#on-a-slider) has the keys, and how to change the step.
+[Keys on a slider](/docs/video-player/keyboard#keys-on-a-slider) says how to change the step.

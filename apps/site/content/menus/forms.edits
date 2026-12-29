@@ -1,0 +1,15 @@
+= select, combobox | Send the value with a form, and let people pick several.
+! dropdown-menu, context-menu, command-menu, suggestion-menu | form values | To send what people picked in it, keep that in state and add a hidden `<input>`.
+
+@ select, combobox
+- Give a [Select](/docs/select) or a [Combobox](/docs/combobox) a `name`, and its value goes out with the form, like that of any field. This page shows Select. Combobox has the same props.
++ Give it a `name`, and its value goes out with the form, like that of any field.
+- The other menus aren't form fields. To send what's checked in one of those, keep it in state and add a hidden `<input>`.
+
+@ select
+- the `id` of the `Trigger`, or of the `Input` in a Combobox.
++ the `id` of the `Trigger`.
+
+@ combobox
+- the `id` of the `Trigger`, or of the `Input` in a Combobox.
++ the `id` of the `Input`.

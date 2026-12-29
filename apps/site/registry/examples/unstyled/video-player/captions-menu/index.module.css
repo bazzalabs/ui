@@ -1,0 +1,154 @@
+.Root {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: black;
+  color: light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+  line-height: 1rem;
+}
+
+.Root:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.Captions {
+  position: absolute;
+  inset: auto 0 3rem;
+  width: fit-content;
+  max-width: 85%;
+  margin-inline: auto;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+  font-size: clamp(0.875rem, 2.4cqi, 1.75rem);
+  line-height: 1.5;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.Captions:not([data-active]) {
+  display: none;
+}
+
+.Controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+}
+
+.TimeDisplay {
+  margin: 0 auto 0 0.5rem;
+  white-space: nowrap;
+}
+
+.Button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.Button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (hover: hover) {
+  .Button:hover {
+    background-color: light-dark(#f5f5f5, #262626);
+  }
+}
+
+.Button:active,
+.Button[data-popup-open] {
+  background-color: light-dark(#e5e5e5, #404040);
+}
+
+.Button:disabled {
+  opacity: 0.5;
+}
+
+.Button:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: -2px;
+}
+
+.Popup {
+  box-sizing: border-box;
+  border: 1px solid light-dark(#0a0a0a, white);
+  outline: 0;
+  background-color: light-dark(white, #0a0a0a);
+  box-shadow: 0.25rem 0.25rem 0 light-dark(rgb(0 0 0 / 12%), transparent);
+  transform-origin: var(--transform-origin);
+  transition:
+    scale 100ms ease-out,
+    opacity 100ms ease-out;
+}
+
+.Popup[data-starting-style],
+.Popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.98;
+}
+
+.List {
+  box-sizing: border-box;
+  width: 12.5rem;
+  max-height: var(--available-height);
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  outline: 0;
+}
+
+.RadioItem {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  outline: 0;
+  cursor: default;
+  user-select: none;
+}
+
+.RadioItem::before {
+  content: "";
+  position: absolute;
+  inset: 0 0.25rem;
+  z-index: -1;
+}
+
+.RadioItem[data-highlighted] {
+  color: light-dark(white, #0a0a0a);
+}
+
+.RadioItem[data-highlighted]::before {
+  background-color: light-dark(#0a0a0a, white);
+}
+
+.RadioItemIndicator {
+  display: flex;
+  margin-left: auto;
+}
+
+.RadioItemIndicator svg {
+  width: 1rem;
+  height: 1rem;
+}

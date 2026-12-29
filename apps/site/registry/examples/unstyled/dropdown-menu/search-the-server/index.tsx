@@ -47,7 +47,7 @@ export default function LinkIssueMenu() {
                 placeholder="Search all issues..."
               />
               <DropdownMenu.List className={styles.List}>
-                <Rows />
+                <Items />
                 <DropdownMenu.Loading className={styles.Loading}>
                   <Spinner />
                 </DropdownMenu.Loading>
@@ -64,7 +64,7 @@ export default function LinkIssueMenu() {
 }
 // focus-end
 
-function Rows() {
+function Items() {
   const { nodes, renderNode } = DropdownMenu.useDataList()
   return nodes.map(renderNode)
 }

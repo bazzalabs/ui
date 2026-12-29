@@ -43,7 +43,7 @@ export const referencePage = (name: string) => pages.get(name)
 export const introOf = ({ menu, namespace, imports }: EntryPage): string[] => [
   ...(menu
     ? [
-        'These are the parts of the unstyled menu. A styled one has the same parts, with nearly the same props. [Styling](/docs/styling) says where they differ.',
+        'These are the parts of the unstyled menu. A styled one has the same parts, with nearly the same props. [Styling](/docs/menus/styling) says where they differ.',
         "`className`, `style` and `render` can each be a function that gets the part's state.",
       ]
     : []),
@@ -114,10 +114,10 @@ interface Explaining extends PageLink {
   readonly covers: readonly string[]
 }
 
-/** The pages that explain something, by its address on its reference page. */
-export function explainedIn(
+/** The pages that explain something, by its address: `dropdown-menu#item.keywords`. In the order they explain it. */
+export function teachersOf(
   explaining: readonly Explaining[],
-): (page: string, anchor: string) => readonly PageLink[] {
+): ReadonlyMap<string, readonly PageLink[]> {
   const byName = new Map<string, { page: EntryPage; at: string }[]>()
   for (const page of pages.values())
     for (const { name, anchor } of codeNames(page, page.entry)) {
@@ -139,5 +139,12 @@ export function explainedIn(
           links.set(at, [...known, { title, url }])
       }
     }
+  return links
+}
+
+export function explainedIn(
+  explaining: readonly Explaining[],
+): (page: string, anchor: string) => readonly PageLink[] {
+  const links = teachersOf(explaining)
   return (page, anchor) => links.get(`${page}#${anchor}`) ?? []
 }

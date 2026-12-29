@@ -226,6 +226,8 @@ describe('what a page points at', () => {
             'unstyled/dropdown-menu/basic',
             'styled/dropdown-menu/new',
             'styled/filters/bar',
+            'unstyled/filters/bar',
+            'styled/filters/new',
           ].includes(path),
       },
     ).problems.map(({ page, message }) => `${page}: ${message}`)
@@ -260,10 +262,14 @@ describe('what a page points at', () => {
     expect(showing('dropdown-menu/basic')).toEqual([])
     expect(showing('filters/bar')).toEqual([])
     expect(showing('dropdown-menu/new')).toEqual([
-      expect.stringContaining('no unstyled version'),
+      expect.stringContaining('docs:examples'),
+    ])
+    expect(showing('filters/new')).toEqual([
+      expect.stringContaining('no unstyled version. Write one'),
     ])
     expect(showing('filters/gone')).toEqual([
-      expect.stringContaining('styled/filters/gone/index.tsx'),
+      expect.stringContaining('/styled/filters/gone/index.tsx'),
+      expect.stringContaining('/unstyled/filters/gone/index.tsx'),
     ])
   })
 })

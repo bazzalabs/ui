@@ -8,6 +8,11 @@ const config: NextConfig = {
   // Next already allows localhost, where portless serves the site. `bun run
   // dev:tailnet` shares it on the tailnet through devdoor, which sets this.
   allowedDevOrigins: process.env.DEVDOOR_HOST ? [process.env.DEVDOOR_HOST] : [],
+  // An example's files, and the text of a page told for one menu, are read as a
+  // page is asked for, since a cookie says which version to show.
+  outputFileTracingIncludes: {
+    '/docs/**': ['./registry/examples/**/*', './content/**/*'],
+  },
   // Next would write its own instructions into an AGENTS.md here.
   agentRules: false,
   experimental: { agentUpgrade: false },

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { menus } from '../lib/menus'
+import { looks, menus } from '../lib/menus'
 import { type CheckedPage, checkPage } from './page'
 import type { PageProblem } from './samples'
 
@@ -38,18 +38,19 @@ export function checkSite(
         rule: 'example',
         message:
           look === 'unstyled' && hasExample(`styled/${name}`)
-            ? `"${name}" has no unstyled version. Run \`bun run docs:examples\``
+            ? `"${name}" has no unstyled version. ${isOfMenu(name) ? 'Run `bun run docs:examples`' : 'Write one'}`
             : `There's no registry/examples/${look}/${name}/index.tsx`,
       })),
     ),
   ])
   return { checked, problems }
 
-  /** A menu's example is in both looks. Any other has one, in `examples`. */
+  /** Whether its unstyled version is made from the styled one. */
+  function isOfMenu(name: string) {
+    return menus.some((menu) => name.startsWith(`${menu}/`))
+  }
+
   function missingLooks(name: string) {
-    const looks = menus.some((menu) => name.startsWith(`${menu}/`))
-      ? ['styled', 'unstyled']
-      : ['styled']
     return looks.filter((look) => !hasExample(`${look}/${name}`))
   }
 
@@ -58,7 +59,7 @@ export function checkSite(
       return
     const [address = '', anchor] = url.split('#')
     if (address !== '' && !address.startsWith('/docs/'))
-      return `Link to "${url}" by its address, like /docs/menus/search, or with https://`
+      return `Link to "${url}" by its address, like /docs/menus/submenus, or with https://`
     const name = address === '' ? from : address.slice('/docs/'.length)
     const anchors = checked.get(name)?.anchors ?? reference.get(name)
     if (!anchors) return `There's no page at ${address}`

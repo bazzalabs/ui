@@ -6,20 +6,37 @@ import { MENU, SUBMENU } from './selectors'
 
 const scene = defineScene<AppState>({
   label:
-    'A chat app. Filters are added from a menu, then a chat is mentioned in a reply.',
+    'A chat app. Searching the filter menu finds a model in one of its submenus, a select in the settings sets the size of code, and a chat is mentioned in a reply.',
   initial: { reply: 'Try the one in ' },
   beats: [
     [1100, { pointer: null }],
     [600, { pointer: 'filter-button' }],
     PRESS,
-    [600, { menuOpen: true }],
-    [560, { pointer: 'field-model', highlight: 'model', submenu: 'model' }],
-    [400, { pointer: 'option-claude@0.09', highlight: 'claude' }],
+    [800, { menuOpen: true }],
+    [200, { pointer: null, query: 'c', highlight: 'claude' }],
+    [900, { query: 'cl' }],
+    [560, { pointer: 'option-claude@0.08' }],
     PRESS,
-    [420, { models: ['claude'] }],
-    [380, { pointer: 'option-gpt@0.09', highlight: 'gpt' }],
+    [900, { models: ['claude'] }],
+    [900, { pointer: 'settings', menuOpen: false, query: undefined }],
     PRESS,
-    [600, { models: ['claude', 'gpt'] }],
+    [500, { settings: true, pointer: null }],
+    [800, { scrolled: true }],
+    [600, { pointer: 'code-size' }],
+    PRESS,
+    [600, { sizesOpen: true, sizeHighlight: 12 }],
+    [260, { pointer: 'size-13', sizeHighlight: 13 }],
+    [260, { pointer: 'size-14', sizeHighlight: 14 }],
+    [260, { pointer: 'size-15', sizeHighlight: 15 }],
+    [700, { pointer: 'size-16', sizeHighlight: 16 }],
+    PRESS,
+    [1000, { codeSize: 16, sizesOpen: false }],
+    [900, { pointer: 'settings-back' }],
+    PRESS,
+    [350, { settings: false }],
+    [560, { pointer: 'filter-button', highlight: undefined }],
+    PRESS,
+    [450, { menuOpen: true }],
     [
       560,
       {
@@ -37,7 +54,27 @@ const scene = defineScene<AppState>({
     [1900, { mention: '@men', mentionHighlight: 'search' }],
   ],
   lens: { size: APP_SIZE, frame: [1250, 700], minScale: 0.42, lift: 34 },
-  camera: ({ mention, menuOpen }) => {
+  camera: ({ mention, menuOpen, settings, codeSize, pointer }) => {
+    // On the way to the settings' button, at the bottom of the rail.
+    if (pointer === 'settings') {
+      return {
+        target: [230, 610],
+        at: [55, 46],
+        rotate: [40, 0, -22],
+        scale: 1.2,
+        focus: [52, 46, 470, 290],
+      }
+    }
+    if (settings && pointer !== 'settings-back') {
+      return {
+        target: [900, 420],
+        at: [62, 43],
+        atSmall: [51, 43],
+        rotate: [34, 0, 13],
+        scale: 1.24,
+        focus: [62, 38, 600, 320],
+      }
+    }
     if (mention) {
       return {
         target: [690, 420],
@@ -47,7 +84,7 @@ const scene = defineScene<AppState>({
         focus: [55, 46, 620, 330],
       }
     }
-    if (menuOpen) {
+    if (menuOpen || codeSize) {
       return {
         target: [520, 290],
         at: [55, 46],

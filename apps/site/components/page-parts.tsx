@@ -1,7 +1,11 @@
+import { asMarkdown } from 'fumadocs-core/server'
 import type { MDXComponents } from 'mdx/types'
+import type { ComponentProps } from 'react'
 import type { pageComponents } from '@/lib/page-format'
 import { Example } from './example'
+import { HomeCard, HomeCards, HomeMenus } from './home'
 import { Styled, Unstyled } from './look'
+import { MenuLayers } from './menu-layers'
 import { Tab, Tabs } from './page-tabs'
 import { prose } from './prose'
 
@@ -13,6 +17,11 @@ import { prose } from './prose'
 export const pageParts = {
   ...prose,
   Example,
+  HomeCard,
+  HomeCards,
+  HomeMenus,
+  MenuLayers: ({ children }: ComponentProps<typeof MenuLayers>) =>
+    asMarkdown() ? children : <MenuLayers>{children}</MenuLayers>,
   Styled,
   Tab,
   Tabs,

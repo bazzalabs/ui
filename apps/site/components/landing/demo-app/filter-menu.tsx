@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Icon } from '../icons'
 import { Input, List, Popup, Row } from '../kit'
-import { chats, filterFields, subagentStates } from './data'
+import { chats, filterFields, searchFilters, subagentStates } from './data'
 import type { FilterState } from './filters'
 import { ModelMark, modelIds, models } from './marks'
 
@@ -65,13 +65,15 @@ const ChatCount = ({ count }: { count: number }) => (
 
 export type FilterMenuState = {
   menuOpen?: boolean
+  /** What's typed in the menu. It searches the submenus too. */
+  query?: string
   /** A field, or an option in the open submenu. */
   highlight?: string
   submenu?: 'model' | 'subagents'
 }
 
 export function FilterMenu({
-  state: { highlight, submenu, models: picked, failed },
+  state: { query, highlight, submenu, models: picked, failed },
 }: {
   state: FilterMenuState & FilterState
 }) {
@@ -93,15 +95,42 @@ export function FilterMenu({
       {name}
     </Row>
   )
+  const found = query ? searchFilters(query) : null
   return (
     <>
       <Popup
-        className="w-[232px]"
+        className={found ? 'w-[288px]' : 'w-[232px]'}
         style={{ left: FILTER_MENU_LEFT, top: FILTER_MENU_TOP }}
       >
-        <Input placeholder="Filter by…" className="!px-3.5 !text-[13px]" />
+        <Input
+          value={query}
+          placeholder="Filter by…"
+          className="!px-3.5 !text-[13px]"
+        />
         <List>
-          <FieldRows highlight={highlight} submenu={submenu} />
+          {found ? (
+            <>
+              {found.fields.map(({ id, name, icon }) => (
+                <Row key={id} submenu icon={<Icon name={icon} />}>
+                  {name}
+                </Row>
+              ))}
+              {found.options.map(({ id, name, icon, field }) => (
+                <Row
+                  key={id}
+                  target={`option-${id}`}
+                  highlighted={highlight === id}
+                  checked={!!picked?.some((model) => model === id)}
+                  path={[field]}
+                  icon={icon}
+                >
+                  {name}
+                </Row>
+              ))}
+            </>
+          ) : (
+            <FieldRows highlight={highlight} submenu={submenu} />
+          )}
         </List>
       </Popup>
       {submenu && (

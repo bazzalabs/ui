@@ -25,21 +25,21 @@ covers:
   - Icon
 ---
 
-Dropdown Menu is a button with a menu behind it, such as the actions for an issue. Open this one, then click a row or press <kbd>D</kbd>:
+Dropdown Menu is a button with a menu behind it, such as the actions for an issue. Open this one, then click an item or press <kbd>D</kbd>:
 
 <Example name="dropdown-menu/basic" summary="A button that opens a menu for an issue: Duplicate, Copy link, Archive and Delete." />
 
-To open the same rows with a right-click, use [Context Menu](/docs/context-menu). To pick a value for a form, use [Select](/docs/select).
+To open the same items with a right-click, use [Context Menu](/docs/context-menu). To pick a value for a form, use [Select](/docs/select).
 
 ## Installation
 
-If this is your first menu, [Installation](/docs/installation) says what your project needs.
+If this is your first menu, [Get started](/docs/get-started) says what your project needs.
 
 <Install menu="dropdown-menu" />
 
 ## Anatomy
 
-Every Dropdown Menu has these eight parts, nested like this:
+A small Dropdown Menu nests like this. [Build a menu](/docs/build-a-menu) says what each part is for. An `Icon` in the trigger adds a chevron:
 
 ```tsx title="src/issue-menu.tsx"
 import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
@@ -47,7 +47,9 @@ import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
 export function IssueMenu() {
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
+      <DropdownMenu.Trigger>
+        Issue actions <DropdownMenu.Icon>▾</DropdownMenu.Icon>
+      </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Positioner>
           <DropdownMenu.Popup>
@@ -65,34 +67,67 @@ export function IssueMenu() {
 }
 ```
 
-- `Root` knows whether the menu is open.
-- `Trigger` is the button. `disabled` turns it off, and `render` swaps in [your own button](/docs/composition).
-- `Portal` puts the menu at the end of the page, where nothing around the button can cut it off.
-- `Positioner` keeps the menu [next to the button](/docs/menus/placement).
-- `Popup` is the box people see.
-- `Surface` keeps the search and the highlighted row.
-- `List` holds the rows.
-- `Item` is a row.
+## Examples
 
-The rest you add when you need it. `Input` and `Header` go above `List`, `Footer` goes below it, and rows go inside:
+These go in the `List`, except for the search field, which goes above it.
 
-| Parts | What they add |
-| --- | --- |
-| `LinkItem`, `Shortcut`, `Group`, `GroupLabel`, `Separator` | [Links, shortcuts and groups of rows](/docs/menus/items) |
-| `Input`, `Empty` | [A search field, and a text for no results](/docs/menus/search) |
-| `CheckboxItem`, `CheckboxGroup`, `RadioItem`, `RadioGroup` | [Rows that keep a choice](/docs/menus/checkboxes-and-radios) |
-| `Submenu`, `SubmenuTrigger` | [A second menu beside a row](/docs/menus/submenus) |
-| `Subpage`, `SubpageTrigger`, `SubpageBack` | [Another set of rows in the same popup](/docs/menus/subpages) |
-| `Tree`, `TreeItem` | [Rows nested under other rows](/docs/menus/trees) |
-| `Header`, `Footer`, `FocusZone` | [Buttons and fields around the rows](/docs/menus/focus) |
-| `Loading` | [A row to show while others load](/docs/menus/loading-rows) |
-| `Icon`, `Arrow`, `Backdrop` | [A chevron in the button, an arrow to it, and a layer behind the menu](/docs/menus/styling-and-animation) |
+### Icons, shortcuts and links
 
-The [API reference](/docs/reference/dropdown-menu) has every prop of every part.
+An icon goes next to the text. A `shortcut` picks the item while the menu is open, and `Shortcut` shows its key. A `LinkItem` goes to a page:
+
+<Example name="dropdown-menu/shortcuts" summary="A menu with Duplicate, which has an icon and the shortcut D, and a link to GitHub." />
+
+[Actions and links](/docs/menus/actions-and-links) also shows how to disable an item, or keep the menu open after a click.
+
+### Groups
+
+A `Group` keeps items together, with a `GroupLabel` for its name. A `Separator` draws a line:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Item>Duplicate</DropdownMenu.Item>
+<DropdownMenu.Separator />
+<DropdownMenu.Group>
+  <DropdownMenu.GroupLabel>Clean up</DropdownMenu.GroupLabel>
+  <DropdownMenu.Item>Archive</DropdownMenu.Item>
+  <DropdownMenu.Item>Delete</DropdownMenu.Item>
+</DropdownMenu.Group>
+```
+
+### Checkboxes
+
+A `CheckboxGroup` keeps a list of what's checked. The menu stays open, so people can check several:
+
+<Example name="dropdown-menu/checkboxes" summary="A menu of five columns with checkboxes. Title and Status are checked." />
+
+A single on and off setting needs no group. [Checkboxes and radios](/docs/menus/checkboxes-and-radios) shows one.
+
+### Radio items
+
+In a `RadioGroup`, picking one item clears the last:
+
+<Example name="dropdown-menu/sort" summary="A sort menu with four orders. Picking one closes the menu, and the button shows it." />
+
+Without `closeOnClick`, the menu stays open after a pick, as it does with checkboxes.
+
+### Submenu
+
+A `Submenu` opens a second menu beside an item. It holds the same parts as the first one, from `Portal` down:
+
+<Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio items." />
+
+[Submenus](/docs/menus/submenus) says when they open and close. On a small screen, [subpages](/docs/menus/subpages) fit better.
+
+### Search
+
+An `Input` above the `List` finds items as people type. Type “a11y” here, which is a keyword of Accessibility:
+
+<Example name="dropdown-menu/search" summary="A button that opens a list of labels with a search field above it." />
+
+[Search](/docs/menus/search) says how it matches, and what to show when nothing does.
 
 ## Open on hover
 
-Set `openOnHover` on the trigger:
+A click on the `Trigger` opens the menu. To open it as the pointer rests there too, set `openOnHover`:
 
 ```tsx title="src/view-menu.tsx"
 <DropdownMenu.Trigger openOnHover delay={200} closeDelay={150}>
@@ -100,9 +135,9 @@ Set `openOnHover` on the trigger:
 </DropdownMenu.Trigger>
 ```
 
-`delay` is how long the pointer has to rest on the button, 100 milliseconds unless you change it. `closeDelay` is how long the menu waits after the pointer leaves, and it doesn't wait by default. Moving from the button into the menu keeps it open either way.
+`delay` is how long the pointer has to rest on the button, 100 milliseconds unless you change it. `closeDelay` is how long the menu waits after the pointer leaves, and it doesn't wait by default.
 
-A click on the button still opens and closes the menu. On a touch screen, a tap does.
+A click still opens and closes the menu. On a touch screen, a tap does. With `disabled`, the trigger does nothing.
 
 ## Open one menu from many buttons
 
@@ -110,52 +145,13 @@ A list of fifty issues doesn't need fifty menus. Give every button the same menu
 
 <Example name="dropdown-menu/shared-menu" summary="Three issues, each with an Actions button. All three open the same menu, and its actions name the issue they're for." />
 
-Make a handle, and pass it to the `Root` and to each `Trigger`:
-
-```tsx title="src/issue-list.tsx"
-const issueMenu = DropdownMenu.createHandle<Issue>()
-
-export function IssueList() {
-  return (
-    <>
-      {issues.map((issue) => (
-        <DropdownMenu.Trigger key={issue.id} handle={issueMenu} payload={issue}>
-          {issue.title}
-        </DropdownMenu.Trigger>
-      ))}
-      <DropdownMenu.Root handle={issueMenu} modal={false}>
-        {({ payload: issue }) => issue && <IssueMenu issue={issue} />}
-      </DropdownMenu.Root>
-    </>
-  )
-}
-
-function IssueMenu({ issue }: { issue: Issue }) {
-  return (
-    <DropdownMenu.Portal>
-      <DropdownMenu.Positioner>
-        <DropdownMenu.Popup>
-          <DropdownMenu.Surface>
-            <DropdownMenu.List>
-              <DropdownMenu.Item onSelect={() => archiveIssue(issue.id)}>
-                Archive
-              </DropdownMenu.Item>
-            </DropdownMenu.List>
-          </DropdownMenu.Surface>
-        </DropdownMenu.Popup>
-      </DropdownMenu.Positioner>
-    </DropdownMenu.Portal>
-  )
-}
-```
-
-`createHandle` ties buttons to a menu they aren't inside. It works for a single button too, when the button is in a toolbar and the menu is somewhere else. Call it outside your component, so every render uses the same handle.
+`createHandle` ties buttons to a menu they aren't inside. Call it outside your component, so every render uses the same handle. Then pass it to the `Root` and to each `Trigger`.
 
 `payload` is what a button hands to the menu. `Root` passes it to its `children` when they're a function. It's `undefined` until a button opens the menu, so check for it.
 
-**An open menu blocks the rest of the page, so a click on another button only closes it.** With `modal={false}`, that click moves the menu there instead. [Opening and closing](/docs/menus/opening-and-closing) has the rest of what `modal` does.
+**An open menu blocks the rest of the page, so a click on another button only closes it.** With `modal={false}`, that click moves the menu there instead.
 
-## Open it from code
+## Open it from another part of the page
 
 Give the button an `id`, then pass that to the handle's `open`. Here a tip elsewhere on the page opens the menu it's about:
 
@@ -179,23 +175,23 @@ export function ArchiveTip() {
 }
 ```
 
-The menu's `Root` takes the same `handle`, as above. The menu opens next to the button with that `id`, with its `payload`. `open` throws an error when no button has that `id`. `issueMenu.close()` closes the menu.
-
-`open` and `close` do nothing until that `Root` is on the page, so call them from an event handler or an effect.
+The menu's `Root` takes the same `handle`, and has to be on the page by then. `open` throws an error when no button has that `id`. `issueMenu.close()` closes the menu.
 
 You can also keep the open state yourself, with `open` and `onOpenChange` on `Root`. When a menu has several buttons, set `triggerId` to the `id` of the one it's open from. To start open, use `defaultOpen` and `defaultTriggerId`.
 
+[Opening and closing](/docs/menus/opening-and-closing) shows how, and how to stop a menu from closing.
+
 ## Keyboard
 
-<kbd>Enter</kbd> and <kbd>Space</kbd> open the menu from its button, with the first row highlighted. The arrow keys don't open it. <kbd>Esc</kbd> closes it and puts you back on the button.
+<kbd>Enter</kbd> and <kbd>Space</kbd> open the menu from its button, with the first item highlighted. The arrow keys don't open it. <kbd>Esc</kbd> closes it and puts you back on the button.
 
-[Keyboard](/docs/menus/keyboard) has the keys for moving through the rows.
+[Keyboard and focus](/docs/menus/keyboard) has the keys for moving through the items.
 
 ## Guides
 
-What Dropdown Menu shares with the other menus has a guide of its own. Besides the ones above:
+These guides cover what it shares with other menus:
 
-- [Opening and closing](/docs/menus/opening-and-closing): run code when the menu closes, or stop it from closing.
-- [Styling and animation](/docs/menus/styling-and-animation): change how it looks and moves.
-- [Large lists](/docs/menus/large-lists): keep a menu with thousands of rows fast.
-- [Data-first menus](/docs/menus/data-first): write the rows as data, and let one search reach into every submenu.
+- **Items**: [Actions and links](/docs/menus/actions-and-links), [Checkboxes and radios](/docs/menus/checkboxes-and-radios), [Submenus](/docs/menus/submenus), [Subpages](/docs/menus/subpages) and [Trees](/docs/menus/trees).
+- **Search and data**: [Search](/docs/menus/search), [Deep search](/docs/menus/deep-search), [Items from data](/docs/menus/items-from-data), [Loading items](/docs/menus/loading-items) and [Large lists](/docs/menus/large-lists).
+- **Behaviour**: [Opening and closing](/docs/menus/opening-and-closing), [Placement](/docs/menus/placement), [Keyboard and focus](/docs/menus/keyboard) and [Accessibility](/docs/menus/accessibility).
+- **Customize**: [Styling](/docs/menus/styling) and [Your own parts](/docs/menus/your-own-parts).

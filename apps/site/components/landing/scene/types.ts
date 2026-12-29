@@ -17,6 +17,8 @@ export type Camera = {
   target: [x: number, y: number]
   /** Where that point sits in the tile, in percent. */
   at: [x: number, y: number]
+  /** The same, in a tile too small to show the whole frame. */
+  atSmall?: [x: number, y: number]
   /** Degrees. */
   rotate: [x: number, y: number, z: number]
   scale: number

@@ -1,0 +1,12 @@
+! command-menu | submenus | It has [subpages](/docs/menus/subpages), which open in the same dialog.
+! suggestion-menu, select, combobox | submenus | Put items that belong together in a [group](/docs/menus/actions-and-links#group-items).
+
+@ dropdown-menu, context-menu
+- Dropdown Menu and Context Menu have submenus. Command Menu has [subpages](/docs/menus/subpages) instead, which also suit a phone better. A submenu needs room beside its menu, and on a narrow screen it covers the item it came from. The other three menus have neither.
++ A submenu needs room beside its menu, and on a narrow screen it covers the item it came from. [Subpages](/docs/menus/subpages) suit a phone better.
+
+@ context-menu
+- Move the pointer to Assign to,
++ Right-click this issue, move the pointer to Assign to,
+- <Example name="dropdown-menu/issue-submenus" summary="A menu for an issue.
++ <Example name="dropdown-menu/issue-submenus" summary="An issue in a box. A right-click on it opens a menu.

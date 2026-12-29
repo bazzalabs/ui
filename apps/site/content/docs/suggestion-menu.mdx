@@ -1,6 +1,6 @@
 ---
 title: Suggestion Menu
-summary: Suggest people, commands or emoji while someone writes, after an “@”, a “/” or a “:”.
+summary: "Suggest people, commands or emoji while someone writes, after an “@”, a “/” or a “:”."
 kind: component
 menus: [suggestion-menu]
 covers:
@@ -28,7 +28,7 @@ For a field that holds one value from a list, use a [Combobox](/docs/combobox).
 
 ## Installation
 
-If this is your first menu, [Installation](/docs/installation) says what your project needs.
+If this is your first menu, [Get started](/docs/get-started) says what your project needs.
 
 <Install menu="suggestion-menu" />
 
@@ -82,24 +82,24 @@ export function CommentField() {
 - `Portal` puts the menu at the end of the page, where nothing around the field can cut it off.
 - `Positioner` keeps the menu under the “@”, or above it without room below. It stays there as people type.
 - `Popup` is the box people see.
-- `Surface` matches the rows with the text after the “@”, and keeps the highlighted one.
-- `List` holds the rows, and `Item` is one.
+- `Surface` matches the items with the text after the “@”, and keeps the highlighted one.
+- `List` holds the items, and `Item` is one.
 - `Empty` shows when [nothing matches](#when-nothing-matches).
 
 The rest you add when you need it:
 
 | Parts | What they add |
 | --- | --- |
-| `Group`, `GroupLabel`, `Separator` | [Groups of rows, with a name or a line](/docs/menus/items#group-rows) |
-| `LinkItem` | [A row that is a link](/docs/menus/items) |
-| `Tree`, `TreeItem` | [Rows nested under other rows](/docs/menus/trees) |
-| `Loading` | [Rows from a server](/docs/menus/loading-rows) |
-| `Header`, `Footer` | [Buttons around the rows, for the mouse only](/docs/menus/focus) |
-| `Arrow` | [An arrow to the text](/docs/menus/styling-and-animation) |
+| `Group`, `GroupLabel`, `Separator` | [Groups of items, with a name or a line](/docs/menus/actions-and-links#group-items) |
+| `LinkItem` | [An item that is a link](/docs/menus/actions-and-links#link-to-a-page) |
+| `Tree`, `TreeItem` | [Items nested under other items](/docs/menus/trees) |
+| `Loading` | [Items from a server](/docs/menus/loading-items) |
+| `Header`, `Footer` | [Buttons around the items, for the mouse only](/docs/menus/keyboard#reach-the-buttons-around-the-items) |
+| `Arrow` | [An arrow to the text](/docs/menus/placement#add-an-arrow) |
 
-It has no `Trigger` and no `Input`, because your field is both. It has no submenus, subpages, checkboxes or radio rows either. The [API reference](/docs/reference/suggestion-menu) has every prop of every part.
+It has no `Trigger` and no `Input`, because your field is both. It has no submenus, subpages, checkboxes or radio items either. The [API reference](/docs/reference/suggestion-menu) has every prop of every part.
 
-## Insert the pick
+## Insert the suggestion
 
 The menu never changes the text. Do that in `onSelect`, with the handle's `payload`: it says which part of the text people typed for the menu.
 
@@ -121,7 +121,7 @@ export function insert(
 }
 ```
 
-A person's row then has `onSelect={() => insert(menu, '@Hana Suzuki ')}`. The space at the end lets people type on.
+A person's item then has `onSelect={() => insert(menu, '@Hana Suzuki ')}`. The space at the end lets people type on.
 
 - `host` is the field, and `match.from` to `match.to` is the “@” with what follows it.
 - `insert(menu, '')` takes the text out. That's for a command that does something else, such as “/Assign to me”.
@@ -141,14 +141,14 @@ Each trigger has a `char`, and three settings that are off unless you set them:
 
 A trigger counts at the start of the text, or after a space or a new line. An email address or “1/2” never opens the menu.
 
-With several triggers, one menu shows different rows for each. Give `Root` a function, and look at the trigger in the `payload`:
+With several triggers, one menu shows different items for each. Give `Root` a function, and look at the trigger in the `payload`:
 
 ```tsx title="src/comment-field.tsx" fragment
 <SuggestionMenu.Root handle={menu}>
   {({ payload }) => (
     <SuggestionMenu.Portal>
       …
-      {payload?.trigger.char === '/' ? <CommandRows /> : <PeopleRows />}
+      {payload?.trigger.char === '/' ? <CommandItems /> : <PeopleItems />}
       …
     </SuggestionMenu.Portal>
   )}
@@ -167,7 +167,7 @@ A “:” or a “/” is often just text. With `noResults="close"`, the menu go
 
 `minLength` is 1 here, so the menu waits for a letter after the “:”. `noResults` counts for all the triggers of a menu.
 
-When <kbd>Enter</kbd> picks a row, your own `onKeyDown` and `onSubmit` don't run. The form is only sent when there was nothing to pick.
+When <kbd>Enter</kbd> picks an item, your own `onKeyDown` and `onSubmit` don't run. The form is only sent when there was nothing to pick.
 
 ## Use it in a rich text editor
 
@@ -223,9 +223,9 @@ It returns a function that lets go of the field. The `Root` with the same `handl
 
 Several fields can share a handle. The menu opens for the one people are in. A handle works for one `Root` at a time.
 
-## Say the results in your language
+## Translate screen reader announcements
 
-A screen reader hears how many rows match and what the first is: “2 results, first: Hana Suzuki”. Write that sentence yourself with `getAriaResultsText`:
+A screen reader hears how many items match and what the first is: “2 results, first: Hana Suzuki”. Write that sentence in another language with `getAriaResultsText`:
 
 ```tsx title="src/comment-field.tsx" fragment
 <SuggestionMenu.Root
@@ -244,19 +244,18 @@ Focus never leaves the field. While the menu is open, it takes these keys:
 
 | Key | What it does |
 | --- | --- |
-| <kbd>↓</kbd>, <kbd>↑</kbd> | Move through the rows |
-| <kbd>Home</kbd>, <kbd>End</kbd> | Go to the first row, or the last |
-| <kbd>Enter</kbd> | Pick the highlighted row |
+| <kbd>↓</kbd>, <kbd>↑</kbd> | Move through the items |
+| <kbd>Home</kbd>, <kbd>End</kbd> | Go to the first item, or the last |
+| <kbd>Enter</kbd> | Pick the highlighted item |
 | <kbd>Esc</kbd> | Close the menu, and nothing around it |
 
-Every other key does what it always does in your field, so <kbd>Shift</kbd> <kbd>Enter</kbd> starts a new line and <kbd>Tab</kbd> leaves. So does <kbd>Enter</kbd> when no row matches.
+Every other key does what it always does in your field, so <kbd>Shift</kbd> <kbd>Enter</kbd> starts a new line and <kbd>Tab</kbd> leaves. So does <kbd>Enter</kbd> when no item matches.
 
 ## Guides
 
-What Suggestion Menu shares with the other menus has a guide of its own. Besides the ones above:
+These guides cover what it shares with other menus:
 
-- [Loading rows](/docs/menus/loading-rows): search your server, and show the rows you already have right away.
-- [Search](/docs/menus/search): change how rows are matched, and add words to find them by.
-- [Placement](/docs/menus/placement): change the side, or the room between the menu and the text.
-- [Opening and closing](/docs/menus/opening-and-closing): run code when the menu closes, or stop it from closing.
-- [Styling and animation](/docs/menus/styling-and-animation): change how it looks and moves.
+- **Items**: [Actions and links](/docs/menus/actions-and-links) and [Trees](/docs/menus/trees).
+- **Search and data**: [Search](/docs/menus/search), [Deep search](/docs/menus/deep-search), [Items from data](/docs/menus/items-from-data), [Loading items](/docs/menus/loading-items) and [Large lists](/docs/menus/large-lists).
+- **Behaviour**: [Opening and closing](/docs/menus/opening-and-closing), [Placement](/docs/menus/placement), [Keyboard and focus](/docs/menus/keyboard) and [Accessibility](/docs/menus/accessibility).
+- **Customize**: [Styling](/docs/menus/styling) and [Your own parts](/docs/menus/your-own-parts).

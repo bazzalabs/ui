@@ -133,7 +133,7 @@ export function MenusRow({ className }: { className: string }) {
                 <SceneView scene={scene} state={{}} live={false} />
               </div>
               <div className="p-6 pt-2">
-                <h3 className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.015em]">
+                <h3 className="flex items-center gap-2.5 text-[17px] font-medium">
                   <MenuIcon menu={menu} size={20} className="-ml-0.5" />
                   <span className="underline decoration-transparent decoration-1 underline-offset-4 transition-colors duration-150 group-hover/card:decoration-current">
                     {menuNames[menu]}

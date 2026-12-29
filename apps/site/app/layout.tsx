@@ -8,16 +8,16 @@ import { shared } from '@/lib/metadata'
 import './site.css'
 import { Stats } from './stats'
 
-const inter = localFont({
-  src: './fonts/inter-latin.woff2',
-  weight: '100 900',
-  variable: '--inter',
+const sans = localFont({
+  src: './fonts/timeless-sans-latin.woff2',
+  weight: '300 800',
+  variable: '--sans',
 })
-/** Inter for headings with tight lines: its own lines are taller, so selected ones would overlap. */
+/** The same for headings with tight lines: its own lines are taller, so selected ones would overlap. */
 const heading = localFont({
-  src: './fonts/inter-latin.woff2',
-  weight: '100 900',
-  variable: '--inter-heading',
+  src: './fonts/timeless-sans-latin.woff2',
+  weight: '300 800',
+  variable: '--sans-heading',
   declarations: [
     { prop: 'ascent-override', value: '79%' },
     { prop: 'descent-override', value: '21%' },
@@ -52,19 +52,21 @@ export const viewport: Viewport = {
 
 /** Without JavaScript a page keeps its words and code, and loses what can't work. */
 const WITHOUT_SCRIPTS = `
-  .bar-button, .copy-code, .look-switch, .example-preview:empty, .example-toggle,
+  .bar-button, .search-button, .copy-code, .look-switch, .example-preview:empty, .example-toggle,
   .code-gap, .finder-field, .row-summary > .icon { display: none !important }
   .code-rest, .code-indent { display: inline !important }
   .example-code .code-block { display: block !important }
   /* Tailwind hides what's \`hidden\` in a layer, and there the first layer wins. */
-  @layer theme { .row-details { display: block !important; padding: 0 0 1rem 1.625rem !important } }`
+  @layer theme {
+    .row-details { display: block !important; padding: 0 0 1rem 1.625rem !important }
+  }`
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // The theme's script sets the class and `color-scheme` before React starts.
     <html
       lang="en"
-      className={`${inter.variable} ${heading.variable}`}
+      className={`${sans.variable} ${heading.variable}`}
       suppressHydrationWarning
     >
       <body>

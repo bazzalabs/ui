@@ -1,0 +1,39 @@
+! suggestion-menu | checkbox or radio items
+! select, combobox | checkbox or radio items | To let people pick several values, set [`multiple`](/docs/menus/forms#pick-several).
+= command-menu | Let people turn options on and off.
+
+? add-a-radio-group | RadioGroup | radio items
+
+@ dropdown-menu, context-menu
+- Dropdown Menu and Context Menu have both. Command Menu has checkboxes only. In [Select and Combobox](/docs/menus/forms#pick-several), `multiple` does this job.
+
+@ command-menu
+- A `CheckboxItem` is on or off. In a group of `RadioItem`s, only one is on. Neither closes the menu, so people can change their mind:
++ A `CheckboxItem` is on or off. It doesn't close the menu, so people can change their mind:
+- Dropdown Menu and Context Menu have both. Command Menu has checkboxes only. In [Select and Combobox](/docs/menus/forms#pick-several), `multiple` does this job.
++ To let people pick one of a few, use an `Item` for each, or a [subpage](/docs/menus/subpages) with them in it.
+- The styled indicators come with a box or a tick. To use another mark, put it inside:
+~
+- <DropdownMenu.RadioItemIndicator>●</DropdownMenu.RadioItemIndicator>
+- ```
++ The styled indicator is a checkbox. To draw another mark, change it in your copy of the file.
+- `CheckboxItemIndicator` and `RadioItemIndicator` are empty, and only there while the item is on. Put your mark in them. With `keepMounted` they stay, so you can draw an empty box too:
++ `CheckboxItemIndicator` is empty, and only there while the item is on. Put your mark in it. With `keepMounted` it stays, so you can draw an empty box too:
+
+@ context-menu
+- so people can change their mind:
++ so people can change their mind. Right-click this issue:
+- <Example name="dropdown-menu/labels" summary="A menu of six labels with checkboxes. The button says how many are on.
++ <Example name="dropdown-menu/labels" summary="An issue in a box. A right-click on it opens six labels with checkboxes, and the box says how many are on.
+- <Example name="dropdown-menu/sort" summary="A sort menu with four orders. Picking one closes the menu, and the button shows it.
++ <Example name="dropdown-menu/sort" summary="An area to right-click, which opens four orders to sort by. Picking one closes the menu, and the area shows it.
+- <Example name="dropdown-menu/columns" summary="A menu of eight
++ <Example name="dropdown-menu/columns" summary="An area to right-click, which opens eight
+
+@ command-menu
+- <Example name="dropdown-menu/labels" summary="A menu of
++ <Example name="dropdown-menu/labels" summary="A Command Menu of
+- <Example name="dropdown-menu/columns" summary="A menu of
++ <Example name="dropdown-menu/columns" summary="A Command Menu of
+- A checkbox or radio item also takes
++ A checkbox item also takes

@@ -1,0 +1,128 @@
+/* The video with a bar under it, so nothing ever covers the picture. */
+.Root {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+  color: light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+  line-height: 1rem;
+}
+
+.Root:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+.Root[data-fullscreen] {
+  border: 0;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: black;
+}
+
+.Root[data-fullscreen] .Video {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+/* Keeps its height while nobody speaks, so the bar doesn't jump. */
+.CaptionLine {
+  box-sizing: content-box;
+  min-height: 1rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid light-dark(#0a0a0a, white);
+  text-align: center;
+}
+
+.Controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.Button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.Button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (hover: hover) {
+  .Button:hover {
+    background-color: light-dark(#f5f5f5, #262626);
+  }
+}
+
+.Button:active {
+  background-color: light-dark(#e5e5e5, #404040);
+}
+
+.Button:disabled {
+  opacity: 0.5;
+}
+
+.Button:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: -2px;
+}
+
+.VolumeSlider {
+  width: 4rem;
+  margin: 0 0.5rem;
+}
+
+/* Taller than the line inside it, so it's easy to press. */
+.VolumeSliderControl {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  touch-action: none;
+}
+
+.VolumeSliderTrack {
+  box-sizing: border-box;
+  width: 100%;
+  height: 0.5rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+}
+
+.VolumeSliderRange,
+.VolumeSliderThumb {
+  background-color: light-dark(#0a0a0a, white);
+}
+
+.VolumeSliderThumb {
+  width: 0.5rem;
+  height: 1rem;
+}
+
+.VolumeSliderThumb:has(:focus-visible) {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+/* Everything after the time goes to the right. */
+.TimeDisplay {
+  margin: 0 auto 0 0.5rem;
+  white-space: nowrap;
+}

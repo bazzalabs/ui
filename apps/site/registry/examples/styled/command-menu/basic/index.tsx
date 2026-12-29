@@ -8,12 +8,12 @@ import { CommandMenu } from '@/registry/ui/command-menu'
 export default function AppCommands() {
   return (
     // focus-start
-    <CommandMenu.Root hotkey="mod+k">
+    <CommandMenu.Root hotkey="mod+j">
       {/* focus-end */}
       <CommandMenu.Trigger render={<Button variant="outline" />}>
         Search commands
         <Kbd.Root
-          keys="mod+k"
+          keys="mod+j"
           className="flex gap-1 text-xs text-muted-foreground"
         />
       </CommandMenu.Trigger>

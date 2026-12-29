@@ -35,15 +35,15 @@ covers:
   - useSelectItemContext
 ---
 
-Select is a button that holds a value, such as the status of an issue. Its menu opens over the button, so the picked row covers the text it came from. Open this one and pick another status:
+Select is a button that holds a value, such as the status of an issue. Its menu opens over the button, so the picked item covers the text it came from. Open this one and pick another status:
 
 <Example name="select/basic" summary="A button that says In progress. It opens a list of five statuses, and shows the one you pick." />
 
-For a list long enough to type a name, use [Combobox](/docs/combobox). For rows that do something instead of being a value, use [Dropdown Menu](/docs/dropdown-menu).
+For a list long enough to type a name, use [Combobox](/docs/combobox). For items that do something instead of being a value, use [Dropdown Menu](/docs/dropdown-menu).
 
 ## Installation
 
-If this is your first menu, [Installation](/docs/installation) says what your project needs.
+If this is your first menu, [Get started](/docs/get-started) says what your project needs.
 
 <Install menu="select" />
 
@@ -84,24 +84,24 @@ export function StatusSelect() {
 ```
 
 - `Root` keeps the value, and knows whether the menu is open.
-- `Trigger` is the button. `render` swaps in [your own button](/docs/composition).
-- `Value` is the text of the picked row, inside the button.
+- `Trigger` is the button. `render` swaps in [your own button](/docs/menus/your-own-parts).
+- `Value` is the text of the picked item, inside the button.
 - `Portal` puts the menu at the end of the page, where nothing around the button can cut it off.
 - `Positioner` puts the menu over the button, or [beside it](#open-the-menu-below-the-button).
 - `Popup` is the box people see.
-- `Surface` keeps the search and the highlighted row.
-- `List` holds the rows.
-- `Item` is a row. Its `value` is what you get when it's picked.
-- `ItemLabel` is the name of the row.
-- `ItemIndicator` marks the picked row.
+- `Surface` keeps the search and the highlighted item.
+- `List` holds the items.
+- `Item` is one of them. Its `value` is what you get when it's picked.
+- `ItemLabel` is the item's name.
+- `ItemIndicator` marks the picked item.
 
 The rest you add when you need it. `Icon` goes in the button, `Input` above `List`, and groups inside it:
 
 | Parts | What they add |
 | --- | --- |
-| `Group`, `GroupLabel`, `Separator` | [Groups of rows, with a name or a line](/docs/menus/items#group-rows) |
+| `Group`, `GroupLabel`, `Separator` | [Groups of items, with a name or a line](/docs/menus/actions-and-links#group-items) |
 | `Input`, `Empty` | [A search field, and a text for no results](/docs/menus/search) |
-| `Icon`, `Arrow`, `Backdrop` | [A chevron in the button, an arrow to it, and a layer behind the menu](/docs/menus/styling-and-animation) |
+| `Icon`, `Arrow`, `Backdrop` | [A chevron in the button](/docs/menus/styling#add-a-chevron-to-the-button), [an arrow to it](/docs/menus/placement#add-an-arrow), and [a layer behind the menu](/docs/menus/styling#add-a-backdrop) |
 
 Select has no links, submenus, checkboxes or header. The [API reference](/docs/reference/select) has every prop of every part.
 
@@ -121,9 +121,9 @@ Keep the value in state with `value` and `onValueChange`, or let the menu keep i
 </Select.Root>
 ```
 
-`onValueChange` runs when the value changes. Picking the row that's already picked closes the menu and doesn't call it. `onSelect` on an `Item` runs on every pick.
+`onValueChange` runs when the value changes. Picking the item that's already picked closes the menu and doesn't call it. `onSelect` on an `Item` runs on every pick.
 
-A value can be a string, a number or [an object](/docs/menus/forms#use-objects-as-values). To send it with a form, give `Root` a [`name`](/docs/menus/forms).
+A value can be a string, a number or [an object](/docs/menus/forms#use-objects-as-values).
 
 ## Give each value a name
 
@@ -147,11 +147,11 @@ export function StatusSelect() {
 }
 ```
 
-An empty `ItemLabel` then fills in the name of its row. `keywords` are other words a [search](/docs/menus/search) finds the row by. Only the array has them.
+An empty `ItemLabel` then fills in the name of its item. `keywords` are other words a [search](/docs/menus/search) finds the item by. Only the array has them.
 
 If your values are numbers, use the object: `{ 1: 'Urgent', 2: 'High' }`. The array takes strings.
 
-**Without `items`, the button shows the value itself, `in-progress`.** The rows aren't on the page before the menu opens, so the button can't read a name from them. Leave `items` out only when the values read well as they are.
+**Without `items`, the button shows the value itself, `in-progress`.** The items aren't on the page before the menu opens, so the button can't read a name from them. Leave `items` out only when the values read well as they are.
 
 You can also write the name in the `ItemLabel`. If you put an icon in there with it, tell the menu the name with `textValue` on the `Item`.
 
@@ -169,11 +169,11 @@ Before anyone picks, the button says “Select...”. Write your own text with `
 
 ## Let people clear it
 
-Add a row whose value is `null`. Pick “No assignee” here to clear the button:
+Add an item whose value is `null`. Pick “No assignee” here to clear the button:
 
 <Example name="select/assignee" summary="A button that says Hana Suzuki. Its list starts with No assignee, then three people." />
 
-That row's name is the placeholder too, so you write it once:
+That item's name is the placeholder too, so you write it once:
 
 ```tsx title="src/assignee-select.tsx"
 const people = [
@@ -187,13 +187,30 @@ Picking it calls `onValueChange` with `null`, which the type leaves out. Keep `n
 
 ## Pick several
 
-With `multiple`, a click checks a row or takes it off, and the menu stays open. Add a label here:
+With `multiple`, a click checks an item or takes it off, and the menu stays open. Add a label here:
 
 <Example name="select/labels" summary="A button with three coloured dots that says 3 labels. It opens a list of five labels, three of them checked." />
 
-The props have other names then: `values`, `defaultValues` and `onValuesChange`, all with an array. [Forms](/docs/menus/forms#pick-several) shows them. A `null` row takes everything off.
+The props have other names then: `values`, `defaultValues` and `onValuesChange`, all with an array. [Values and forms](/docs/menus/forms#pick-several) shows them. A `null` item takes everything off.
 
 The button shows up to two names, such as “Bug, Docs”. From three on it says “3 selected”.
+
+## Use it in a form
+
+Give `Root` a `name`, and its value goes out with the form, like that of any field:
+
+```tsx title="src/new-issue.tsx"
+<form action="/issues" method="post">
+  <Select.Root name="priority" items={{ high: 'High', low: 'Low' }}>
+    <Select.Trigger aria-label="Priority">
+      <Select.Value />
+    </Select.Trigger>
+  </Select.Root>
+  <button type="submit">Create issue</button>
+</form>
+```
+
+[Values and forms](/docs/menus/forms) shows how to require a value, and how to add a label and an error.
 
 ## Write the button's text yourself
 
@@ -236,9 +253,9 @@ Set `alignItemWithTrigger` to `false` when the menu shouldn't cover the button:
 
 A menu that does cover the button closes when the window changes size.
 
-## Mark the picked row
+## Mark the picked item
 
-`ItemIndicator` is on the page only in the picked row. `keepMounted` keeps its box in every row, so the names stay lined up, with what you put in it still only in the picked one. To draw both states, use `forceMount` with a function:
+`ItemIndicator` is on the page only in the picked item. `keepMounted` keeps its box in every item, so the names stay lined up, with what you put in it still only in the picked one. To draw both states, use `forceMount` with a function:
 
 ```tsx title="src/status-select.tsx"
 <Select.ItemIndicator forceMount>
@@ -250,7 +267,7 @@ A menu that does cover the button closes when the window changes size.
 The styled `ItemIndicator` has a tick and `keepMounted` already.
 </Styled>
 
-A component of your own reads its row with `useSelectItemContext`, and the whole Select with `useSelectContext`. This one counts what's picked:
+A component of your own reads its item with `useSelectItemContext`, and the whole Select with `useSelectContext`. This one counts what's picked:
 
 ```tsx title="src/picked-count.tsx"
 import { useSelectContext } from '@bazza-ui/react/select'
@@ -273,17 +290,17 @@ export function PickedCount() {
 
 ## Keyboard
 
-<kbd>Enter</kbd> and <kbd>Space</kbd> open the menu from its button, with the picked row highlighted. <kbd>Enter</kbd> picks a row, and <kbd>Esc</kbd> closes the menu without a change.
+<kbd>Enter</kbd> and <kbd>Space</kbd> open the menu from its button, with the picked item highlighted. <kbd>Enter</kbd> picks an item, and <kbd>Esc</kbd> closes the menu without a change.
 
-Two keys of a native `<select>` do nothing here. The arrow keys don't open the menu, and typing a letter doesn't jump to a row. For a long list, add an `Input`.
+Two keys of a native `<select>` do nothing here. The arrow keys don't open the menu, and typing a letter doesn't jump to an item. For a long list, add an `Input`.
 
-[Keyboard](/docs/menus/keyboard) has the keys for moving through the rows.
+[Keyboard and focus](/docs/menus/keyboard) has the keys for moving through the items.
 
 ## Guides
 
-What Select shares with the other menus has a guide of its own. Besides the ones above:
+These guides cover what it shares with other menus:
 
-- [Forms](/docs/menus/forms): send the value, ask for an answer, and add a label and an error.
-- [Opening and closing](/docs/menus/opening-and-closing): run code when the menu closes, or stop it from closing.
-- [Large lists](/docs/menus/large-lists): keep a list with thousands of rows fast.
-- [Accessibility](/docs/menus/accessibility): what a screen reader hears.
+- **Items**: [Actions and links](/docs/menus/actions-and-links).
+- **Search and data**: [Search](/docs/menus/search) and [Large lists](/docs/menus/large-lists).
+- **Behaviour**: [Opening and closing](/docs/menus/opening-and-closing), [Placement](/docs/menus/placement), [Keyboard and focus](/docs/menus/keyboard), [Accessibility](/docs/menus/accessibility) and [Values and forms](/docs/menus/forms).
+- **Customize**: [Styling](/docs/menus/styling) and [Your own parts](/docs/menus/your-own-parts).

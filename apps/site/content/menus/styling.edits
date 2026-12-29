@@ -1,0 +1,270 @@
+
+@ dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox
+- shows in every Dropdown Menu of your app
++ shows in every $Menu of your app
+
+@ context-menu, suggestion-menu
+- **Most parts of the styled Dropdown Menu, Command Menu and Select ignore a `className` function**, without an error. Use an attribute there. A `style` function works in all six.
+- 
+- The styled `List` has no `render`, except in Select and Combobox.
++ The styled `List` has no `render`.
+
+@ combobox
+- <Styled>
+- **Most parts of the styled Dropdown Menu, Command Menu and Select ignore a `className` function**, without an error. Use an attribute there. A `style` function works in all six.
+- 
+- The styled `List` has no `render`, except in Select and Combobox.
+- </Styled>
+
+@ dropdown-menu, command-menu
+- The styled `List` has no `render`, except in Select and Combobox.
++ The styled `List` has no `render`.
+
+@ select
+- The styled `List` has no `render`, except in Select and Combobox.
+
+@ dropdown-menu, command-menu, select
+- **Most parts of the styled Dropdown Menu, Command Menu and Select ignore a `className` function**, without an error. Use an attribute there. A `style` function works in all six.
++ **Most of the styled parts ignore a `className` function**, without an error. Use an attribute there. A `style` function works.
+
+@ dropdown-menu, context-menu, command-menu, suggestion-menu
+- | `data-selected` | `Item` in Select and Combobox, and its `ItemIndicator` | It's the picked value |
+
+@ dropdown-menu, context-menu, suggestion-menu, select, combobox
+- Command Menu is a dialog in the middle of the screen, so it has no `Positioner` and only `--row-width`.
+
+@ command-menu
+- | `data-checked`, `data-unchecked` | `CheckboxItem`, `RadioItem` and their indicators | It's on or off |
++ | `data-checked`, `data-unchecked` | `CheckboxItem` and its indicator | It's on or off |
+- | `data-popup-open` | `Trigger`, `SubmenuTrigger` | What it opens is open |
+- | `data-side`, `data-align` | `Popup`, `Positioner`, `Arrow` | The menu is on that side |
+
+- needs a `z-index` on its `Positioner`.
++ needs a `z-index` on its `Backdrop` and its `Popup`.
+- The menu measures the room it has, and tells you in CSS variables:
+~
+- `--row-width` is there because a search hides items. Without it, the menu would get narrower as you type.
+- 
+- Command Menu is a dialog in the middle of the screen, so it has no `Positioner` and only `--row-width`.
++ `--row-width` is the width of the widest item there has been, on `Popup` and all in it. It's there because a search hides items. Without it, a menu that fits its items would get narrower as people type:
++ 
++ ```css title="src/menu.module.css"
++ .popup {
++   width: max(var(--row-width, 0px), 400px);
++ }
++ ```
+
+@ context-menu, suggestion-menu
+- This makes a menu at least as wide as its button:
+~
+- `--row-width` is there because
++ `--row-width` is there because
+
+@ context-menu
+- | The size of the button or field |
++ | The size of what it opens at |
+
+@ suggestion-menu
+- | `data-checked`, `data-unchecked` | `CheckboxItem`, `RadioItem` and their indicators | It's on or off |
+
+- | `data-popup-open` | `Trigger`, `SubmenuTrigger` | What it opens is open |
+
+- | `Popup`, `Backdrop` | The menu is opening or closing |
++ | `Popup` | The menu is opening or closing |
+- | The size of the button or field |
++ | The size of the “@” |
+
+@ select, combobox
+- | `data-checked`, `data-unchecked` | `CheckboxItem`, `RadioItem` and their indicators | It's on or off |
+
+- | `data-selected` | `Item` in Select and Combobox, and its `ItemIndicator` | It's the picked value |
++ | `data-selected` | `Item` and its `ItemIndicator` | It's the picked value |
+- | `--tree-depth` | `TreeItem`, `TreeConnector` | How deep the item is in a [tree](/docs/menus/trees) |
+
+- <DropdownMenu.Item className="text-red-600">Delete</DropdownMenu.Item>
++ <DropdownMenu.Item value="urgent" className="text-red-600">
++   Urgent
++ </DropdownMenu.Item>
+- <DropdownMenu.Item
+-   style={({ highlighted }) => ({ fontWeight: highlighted ? 600 : 400 })}
+- >
+-   Archive
+- </DropdownMenu.Item>
++ <DropdownMenu.Item
++   value="urgent"
++   style={({ highlighted }) => ({ fontWeight: highlighted ? 600 : 400 })}
++ >
++   Urgent
++ </DropdownMenu.Item>
+
+@ select
+- | `data-popup-open` | `Trigger`, `SubmenuTrigger` | What it opens is open |
++ | `data-popup-open` | `Trigger` | The menu is open |
+- | The size of the button or field |
++ | The size of the button |
+
+@ combobox
+- | `data-popup-open` | `Trigger`, `SubmenuTrigger` | What it opens is open |
++ | `data-popup-open` | `Icon` | The menu is open |
+- | The size of the button or field |
++ | The size of the field |
+- This makes a menu at least as wide as its button:
++ This makes a menu at least as wide as its field:
+
+? add-a-chevron-to-the-button | Trigger | button | suggestion-menu
+? add-a-chevron-to-the-button | Submenu, Loading | button | context-menu
+? add-scroll-arrows | ScrollDownArrow | scroll arrows
+? add-a-backdrop | Backdrop | backdrop
+
+@ dropdown-menu, context-menu, suggestion-menu, select, combobox
+-  Command Menu has no button, so leave that line out there.
+
+-  All menus have them but Command Menu.
+
+@ dropdown-menu, select
+- In a [Combobox](/docs/combobox), a click on it opens the list.
+
+@ dropdown-menu, context-menu, select, combobox
+- 
+- The styled Command Menu has a `Backdrop` already, without a colour: give it one with `className`. In a Command Menu, a click on it closes the menu. Suggestion Menu has none.
+
+@ command-menu
+- `Item`, `CheckboxItem`, `SubmenuTrigger` and the other kinds
++ `Item`, `CheckboxItem`, `SubpageTrigger` and the other kinds
+- In a [Combobox](/docs/combobox), a click on it opens the list.
+
+- The list is as wide as its widest item, from 200 to 500 pixels. It's up to 342 pixels high, or 320 in a Suggestion Menu. In a Command Menu it's 420, or 60% of the window if that's less.
++ The menu is 640 pixels wide, and its list up to 420 pixels high, or 60% of the window if that's less.
+- For another width, put a class on `List`, such as `w-80`.
++ For another width, put a class on `Popup`, such as `w-120`.
+- A list has no height of its own, so a long one runs off the screen. Limit it, and let it scroll:
+- 
+- ```css title="src/menu.module.css"
+- .list {
+-   width: max(var(--row-width, 0px), 200px);
+-   max-height: min(340px, var(--available-height));
++ A list has no height of its own, so a long one runs off the screen. Limit it, and let it scroll:
++ 
++ ```css title="src/menu.module.css"
++ .list {
++   max-height: min(420px, 60vh);
+-   transform-origin: var(--transform-origin);
+
+- The menu stays on the page until the transition is over. `--transform-origin` makes it grow from its button. Command Menu has no button, so leave that line out there.
++ The menu stays on the page until the transition is over.
+- Submenus open and close as the highlight moves along the items. An animation there feels slow, so leave them out with `.popup:not([data-submenu])`.
+
+- Put it in the `Portal`, before the `Positioner`:
++ Put it in the `Portal`, before the `Popup`:
+-   <DropdownMenu.Positioner>…</DropdownMenu.Positioner>
++   <DropdownMenu.Popup>…</DropdownMenu.Popup>
+- Clicks go through it, so it's only for the eye. What stops them is [`modal`](/docs/menus/opening-and-closing#scroll-and-click-the-page-behind-it), which most menus are from the start.
+- 
+- A submenu can have a `Backdrop` of its own. It shows once someone is in the submenu. Set `showOn` to `"open"` to show it as soon as the submenu opens.
+- 
+- The styled Command Menu has a `Backdrop` already, without a colour: give it one with `className`. In a Command Menu, a click on it closes the menu. Suggestion Menu has none.
++ A click on it closes the menu. The styled one covers the page already, without a colour: give it one with `className`.
+
+@ suggestion-menu
+- `Item`, `CheckboxItem`, `SubmenuTrigger` and the other kinds
++ `Item`, `LinkItem` and `TreeItem`
+- The list is as wide as its widest item, from 200 to 500 pixels. It's up to 342 pixels high, or 320 in a Suggestion Menu. In a Command Menu it's 420, or 60% of the window if that's less.
++ The menu is 256 pixels wide, and its list up to 320 pixels high.
+- For another width, put a class on `List`, such as `w-80`.
++ For another width, put a class on `Popup`, such as `w-80`.
+- makes it grow from its button.
++ makes it grow from the “@”.
+
+@ context-menu
+- makes it grow from its button.
++ makes it grow from the pointer.
+
+@ select, combobox
+- `Item`, `CheckboxItem`, `SubmenuTrigger` and the other kinds can share one rule:
++ An item is a single element, and has `data-highlighted` while the pointer or the arrow keys are on it:
+- For another width, put a class on `List`, such as `w-80`.
++ For another width, put a class on `Popup`, such as `w-80`.
+
+@ select
+- The list is as wide as its widest item, from 200 to 500 pixels. It's up to 342 pixels high, or 320 in a Suggestion Menu. In a Command Menu it's 420, or 60% of the window if that's less.
++ The menu is from 200 to 500 pixels wide, and its list up to 342 pixels high.
+
+@ combobox
+- ## Add a chevron to the button
+- 
+- A chevron tells people that a button opens something. Put yours in an `Icon`, in the `Trigger`:
++ ## Add a chevron to the field
++ 
++ A chevron tells people that the field has a list. Put yours in an `Icon`, next to the `Input`:
+- <DropdownMenu.Trigger>
+-   Issue actions
+-   <DropdownMenu.Icon className="chevron">⌄</DropdownMenu.Icon>
+- </DropdownMenu.Trigger>
++ <Combobox.InputWrapper>
++   <Combobox.Input aria-label="Assignee" />
++   <Combobox.Icon className="chevron">⌄</Combobox.Icon>
++ </Combobox.InputWrapper>
+- In a [Combobox](/docs/combobox), a click on it opens the list.
++ A click on it opens the list.
+- The list is as wide as its widest item, from 200 to 500 pixels. It's up to 342 pixels high, or 320 in a Suggestion Menu. In a Command Menu it's 420, or 60% of the window if that's less.
++ The menu is as wide as its field, from 200 to 500 pixels, and its list is up to 342 pixels high.
+- makes it grow from its button.
++ makes it grow from its field.
+- Clicks go through it, so it's only for the eye. What stops them is [`modal`](/docs/menus/opening-and-closing#scroll-and-click-the-page-behind-it), which most menus are from the start.
++ Clicks go through it, so it's only for the eye. What stops them is [`modal`](/docs/menus/opening-and-closing#scroll-and-click-the-page-behind-it).
+
+@ suggestion-menu, select, combobox
+- Submenus open and close as the highlight moves along the items. An animation there feels slow, so leave them out with `.popup:not([data-submenu])`.
+
+@ select, combobox
+- A submenu can have a `Backdrop` of its own. It shows once someone is in the submenu. Set `showOn` to `"open"` to show it as soon as the submenu opens.
+
+@ dropdown-menu, context-menu, select
+- , which most menus are from the start.
++ , which it is from the start.
+
+@ select
+- <DropdownMenu.List remeasureDependencies={[view]}>
+-   <DropdownMenu.Item value="view">Showing {view}</DropdownMenu.Item>
++ <DropdownMenu.List remeasureDependencies={[view]}>
++   <DropdownMenu.Item value="view">Showing {view}</DropdownMenu.Item>
+
+@ suggestion-menu
+- With a search field on top, the upper arrow would cover it. Wrap the `List` and the arrows in a `<div>` with `position: relative`.
+
+@ dropdown-menu, context-menu
+- The list is as wide as its widest item, from 200 to 500 pixels. It's up to 342 pixels high, or 320 in a Suggestion Menu. In a Command Menu it's 420, or 60% of the window if that's less.
++ The list is as wide as its widest item, from 200 to 500 pixels, and up to 342 pixels high.
+
+@ command-menu, suggestion-menu, select, combobox
+-  With [`virtualized`](/docs/menus/large-lists), only pixels work.
+
+-  A `virtualized` list doesn't fill it in.
+
+@ context-menu
+- Highlight Delete in this menu:
++ Right-click this issue and highlight Delete:
+- <Example name="dropdown-menu/danger-row" summary="A menu with
++ <Example name="dropdown-menu/danger-row" summary="An issue in a box. A right-click on it opens a menu with
+- <Example name="dropdown-menu/role-menu" summary="A menu to pick a role.
++ <Example name="dropdown-menu/role-menu" summary="A person in a box. A right-click on it opens a menu to pick their role.
+
+@ command-menu
+- <Example name="dropdown-menu/danger-row" summary="A menu
++ <Example name="dropdown-menu/danger-row" summary="A Command Menu
+- <Example name="dropdown-menu/role-menu" summary="A menu
++ <Example name="dropdown-menu/role-menu" summary="A Command Menu
+
+@ suggestion-menu
+- Highlight Delete in this menu:
++ Type “/” here and highlight Delete:
+- <Example name="dropdown-menu/danger-row" summary="A menu with
++ <Example name="dropdown-menu/danger-row" summary="A comment field. A “/” in it opens a menu with
+- <Example name="dropdown-menu/role-menu" summary="A menu to pick a role. Each item has a name with a line under it that says what the role can do.
++ <Example name="dropdown-menu/role-menu" summary="A comment field. An “@” in it opens a list of three people, each with a line under the name that says what they do.
+
+@ select, combobox
+- Highlight Delete in this menu:
++ Highlight Urgent in this menu:
+- <Example name="dropdown-menu/danger-row" summary="A menu with Archive and Delete. Delete is red, and white on red while it's highlighted.
++ <Example name="dropdown-menu/danger-row" summary="A menu of four priorities. Urgent is red, and white on red while it's highlighted.

@@ -1,0 +1,153 @@
+@ dropdown-menu, context-menu, command-menu
+-  In Select and Combobox, every item is an `option` with `aria-selected`.
+
+- Some changes happen away from the highlighted item. The menu says these out loud, politely, after what's being read:
+- 
+- - In Dropdown Menu, Context Menu and Command Menu, checking a [range](/docs/menus/checkboxes-and-radios#select-a-range) says how many items changed, such as “3 items checked”.
+- - In Suggestion Menu, typing says how many results there are, and the first of them.
+- 
+- Both are in English. Say them in your own language with `getAriaSelectionText`, or `getAriaResultsText` in [Suggestion Menu](/docs/suggestion-menu):
++ Checking a [range](/docs/menus/checkboxes-and-radios#select-a-range) changes items away from the highlighted one. The menu says how many out loud, such as “3 items checked”. Say it in your own language with `getAriaSelectionText`:
+- **The other menus don't announce the number of results**, and none of them says that items are loading or that nothing matched.
++ **Nothing announces the number of results**, that items are loading, or that nothing matched.
+
+@ dropdown-menu
+- | `Trigger` | `button`, with `aria-haspopup="dialog"`. In Select, `combobox` with `aria-haspopup="listbox"`. In Context Menu, none |
+- | `Popup` | `dialog`. In Suggestion Menu, `presentation` |
++ | `Trigger` | `button`, with `aria-haspopup="dialog"` |
++ | `Popup` | `dialog` |
+
+@ context-menu
+- Four things need a name that only you know:
+- 
+- - **The button.** If it has only an icon, set `aria-label` on the `Trigger`.
++ Three things need a name that only you know:
++ 
+-   <DropdownMenu.Trigger aria-label="Issue actions">⋯</DropdownMenu.Trigger>
++   <DropdownMenu.Trigger>{issue.title}</DropdownMenu.Trigger>
+- | `Trigger` | `button`, with `aria-haspopup="dialog"`. In Select, `combobox` with `aria-haspopup="listbox"`. In Context Menu, none |
+- | `Popup` | `dialog`. In Suggestion Menu, `presentation` |
++ | `Trigger` | None |
++ | `Popup` | `dialog` |
+
+@ command-menu
+- | `Trigger` | `button`, with `aria-haspopup="dialog"`. In Select, `combobox` with `aria-haspopup="listbox"`. In Context Menu, none |
+- | `Popup` | `dialog`. In Suggestion Menu, `presentation` |
++ | `Trigger` | `button`, with `aria-haspopup="dialog"` |
++ | `Popup` | `dialog` |
+- | `Item`, `LinkItem`, `TreeItem`, `SubpageBackItem` | `option` |
++ | `Item`, `LinkItem`, `SubpageBackItem` | `option` |
+- | `RadioItem` | `menuitemradio`, with `aria-checked` |
+
+- | `SubmenuTrigger`, `SubpageTrigger` | `menuitem`,
++ | `SubpageTrigger` | `menuitem`,
+- `CheckboxGroup` and `RadioGroup` have a `label` too.
++ `CheckboxGroup` has a `label` too.
+
+@ suggestion-menu
+- Four things need a name that only you know:
+~
+- Here they are in one menu:
+- 
+- ```tsx title="src/issue-menu.tsx"
++ Two things need a name that only you know:
++ 
++ - **The text field.** It's yours, so give it a label as you would any other.
++ - **The list.** It's called “Suggestions”, or “Menu” if its items come from [data](/docs/menus/items-from-data). Set `label` on `List`:
++ 
++ ```tsx title="src/comment-field.tsx"
+- <DropdownMenu.Root>
+-   <DropdownMenu.Trigger aria-label="Issue actions">⋯</DropdownMenu.Trigger>
+~
+-   </DropdownMenu.Portal>
+- </DropdownMenu.Root>
++ <DropdownMenu.List label="People">…</DropdownMenu.List>
+- | `Trigger` | `button`, with `aria-haspopup="dialog"`. In Select, `combobox` with `aria-haspopup="listbox"`. In Context Menu, none |
+- | `Popup` | `dialog`. In Suggestion Menu, `presentation` |
+- | `Input` | `combobox` |
++ | `Popup` | `presentation` |
+- | `Item`, `LinkItem`, `TreeItem`, `SubpageBackItem` | `option` |
+- | `CheckboxItem` | `menuitemcheckbox`, with `aria-checked` |
+- | `RadioItem` | `menuitemradio`, with `aria-checked` |
+- | `SubmenuTrigger`, `SubpageTrigger` | `menuitem`, with `aria-haspopup="menu"` |
++ | `Item`, `LinkItem`, `TreeItem` | `option` |
+- **A checkbox item in a `listbox` isn't something the ARIA rules allow**, so a checker such as axe may report it. In Select and Combobox, every item is an `option` with `aria-selected`.
+
+- The search field or the list has focus,
++ Your text field has focus,
+- `CheckboxGroup` and `RadioGroup` have a `label` too. A disabled item
++ A disabled item
+- Some changes happen away from the highlighted item. The menu says these out loud, politely, after what's being read:
+~
+- **The other menus don't announce the number of results**, and none of them says that items are loading or that nothing matched. If people need to know, add a live region of your own beside the `List`.
++ While people type, the menu says how many results there are, and the first of them. It says so in English: [write that sentence yourself](/docs/suggestion-menu#say-the-results-in-your-language) for another language.
++ 
++ **Nothing says that items are loading.** If people need to know, add a live region of your own beside your field.
+
+@ select
+- | `Trigger` | `button`, with `aria-haspopup="dialog"`. In Select, `combobox` with `aria-haspopup="listbox"`. In Context Menu, none |
+- | `Popup` | `dialog`. In Suggestion Menu, `presentation` |
++ | `Trigger` | `combobox`, with `aria-haspopup="listbox"` |
++ | `Popup` | `dialog` |
+-   <DropdownMenu.Trigger aria-label="Issue actions">⋯</DropdownMenu.Trigger>
++   <DropdownMenu.Trigger aria-label="Status">
++     <DropdownMenu.Value />
++   </DropdownMenu.Trigger>
+-       <DropdownMenu.Popup aria-label="Issue actions">
++       <DropdownMenu.Popup aria-label="Status">
+-           <DropdownMenu.Input aria-label="Find an action" />
++           <DropdownMenu.Input aria-label="Find a status" />
+-           <DropdownMenu.List label="Actions">
++           <DropdownMenu.List label="Statuses">
+- - **The button.** If it has only an icon, set `aria-label` on the `Trigger`.
++ - **The button.** It shows a value, and nothing says what the value is of. Set `aria-label` on the `Trigger`, or [tie a label to it](/docs/menus/forms#add-a-label-and-an-error).
+
+@ combobox
+- Four things need a name that only you know:
++ Three things need a name that only you know:
+- - **The button.** If it has only an icon, set `aria-label` on the `Trigger`.
+- - **The list.**
++ - **The field.** Set `aria-label` on the `Input`, or [tie a label to it](/docs/menus/forms#add-a-label-and-an-error).
++ - **The list.**
+- - **The search field.** It goes by its placeholder. Set `aria-label` on the `Input` if that isn't a good name.
+
+- <DropdownMenu.Root>
+-   <DropdownMenu.Trigger aria-label="Issue actions">⋯</DropdownMenu.Trigger>
++ <DropdownMenu.Root>
++   <DropdownMenu.Trigger>Assignee</DropdownMenu.Trigger>
+-       <DropdownMenu.Popup aria-label="Issue actions">
++       <DropdownMenu.Popup aria-label="Assignee">
+-           <DropdownMenu.List label="Actions">
++           <DropdownMenu.List label="People">
+- | `Trigger` | `button`, with `aria-haspopup="dialog"`. In Select, `combobox` with `aria-haspopup="listbox"`. In Context Menu, none |
+- | `Popup` | `dialog`. In Suggestion Menu, `presentation` |
++ | `Popup` | `dialog` |
+- The search field or the list has focus,
++ The field has focus,
+
+@ select, combobox
+- , or “Menu” if its items come from [data](/docs/menus/items-from-data). Set `label` on `List`.
++ . Set `label` on `List`.
+- | `Item`, `LinkItem`, `TreeItem`, `SubpageBackItem` | `option` |
+- | `CheckboxItem` | `menuitemcheckbox`, with `aria-checked` |
+- | `RadioItem` | `menuitemradio`, with `aria-checked` |
+- | `SubmenuTrigger`, `SubpageTrigger` | `menuitem`, with `aria-haspopup="menu"` |
++ | `Item` | `option`, with `aria-selected` |
+- A menu is a list of options with a search, more than the kind of menu a desktop program has. That's why the list is a `listbox`, and an `Item` an `option`.
+- 
+- **A checkbox item in a `listbox` isn't something the ARIA rules allow**, so a checker such as axe may report it. In Select and Combobox, every item is an `option` with `aria-selected`.
+
+- <DropdownMenu.Group label="Danger zone">
+-   <DropdownMenu.Item>Delete</DropdownMenu.Item>
+- </DropdownMenu.Group>
++ <DropdownMenu.Group label="Closed">
++   <DropdownMenu.Item value="done">Done</DropdownMenu.Item>
++ </DropdownMenu.Group>
+- `CheckboxGroup` and `RadioGroup` have a `label` too. A disabled item has `aria-disabled`, and a `LinkItem` is read as an option, not as a link.
++ A disabled item has `aria-disabled`.
+- Some changes happen away from the highlighted item. The menu says these out loud, politely, after what's being read:
+~
+- **The other menus don't announce the number of results**, and none of them says that items are loading or that nothing matched.
++ **Nothing announces the number of results**, or that nothing matched.
+- - A colour alone doesn't mark a dangerous item. Say it in words, such as “Delete issue”.
++ - A colour alone doesn't tell two items apart. Say it in words too.

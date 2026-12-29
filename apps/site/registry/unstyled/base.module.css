@@ -314,13 +314,17 @@
   color: light-dark(#737373, #a3a3a3);
 }
 
+/* A line for each level above the item */
 .TreeConnector {
-  box-sizing: border-box;
   flex: none;
   align-self: stretch;
   width: calc(var(--tree-depth) * 1rem - 0.5rem);
   margin: -0.5rem 0 -0.5rem 0.5rem;
-  border-left: 1px solid;
+  background: repeating-linear-gradient(
+    to right,
+    currentcolor 0 1px,
+    transparent 1px 1rem
+  );
   opacity: 0.4;
 }
 
@@ -477,4 +481,95 @@
 /* for: bg-rose-500 */
 .Rose {
   background-color: #f43f5e;
+}
+
+/* for: text-red-600 data-highlighted:text-white data-highlighted:before:bg-red-600 */
+.Danger:not([data-highlighted]) {
+  color: #dc2626;
+}
+
+.Danger[data-highlighted]::before {
+  background-color: #dc2626;
+}
+
+/* for: transition-[opacity,translate] data-starting-style:-translate-y-2 data-ending-style:-translate-y-2 motion-reduce:translate-none */
+.SlideIn:not([data-submenu]) {
+  transition:
+    translate 100ms ease-out,
+    opacity 100ms ease-out;
+}
+
+.SlideIn[data-starting-style]:not([data-submenu]),
+.SlideIn[data-ending-style]:not([data-submenu]) {
+  translate: 0 -0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .SlideIn[data-starting-style]:not([data-submenu]),
+  .SlideIn[data-ending-style]:not([data-submenu]) {
+    translate: none;
+  }
+}
+
+/* for: h-auto py-2 */
+.TwoLines {
+  padding: 0.5rem 1rem;
+}
+
+/* for: flex flex-col gap-0.5 */
+.Lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+/* for: text-xs opacity-60 */
+.Description {
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+/* A dialog the menu opens */
+
+/* for: fixed inset-0 z-50 bg-black/50 */
+.DialogBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgb(0 0 0 / 50%);
+}
+
+/* for: fixed top-1/2 left-1/2 z-50 flex w-80 -translate-1/2 flex-col gap-4 rounded-lg border bg-background p-6 */
+.Dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 20rem;
+  padding: 1.5rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+  color: light-dark(#0a0a0a, white);
+  translate: -50% -50%;
+}
+
+/* for: font-medium */
+.DialogTitle {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* for: rounded-md border px-3 py-1.5 text-sm */
+.DialogInput {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
 }

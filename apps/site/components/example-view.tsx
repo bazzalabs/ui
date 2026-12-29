@@ -32,7 +32,7 @@ function componentOf(look: Look, name: string) {
 }
 
 /** Whether an element has been within half a screen of the window. Stays true from then on. */
-function useNear(element: RefObject<HTMLElement | null>): boolean {
+export function useNear(element: RefObject<HTMLElement | null>): boolean {
   const [near, setNear] = useState(false)
   useEffect(() => {
     if (!element.current) return
@@ -50,54 +50,62 @@ function useNear(element: RefObject<HTMLElement | null>): boolean {
   return near
 }
 
-interface ExampleViewProps {
+interface PreviewProps {
   readonly name: string
-  readonly label: string
   /** The looks it's made in, or just `styled` when it's in no menu's two. */
   readonly looks: readonly Look[]
   readonly height?: string
-  /** Its code. */
-  readonly children: ReactNode
 }
 
-/** The example itself, above its code. Loads as a reader comes near. */
-export function ExampleView({
-  name,
-  label,
-  looks,
-  height,
-  children,
-}: ExampleViewProps) {
+/** The example itself. Loads as a reader comes near. */
+function Preview({ name, looks, height }: PreviewProps) {
   const preview = useRef<HTMLDivElement>(null)
   const near = useNear(preview)
   const chosen = useLook()
   const look = looks.includes(chosen) ? chosen : 'styled'
   const Component = componentOf(look, name)
   return (
-    <section className="example" aria-label={label}>
-      <div
-        ref={preview}
-        className="preview example-preview"
-        style={{ minBlockSize: height }}
-      >
-        {near && (
-          <Queries>
-            <Suspense>
-              <Component />
-            </Suspense>
-          </Queries>
-        )}
-      </div>
-      {children}
-    </section>
+    <div
+      ref={preview}
+      className="preview example-preview"
+      style={{ minBlockSize: height }}
+    >
+      {near && (
+        <Queries>
+          <Suspense
+            fallback={<p className="example-loading">Loading the example…</p>}
+          >
+            <Component />
+          </Suspense>
+        </Queries>
+      )}
+    </div>
   )
 }
+
+interface ExampleViewProps extends PreviewProps {
+  readonly label: string
+  /** Its code. */
+  readonly children?: ReactNode
+}
+
+/** The example, and its code under it. */
+export const ExampleView = ({
+  label,
+  children,
+  ...preview
+}: ExampleViewProps) => (
+  <section className="example" aria-label={label}>
+    <Preview {...preview} />
+    {children}
+  </section>
+)
 
 interface ExampleCodeProps {
   readonly files: readonly { readonly name: string; readonly code: ReactNode }[]
 }
 
-/** The code of an example: its focused lines, until a reader opens the rest. */
+/** The code of an example: its focused lines until a reader opens the rest. */
 export function ExampleCode({ files }: ExampleCodeProps) {
   const [open, setOpen] = useState(false)
   const [file, setFile] = useState(files[0]?.name)

@@ -23,8 +23,9 @@ export function ThemeSwitch() {
       pressed={hydrated && resolvedTheme === 'dark'}
       onPressedChange={(dark) => setTheme(dark ? 'dark' : 'light')}
     >
-      <Icon name="sun" className="dark:hidden" />
-      <Icon name="moon" className="hidden dark:block" />
+      {/* By the page's theme: the landing page's header is dark over its dark band in either one. */}
+      <Icon name="sun" className="[:root.dark_&]:hidden" />
+      <Icon name="moon" className="hidden [:root.dark_&]:block" />
     </Toggle>
   )
 }

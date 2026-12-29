@@ -1,0 +1,113 @@
+---
+title: Get started
+summary: Add your first menu to a React app.
+kind: tutorial
+covers: []
+---
+
+You'll add a Dropdown Menu to your app and open it. The other menus install the same way.
+
+First pick one of two forms, with the switch at the top of this page:
+
+- **Styled**: the shadcn CLI copies the menu into your project as a file. It's written with Tailwind, and it's yours to change.
+- **Unstyled**: you install a package that has no CSS. You write the styles, with whatever you use for CSS.
+
+Both have the same parts, nested the same way. To move to the other one later, you change the import and the looks.
+
+## Check your project
+
+<Styled>
+You need React 18 or later, and a project set up with [shadcn/ui](https://ui.shadcn.com/docs/installation) and Tailwind CSS 4. The menu uses shadcn's colours, such as `popover` and `accent`, so it matches the components you already have.
+</Styled>
+
+<Unstyled>
+You need React 18 or later. Nothing else.
+</Unstyled>
+
+## Add the menu
+
+<Install menu="dropdown-menu" />
+
+<Styled>
+The command also adds the files this menu needs: `menu-shared.tsx`, `menu-virtualized-list.tsx` and shadcn's `checkbox.tsx`. The behaviour comes from the `@bazza-ui/react` package, so updating that package never touches your styles.
+</Styled>
+
+<Unstyled>
+All six menus are in this package. Each has its own import, such as `@bazza-ui/react/select`, and your app only ships the ones you use.
+</Unstyled>
+
+## Put it on a page
+
+Make a file for your menu, with a button and a few items:
+
+```tsx title="src/issue-menu.tsx"
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function IssueMenu() {
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Positioner>
+          <DropdownMenu.Popup>
+            <DropdownMenu.Surface>
+              <DropdownMenu.List>
+                <DropdownMenu.Item onSelect={() => alert('Duplicated')}>
+                  Duplicate
+                </DropdownMenu.Item>
+                <DropdownMenu.Item onSelect={() => alert('Archived')}>
+                  Archive
+                </DropdownMenu.Item>
+              </DropdownMenu.List>
+            </DropdownMenu.Surface>
+          </DropdownMenu.Popup>
+        </DropdownMenu.Positioner>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  )
+}
+```
+
+Click the button, or press <kbd>Enter</kbd> on it. The arrow keys move between the items, and <kbd>Enter</kbd> picks one.
+
+## Style the menu
+
+<Styled>
+The menu already has its colours, its highlighted item and a short fade. To change them, open `components/ui/dropdown-menu-preview.tsx` and edit the classes.
+</Styled>
+
+<Unstyled>
+The menu works now, but you can't see which item is highlighted. Put `className="popup"` on `Popup` and `className="item"` on each `Item`, then style them:
+
+```css title="src/issue-menu.css"
+.popup {
+  border: 1px solid #d4d4d4;
+  background: white;
+  color: black;
+  transform-origin: var(--transform-origin);
+  transition: opacity 150ms, scale 150ms;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.95;
+}
+
+.item {
+  padding: 0.5rem 1rem;
+}
+
+.item[data-highlighted] {
+  background: #e5e5e5;
+}
+```
+
+`data-starting-style` is on the popup as it opens, and `data-ending-style` as it closes. The popup stays on the page until its transition ends, so the exit needs no code. Without these rules, the menu opens and closes at once.
+</Unstyled>
+
+## Next
+
+- [Build a menu](/docs/build-a-menu) goes on from here, a part at a time: icons, a submenu and a search.
+- [Menus](/docs/menus) helps you pick between the six menus.
+- For a filter bar, there's a [quick start for Filters](/docs/filters/quick-start). For a video, see [Video Player](/docs/video-player).

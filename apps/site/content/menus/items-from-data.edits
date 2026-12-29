@@ -1,0 +1,116 @@
+! select, combobox | items from data | Write an `Item` for each entry of your array.
+
+? add-a-submenu-or-a-subpage | SubpageTrigger | submenus or subpages
+? nest-items-in-a-tree | TreeItem | trees
+
+@ dropdown-menu, context-menu, suggestion-menu
+
+- Dropdown Menu, Context Menu, Command Menu and Suggestion Menu have both APIs. In a Command Menu, `useDataList` is an import of its own, from `@bazza-ui/react/command-menu`. Select has only elements. So does Combobox in practice: it takes `content`, but has no `useDataList` to draw it with.
+
+@ dropdown-menu, context-menu
+
+- A menu draws only the kinds it has parts for. Command Menu has no radio items, trees or submenus, and Suggestion Menu leaves out submenus and subpages, with a warning in the console.
+
+@ command-menu
+- - A search that reaches into submenus and subpages: [deep search](/docs/menus/deep-search)
++ - A search that reaches into subpages: [deep search](/docs/menus/deep-search)
+- - A [large list](/docs/menus/large-lists) that's virtualized for you
+
+- Dropdown Menu, Context Menu, Command Menu and Suggestion Menu have both APIs. In a Command Menu, `useDataList` is an import of its own, from `@bazza-ui/react/command-menu`. Select has only elements. So does Combobox in practice: it takes `content`, but has no `useDataList` to draw it with.
+
+- import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+- 
+- const items = DropdownMenu.defineNodes([])
++ import { useDataList } from '@bazza-ui/react/dropdown-menu'
++ import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
++ 
++ const items = DropdownMenu.defineNodes([])
+
+- DropdownMenu.useDataList()
++ useDataList()
+
+- `useDataList` only works in a component inside the `List`. It also gives you the `search`.
++ `useDataList` comes from the package, also with the styled menu. It only works in a component inside the `List`, and also gives you the `search`.
+- | `radio-item` | `RadioItem` | |
+- | `tree-item` | `TreeItem` | `nodes`, `selectable` |
+
+- | `submenu` | `Submenu` and all in it | `nodes` |
+- | `subpage` |
++ | `subpage` |
+
+- | `radio-group` | `RadioGroup` | `nodes`, `value`, `onValueChange` |
+- | `checkbox-group` |
++ | `checkbox-group` |
+
+- A menu draws only the kinds it has parts for. Command Menu has no radio items, trees or submenus, and Suggestion Menu leaves out submenus and subpages, with a warning in the console.
+
+- A `radio-group` always needs that `render`.
+~
+-   return <DropdownMenu.Surface content={items}>…</DropdownMenu.Surface>
+- }
+- ```
+- 
+- `defineCheckboxGroup` does the same for a `checkbox-group`, whose `value` is an array.
++ `defineCheckboxGroup` checks a `checkbox-group` on its own, as `defineNodes` does an array. The group's `value` is an array too.
+
+- ## Add a submenu or a subpage
+- 
+- A `submenu` renders the whole submenu
+~
+- **Don't leave out `content` there.** Once the submenu has been open, a search would find the items of the first menu twice.
++ ## Add a subpage
+- Todo in the submenu Status is `status/todo`. So the same `value` can be in two submenus, but not twice in one list.
++ Todo in the subpage Status is `status/todo`. So the same `value` can be in two subpages, but not twice in one list.
+- You meet these ids in `onHighlightChange`. If yours
++ If yours
+
+@ suggestion-menu
+- This menu is made from an array of two groups:
++ Type “@” here for a menu made from an array of two groups:
+- summary="A menu to assign an issue, with a search field, a group You
++ summary="A comment field. An “@” in it opens a list of people, with a group You
+- - A search that reaches into submenus and subpages: [deep search](/docs/menus/deep-search)
+
+- | `checkbox-item` | `CheckboxItem` | `checked`, `onCheckedChange` |
+- | `radio-item` | `RadioItem` | |
+
+- | `tree-item` |
++ | `tree-item` |
+
+- | `submenu` | `Submenu` and all in it | `nodes` |
+- | `subpage` | `SubpageTrigger`, `Subpage` | `nodes` |
+- | `group` |
++ | `group` |
+
+- | `radio-group` | `RadioGroup` | `nodes`, `value`, `onValueChange` |
+- | `checkbox-group` | `CheckboxGroup`, or nothing | `nodes`, `value`, `onValueChange` |
+- | `separator` |
++ | `separator` |
+
+- A menu draws only the kinds it has parts for. Command Menu has no radio items, trees or submenus, and Suggestion Menu leaves out submenus and subpages, with a warning in the console.
++ It leaves out a submenu or a subpage, with a warning in the console.
+
+- A `radio-group` always needs that `render`.
+~
+-   return <DropdownMenu.Surface content={items}>…</DropdownMenu.Surface>
+- }
+- ```
+- 
+- `defineCheckboxGroup` does the same for a `checkbox-group`, whose `value` is an array.
+
+- , with the submenus and subpages it's in before it. Todo in the submenu Status is `status/todo`. So the same `value` can be in two submenus, but not twice in one list.
++ . So the same `value` can't be twice in one list.
+
+@ context-menu
+- This menu is made from
++ Right-click this issue for a menu made from
+- summary="A menu to assign an issue, with
++ summary="An issue in a box. A right-click on it opens a menu to assign it, with
+
+@ command-menu
+- summary="A menu to assign
++ summary="A Command Menu to assign
+- with the submenus and subpages it's in before it
++ with the subpages it's in before it
+- When the items of a submenu or a subpage are slow
++ When the items of a subpage are slow

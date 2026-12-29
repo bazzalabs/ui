@@ -1,0 +1,219 @@
+---
+title: Build a menu
+summary: Put a menu together step by step, with icons, a submenu and a search.
+kind: tutorial
+covers: []
+---
+
+The menu for an issue starts as a button with three items. It ends up like this one, with icons, a submenu and a search:
+
+<Example name="dropdown-menu/build-search" summary="A button that opens a menu for an issue: a search field, Assign to with a submenu of people, Duplicate, Copy link, and a group with Archive and Delete." code={false} />
+
+If the menu isn't in your project yet, go through [Get started](/docs/get-started) first.
+
+## What a menu is made of
+
+A menu is a few layers, one on top of the other. Take this one apart, then point at a layer or its name:
+
+<MenuLayers>
+
+**The items**
+
+- `Input` finds an item as people type. It's optional.
+- `Item` is something to pick.
+- `List` holds the items, and scrolls when there are many.
+- `Surface` is one set of items. It keeps the search and the highlighted item.
+
+**The popup**
+
+- `Popup` is the box people see. Its border and its shadow go here.
+- `Positioner` puts the popup next to the button, and moves it when there's no room.
+- `Portal` puts all of this over your page, where nothing can cut it off.
+
+**What opens it**
+
+- `Trigger` is the button, on your page.
+
+</MenuLayers>
+
+`Root` has no layer, because it draws nothing. It goes around all the others, and knows whether the menu is open.
+
+The six menus differ mostly in what opens them. Once you can build this one, you can build the others.
+
+## Start with a button and three items
+
+A menu needs every layer except the `Input`. This one has three items:
+
+<Example name="dropdown-menu/build-first" summary="A button that opens a menu with Duplicate, Copy link and Archive." code={false} />
+
+Its code marks the three pieces, one inside the other:
+
+```tsx title="src/issue-menu.tsx"
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function IssueMenu() {
+  return (
+    <DropdownMenu.Root>
+      {/* What opens it */}
+      <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
+
+      {/* The popup */}
+      <DropdownMenu.Portal>
+        <DropdownMenu.Positioner>
+          <DropdownMenu.Popup>
+            {/* The items */}
+            <DropdownMenu.Surface>
+              <DropdownMenu.List>
+                <DropdownMenu.Item onSelect={() => alert('Duplicated')}>
+                  Duplicate
+                </DropdownMenu.Item>
+                <DropdownMenu.Item onSelect={() => alert('Copied')}>
+                  Copy link
+                </DropdownMenu.Item>
+                <DropdownMenu.Item onSelect={() => alert('Archived')}>
+                  Archive
+                </DropdownMenu.Item>
+              </DropdownMenu.List>
+            </DropdownMenu.Surface>
+          </DropdownMenu.Popup>
+        </DropdownMenu.Positioner>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  )
+}
+```
+
+`onSelect` runs when someone picks the item, and then the menu closes. To use your own button, pass it to [`render`](/docs/menus/your-own-parts) on `Trigger`.
+
+You write the outer parts once for each menu. From here on, you only change what's in the `Surface`.
+
+## Add icons and a group
+
+What you put in an `Item` shows up in it, so an icon goes next to the text. A `Separator` draws a line, and a `Group` with a `GroupLabel` puts a name above items that belong together:
+
+<Example name="dropdown-menu/build-icons" summary="The same menu with an icon in each item. Archive and Delete are in a group called Clean up, below a line." />
+
+[Actions and links](/docs/menus/actions-and-links) also has links, shortcuts and disabled items.
+
+## Add a submenu
+
+A submenu is a menu inside a menu, so it has the same three pieces. `Submenu` takes the place of `Root`. `SubmenuTrigger` is the item that opens it. From `Portal` down, nothing changes:
+
+<Example name="dropdown-menu/build-submenu" summary="The same menu with Assign to at the top. It opens a second menu with four people." />
+
+Point at “Assign to”, or press <kbd>→</kbd> on it. [Submenus](/docs/menus/submenus) says how to change when it opens and closes.
+
+## Add a search
+
+Put an `Input` above the `List`. The menu does the matching, so there's nothing else to write:
+
+<Example name="dropdown-menu/build-search" summary="The finished menu, with a search field above the items." />
+
+Type “arch” and press <kbd>Enter</kbd>. The first match is highlighted as you type, so Enter picks Archive.
+
+This search looks at the items of this menu, and not at the people in its submenu. [Deep search](/docs/menus/deep-search) finds those too.
+
+## Style one item
+
+<Styled>
+A change in the menu's file shows in every Dropdown Menu. To change one item, put a class on it:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Item className="text-red-600">Delete</DropdownMenu.Item>
+```
+</Styled>
+
+<Unstyled>
+The classes from [Style the menu](/docs/get-started#style-the-menu) also fit the submenu's `Popup`, its items and the `SubmenuTrigger`. To make one item different, give it a second class, such as `className="item danger"` on Delete:
+
+```css title="src/issue-menu.css"
+.item.danger {
+  color: #b91c1c;
+}
+```
+</Unstyled>
+
+[Styling](/docs/menus/styling) has the states you can style, such as a highlighted or a disabled item.
+
+## Turn it into another menu
+
+To build another menu, change what opens it. Each has its own import, and most of its parts have the same names:
+
+<Tabs>
+<Tab name="Context Menu">
+
+`Trigger` is the area people right-click. The rest stays as it is:
+
+```tsx title="src/issue-item.tsx"
+<ContextMenu.Root>
+  <ContextMenu.Trigger>{issue.title}</ContextMenu.Trigger>
+  <ContextMenu.Portal>…</ContextMenu.Portal>
+</ContextMenu.Root>
+```
+
+</Tab>
+<Tab name="Command Menu">
+
+A `hotkey` opens it. It's in the middle of the screen, so it has a `Backdrop` and no `Positioner`. It has no submenus either, and uses [subpages](/docs/menus/subpages) instead:
+
+```tsx title="src/app-commands.tsx"
+<CommandMenu.Root hotkey="mod+k">
+  <CommandMenu.Portal>
+    <CommandMenu.Backdrop />
+    <CommandMenu.Popup aria-label="Commands">…</CommandMenu.Popup>
+  </CommandMenu.Portal>
+</CommandMenu.Root>
+```
+
+</Tab>
+<Tab name="Suggestion Menu">
+
+Typing a character in your own text field opens it. A handle connects the field to the menu:
+
+```tsx title="src/comment-field.tsx"
+import { useState } from 'react'
+import {
+  SuggestionMenu,
+  type SuggestionMenuTextTriggerMatch,
+} from '@/components/ui/suggestion-menu-preview'
+
+export function CommentField() {
+  const [menu] = useState(() =>
+    SuggestionMenu.createHandle<SuggestionMenuTextTriggerMatch>(),
+  )
+  const field = SuggestionMenu.useTextTrigger(menu, {
+    triggers: [{ char: '@' }],
+  })
+  return (
+    <>
+      <textarea ref={field} aria-label="Comment" />
+      <SuggestionMenu.Root handle={menu}>…</SuggestionMenu.Root>
+    </>
+  )
+}
+```
+
+</Tab>
+<Tab name="Select and Combobox">
+
+These are fields in a form, so an item is a value instead of an action. In Select, the button shows the picked one:
+
+```tsx title="src/status-select.tsx"
+<Select.Root items={{ todo: 'Todo', done: 'Done' }} defaultValue="todo">
+  <Select.Trigger aria-label="Status">
+    <Select.Value />
+  </Select.Trigger>
+  <Select.Portal>…</Select.Portal>
+</Select.Root>
+```
+
+In Combobox, people type into the field itself.
+
+</Tab>
+</Tabs>
+
+## Next
+
+- [Dropdown Menu](/docs/dropdown-menu) has more to put in this menu, and other ways to open it.
+- [Subpages](/docs/menus/subpages) shows more items in the same popup, which suits a phone.
+- [Loading items](/docs/menus/loading-items) fetches the people from your server.

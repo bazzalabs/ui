@@ -1,6 +1,6 @@
 ---
 title: Deep search
-summary: Let a search in the first menu find rows inside its submenus and subpages.
+summary: Find items inside submenus and subpages from one search field.
 kind: guide
 menus: [dropdown-menu, context-menu, command-menu, suggestion-menu]
 covers:
@@ -8,18 +8,18 @@ covers:
   - Surface.includeInDeepSearch
 ---
 
-With **deep search**, a menu finds the rows behind its rows. Type “ha” here. Hana Suzuki is in the submenu Assign to, and you can pick them without opening it:
+With **deep search**, a menu also finds the items in its **branches**: its submenus and subpages. Type “ha” here. Hana Suzuki is in the submenu Assign to, and you can pick them without opening it:
 
-<Example name="dropdown-menu/search-everything" summary="A menu with the submenus Status, Priority and Assign to, and a search field. Typing lists matching rows from all of them, with the submenu each comes from." />
+<Example name="dropdown-menu/search-everything" summary="A menu with the submenus Status, Priority and Assign to, and a search field. Typing lists matching items from all of them, with the submenu each comes from." />
 
-Dropdown Menu, Context Menu and Command Menu have it, for menus [made from data](/docs/menus/data-first). It's on as soon as you give `Surface` a `content` with submenus or subpages in it. In a Suggestion Menu, which has neither, it reaches into groups and trees. Select and Combobox don't have it.
+Dropdown Menu, Context Menu and Command Menu have it, for menus [made from data](/docs/menus/items-from-data). It's on as soon as you give `Surface` a `content` with a branch in it. In a Suggestion Menu, which has no branches, it reaches into groups and trees. Select and Combobox don't have it.
 
-## Show where a row comes from
+## Show where an item comes from
 
-A row found inside a branch is a **deep result**. “Low” alone could be anything, so show its path. `render` gets it as `context.breadcrumbs`:
+An item found inside a branch is a **deep result**. “Low” alone could be anything, so show its path. `render` gets it as `context.breadcrumbs`:
 
-```tsx title="src/issue-rows.tsx"
-const rows = DropdownMenu.defineNodes([
+```tsx title="src/issue-items.tsx"
+const items = DropdownMenu.defineNodes([
   {
     kind: 'item',
     value: 'Low',
@@ -34,7 +34,7 @@ const rows = DropdownMenu.defineNodes([
 ])
 ```
 
-`breadcrumbs` starts at the first menu. It has the branches the row is in, and the rows above it in a tree, but not its groups. `isDeepSearchResult` is `false` when people open the submenu and see the row there, where the path would only repeat what they know.
+`breadcrumbs` starts at the first menu. It has the branches the item is in, and the items above it in a tree, but not its groups. `isDeepSearchResult` is `false` when people open the submenu and see the item there, where the path would only repeat what they know.
 
 <Styled>
 The styled files of all three menus export `LabelWithBreadcrumbs`, which draws the path as in the example.
@@ -44,23 +44,23 @@ The styled files of all three menus export `LabelWithBreadcrumbs`, which draws t
 The example has a `LabelWithBreadcrumbs` you can copy, with a chevron between the names.
 </Unstyled>
 
-## Leave a branch out
+## Leave out a submenu or subpage
 
-Set `includeInDeepSearch` on a submenu or a subpage:
+Set `includeInDeepSearch` on the branch:
 
 | Value | A search finds |
 | --- | --- |
-| `true` | The branch and the rows in it. This is what you get if you don't set it |
-| `'trigger-only'` | The branch, not the rows in it |
+| `true` | The branch and the items in it. This is what you get if you don't set it |
+| `'trigger-only'` | The branch, not the items in it |
 | `false` | Neither |
 
-The same prop on `Surface` sets it for every branch that doesn't say otherwise. Use it for rows that make no sense away from their submenu, such as “Yes” and “No”.
+The same prop on `Surface` sets it for every branch that doesn't say otherwise. Use it for items that make no sense away from their submenu, such as “Yes” and “No”.
 
-The rows of a **disabled branch** are left out too. The branch itself still shows. To show its rows as well, but disabled, set `disabledBranchBehavior` to `'inherit'` in `deepSearch`.
+The items of a **disabled branch** are left out too. The branch itself still shows. To show its items as well, but disabled, set `disabledBranchBehavior` to `'inherit'` in `deepSearch`.
 
-## Wait for a few letters
+## Set a minimum search length
 
-One letter matches a lot of rows. `minLength` is how many it takes before a search goes into branches. Until then, it only finds the rows of the first list:
+One letter matches a lot of items. `minLength` is how many it takes before a search goes into branches. Until then, it only finds the items of the first list:
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.Surface content={[]} deepSearch={{ minLength: 2 }}>
@@ -68,21 +68,21 @@ One letter matches a lot of rows. `minLength` is how many it takes before a sear
 </DropdownMenu.Surface>
 ```
 
-**Set it if your submenus [load their rows](/docs/menus/loading-rows).** Without it, a deep search needs those rows from the first letter, so the menu fetches all of them as it opens.
+**Set it if your submenus [load their items](/docs/menus/loading-items).** Without it, a deep search needs those items from the first letter, so the menu fetches all of them as it opens.
 
 To turn deep search off, set `deepSearch` to `{ enabled: false }`.
 
-## Decide what happens to groups
+## Keep or flatten groups
 
-Rows stay in their group while people search, and the group with the best match comes first. `deepSearch` changes that:
+Items stay in their group while people search, and the group with the best match comes first. `deepSearch` changes that:
 
-- `groupSearchBehavior` set to `'flatten'` drops the groups, and sorts all rows together.
+- `groupSearchBehavior` set to `'flatten'` drops the groups, and sorts all items together.
 - `sortGroups` set to `false` keeps the groups in your order.
-- `radioGroupSearchBehavior` and `checkboxGroupSearchBehavior` take `'preserve-show-all'` too. If one row of the group matches, all of them show.
+- `radioGroupSearchBehavior` and `checkboxGroupSearchBehavior` take `'preserve-show-all'` too. If one item of the group matches, all of them show.
 
-## Search rows that load
+## Search items that are still loading
 
-Rows from a server are found as they arrive, and are added below what's there. If you'd rather wait for all of them, set `asyncResultBehavior` to `'block'`:
+Items from a server are found as they arrive, and are added below what's there. If you'd rather wait for all of them, set `asyncResultBehavior` to `'block'`:
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.Surface content={[]} deepSearch={{ asyncResultBehavior: 'block' }}>
@@ -90,4 +90,4 @@ Rows from a server are found as they arrive, and are added below what's there. I
 </DropdownMenu.Surface>
 ```
 
-People then see `Loading` until the slowest one is in.
+People then see [`Loading`](/docs/menus/loading-items#show-a-loading-state) until the slowest one is in.

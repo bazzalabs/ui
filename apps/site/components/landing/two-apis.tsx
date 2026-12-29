@@ -107,7 +107,7 @@ export function TwoApis({ samples }: { samples: ApiSamples }) {
             <KeyCaps keys={keys} />
           </div>
           <div className="p-6 pt-3 sm:px-7 sm:pb-7">
-            <h4 className="text-[17px] font-medium tracking-[-0.015em] text-ink">
+            <h4 className="text-[17px] font-medium text-ink">
               <Named name={twoApis.name} title={twoApis.title} />
             </h4>
             <div className="mt-1.5 grid max-w-[52ch] text-[15px] leading-[1.55] text-quiet">

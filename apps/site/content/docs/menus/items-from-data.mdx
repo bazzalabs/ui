@@ -1,0 +1,245 @@
+---
+title: Items from data
+summary: Describe the items in an array instead of writing each one as an element.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu]
+covers:
+  - defineNodes
+  - DropdownMenu.defineRadioGroup
+  - DropdownMenu.defineCheckboxGroup
+  - ContextMenu.defineRadioGroup
+  - ContextMenu.defineCheckboxGroup
+  - CommandMenu.defineCheckboxGroup
+  - Combobox.defineNodes
+  - useDataList
+  - Surface.content
+  - Root.getResolvedId
+  - Root.idScope
+  - defaultGetResolvedId
+---
+
+There are two ways to say what's in a menu. In the **composable API** you write each item as an element. In the **data-first API** you describe the items in an array, and the menu renders the ones that match the search. This menu is made from an array of two groups:
+
+<Example name="dropdown-menu/issue-data" summary="A menu to assign an issue, with a search field, a group You with one person, and a group Your team with three." />
+
+Write elements unless you need one of these, which only data can do:
+
+- A search that puts the best match first
+- A search that reaches into submenus and subpages: [deep search](/docs/menus/deep-search)
+- Items that [load](/docs/menus/loading-items) from a server
+- A [large list](/docs/menus/large-lists) that's virtualized for you
+
+Dropdown Menu, Context Menu, Command Menu and Suggestion Menu have both APIs. In a Command Menu, `useDataList` is an import of its own, from `@bazza-ui/react/command-menu`. Select has only elements. So does Combobox in practice: it takes `content`, but has no `useDataList` to draw it with.
+
+## Define the items
+
+Each item is an object with a `kind`, a `value` and a `render` function. The `value` is what a search matches. `render` returns the element, and passes it the `props` it gets:
+
+```tsx title="src/issue-items.tsx"
+const items = DropdownMenu.defineNodes([
+  {
+    kind: 'item',
+    value: 'Copy link',
+    onSelect: () => copyLink(issue.id),
+    render: ({ props }) => (
+      <DropdownMenu.Item {...props}>Copy link</DropdownMenu.Item>
+    ),
+  },
+])
+```
+
+**Leave out `{...props}` and the arrow keys can't find the item.** `onSelect`, `disabled`, `keywords`, `shortcut` and `closeOnClick` go in the object, and reach the element with the `props`.
+
+`defineNodes` returns the array as it is. It's there so TypeScript can check it, and tell `render` what it gets.
+
+The `render` functions repeat themselves, so make a function for each sort of item, as the example does with `person`.
+
+## Render the items
+
+Give the array to `Surface` as `content`. In the `List`, a component of your own asks `useDataList` which items to show, and draws each with `renderNode`:
+
+```tsx title="src/issue-menu.tsx"
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+const items = DropdownMenu.defineNodes([])
+
+export function Items() {
+  const { nodes, renderNode } = DropdownMenu.useDataList()
+  return nodes.map(renderNode)
+}
+
+export function IssueSurface() {
+  return (
+    <DropdownMenu.Surface content={items}>
+      <DropdownMenu.Input />
+      <DropdownMenu.List>
+        <Items />
+      </DropdownMenu.List>
+    </DropdownMenu.Surface>
+  )
+}
+```
+
+`useDataList` only works in a component inside the `List`. It also gives you the `search`.
+
+Define the array outside your component. If it needs props or state, wrap it in `useMemo`, as a new array on each render makes the menu read all of it again.
+
+## Item kinds
+
+| `kind` | Draw it with | Also takes |
+| --- | --- | --- |
+| `item` | `Item` | |
+| `link-item` | `LinkItem` | `href` |
+| `checkbox-item` | `CheckboxItem` | `checked`, `onCheckedChange` |
+| `radio-item` | `RadioItem` | |
+| `tree-item` | `TreeItem` | `nodes`, `selectable` |
+| `submenu` | `Submenu` and all in it | `nodes` |
+| `subpage` | `SubpageTrigger`, `Subpage` | `nodes` |
+| `group` | `Group`, or nothing | `nodes`, `label` |
+| `radio-group` | `RadioGroup` | `nodes`, `value`, `onValueChange` |
+| `checkbox-group` | `CheckboxGroup`, or nothing | `nodes`, `value`, `onValueChange` |
+| `separator` | `Separator` | |
+
+A menu draws only the kinds it has parts for. Command Menu has no radio items, trees or submenus, and Suggestion Menu leaves out submenus and subpages, with a warning in the console.
+
+`hidden` on any of them takes it out of the menu.
+
+## Group items
+
+A `group` has `nodes` of its own. **Give every group and separator an `id`**, as they have no `value` to be known by:
+
+```tsx title="src/issue-items.tsx"
+const items = DropdownMenu.defineNodes([
+  { kind: 'group', id: 'team', label: 'Your team', nodes: [] },
+  { kind: 'separator', id: 'line', render: () => <DropdownMenu.Separator /> },
+])
+```
+
+The menu draws the `label` as a plain `GroupLabel`. To draw it yourself, add `renderLabel`. To draw the whole group, add `render`, and put its `children` in your element.
+
+A `radio-group` always needs that `render`. Its value lives in your component, so that's where you make it. `defineRadioGroup` checks one on its own, as `defineNodes` does an array:
+
+```tsx title="src/status-menu.tsx"
+import { defineRadioGroup } from '@bazza-ui/react/dropdown-menu'
+import { useMemo, useState } from 'react'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+import { statuses } from './data'
+
+export function StatusSurface() {
+  const [status, setStatus] = useState('todo')
+  const items = useMemo(
+    () => [
+      defineRadioGroup({
+        kind: 'radio-group',
+        id: 'status',
+        value: status,
+        onValueChange: setStatus,
+        render: ({ props, children }) => (
+          <DropdownMenu.RadioGroup {...props}>{children}</DropdownMenu.RadioGroup>
+        ),
+        nodes: statuses.map(({ id, name }) => ({
+          kind: 'radio-item',
+          value: id,
+          keywords: [name],
+          render: ({ props }) => (
+            <DropdownMenu.RadioItem {...props}>{name}</DropdownMenu.RadioItem>
+          ),
+        })),
+      }),
+    ],
+    [status],
+  )
+  return <DropdownMenu.Surface content={items}>…</DropdownMenu.Surface>
+}
+```
+
+`defineCheckboxGroup` does the same for a `checkbox-group`, whose `value` is an array.
+
+## Add a submenu or a subpage
+
+A `submenu` renders the whole submenu, from its trigger to its list. It gets its own `nodes`. Give those to the `Surface` inside, and draw them with the same `Items`:
+
+```tsx title="src/issue-items.tsx"
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+import { Items } from './issue-menu'
+
+export const items = DropdownMenu.defineNodes([
+  {
+    kind: 'submenu',
+    value: 'Status',
+    nodes: [],
+    render: ({ props, nodes }) => (
+      <DropdownMenu.Submenu>
+        <DropdownMenu.SubmenuTrigger {...props}>Status</DropdownMenu.SubmenuTrigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup>
+              <DropdownMenu.Surface content={nodes}>
+                <DropdownMenu.List>
+                  <Items />
+                </DropdownMenu.List>
+              </DropdownMenu.Surface>
+            </DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Submenu>
+    ),
+  },
+])
+```
+
+**Don't leave out `content` there.** Once the submenu has been open, a search would find the items of the first menu twice.
+
+A `subpage` is drawn in two places, so it has two functions. `renderTrigger` returns the item. `renderContent` gets a `pageId` for the `Subpage` it returns, which the menu puts in the popup for you. It draws its `nodes` with the `renderNode` it gets:
+
+```tsx title="src/issue-items.tsx"
+const items = DropdownMenu.defineNodes([
+  {
+    kind: 'subpage',
+    value: 'Assign to',
+    nodes: [],
+    renderTrigger: ({ props }) => (
+      <DropdownMenu.SubpageTrigger {...props}>Assign to…</DropdownMenu.SubpageTrigger>
+    ),
+    renderContent: ({ pageId, nodes, renderNode }) => (
+      <DropdownMenu.Subpage pageId={pageId}>
+        <DropdownMenu.Surface>
+          <DropdownMenu.List>{nodes.map(renderNode)}</DropdownMenu.List>
+        </DropdownMenu.Surface>
+      </DropdownMenu.Subpage>
+    ),
+  },
+])
+```
+
+When the items of a submenu or a subpage are slow to make, use `getNodes` in place of `nodes`. It's a function the menu calls once, when that list opens or a search goes into it.
+
+## Nest items in a tree
+
+The `nodes` of a `tree-item` are the items under it. [Trees](/docs/menus/trees) covers how they look.
+
+A search shows the items that match, without the ones above them. `context.breadcrumbs` has those, so an item can show its path. Do that when `context.isDeepSearchResult` is `true`, as in [Show where an item comes from](/docs/menus/deep-search#show-where-an-item-comes-from).
+
+## Change the order of results
+
+A search sorts the items by how well they match. Three fields change that for one item:
+
+- `forceOrder` comes before the score. An item with `-1` goes above the rest, and one with `1` below them. The others have `0`.
+- `forceOrderMinScore` keeps that for good matches. With `0.5`, a weaker one is sorted like any other item.
+- `forceScore` takes the place of the score. With `1`, the item shows for every search.
+
+They do nothing until someone types.
+
+## Change an item's id
+
+Each item gets an id from its `id`, or else from its `value`, with the submenus and subpages it's in before it. Todo in the submenu Status is `status/todo`. So the same `value` can be in two submenus, but not twice in one list.
+
+You meet these ids in `onHighlightChange`. If yours are already unique in the whole menu, set `idScope` to `"menu"` on `Root` and they stay short. Or make them yourself with `getResolvedId`:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Root getResolvedId={(node) => node.definitionPath.join('.')}>
+  …
+</DropdownMenu.Root>
+```
+
+`defaultGetResolvedId` gives the id the menu would have made, if you only want to change some. Both props are read once, as the menu mounts.

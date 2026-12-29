@@ -13,6 +13,10 @@ import type {
   DataTableFiltersInstance,
   FiltersState,
 } from '@bazza-ui/filters'
+import type {
+  SuggestionMenuHandle,
+  SuggestionMenuTextTriggerMatch,
+} from '@bazza-ui/react/suggestion-menu'
 import type { ReactNode } from 'react'
 import type { FilterProviderProps } from '@/registry/ui/filter'
 
@@ -72,6 +76,9 @@ export declare const setOpen: (open: boolean) => void
 export declare const search: string
 export declare const setSearch: (search: string) => void
 
+/** What connects a Suggestion Menu to its field, in a guide that's told for it. */
+export declare const menu: SuggestionMenuHandle<SuggestionMenuTextTriggerMatch>
+
 // What the app can do.
 export declare const updateIssue: (id: string, changes: Partial<Issue>) => void
 export declare const openIssue: (id: string) => void
@@ -102,11 +109,3 @@ export declare const bar: DataTableFiltersInstance<Issue, 'client', unknown>
 export declare const filters: FiltersState
 export declare const setFilters: (filters: FiltersState) => void
 export declare const readFilters: (saved: unknown) => FiltersState
-
-/** The film of the Video Player pages. */
-export declare const film: {
-  title: string
-  src: string
-  poster: string
-  captions: string
-}

@@ -4,7 +4,7 @@ import { arrange, showsPrivatePages } from './arrange'
 import { mdxOptions } from './mdx-options'
 import { changelogMeta, pageMeta, pageName } from './page-format'
 import { entries } from './reference'
-import { explainedIn } from './reference-data'
+import { explainedIn, teachersOf } from './reference-data'
 
 const docs = defineCollections({
   type: 'doc',
@@ -41,9 +41,11 @@ const reference = entries.map(({ name, title, summary }) => ({
   } as const,
 }))
 
-export const { sidebar, findPage, pageParams, placeOf } = arrange(
+const pages = [...written, ...reference]
+
+export const { groups, inOrder, findPage, pageParams, around } = arrange(
   nav,
-  [...written, ...reference],
+  pages,
   showsPrivatePages(process.env),
 )
 
@@ -54,17 +56,35 @@ type WrittenPage = Extract<Page, (typeof written)[number]>
 export const isWritten = (page: Page): page is WrittenPage =>
   page.content.kind !== 'reference'
 
-export const explained = explainedIn(
-  sidebar
-    .flatMap(({ pages }) => pages)
-    .filter(isWritten)
-    .map(({ url, content }) => ({ url, ...content })),
+/** Every page of the docs once, its API reference right after it. */
+export const allPages = inOrder.flatMap(({ entry: { page, reference } }) =>
+  reference ? [page, reference] : [page],
 )
+
+const explaining = allPages
+  .filter(isWritten)
+  .map(({ url, content: { title, menus, covers } }) => ({
+    title,
+    url,
+    menus,
+    covers,
+  }))
+
+export const explained = explainedIn(explaining)
+export const taught = teachersOf(explaining)
 
 export const changelogEntries = changelog.entries.map((content) => {
   const slug = content.info.path.replace(/\.mdx$/, '')
   return { slug, url: `/changelog/${slug}`, content }
 })
+
+/** What a page of the reference is about, when its own name doesn't say. */
+const referenceOf: Readonly<Record<string, string>> = {
+  'filters-component': 'Filters API',
+  filters: 'Filters API',
+  'tanstack-table': 'Filters API',
+  'video-player': 'Video Player API',
+}
 
 /**
  * A page's title where it stands alone, with what it's about when other pages
@@ -74,6 +94,8 @@ export function fullTitle({ name, content }: Page) {
   const { title } = content
   const [folder = '', ...rest] = name.split('/')
   if (rest.length === 0) return title
+  if (folder === 'reference')
+    return `${title} / ${referenceOf[rest.join('/')] ?? 'API reference'}`
   const subject = folder
     .replaceAll('-', ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase())

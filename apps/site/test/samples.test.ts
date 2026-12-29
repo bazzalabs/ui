@@ -126,6 +126,19 @@ test('a sample has to compile unstyled too', () => {
   ])
 })
 
+test('a sample of the filter bar has to compile with the unstyled one, unless it is only for the styled one', () => {
+  const clear = block('src/a.tsx', '<Filter.Actions variant="ghost" />')
+  const problems = checkSamples({
+    both: clear,
+    styled: `<Styled>\n\n${clear}\n</Styled>\n`,
+    unstyled: `<Unstyled>\n\n${clear}\n</Unstyled>\n`,
+  })
+  expect(problems).toMatchObject([
+    { page: 'both', message: expect.stringMatching(/^Only unstyled: /) },
+    { page: 'unstyled', message: expect.stringMatching(/variant/) },
+  ])
+})
+
 test('the names to explain come from the source, each prop under its part', () => {
   const api = apiOf(
     compile(new Map([[referenceFile, referenceSource]]), readReference),

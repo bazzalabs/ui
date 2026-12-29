@@ -1,6 +1,6 @@
 ---
 title: State
-summary: Read what a player is doing, control it from your code, and build controls of your own.
+summary: Follow and control a player from your code.
 kind: guide
 covers:
   - VideoPlayer.useVideoPlayer
@@ -22,9 +22,9 @@ covers:
   - VideoPlayer.Root.onPictureInPictureChange
 ---
 
-`Root` knows what the film is doing. Inside it, `useVideoPlayer` gives you that state and everything you can do with it. The chapters under this film are built with it. Click one:
+`Root` knows what the video is doing. Inside it, `useVideoPlayer` gives you that state and everything you can do with it. The chapters under this video are built with it. Click one:
 
-<Example name="video-player/chapters" summary="A film with four buttons under it: Dawn, Noon, Sunset and Night. Each one jumps to its part of the film, and the current one stands out." height="min(24.5rem, 56.25vw)" />
+<Example name="video-player/chapters" summary="A video with four buttons under it: Dawn, Noon, Sunset and Night. Each one jumps to its part of the video, and the current one stands out." height="min(27rem, 56.25vw + 2.5rem)" />
 
 ## Build your own control
 
@@ -55,11 +55,11 @@ export function BackButton() {
 | `registeredTracks`, `activeTextTrack`, `activeCues` | `setTextTrack` |
 | `idle` | `resetIdle` |
 
-`play` returns a promise, which fails when the browser refuses or the film can't load. Catch that if you call it yourself.
+`play` returns a promise, which fails when the browser refuses or the video can't load. Catch that if you call it yourself.
 
-**A component that calls `useVideoPlayer` renders again each time the film moves**, a few times a second, whatever it reads. Keep it small, and don't call it around a large part of the page.
+**A component that calls `useVideoPlayer` renders again each time the video moves**, a few times a second, whatever it reads. Keep it small, and don't call it around a large part of the page.
 
-## Control it from outside
+## Control the player from outside
 
 A button outside `Root` can't use the hook. Give `Root` an `actionsRef` and call it from there:
 
@@ -69,14 +69,13 @@ import {
   type VideoPlayerExternalActions,
 } from '@bazza-ui/react/video-player'
 import { useRef } from 'react'
-import { film } from './data'
 
 export function Lesson() {
   const player = useRef<VideoPlayerExternalActions>(null)
   return (
     <>
       <VideoPlayer.Root actionsRef={player}>
-        <VideoPlayer.Video src={film.src} playsInline />
+        <VideoPlayer.Video src="/video.mp4" playsInline />
       </VideoPlayer.Root>
       <button type="button" onClick={() => player.current?.seek(26)}>
         Go to the sunset
@@ -88,7 +87,7 @@ export function Lesson() {
 
 It has `toggle`, `seek`, `setVolume` and `toggleFullscreen`. For anything else, put a ref on `Video` and use the element, such as `videoRef.current?.pause()`. The player follows along.
 
-## Know when something happens
+## Listen for changes
 
 Pass a function to `Root`:
 
@@ -97,7 +96,7 @@ Pass a function to `Root`:
   onPlayingChange={(playing) => console.log(playing ? 'Playing' : 'Stopped')}
   onEnded={() => console.log('Watched to the end')}
 >
-  <VideoPlayer.Video src={film.src} playsInline />
+  <VideoPlayer.Video src="/video.mp4" playsInline />
 </VideoPlayer.Root>
 ```
 
@@ -108,9 +107,9 @@ Pass a function to `Root`:
 
 `Video` doesn't accept `onPlay`, `onTimeUpdate` and the other events the player listens to itself. Use the ones on `Root`.
 
-## Keep the volume in your own state
+## Control the volume
 
-Pass `volume` and `muted` with their functions. Here the volume is remembered for the next film:
+Pass `volume` and `muted` with their functions. Here the volume is remembered for the next video:
 
 ```tsx title="src/player.tsx"
 const [volume, setVolume] = useState(0.8)
@@ -123,39 +122,39 @@ return (
     muted={muted}
     onMutedChange={setMuted}
   >
-    <VideoPlayer.Video src={film.src} playsInline />
+    <VideoPlayer.Video src="/video.mp4" playsInline />
   </VideoPlayer.Root>
 )
 ```
 
 The other three don't work this way:
 
-- `playing` doesn't start or stop the film. It only changes what the buttons say. Use `toggle`, or [`autoPlay`](/docs/video-player#start-playing-by-itself).
-- `playbackRate` only changes the label. Use [`setPlaybackRate`](/docs/video-player/controls#change-the-speed).
-- `currentTime` jumps to the time you give it. Handing back what `onCurrentTimeChange` gives you makes the film seek all the time, and stutter. Use `seek`.
+- `playing` doesn't start or stop the video. It only changes what the buttons say. Use `toggle`, or [`autoPlay`](/docs/video-player#autoplay).
+- `playbackRate` only changes the label. Use [`setPlaybackRate`](/docs/video-player/buttons-and-sliders#change-the-speed).
+- `currentTime` jumps to the time you give it. Handing back what `onCurrentTimeChange` gives you makes the video seek all the time, and stutter. Use `seek`.
 
-## Play one film at a time
+## Play one video at a time
 
 Players don't know about each other, so two can play at once. Pause the others when one starts:
 
-```tsx title="src/films.tsx"
+```tsx title="src/videos.tsx"
 import { VideoPlayer } from '@bazza-ui/react/video-player'
 import { useRef } from 'react'
 
-export function Films({ films }: { films: string[] }) {
+export function Videos({ videos }: { videos: string[] }) {
   const list = useRef<HTMLDivElement>(null)
   const pauseOthers = (current: string) => {
     for (const video of list.current?.querySelectorAll('video') ?? [])
-      if (video.dataset.film !== current) video.pause()
+      if (video.dataset.src !== current) video.pause()
   }
   return (
     <div ref={list}>
-      {films.map((src) => (
+      {videos.map((src) => (
         <VideoPlayer.Root
           key={src}
           onPlayingChange={(playing) => playing && pauseOthers(src)}
         >
-          <VideoPlayer.Video src={src} data-film={src} playsInline />
+          <VideoPlayer.Video src={src} data-src={src} playsInline />
         </VideoPlayer.Root>
       ))}
     </div>

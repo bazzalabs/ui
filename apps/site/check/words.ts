@@ -43,10 +43,10 @@ export const fillerPhrases = [
  * on its lists too, but have a meaning of their own.
  */
 export const otherNames: Readonly<Record<string, string>> = {
+  'active row': 'highlighted item',
   'active item': 'highlighted item',
-  'active row': 'highlighted row',
+  'focused row': 'highlighted item',
   'focused item': 'highlighted item',
-  'focused row': 'highlighted row',
   'headless component': 'primitive',
   'base component': 'primitive',
   'checkbox list': 'checkbox group',

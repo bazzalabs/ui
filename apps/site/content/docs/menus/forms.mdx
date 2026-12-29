@@ -1,5 +1,5 @@
 ---
-title: Forms
+title: Values and forms
 summary: Send the value of a Select or a Combobox with a form, and let people pick several.
 kind: guide
 menus: [select, combobox]
@@ -52,7 +52,7 @@ The server gets `priority=Medium`. If the menu isn't inside the form, set `form`
 
 **A reset button doesn't reset the menu.** Keep the value in state, and set it back yourself.
 
-## Ask for an answer
+## Require a value
 
 With `required`, the form isn't sent until something is picked. The browser stops it, and focus goes to the menu:
 
@@ -130,6 +130,6 @@ A value can be an object, such as a person. Tell the menu three things about it:
 - `itemToStringLabel` is what the menu shows.
 - `itemToStringValue` is what the form sends.
 
-Define these functions outside your component. A new function on each render draws every row again.
+Define these functions outside your component. A new function on each render draws every item again.
 
 You don't need the last two if your objects have the shape `{ value, label }`.

@@ -1,8 +1,10 @@
 ---
 title: TanStack Table
-summary: Use the bar with TanStack Table, with or without the table's own filters.
+summary: Filter before the table, or let the table do it.
 kind: guide
-covers: [createTSTColumns, createTSTFilters]
+covers:
+  - createTSTColumns
+  - createTSTFilters
 ---
 
 TanStack Table sorts, groups and pages your rows, and draws none of it. The bar goes above it like above any other table:
@@ -72,7 +74,7 @@ export function IssueTable() {
 
 **Keep the `useMemo`.** The table starts over whenever `data` is a new list, which can go on forever.
 
-The bar and the table don't share columns here, so people can filter by something the table doesn't show. If your rows have objects in them, filter with [a function of your own](/docs/filters/filter-data#rows-with-objects-in-them) instead of `filterData`.
+The bar and the table don't share columns here, so people can filter by something the table doesn't show. If your rows have objects in them, filter with [a function of your own](/docs/filters/browser#rows-with-objects-in-them) instead of `filterData`.
 
 This way works with every version of TanStack Table. The code above is for version 8.
 
@@ -155,6 +157,6 @@ A few things to know:
 - What's compared is what the table's accessor gives, so return a plain value. For a status that's an object, that's `issue.status.id`.
 - A column with `enableColumnFilter: false` is left alone.
 
-## Filter on a server
+## Use TanStack Table with a server
 
 You need neither function. Pass the rows you got as the table's `data`, and follow [Filter on a server](/docs/filters/server).

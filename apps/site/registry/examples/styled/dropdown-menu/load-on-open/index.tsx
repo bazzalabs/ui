@@ -35,7 +35,7 @@ export default function AssigneeMenu() {
             <DropdownMenu.Surface asyncContent={peopleLoader}>
               <DropdownMenu.Input placeholder="Find a person..." />
               <DropdownMenu.List>
-                <Rows />
+                <Items />
               </DropdownMenu.List>
             </DropdownMenu.Surface>
           </DropdownMenu.Popup>
@@ -46,7 +46,7 @@ export default function AssigneeMenu() {
 }
 // focus-end
 
-function Rows() {
+function Items() {
   const { nodes, renderNode } = DropdownMenu.useDataList()
   return nodes.map(renderNode)
 }

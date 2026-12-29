@@ -1,0 +1,35 @@
+! suggestion-menu, select, combobox | subpages | Put items that belong together in a [group](/docs/menus/actions-and-links#group-items).
+
+@ dropdown-menu, context-menu
+- Dropdown Menu, Context Menu and Command Menu have subpages. Use one in place of a [submenu](/docs/menus/submenus) when there's no room beside the menu, as on a phone, or when the second list is long.
++ A [submenu](/docs/menus/submenus) opens beside the menu. Take a subpage when there's no room for that, as on a phone, or when the second list is long.
+- <kbd>←</kbd> goes back one page. <kbd>Esc</kbd> does too in Dropdown Menu and Context Menu, and closes a Command Menu. Set `closeRootOnEsc` on the `Subpage` to choose for yourself:
++ <kbd>←</kbd> goes back one page, and so does <kbd>Esc</kbd>. Set `closeRootOnEsc` on the `Subpage` to close the whole menu with <kbd>Esc</kbd>:
+- ```tsx title="src/command-menu.tsx"
+- <CommandMenu.Subpage pageId="assign" closeRootOnEsc={false}>
+-   …
+- </CommandMenu.Subpage>
++ ```tsx title="src/issue-menu.tsx"
++ <DropdownMenu.Subpage pageId="assign" closeRootOnEsc>
++   …
++ </DropdownMenu.Subpage>
+- In a Command Menu, <kbd>Backspace</kbd> in an empty search field goes back as well. `backspaceGoesBack` on the `Input` turns that on or off in all three.
++ Set `backspaceGoesBack` on the `Input`, and <kbd>Backspace</kbd> in an empty search field goes back as well.
+
+@ command-menu
+- Pick Assign to, choose no one, and press <kbd>←</kbd>:
++ Pick “Assign to…”, choose no one, and press <kbd>Backspace</kbd>:
+- <Example name="dropdown-menu/assign-subpage" summary="A menu with Assign to, Copy link and Archive. Assign to swaps the items for a list of people, with a search field and a Back button." />
++ <Example name="command-menu/subpage" summary="A dialog with Assign to, Duplicate and Archive. Assign to swaps the items for a list of four people, with its own search field and a Back button." />
+- Dropdown Menu, Context Menu and Command Menu have subpages. Use one in place of a [submenu](/docs/menus/submenus) when there's no room beside the menu, as on a phone, or when the second list is long.
++ This is how a command asks a second question, as Command Menu has no submenus.
+- <kbd>←</kbd> goes back one page. <kbd>Esc</kbd> does too in Dropdown Menu and Context Menu, and closes a Command Menu. Set `closeRootOnEsc` on the `Subpage` to choose for yourself:
++ <kbd>←</kbd> goes back one page, and so does <kbd>Backspace</kbd> in an empty search field. <kbd>Esc</kbd> closes the whole menu. To go back with it too, set `closeRootOnEsc` to `false` on the `Subpage`:
+- In a Command Menu, <kbd>Backspace</kbd> in an empty search field goes back as well. `backspaceGoesBack` on the `Input` turns that on or off in all three.
++ `backspaceGoesBack={false}` on the `Input` keeps <kbd>Backspace</kbd> from going back.
+
+@ context-menu
+- Pick Assign to, choose
++ Right-click this issue, pick Assign to, choose
+- <Example name="dropdown-menu/assign-subpage" summary="A menu with
++ <Example name="dropdown-menu/assign-subpage" summary="An issue in a box. A right-click on it opens a menu with

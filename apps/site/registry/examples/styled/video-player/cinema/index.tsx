@@ -20,7 +20,7 @@ import styles from './index.module.css'
 
 interface PlayerProps {
   src: string
-  /** A picture to show until the film first plays. */
+  /** A picture to show until the video first plays. */
   poster: string
   /** An address of a `.vtt` file in English. */
   captions: string

@@ -24,10 +24,10 @@ export function GetStarted({ children }: { children: ReactNode }) {
         run={run}
         showNames={showNames}
         padding={showNames ? [40, 40, 50, 60] : phonePadding}
-        className="h-[340px] sm:h-[440px] lg:h-[600px] lg:flex-1"
+        className="beside-words h-[340px] sm:h-[440px] lg:h-[600px] lg:flex-1"
       />
       <div className="flex min-w-0 flex-col justify-center p-7 sm:p-10 lg:w-[50%]">
-        <h2 className="text-[clamp(1.75rem,3.1vw,3rem)] font-normal leading-[1.05] tracking-[-0.04em]">
+        <h2 className="text-[clamp(1.75rem,3.1vw,3rem)] font-normal leading-[1.05] tracking-[-0.025em]">
           {getStarted.title}
         </h2>
         <p className="mt-4 max-w-[42ch] text-[17px] leading-[1.55] text-quiet">

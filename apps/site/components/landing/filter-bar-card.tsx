@@ -99,7 +99,7 @@ export function FilterBarCard() {
       </div>
       <div className="grid gap-x-10 gap-y-5 p-7 pt-3 sm:px-8 lg:grid-cols-[1fr_400px]">
         <div>
-          <h2 className="text-[clamp(1.5rem,2.2vw,2rem)] font-normal leading-[1.1] tracking-[-0.035em]">
+          <h2 className="text-[clamp(1.5rem,2.2vw,2rem)] font-normal leading-[1.1] tracking-[-0.02em]">
             <Named name={name} title={title} />
           </h2>
           <p className="mt-2.5 max-w-[56ch] text-[15px] leading-[1.55] text-quiet">

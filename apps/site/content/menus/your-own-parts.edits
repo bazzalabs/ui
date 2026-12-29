@@ -1,0 +1,141 @@
+? build-your-own-part | useItemContext | hook that reads an item | command-menu, suggestion-menu
+
+@ dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox
+-  This works the same in all six menus.
+
+@ context-menu, suggestion-menu, combobox
+- export function AssigneeTrigger() {
+-   return (
+-     <DropdownMenu.Trigger render={<Avatar person={people[0]} />}>
+-       Change assignee
+-     </DropdownMenu.Trigger>
++ export function AssigneeRow() {
++   return (
++     <DropdownMenu.Item
++       value={people[0].name}
++       render={<Avatar person={people[0]} />}
++     >
++       {people[0].name}
++     </DropdownMenu.Item>
+- interface AvatarProps extends ComponentProps<'button'> {
++ interface AvatarProps extends ComponentProps<'div'> {
+-     <button {...props}>
+-       <img src={person?.avatarUrl} alt="" /> {children}
+-     </button>
++     <div {...props}>
++       <img src={person?.avatarUrl} alt="" /> {children}
++     </div>
+- Keep to the kind of element the part had. A `Trigger` is a `<button>`, so give it a button, or people on a keyboard can't open the menu.
++ Keep to the kind of element the part had. An `Item` is a `<div>`, and a button in its place would take the focus on a click.
+- So this logs the click, then the menu opens:
++ So this logs the click, then picks the item:
+- <DropdownMenu.Trigger onClick={() => console.log('Opened from the list')}>
+-   Issue actions
+- </DropdownMenu.Trigger>
++ <DropdownMenu.Item value="done" onClick={() => console.log('Clicked')}>
++   Done
++ </DropdownMenu.Item>
+
+@ context-menu
+-   const button = useRef<HTMLButtonElement>(null)
+-   return (
+-     <DropdownMenu.Trigger ref={button}>Issue actions</DropdownMenu.Trigger>
+-   )
++   const area = useRef<HTMLDivElement>(null)
++   return <DropdownMenu.Trigger ref={area}>Fix the login page</DropdownMenu.Trigger>
+
+@ suggestion-menu
+- export function IssueTrigger() {
+-   const button = useRef<HTMLButtonElement>(null)
+-   return (
+-     <DropdownMenu.Trigger ref={button}>Issue actions</DropdownMenu.Trigger>
+-   )
++ export function PeopleList() {
++   const list = useRef<HTMLDivElement>(null)
++   return <DropdownMenu.List ref={list}>…</DropdownMenu.List>
+
+@ combobox
+- export function IssueTrigger() {
+-   const button = useRef<HTMLButtonElement>(null)
+-   return (
+-     <DropdownMenu.Trigger ref={button}>Issue actions</DropdownMenu.Trigger>
+-   )
++ export function AssigneeField() {
++   const field = useRef<HTMLInputElement>(null)
++   return <Combobox.Input ref={field} aria-label="Assignee" />
+- import { useRef } from 'react'
+- import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
++ import { useRef } from 'react'
++ import { Combobox } from '@/components/ui/combobox-preview'
+
+@ command-menu
+- `Trigger`, `Popup`, `Positioner`, `Portal` and `Backdrop`
++ `Trigger`, `Popup`, `Portal` and `Backdrop`
+- In a submenu, for one, <kbd>←</kbd> goes back
++ In a subpage, for one, <kbd>←</kbd> goes back
+- ```tsx title="src/submenu-search.tsx"
++ ```tsx title="src/subpage-search.tsx"
+- export function SubmenuSearch() {
++ export function SubpageSearch() {
+
+@ suggestion-menu, select, combobox
+- In a submenu, for one, <kbd>←</kbd> goes back
+~
+- The cast is there because TypeScript only knows the function on `Trigger`, `Popup`, `Positioner`, `Portal` and `Backdrop`. It works on every part.
+
+- <DropdownMenu.Item
+-   render={(props, { highlighted }) => (
+-     <div {...props}>
+-       Archive
+-       {highlighted && <span>30 days to undo</span>}
++ <DropdownMenu.Item
++   value="done"
++   render={(props, { highlighted }) => (
++     <div {...props}>
++       Done
++       {highlighted && <span>Tells everyone who follows it</span>}
+
+@ dropdown-menu, context-menu, command-menu
+- A few callbacks go without: `onSelect` on an item, `onSearchChange`, `onOpenChangeComplete`, and in Select and Combobox the ones for the value and the text.
++ Three callbacks go without: `onSelect` on an item, `onSearchChange` and `onOpenChangeComplete`.
+
+@ suggestion-menu
+- A few callbacks go without: `onSelect` on an item, `onSearchChange`, `onOpenChangeComplete`, and in Select and Combobox the ones for the value and the text.
++ Two callbacks go without: `onSelect` on an item, and `onOpenChangeComplete`.
+
+@ dropdown-menu, context-menu, command-menu, suggestion-menu
+- Both throw outside a menu. Context Menu has the same two, from `@bazza-ui/react/context-menu`. The other menus have hooks of their own, in the [API reference](/docs/reference/dropdown-menu).
++ Both throw outside a menu. The [API reference](/docs/reference/dropdown-menu) has the rest.
+
+@ select
+- A few callbacks go without: `onSelect` on an item, `onSearchChange`, `onOpenChangeComplete`, and in Select and Combobox the ones for the value and the text.
++ A few callbacks go without: `onSelect` on an item, `onSearchChange`, `onOpenChangeComplete`, and the ones for the value.
+
+@ combobox
+- A few callbacks go without: `onSelect` on an item, `onSearchChange`, `onOpenChangeComplete`, and in Select and Combobox the ones for the value and the text.
++ A few callbacks go without: `onSelect` on an item, and the ones for the value and the text.
+
+@ command-menu
+- `DropdownMenuItemState` for a state, `DropdownMenuRoot.OpenChangeEventDetails` for that second argument.
++ `CommandMenuItemState` for a state, `CommandMenuOpenChangeEventDetails` for that second argument.
+
+@ suggestion-menu
+- `DropdownMenuItemState` for a state, `DropdownMenuRoot.OpenChangeEventDetails` for that second argument.
++ `SuggestionMenuItemState` for a state, `SuggestionMenuOpenChangeEventDetails` for that second argument.
+- export function DangerItem(props: ComponentProps<typeof DropdownMenu.Item>) {
++ export function DangerItem(props: ComponentProps<typeof DropdownMenu.Item>) {
+
+@ select, combobox
+- A component inside an item reads that item with `useItemContext`.
++ A component inside an item reads that item with `use$MenuItemContext`.
+
+- import { useItemContext } from '@bazza-ui/react/dropdown-menu'
++ import { use$MenuItemContext } from '@bazza-ui/react/dropdown-menu'
+
+-   const { highlighted } = useItemContext()
++   const { highlighted } = use$MenuItemContext()
+
+- A component elsewhere in the popup reaches the menu with `useRootContext`.
+~
+- The other menus have hooks of their own, in the [API reference](/docs/reference/dropdown-menu).
++ A component anywhere in the menu reads the value with `use$MenuContext`. Both throw outside a menu.
