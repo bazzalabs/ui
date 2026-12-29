@@ -1,0 +1,211 @@
+---
+title: Captions
+summary: Show captions in your own style, turn them on and off, and offer several languages.
+kind: guide
+covers:
+  - VideoPlayer.Track
+  - VideoPlayer.Track.kind
+  - VideoPlayer.Track.src
+  - VideoPlayer.Track.label
+  - VideoPlayer.Track.srcLang
+  - VideoPlayer.Track.default
+  - VideoPlayer.Captions
+  - VideoPlayer.CaptionsButton
+  - VideoPlayer.CaptionsMenu
+  - VideoPlayer.CaptionsMenuItem
+  - VideoPlayer.CaptionsMenuItem.track
+---
+
+Captions come from a WebVTT file, and the player draws them as text you style. Play this one, then pick another language from the captions button:
+
+<Example name="video-player/captions-menu" summary="A film with captions over its lower edge. A button in the controls opens a menu with Off, English, Español and Français." height="min(24.5rem, 56.25vw)" />
+
+## Show captions
+
+Put a `Track` inside `Video`, and `Captions` where the text should go:
+
+```tsx title="src/player.tsx"
+<VideoPlayer.Root>
+  <VideoPlayer.Video src={film.src} playsInline>
+    <VideoPlayer.Track
+      src={film.captions}
+      label="English"
+      srcLang="en"
+      default
+    />
+  </VideoPlayer.Video>
+  <VideoPlayer.Captions className="captions" />
+</VideoPlayer.Root>
+```
+
+- `src` is the address of the `.vtt` file.
+- `label` is the language's name, for a list people choose from.
+- `srcLang` is its code, such as `en` or `pt-BR`.
+- `default` turns the captions on from the start.
+- `kind` is `captions` unless you set it. Use `subtitles` for a translation.
+
+Use `Track` and not a plain `<track>`, which the player doesn't see. Without a `Captions` part, no text shows.
+
+A `.vtt` file is plain text, with a time above each line:
+
+```txt
+WEBVTT
+
+00:00.000 --> 00:04.500
+[Slow music, wind over the water]
+
+00:14.000 --> 00:19.000
+[Noon: a bell, far away]
+```
+
+If the file is on another address, two things have to be true. Its server and the film's server both allow your site with a CORS header, and `Video` has `crossOrigin="anonymous"`. Otherwise no text shows.
+
+## Turn them on and off
+
+`CaptionsButton` does that for the first `Track`:
+
+```tsx title="src/captions-button.tsx"
+import { VideoPlayer } from '@bazza-ui/react/video-player'
+import { CaptionsIcon, CaptionsOffIcon } from 'lucide-react'
+
+export function CaptionsButton() {
+  return (
+    <VideoPlayer.CaptionsButton
+      render={(props, { active }) => (
+        <button {...props}>
+          {active ? <CaptionsIcon /> : <CaptionsOffIcon />}
+        </button>
+      )}
+    />
+  )
+}
+```
+
+It's `disabled` when the film has no `Track`.
+
+**Without `default`, the first press on the button shows no text.** The button says the captions are on, but they only appear after you turn them off and on again. Give the track `default`. To start with captions off, use a menu as below and start its state at `'off'`.
+
+## Choose a language
+
+Give the player one `Track` at a time, the one people chose, and keep the choice in state:
+
+```tsx title="src/player.tsx"
+const languages = [
+  { id: 'en', name: 'English' },
+  { id: 'es', name: 'Español' },
+]
+
+export function Player() {
+  const [player, setPlayer] = useState<HTMLDivElement | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [language, setLanguage] = useState('en')
+  const chosen = languages.find(({ id }) => id === language)
+  return (
+    <VideoPlayer.Root
+      ref={setPlayer}
+      keyboardShortcuts={menuOpen ? 'none' : 'focused'}
+    >
+      <VideoPlayer.Video src="/film.mp4" playsInline>
+        {chosen && (
+          <VideoPlayer.Track
+            key={chosen.id}
+            src={`/film.${chosen.id}.vtt`}
+            label={chosen.name}
+            srcLang={chosen.id}
+            default
+          />
+        )}
+      </VideoPlayer.Video>
+      {chosen && <VideoPlayer.Captions className="captions" />}
+      <VideoPlayer.Controls idleTimeout={0}>
+        <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenu.Trigger>Captions</DropdownMenu.Trigger>
+          <DropdownMenu.Portal container={player}>
+            <DropdownMenu.Positioner side="top" align="end">
+              <DropdownMenu.Popup>
+                <DropdownMenu.Surface>
+                  <DropdownMenu.List>
+                    <DropdownMenu.RadioGroup
+                      value={language}
+                      onValueChange={setLanguage}
+                    >
+                      <DropdownMenu.RadioItem value="off">
+                        Off
+                      </DropdownMenu.RadioItem>
+                      {languages.map(({ id, name }) => (
+                        <DropdownMenu.RadioItem key={id} value={id}>
+                          {name}
+                        </DropdownMenu.RadioItem>
+                      ))}
+                    </DropdownMenu.RadioGroup>
+                  </DropdownMenu.List>
+                </DropdownMenu.Surface>
+              </DropdownMenu.Popup>
+            </DropdownMenu.Positioner>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </VideoPlayer.Controls>
+    </VideoPlayer.Root>
+  )
+}
+```
+
+`key` makes each language a new track, so `default` turns it on. For any other choice, such as Off, there's no track and no `Captions`.
+
+The menu is a [Dropdown Menu](/docs/dropdown-menu) with a `RadioItem` for each language. Two lines make it work in a player:
+
+- `container={player}` puts the menu inside the player. Anywhere else, it can't be seen in fullscreen.
+- `keyboardShortcuts` is `'none'` while the menu is open. Otherwise the arrow keys would change the film too.
+
+If your controls hide, [keep them up](/docs/video-player/controls#keep-them-up) while the menu is open.
+
+## Use the built-in list
+
+`CaptionsMenu` is a list with "Off" and a button for each `Track`. It's always on the page: it has no button to open it and no arrow keys. Each `CaptionsMenuItem` takes the `track` it turns on, or `null` for off.
+
+**A language that isn't `default` shows no text the first time someone picks it here.** That makes this list hard to use for more than one language. Prefer your own menu.
+
+## Style the text
+
+`Captions` is a `div`, so style it like any other:
+
+```css title="src/captions.css"
+.captions {
+  position: absolute;
+  inset: auto 0 3.5rem;
+  width: fit-content;
+  max-width: 85%;
+  margin-inline: auto;
+  padding: 0.125rem 0.5rem;
+  background: rgb(0 0 0 / 70%);
+  color: white;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.captions:not([data-active]) {
+  display: none;
+}
+```
+
+`data-active` is there while there's text, so the last rule hides an empty box. `white-space: pre-line` keeps the line breaks of the file.
+
+Clicks go through the text to the film. When the controls hide, you can [move the text down](/docs/video-player/styling#move-the-captions-with-the-controls).
+
+What's in the file besides words doesn't count:
+
+- `::cue` in your CSS has no effect, since the browser isn't the one drawing.
+- A line's position and alignment are ignored.
+- Tags such as `<i>` or `<v Ann>` show as they're written. Take them out of the file, or in `render`:
+
+```tsx title="src/captions.tsx"
+<VideoPlayer.Captions
+  render={(props, { cueText }) => (
+    <div {...props} className="captions">
+      {cueText.replace(/<[^>]*>/g, '')}
+    </div>
+  )}
+/>
+```
+
+Put the class on your own element here. With `render`, `Captions` [doesn't pass it on](/docs/video-player/styling#draw-a-part-yourself).

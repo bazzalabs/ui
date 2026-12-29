@@ -7,5 +7,4 @@ export const oldPages: readonly string[] = [
   'feedback',
   'select',
   'suggestion-menu',
-  'video-player',
 ]

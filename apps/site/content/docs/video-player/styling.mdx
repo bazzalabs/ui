@@ -1,0 +1,188 @@
+---
+title: Styling
+summary: Style a player by what it's doing, fade its controls, and make it fit fullscreen.
+kind: guide
+covers:
+  - VideoPlayer.Overlay
+  - VideoPlayer.Overlay.keepMounted
+  - VideoPlayer.Controls.keepMounted
+  - VideoPlayer.Portal
+  - VideoPlayer.Portal.container
+  - VideoPlayer.useTransitionStatus
+---
+
+The parts come without CSS. Give each a `className`, and use the attributes below to follow what the film is doing. [Put the parts in place](/docs/video-player#put-the-parts-in-place) has the CSS to start from, and this is where it can end:
+
+<Example name="video-player/cinema" summary="A complete player whose controls and shade fade out while the film plays. The captions move down as they go." height="min(24.5rem, 56.25vw)" />
+
+## Follow the film
+
+`Root` has an attribute for each thing that's true right now:
+
+| Attribute | When it's there |
+| --- | --- |
+| `data-playing`, `data-paused`, `data-ended` | One of them says what the film is doing |
+| `data-waiting` | The film stopped to load more |
+| `data-seeking` | The film is moving to another moment |
+| `data-muted` | The sound is off |
+| `data-fullscreen`, `data-pip` | The player is in fullscreen, or in picture-in-picture |
+| `data-idle` | The controls are hidden |
+
+Style anything inside the player from there. This large button is gone while the film plays:
+
+```css title="src/player.css"
+.player[data-playing] .big-play-button {
+  display: none;
+}
+```
+
+Parts have attributes too. `MuteButton` has `data-volume-off`, `data-volume-low` and `data-volume-high`, `CaptionsButton` has `data-active`, and `SeekSlider` has `data-dragging`. The [API reference](/docs/reference/video-player) lists them for each part.
+
+## CSS variables
+
+The sliders share their numbers with your CSS:
+
+| Part | Variables |
+| --- | --- |
+| `SeekSlider` | `--seek-progress`, `--seek-buffered` and `--seek-hover-progress` as percentages; `--seek-current-time`, `--seek-duration` and `--seek-hover-time` in seconds |
+| `VolumeSlider` | `--volume` from 0 to 1, and `--volume-percentage` |
+| `BufferedIndicator` | `--buffered-percentage`, and `--buffered-end` in seconds |
+
+The two hover ones are only there while someone points at the bar.
+
+## Fade in and out
+
+`Controls`, `Overlay` and `Poster` have `data-starting-style` as they appear and `data-ending-style` as they go. Say what they look like at both ends:
+
+```css title="src/player.css"
+.controls {
+  transition: opacity 200ms ease-out;
+}
+
+.controls[data-starting-style],
+.controls[data-ending-style] {
+  opacity: 0;
+}
+```
+
+The part leaves the page when the transition ends. Without one, it leaves at once.
+
+`keepMounted` on `Controls` or `Overlay` keeps it on the page all the time, for an animation library that needs that. Hide it yourself while it has `data-closed`, or people can tab to buttons they can't see.
+
+For a part of your own, `useTransitionStatus` does the same work:
+
+```tsx title="src/hint.tsx"
+import { VideoPlayer } from '@bazza-ui/react/video-player'
+import type { Ref } from 'react'
+
+export function Hint({ open }: { open: boolean }) {
+  const { mounted, transitionStatus, elementRef } =
+    VideoPlayer.useTransitionStatus({ open })
+  if (!mounted) return null
+  return (
+    <p
+      ref={elementRef as Ref<HTMLParagraphElement>}
+      style={{ transition: 'opacity 200ms', opacity: transitionStatus ? 0 : 1 }}
+    >
+      Press F for fullscreen
+    </p>
+  )
+}
+```
+
+## Dim the film behind the controls
+
+White icons are hard to see on a bright film. `Overlay` is a layer for the shade. It appears and goes with the controls, and a click on it plays or pauses:
+
+```css title="src/player.css"
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 70%), transparent 10rem);
+}
+```
+
+Write it after `Video` and before `Controls`, so it lies between them.
+
+**`onClick` on `Overlay` replaces play and pause.** Call `toggle` from [`useVideoPlayer`](/docs/video-player/state#build-your-own-control) in yours if you still want it.
+
+## Move the captions with the controls
+
+While the controls are up, the captions belong above them. `data-idle` says which it is:
+
+```css title="src/player.css"
+.captions {
+  position: absolute;
+  bottom: 1.25rem;
+  transition: translate 200ms ease-out;
+}
+
+.player:not([data-idle]) .captions {
+  translate: 0 -4rem;
+}
+```
+
+This needs the time on `Root`. With `idleTimeout={0}` on `Controls`, the player still becomes idle and the controls stay.
+
+## Fullscreen
+
+The whole player fills the screen, so your controls and captions come along. Undo what only makes sense on a page:
+
+```css title="src/player.css"
+.player[data-fullscreen] {
+  max-width: none;
+  border-radius: 0;
+}
+```
+
+A `Video` with `width: 100%` and `height: 100%` keeps its shape, with black at the sides or above.
+
+**Only what's inside the player shows in fullscreen.** Popups usually go at the end of the page, so give them the player's element as `container`. `VideoPlayer.Portal` does that for something of your own:
+
+```tsx title="src/player.tsx"
+const [player, setPlayer] = useState<HTMLDivElement | null>(null)
+
+return (
+  <VideoPlayer.Root ref={setPlayer}>
+    <VideoPlayer.Video src={film.src} playsInline />
+    <VideoPlayer.Portal container={player}>
+      <p>Shown in fullscreen too</p>
+    </VideoPlayer.Portal>
+  </VideoPlayer.Root>
+)
+```
+
+Without a `container`, `Portal` puts its children at the end of the page.
+
+## Draw a part yourself
+
+`render` is a function. It gets the props the part needs and what the part knows, and returns the element:
+
+```tsx title="src/time-left.tsx"
+<VideoPlayer.TimeDisplay
+  render={(props, { formattedRemaining }) => (
+    <span {...props} className="time">
+      {formattedRemaining} left
+    </span>
+  )}
+/>
+```
+
+Buttons and `Overlay` pass on everything you give them, such as a `className`. Most other parts pass on only their own props, and drop yours without a word: `Controls`, `Captions`, `Poster`, `TimeDisplay`, `Thumbnail` and the lists. Always put yours on the element you return, and it works everywhere.
+
+`Root` and `Video` have no `render`. Don't use it on `SeekSliderThumb`: a seek bar with a drawn thumb can't be clicked or dragged.
+
+## Reduced motion
+
+The parts don't move on their own, so this is only about your CSS:
+
+```css title="src/player.css"
+@media (prefers-reduced-motion: reduce) {
+  .controls,
+  .captions {
+    transition: none;
+  }
+}
+```
+
+The controls then come and go at once. If your film starts by itself, leave `autoPlay` off for these people too.

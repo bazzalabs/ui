@@ -1,0 +1,45 @@
+.Root {
+  width: 100%;
+  color: light-dark(#262626, #e5e5e5);
+  font-size: 0.875rem;
+}
+
+.Root:focus-visible {
+  outline: 2px solid #3f8cff;
+  outline-offset: 4px;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: black;
+}
+
+.Chapters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.Chapter {
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-top: 2px solid light-dark(#d4d4d4, #404040);
+  background: none;
+  color: light-dark(#737373, #a3a3a3);
+  font: inherit;
+  text-align: start;
+}
+
+.Chapter[aria-current="true"] {
+  border-color: currentColor;
+  color: inherit;
+}
+
+.Chapter:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

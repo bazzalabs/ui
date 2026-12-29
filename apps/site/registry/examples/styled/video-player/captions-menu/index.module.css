@@ -1,0 +1,116 @@
+.Root {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: black;
+  color: white;
+  font-size: 0.8125rem;
+}
+
+.Root:focus-visible {
+  outline: 2px solid #3f8cff;
+  outline-offset: 2px;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.Captions {
+  position: absolute;
+  inset: auto 0 3.5rem;
+  width: fit-content;
+  max-width: 85%;
+  margin-inline: auto;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  background: rgb(0 0 0 / 70%);
+  font-size: clamp(0.8125rem, 2.4cqi, 1.75rem);
+  line-height: 1.5;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.Captions:not([data-active]) {
+  display: none;
+}
+
+.Controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  background: rgb(0 0 0 / 70%);
+}
+
+.Time {
+  margin: 0 auto 0 0.25rem;
+}
+
+.Button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+}
+
+.Button svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.Button[data-popup-open] {
+  background: rgb(255 255 255 / 20%);
+}
+
+.Button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+
+.Popup {
+  overflow: hidden;
+  border-radius: 0.5rem;
+  outline: 0;
+  background: #262626;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+}
+
+.List {
+  width: 9rem;
+  max-height: var(--available-height);
+  padding: 0.25rem;
+  overflow-y: auto;
+  outline: 0;
+}
+
+.Item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-radius: 0.25rem;
+  outline: 0;
+  user-select: none;
+}
+
+.Item[data-highlighted] {
+  background: rgb(255 255 255 / 16%);
+}
+
+.Item svg {
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+}

@@ -266,20 +266,6 @@ const examples = {
       basic: ex(() => import('@/registry/examples/styled/combobox/basic')),
     },
 
-    'video-player': {
-      linear: ex(
-        () => import('@/registry/examples/styled/video-player/linear'),
-        { extraFiles: ['icons.tsx'] },
-      ),
-      modern: ex(
-        () => import('@/registry/examples/styled/video-player/modern'),
-        { extraFiles: ['icons.tsx'] },
-      ),
-      youtube: ex(
-        () => import('@/registry/examples/styled/video-player/youtube'),
-        { extraFiles: ['icons.tsx'] },
-      ),
-    },
     'command-menu': {
       basic: ex(() => import('@/registry/examples/styled/command-menu/basic')),
       'link-item': ex(
