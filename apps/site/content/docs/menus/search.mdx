@@ -1,0 +1,209 @@
+---
+title: Search
+summary: Let people type to find a row, and decide what matches.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, select]
+covers:
+  - Input
+  - Input.hideUntilActive
+  - Empty
+  - Surface.filter
+  - Surface.search
+  - Surface.onSearchChange
+  - Surface.defaultSearch
+  - Surface.normalizeSearch
+  - Surface.clearSearchOnClose
+  - Surface.orderedItems
+  - DropdownMenu.Item.forceMount
+  - DropdownMenu.Item.forceScore
+  - ContextMenu.Item.forceMount
+  - ContextMenu.Item.forceScore
+  - CommandMenu.Item.forceMount
+  - CommandMenu.Item.forceScore
+---
+
+An `Input` above the `List` gives a menu a search field. Open this one and type “slow”:
+
+<Example name="dropdown-menu/search" summary="A button that opens a list of ten labels with a search field above it. Typing hides the labels that don't match." />
+
+Dropdown Menu, Context Menu, Command Menu and Select all have it. [Combobox](/docs/combobox) is a search field already, and [Suggestion Menu](/docs/suggestion-menu) searches with the text you type in your own field.
+
+## Add a search field
+
+Put the `Input` inside the `Surface`, before the `List`:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.Surface>
+  <DropdownMenu.Input placeholder="Search labels…" />
+  <DropdownMenu.List>
+    {labels.map((label) => (
+      <DropdownMenu.Item key={label.id} value={label.name}>
+        {label.name}
+      </DropdownMenu.Item>
+    ))}
+  </DropdownMenu.List>
+</DropdownMenu.Surface>
+```
+
+The field is ready to type in when the menu opens. While you type, the first match is highlighted, so <kbd>Enter</kbd> picks it.
+
+Matching is loose: letters count in order, with gaps between them. “prf” finds Performance, and accents and capitals make no difference. A row matches on its [value](/docs/menus/items#set-the-value), which is its text unless you set one, and on its [keywords](/docs/menus/items#help-people-find-a-row).
+
+## Hide the field until someone types
+
+A menu with six rows doesn't need a search field on show. With `hideUntilActive`, the field appears at the first letter, which is already in it. Open this menu and type “d”:
+
+<Example name="dropdown-menu/hidden-input" summary="A menu with six issue actions and no search field. Typing a letter shows the field and the rows that match." />
+
+The field then stays until the menu closes. It's one prop on the `Input`:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Input hideUntilActive placeholder="Search actions…" />
+```
+
+A row's [shortcut](/docs/menus/items#add-a-shortcut) comes first. If Duplicate has the shortcut `d`, typing “d” duplicates the issue and doesn't search.
+
+## Say when nothing matches
+
+`Empty` shows when a search has no matches. A list that has no rows to begin with doesn't show it.
+
+Put it in the `List`, after the rows:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.Empty>No labels match</DropdownMenu.Empty>
+```
+
+<Styled>
+The styled Dropdown Menu and Context Menu have one in their `List` already, which says “No matching options.” Change the words in your copy of the file. If you add another, both show.
+</Styled>
+
+## Offer to create what's missing
+
+When someone types a label that doesn't exist, give them a row that makes it. Keep the search in your own state, and set `forceScore` on that row so it stays for every search:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.Surface search={search} onSearchChange={setSearch}>
+  <DropdownMenu.Input />
+  <DropdownMenu.List>
+    {labels.map((label) => (
+      <DropdownMenu.Item key={label.id} value={label.name}>
+        {label.name}
+      </DropdownMenu.Item>
+    ))}
+    {search && (
+      <DropdownMenu.Item
+        value="create-label"
+        forceScore={1}
+        onSelect={() => createLabel(search)}
+      >
+        Create “{search}”
+      </DropdownMenu.Item>
+    )}
+  </DropdownMenu.List>
+</DropdownMenu.Surface>
+```
+
+`search` and `onSearchChange` work like `value` and `onChange` on an input. To start with something in the field and leave the rest to the menu, use `defaultSearch`.
+
+`forceMount` also keeps a row on show, but the arrow keys skip it while it doesn't match. Use it for a row people only read.
+
+Every other kind of row takes these as well: `LinkItem`, `CheckboxItem`, `RadioItem`, `TreeItem`, `SubmenuTrigger` and `SubpageTrigger`. So do `CheckboxGroup` and `RadioGroup`, for `forceMount`.
+
+## Show the best match first
+
+Rows stay in the order you wrote them, and a search only hides the ones that don't match. For a long list, sort them yourself. Turn the menu's own matching off, and score each row with `commandScore`, the function it uses:
+
+```tsx title="src/label-menu.tsx"
+import { commandScore } from '@bazza-ui/react/dropdown-menu'
+import { useState } from 'react'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+import { labels } from './data'
+
+export function LabelSearch() {
+  const [search, setSearch] = useState('')
+  const names = labels
+    .map((label) => ({
+      name: label.name,
+      score: commandScore(label.name, search),
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(({ name }) => name)
+
+  return (
+    <DropdownMenu.Surface
+      filter={false}
+      search={search}
+      onSearchChange={setSearch}
+      orderedItems={names}
+    >
+      <DropdownMenu.Input />
+      <DropdownMenu.List>
+        {names.map((name) => (
+          <DropdownMenu.Item key={name} value={name}>
+            {name}
+          </DropdownMenu.Item>
+        ))}
+      </DropdownMenu.List>
+    </DropdownMenu.Surface>
+  )
+}
+```
+
+The score is 0 for no match and 1 for a perfect one. If your rows have keywords, pass them as the third argument. An empty search gives every row 1, so the list keeps its order until someone types.
+
+`orderedItems` is the `value` of each row, in the order you show them. **Without it, a search highlights no row**, and <kbd>Enter</kbd> does nothing.
+
+[Data-first menus](/docs/menus/data-first) do this sorting for you.
+
+## Match your own way
+
+Pass a function as `filter`. It gets a row's `value`, the search and the row's `keywords`, and returns a score. A row with 0 is hidden:
+
+```tsx title="src/issue-search.tsx"
+const startsWith = (value: string, search: string) =>
+  value.toLowerCase().startsWith(search.toLowerCase()) ? 1 : 0
+
+export function IssueSearch() {
+  return (
+    <DropdownMenu.Surface filter={startsWith}>
+      <DropdownMenu.Input />
+      <DropdownMenu.List>
+        {issues.map((issue) => (
+          <DropdownMenu.Item key={issue.id} value={issue.title}>
+            {issue.title}
+          </DropdownMenu.Item>
+        ))}
+      </DropdownMenu.List>
+    </DropdownMenu.Surface>
+  )
+}
+```
+
+Define the function outside your component, so it's the same one on every render.
+
+To change what's typed before it's matched, use `normalizeSearch`. This one lets people type “#bug” to find Bug:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.Surface
+  normalizeSearch={(search) => search.replace('#', '').trim()}
+>
+  <DropdownMenu.Input />
+</DropdownMenu.Surface>
+```
+
+Without it, the menu only drops the spaces around the search.
+
+If a server does the matching, `filter={false}` shows every row you render. [Loading rows](/docs/menus/loading-rows) covers fetching them.
+
+## Keep the search when the menu closes
+
+The field is empty each time the menu opens. To keep what was typed, set `clearSearchOnClose` to `false`:
+
+```tsx title="src/issue-search.tsx"
+<DropdownMenu.Surface clearSearchOnClose={false}>
+  <DropdownMenu.Input />
+</DropdownMenu.Surface>
+```
+
+By default, the field empties after the closing animation, so the rows don't jump back while the menu fades out.

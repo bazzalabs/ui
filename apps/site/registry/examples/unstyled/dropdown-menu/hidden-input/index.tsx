@@ -5,11 +5,20 @@ import { DropdownMenu } from '@bazza-ui/react/dropdown-menu'
 import { toast } from 'sonner'
 import styles from './index.module.css'
 
-export default function DropdownMenuHiddenInput() {
+const actions = [
+  'Assign to me',
+  'Set a due date',
+  'Copy link',
+  'Duplicate',
+  'Archive',
+  'Delete',
+]
+
+export default function IssueActionsWithSearch() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className={styles.Trigger}>
-        Actions
+        Issue actions
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Positioner
@@ -19,39 +28,27 @@ export default function DropdownMenuHiddenInput() {
         >
           <DropdownMenu.Popup className={styles.Popup}>
             <DropdownMenu.Surface>
+              {/* focus-start */}
               <DropdownMenu.Input
                 className={styles.Input}
                 hideUntilActive
-                placeholder="Search..."
+                placeholder="Search actions…"
               />
+              {/* focus-end */}
               <DropdownMenu.List className={styles.List}>
+                {actions.map((action) => (
+                  <DropdownMenu.Item
+                    className={styles.Item}
+                    key={action}
+                    value={action}
+                    onSelect={() => toast(action)}
+                  >
+                    {action}
+                  </DropdownMenu.Item>
+                ))}
                 <DropdownMenu.Empty className={styles.Empty}>
                   No matching options.
                 </DropdownMenu.Empty>
-                <DropdownMenu.Item
-                  className={styles.Item}
-                  onSelect={() => toast('Edit')}
-                >
-                  Edit
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  className={styles.Item}
-                  onSelect={() => toast('Duplicate')}
-                >
-                  Duplicate
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  className={styles.Item}
-                  onSelect={() => toast('Archive')}
-                >
-                  Archive
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  className={styles.Item}
-                  onSelect={() => toast('Delete')}
-                >
-                  Delete
-                </DropdownMenu.Item>
               </DropdownMenu.List>
             </DropdownMenu.Surface>
           </DropdownMenu.Popup>

@@ -3,14 +3,15 @@
 
 import { DropdownMenu } from '@bazza-ui/react/dropdown-menu'
 import { clsx } from 'clsx'
-import { LABEL_STYLES_BG, labelData, type TW_COLOR } from './data'
+import { toast } from 'sonner'
+import { labels } from './data'
 import styles from './index.module.css'
 
-export default function DropdownMenuSearch() {
+export default function AddLabel() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className={styles.Trigger}>
-        Labels
+        Add label
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Positioner
@@ -19,44 +20,34 @@ export default function DropdownMenuSearch() {
           sideOffset={8}
         >
           <DropdownMenu.Popup className={styles.Popup}>
+            {/* focus-start */}
             <DropdownMenu.Surface>
               <DropdownMenu.Input
                 className={styles.Input}
-                placeholder="Search labels..."
+                placeholder="Search labels…"
               />
               <DropdownMenu.List className={styles.List}>
-                <DropdownMenu.Empty className={styles.Empty}>
-                  No matching options.
-                </DropdownMenu.Empty>
-                {labelData.map((label) => (
+                {labels.map((label) => (
                   <DropdownMenu.Item
                     className={styles.Item}
-                    key={label.id}
+                    key={label.name}
                     value={label.name}
                     keywords={label.keywords}
+                    onSelect={() => toast(`Added ${label.name}`)}
                   >
-                    <DropdownMenu.Icon className={styles.Icon}>
-                      <LabelDot color={label.color} />
-                    </DropdownMenu.Icon>
+                    <span className={clsx(styles.Dot, label.color)} />
                     {label.name}
                   </DropdownMenu.Item>
                 ))}
+                <DropdownMenu.Empty className={styles.Empty}>
+                  No matching options.
+                </DropdownMenu.Empty>
               </DropdownMenu.List>
             </DropdownMenu.Surface>
+            {/* focus-end */}
           </DropdownMenu.Popup>
         </DropdownMenu.Positioner>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
-  )
-}
-
-function LabelDot({ color }: { color: string }) {
-  return (
-    <div
-      className={clsx(
-        styles.Dot,
-        LABEL_STYLES_BG[color as TW_COLOR] ?? styles.Neutral,
-      )}
-    />
   )
 }

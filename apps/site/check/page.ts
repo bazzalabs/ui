@@ -93,7 +93,7 @@ const wordsIn = (sentence: string) =>
 
 /** Matches the words in a text, wherever its lines break. */
 const phrase = (words: string) =>
-  new RegExp(`(?<![\\w-])${words.replaceAll(' ', '\\s+')}(?![\\w-])`, 'gi')
+  new RegExp(`(?<![\\w/-])${words.replaceAll(' ', '\\s+')}(?![\\w-])`, 'gi')
 
 /** Checks a page of `content/docs` against `content/STYLE.md`. What it says about other pages, examples and packages is the caller's to check. */
 export function checkPage(source: string): CheckedPage {

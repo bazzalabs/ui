@@ -5,7 +5,7 @@ import { entries } from '@/lib/reference'
 export const nav: readonly NavGroup[] = [
   {
     title: 'Basics',
-    pages: ['introduction', 'getting-started', 'feedback'],
+    pages: ['introduction', 'installation', 'feedback'],
     links: [{ title: 'Changelog', url: '/changelog/latest' }],
   },
   {
@@ -19,6 +19,7 @@ export const nav: readonly NavGroup[] = [
       'combobox',
     ],
   },
+  { title: 'Menu guides', pages: ['menus/items', 'menus/search'] },
   { title: 'Video', pages: ['video-player'] },
   {
     title: 'Filters',

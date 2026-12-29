@@ -2,14 +2,16 @@
 'use client'
 
 import { DropdownMenu } from '@bazza-ui/react/dropdown-menu'
-import { toast } from 'sonner'
+import { useState } from 'react'
 import styles from './index.module.css'
 
-export default function DropdownMenuCloseOnClick() {
+export default function ZoomMenu() {
+  const [zoom, setZoom] = useState(100)
+
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className={styles.Trigger}>
-        Actions
+        Zoom: {zoom}%
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Positioner
@@ -20,34 +22,29 @@ export default function DropdownMenuCloseOnClick() {
           <DropdownMenu.Popup className={styles.Popup}>
             <DropdownMenu.Surface>
               <DropdownMenu.List className={styles.List}>
+                {/* focus-start */}
                 <DropdownMenu.Item
                   className={styles.Item}
                   closeOnClick={false}
-                  onSelect={() => toast('Copied to clipboard')}
+                  onSelect={() => setZoom(zoom + 10)}
                 >
-                  Copy (stays open)
+                  Zoom in
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   className={styles.Item}
                   closeOnClick={false}
-                  onSelect={() => toast('Cut to clipboard')}
+                  disabled={zoom === 10}
+                  onSelect={() => setZoom(zoom - 10)}
                 >
-                  Cut (stays open)
+                  Zoom out
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   className={styles.Item}
-                  onSelect={() => toast('Pasted from clipboard')}
+                  onSelect={() => setZoom(100)}
                 >
-                  Paste (closes)
+                  Zoom to 100%
                 </DropdownMenu.Item>
-                <DropdownMenu.Separator className={styles.Separator} />
-                <DropdownMenu.LinkItem
-                  className={styles.LinkItem}
-                  href="/docs/components"
-                  closeOnClick
-                >
-                  Components (closes)
-                </DropdownMenu.LinkItem>
+                {/* focus-end */}
               </DropdownMenu.List>
             </DropdownMenu.Surface>
           </DropdownMenu.Popup>

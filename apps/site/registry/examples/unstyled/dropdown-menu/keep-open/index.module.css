@@ -88,7 +88,7 @@
   outline: 0;
 }
 
-.LinkItem {
+.Item {
   position: relative;
   z-index: 0;
   box-sizing: border-box;
@@ -107,31 +107,25 @@
 }
 
 /* While the list measures how wide its rows want to be */
-.LinkItem[data-measuring] {
+.Item[data-measuring] {
   width: fit-content;
 }
 
-.LinkItem::before {
+.Item::before {
   content: "";
   position: absolute;
   inset: 0 0.25rem;
   z-index: -1;
 }
 
-.LinkItem[data-highlighted] {
+.Item[data-highlighted] {
   color: light-dark(white, #0a0a0a);
 }
 
-.LinkItem[data-highlighted]::before {
+.Item[data-highlighted]::before {
   background-color: light-dark(#0a0a0a, white);
 }
 
-.LinkItem[data-disabled] {
+.Item[data-disabled] {
   opacity: 0.5;
-}
-
-.Separator {
-  height: 1px;
-  margin: 0.25rem 1rem;
-  background-color: light-dark(#0a0a0a, white);
 }

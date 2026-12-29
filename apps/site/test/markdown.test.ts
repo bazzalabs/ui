@@ -15,16 +15,16 @@ const page = (...slug: string[]): Page => {
 
 describe('a page as markdown', () => {
   test('has its title, its summary and its text, without the frontmatter', async () => {
-    const markdown = await pageMarkdown(page('getting-started'))
+    const markdown = await pageMarkdown(page('feedback'))
     expect(markdown).toMatch(
-      /^# Getting Started\n\nSetup your project with shadcn\/ui\.\n\nBefore you install any/,
+      /^# Feedback\n\nHow to submit feature requests, bug reports, and general feedback\.\n\nWe are always looking/,
     )
     expect(markdown).not.toContain('summary:')
   })
 
   test('has plain headings', async () => {
     expect(await pageMarkdown(page('introduction'))).toContain(
-      '\n## What is bazza/ui?\n',
+      '\n## Styled or unstyled\n',
     )
   })
 
@@ -32,7 +32,7 @@ describe('a page as markdown', () => {
     const introduction = page('introduction')
     if (!isWritten(introduction)) throw new Error('It has no text of its own')
     const text =
-      '[Start](/docs/getting-started#first) [Menu](/docs/select) [Gone](/docs/gone) [Out](https://example.com/docs/introduction)'
+      '[Start](/docs/installation#first) [Prop](/docs/reference/select#root.value) [Menu](/docs/select) [Gone](/docs/gone) [Out](https://example.com/docs/introduction)'
     const linking = {
       ...introduction,
       content: {
@@ -44,7 +44,7 @@ describe('a page as markdown', () => {
       },
     }
     expect(await pageMarkdown(linking)).toContain(
-      '[Start](/docs/getting-started.md#first) [Menu](/docs/select.md) [Gone](/docs/gone) [Out](https://example.com/docs/introduction)',
+      '[Start](/docs/installation.md#first) [Prop](/docs/reference/select.md#root.value) [Menu](/docs/select.md) [Gone](/docs/gone) [Out](https://example.com/docs/introduction)',
     )
   })
 })
@@ -89,7 +89,7 @@ test("llms.txt links every page's markdown at each of its addresses, in the side
     .map((match) => match[1] ?? '')
     .map((address) => address.replace(/^(?:components|primitives)\//, ''))
   expect([...new Set(links)]).toEqual(nav.flatMap(({ pages }) => pages))
-  expect(links.filter((name) => name === 'dropdown-menu')).toHaveLength(2)
+  expect(links.filter((name) => name === 'command-menu')).toHaveLength(2)
 })
 
 test("no page's markdown has a component left in it", async () => {
