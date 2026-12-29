@@ -12,6 +12,9 @@
       "!**/node_modules",
       "!apps/web/app/globals.css",
       "!apps/web/public/r/base",
+      // Generated and gitignored, but Biome reads only the root .gitignore
+      "!**/next-env.d.ts",
+      "!apps/web/.source",
       // Generated (`gen-types`), and past `files.maxSize`
       "!apps/web/.types/types-meta.json"
     ]
