@@ -39,9 +39,8 @@ export const redirects = (isNew: (page: string) => boolean): Redirects => [
           ),
         ]
       : moved(`/docs/${menu}`, `/docs/components/${menu}`)),
-    ...moved(
-      `/docs/${menu}/api-reference`,
-      `/docs/primitives/${menu}/api-reference`,
+    ...['', '/primitives'].flatMap((tier) =>
+      moved(`/docs${tier}/${menu}/api-reference`, `/docs/reference/${menu}`),
     ),
   ]),
   to('/changelog', '/changelog/latest'),

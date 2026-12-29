@@ -259,7 +259,7 @@ describe('an older address', () => {
       '/docs/dropdown-menu?styles=unstyled',
     )
     expect(from('/docs/primitives/dropdown-menu/api-reference')).toBe(
-      '/docs/primitives/dropdown-menu/api-reference',
+      '/docs/reference/dropdown-menu',
     )
     expect(from('/docs/command-menu')).toBe('/docs/components/command-menu')
   })

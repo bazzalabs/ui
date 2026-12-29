@@ -673,7 +673,7 @@ function isDataAttribute(name: string): boolean {
  * Check if a prop should be included in documentation.
  * Excludes inherited HTML/React props.
  */
-export function shouldIncludeProp(sym: TsSymbol, checker: Checker): boolean {
+function shouldIncludeProp(sym: TsSymbol, checker: Checker): boolean {
   // Always skip props marked with @ignore
   if (hasIgnoreTag(sym, checker)) {
     return false
@@ -1358,9 +1358,7 @@ async function main(): Promise<void> {
   }
 }
 
-// `check/api.ts` takes `shouldIncludeProp` from here.
-if (process.argv[1] === import.meta.filename)
-  main().catch((err) => {
-    console.error(err)
-    process.exit(1)
-  })
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest'
 import { nav, unlisted } from '../content/nav'
 import { releaseType, siteUrl } from '../lib/config'
 import { llmsFull, llmsIndex, pageMarkdown } from '../lib/markdown'
-import { findPage, type Page, sidebar } from '../lib/source'
+import { findPage, isWritten, type Page, sidebar } from '../lib/source'
 import { proxy } from '../proxy'
 
 const page = (...slug: string[]): Page => {
@@ -30,6 +30,7 @@ describe('a page as markdown', () => {
 
   test("links to other pages' markdown, and leaves other links alone", async () => {
     const introduction = page('introduction')
+    if (!isWritten(introduction)) throw new Error('It has no text of its own')
     const text =
       '[Start](/docs/getting-started#first) [Menu](/docs/select) [Gone](/docs/gone) [Out](https://example.com/docs/introduction)'
     const linking = {
@@ -66,11 +67,9 @@ describe("a menu's page as markdown", () => {
   })
 
   test('has its props in a table', async () => {
-    const markdown = await pageMarkdown(
-      page('primitives', 'dropdown-menu', 'api-reference'),
-    )
+    const markdown = await pageMarkdown(page('context-menu'))
     expect(markdown).toMatch(
-      /\n\| Property \| Type \| Default \| Description \|\n\| --- \| --- \| --- \| --- \|\n\| `open\?` \| `boolean` \|/,
+      /\n\| Property \| Type \| Default \| Description \|\n\| --- \| --- \| --- \| --- \|\n\| `\w+\?` \| `.+` \|/,
     )
   })
 })

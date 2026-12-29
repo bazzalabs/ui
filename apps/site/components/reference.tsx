@@ -1,5 +1,3 @@
-import { createMarkdownRenderer } from 'fumadocs-core/content/md'
-import { remarkGfm } from 'fumadocs-core/mdx-plugins'
 import { asMarkdown, md } from 'fumadocs-core/server'
 import type { ReactNode } from 'react'
 import typesMeta from '@/.types/types-meta.json'
@@ -11,8 +9,8 @@ import type {
   TypeMeta,
 } from '@/scripts/build-types-meta'
 import { CopySnippet } from './copy'
+import { DocComment } from './doc-comment'
 import { PropRow } from './prop-row'
-import { prose } from './prose'
 
 /*
  * The tables of a reference page, from the types `bun run docs:type-gen` reads
@@ -33,10 +31,6 @@ const findType = ({ type, pkg }: TypeName): TypeMeta | undefined =>
     ? packages[pkg]?.types[type]
     : Object.values(packages).find(({ types }) => types[type])?.types[type]
 
-const { MarkdownServer } = createMarkdownRenderer({
-  remarkPlugins: [remarkGfm],
-})
-
 /** What a table's cell says when there's nothing to say. */
 const none = '—'
 
@@ -47,7 +41,7 @@ function Description({ children }: { children?: string }) {
   return isMarkdown ? (
     children.replace(/\s+/g, ' ')
   ) : (
-    <MarkdownServer components={prose}>{children}</MarkdownServer>
+    <DocComment>{children}</DocComment>
   )
 }
 

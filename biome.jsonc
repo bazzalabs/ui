@@ -13,8 +13,8 @@
       "!apps/site/public/r/base",
       // Generated and gitignored, but Biome reads only the root .gitignore
       "!**/next-env.d.ts",
-      // Generated (`gen-types`), and past `files.maxSize`
-      "!apps/site/.types/types-meta.json"
+      // Generated (`docs:type-gen`), and past `files.maxSize`
+      "!apps/site/.types"
     ]
   },
   "formatter": {

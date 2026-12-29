@@ -1,7 +1,12 @@
 import { expect, test } from 'vitest'
-import { apiFile, apiSource, readApi } from '../check/api'
+import { apiOf } from '../check/api'
 import { checkPage } from '../check/page'
 import { compile } from '../check/project'
+import {
+  readReference,
+  referenceFile,
+  referenceSource,
+} from '../check/reference'
 import { prepareSamples } from '../check/samples'
 import type { Menu } from '../lib/menus'
 
@@ -152,7 +157,9 @@ test('a menu with no styled version is reported once, and still checked unstyled
 })
 
 test('the names to explain come from the source, each prop under its part', () => {
-  const api = compile(new Map([[apiFile, apiSource]]), readApi)
+  const api = apiOf(
+    compile(new Map([[referenceFile, referenceSource]]), readReference),
+  )
   const names = [...api.keys()]
   expect(names).toEqual(
     expect.arrayContaining([

@@ -4,7 +4,9 @@ import { type ComponentType, createElement } from 'react'
 import { pageParts } from '@/components/page-parts'
 import { description, fillVariables } from './config'
 import type { Tier } from './page-format'
-import { findPage, fullTitle, type Page, sidebar } from './source'
+import { referencePage } from './reference-data'
+import { referenceMarkdown } from './reference-markdown'
+import { findPage, fullTitle, isWritten, type Page, sidebar } from './source'
 
 export const markdownUrl = (page: Page) => `${page.url}.md`
 
@@ -29,8 +31,17 @@ interface MarkdownProps {
 }
 
 /** The one place a page becomes markdown: `.md` addresses and `llms-full.txt` both use it. */
-export async function pageMarkdown({ tier, content }: Page): Promise<string> {
-  const { title, summary } = content
+export async function pageMarkdown(page: Page): Promise<string> {
+  const { title, summary } = page.content
+  return `# ${title}\n\n${summary}\n\n${await bodyOf(page)}\n`
+}
+
+async function bodyOf(page: Page): Promise<string> {
+  if (!isWritten(page)) {
+    const reference = referencePage(page.name.replace('reference/', ''))
+    return reference ? referenceMarkdown(reference) : ''
+  }
+  const { tier, content } = page
   // `getText` renders this too, but without our components.
   const { _markdown } = (await content.load())._exports
   const body = await renderToMarkdown(
@@ -39,7 +50,7 @@ export async function pageMarkdown({ tier, content }: Page): Promise<string> {
       components: pageParts(content.kind, tier),
     }),
   )
-  return `# ${title}\n\n${summary}\n\n${fillVariables(linkToMarkdown(body))}\n`
+  return fillVariables(linkToMarkdown(body))
 }
 
 /** `llms.txt`: every page's name, markdown address and summary, in the sidebar's order. */

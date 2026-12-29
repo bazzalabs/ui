@@ -1,4 +1,5 @@
 import type { NavGroup } from '@/lib/page-format'
+import { entries } from '@/lib/reference'
 
 /** The sidebar. Every page in `content/docs` is here or in `unlisted`. */
 export const nav: readonly NavGroup[] = [
@@ -11,11 +12,8 @@ export const nav: readonly NavGroup[] = [
     title: 'Menus',
     pages: [
       'dropdown-menu',
-      'dropdown-menu/api-reference',
       'command-menu',
-      'command-menu/api-reference',
       'suggestion-menu',
-      'suggestion-menu/api-reference',
       'select',
       'context-menu',
       'combobox',
@@ -45,6 +43,10 @@ export const nav: readonly NavGroup[] = [
       'filters/integrations/tanstack-table',
       'filters/integrations/nuqs',
     ],
+  },
+  {
+    title: 'API reference',
+    pages: entries.map(({ name }) => `reference/${name}`),
   },
 ]
 
