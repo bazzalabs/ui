@@ -1,16 +1,14 @@
 ---
-title: Keyboard
-summary: See which keys control a player, choose where they work, and check it for screen readers.
+title: Keyboard shortcuts
+summary: The keys, where they work, and what screen readers need.
 kind: guide
 covers:
   - VideoPlayer.Root.keyboardShortcuts
 ---
 
-A player answers to a few keys once it has the focus. Click this one, then use <kbd>Space</kbd> and the arrow keys:
+A player answers to a few keys once it has the focus, such as after a click.
 
-<Example name="video-player/control-bar" summary="A film with a bar under it: play, mute, a volume slider, the time, speed, captions, picture-in-picture and fullscreen. The bar never hides." height="min(24.5rem, 56.25vw)" />
-
-## The keys
+## All shortcuts
 
 | Key | What it does |
 | --- | --- |
@@ -19,7 +17,7 @@ A player answers to a few keys once it has the focus. Click this one, then use <
 | <kbd>↑</kbd> <kbd>↓</kbd> | Turns the volume up or down by a tenth |
 | <kbd>F</kbd> | Opens or closes fullscreen |
 
-<kbd>Esc</kbd> also closes fullscreen, as it does on any page. Holding <kbd>←</kbd> or <kbd>→</kbd> pauses a film that's playing, and letting go plays it on. There are no other keys: nothing for mute or captions.
+<kbd>Esc</kbd> also closes fullscreen, as it does on any page. Holding <kbd>←</kbd> or <kbd>→</kbd> pauses a video that's playing, and letting go plays it on. There are no other keys: nothing for mute or captions.
 
 Two of them do more than you'd expect:
 
@@ -28,18 +26,18 @@ Two of them do more than you'd expect:
 
 Someone who is typing in a field inside the player keeps all of its keys.
 
-## Choose where they work
+## Choose where shortcuts work
 
 `keyboardShortcuts` on `Root` says where the player listens:
 
 ```tsx title="src/player.tsx"
 <VideoPlayer.Root keyboardShortcuts="global">
-  <VideoPlayer.Video src={film.src} playsInline />
+  <VideoPlayer.Video src="/video.mp4" playsInline />
 </VideoPlayer.Root>
 ```
 
 - `'focused'` is the default: the player, or something inside it, has the focus.
-- `'global'` is the whole page. Use it when the film is all there is to the page.
+- `'global'` is the whole page. Use it when the player is all there is to the page.
 - `'none'` turns the keys off. The player itself can't be focused then, but its buttons and sliders can.
 
 **With `'global'`, <kbd>Space</kbd> and the arrow keys no longer scroll the page or press its buttons.** Every player on the page answers too, so use it for one player only.
@@ -68,7 +66,7 @@ export function Shortcuts() {
 
 Put `Shortcuts` inside `Root`. It hears keys pressed on any of the player's buttons.
 
-## On a slider
+## Keys on a slider
 
 With the focus on the seek bar or the volume, the slider gets the keys:
 
@@ -94,7 +92,7 @@ With the focus on the seek bar or the volume, the slider gets the keys:
 
 Dragging then moves in steps of 5 seconds as well.
 
-## Show the focus
+## Show which part has the focus
 
 The player and its parts have no focus style of their own. Add one for each thing the <kbd>Tab</kbd> key reaches:
 
@@ -109,9 +107,9 @@ The player and its parts have no focus style of their own. Add one for each thin
 
 A slider's thumb holds the real focus in an `<input>` inside it, which is why it needs `:has`.
 
-Controls that hide take the focus with them. [Keep them up](/docs/video-player/controls#keep-them-up) while someone is on them.
+Controls that hide take the focus with them. [Keep them visible](/docs/video-player/buttons-and-sliders#keep-controls-visible) while someone is on them.
 
-## For screen readers
+## Support screen readers
 
 The buttons have labels. These need something from you:
 
@@ -127,5 +125,5 @@ The buttons have labels. These need something from you:
 />
 ```
 
-- **The player has no role or name.** Give `Root` a `role="region"` and an `aria-label` with the film's title.
+- **The player has no role or name.** Give `Root` a `role="region"` and an `aria-label` with the video's title.
 - **Every line of `Captions` is read aloud, over the sound.** To stop that, pass `aria-live="off"` and `role="none"` to it.

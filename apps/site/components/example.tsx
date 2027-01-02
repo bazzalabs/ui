@@ -1,10 +1,10 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { createHighlights } from 'fumadocs-core/highlight/highlights'
 import { asMarkdown } from 'fumadocs-core/server'
 import { toHtml } from 'hast-util-to-html'
 import { Fragment } from 'react'
 import { foldable, readFocus } from '@/lib/code-lines'
+import { highlighted } from '@/lib/highlight'
 import { type Look, looks, menus, styledFile } from '@/lib/menus'
 import { ExampleCode, ExampleView } from './example-view'
 import { CodeBlock } from './prose'
@@ -25,7 +25,7 @@ const asInstalled = (source: string) =>
     .trimEnd()
 
 /** The import of a file that several examples share, which is beside their folders. */
-const shared = /'\.\.\/([\w-]+)'/g
+const shared = /'\.\.\/([\w.-]+)'/g
 
 // Read while the page is built, so the files needn't ship with the server.
 const filesIn = (folder: string) =>
@@ -43,10 +43,13 @@ async function readFiles(look: Look, name: string) {
   // Goes on to the ones it adds, as a shared file may import another.
   for (const [name, path] of paths) {
     const source = await readFile(/* turbopackIgnore: true */ path, 'utf8')
-    const imports = own.includes(name) ? shared : /'\.\/([\w-]+)'/g
-    for (const [, module] of source.matchAll(imports)) {
+    const imports = own.includes(name) ? shared : /'\.\/([\w.-]+)'/g
+    for (const [, module = ''] of source.matchAll(imports)) {
       const file = beside.find((file) =>
-        [`${module}.ts`, `${module}.tsx`].includes(file),
+        (module.endsWith('.css')
+          ? [module]
+          : [`${module}.ts`, `${module}.tsx`]
+        ).includes(file),
       )
       if (!file) continue
       if (own.includes(file))
@@ -63,15 +66,9 @@ async function readFiles(look: Look, name: string) {
 }
 type File = Awaited<ReturnType<typeof readFiles>>[number]
 
-const highlights = createHighlights()
-
 /** Highlighted as one string: as elements, an example's code is several times the size of its page. */
 async function highlight({ code, lang, focused }: File) {
-  await highlights.loadLanguage(lang)
-  const [pre] = highlights.codeToHast(code, { lang }).children
-  const element = pre?.type === 'element' ? pre.children[0] : undefined
-  if (element?.type !== 'element')
-    throw new Error("The highlighter didn't give a block of code")
+  const element = await highlighted(code, lang)
   foldable(element, focused)
   return toHtml(element.children)
 }
@@ -81,12 +78,22 @@ interface ExampleProps {
   readonly name: string
   /** What it shows, for who reads the page as markdown. */
   readonly summary: string
+  /** Puts the unstyled code in the page's markdown as well, for a page that says to copy it. */
+  readonly bothInMarkdown?: boolean
   /** The room it takes, like `26rem`, when that's more than a button needs. Held before it loads. */
   readonly height?: string
+  /** False on a page that only shows what there is, and leaves the code to those it links to. */
+  readonly code?: boolean
 }
 
-/** A live example with its code under it, in the reader's look. Everything but menus has one look. */
-export async function Example({ name, summary, height }: ExampleProps) {
+/** A live example with its code, in the reader's look. */
+export async function Example({
+  name,
+  summary,
+  bothInMarkdown = false,
+  height,
+  code: hasCode = true,
+}: ExampleProps) {
   const isMarkdown = asMarkdown()
   const versions = (
     await Promise.all(
@@ -99,25 +106,30 @@ export async function Example({ name, summary, height }: ExampleProps) {
     return (
       <>
         <p>Example: {summary}</p>
-        {first.files.map(({ name, lang, code }) => (
-          <Fragment key={name}>
-            {first.files.length > 1 && (
-              <p>
-                <code>{name}</code>:
-              </p>
-            )}
-            <pre data-lang={lang}>{code}</pre>
-          </Fragment>
-        ))}
+        {(bothInMarkdown ? versions : [first]).map(({ look, files }) =>
+          files.map(({ name, lang, code }) => (
+            <Fragment key={look + name}>
+              {files.length > 1 && (
+                <p>
+                  {look === 'unstyled' && 'Unstyled, '}
+                  <code>{name}</code>:
+                </p>
+              )}
+              <pre data-lang={lang}>{code}</pre>
+            </Fragment>
+          )),
+        )}
       </>
     )
+  const view = {
+    name,
+    looks: versions.map(({ look }) => look),
+    height,
+    label: summary,
+  }
+  if (!hasCode) return <ExampleView {...view} />
   return (
-    <ExampleView
-      name={name}
-      looks={versions.map(({ look }) => look)}
-      height={height}
-      label={summary}
-    >
+    <ExampleView {...view}>
       {
         await Promise.all(
           versions.map(async ({ look, files }) => (

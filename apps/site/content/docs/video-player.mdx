@@ -10,11 +10,11 @@ covers:
   - VideoPlayer.Video
 ---
 
-Video Player is the parts of a player: a play button, a seek bar, captions, fullscreen. You arrange them over your film and style them. Press play, then rest the pointer on the seek bar:
+Video Player is the parts of a player: a play button, a seek bar, captions, fullscreen. You arrange them over your video and style them. Press play, then rest the pointer on the seek bar:
 
-<Example name="video-player/cinema" summary="A complete player for a 48-second film. It has a seek bar with thumbnails, volume, time, speed, captions, picture-in-picture and fullscreen, and its controls fade while the film plays." height="min(24.5rem, 56.25vw)" />
+<Example name="video-player/cinema" summary="A complete player for a 48-second video. It has a seek bar with thumbnails, volume, time, speed, captions, picture-in-picture and fullscreen, and its controls fade while the video plays." height="min(24.5rem, 56.25vw)" />
 
-Its code is the whole player, in two files. Copy both, install `lucide-react` for the icons, and give `Player` your own film.
+Its code is the whole player, in two files. Copy both, install `lucide-react` for the icons, and give `Player` your own video.
 
 It plays what an HTML `<video>` plays, such as an MP4 file. For a stream, [Sources](/docs/video-player/sources#play-a-stream) shows how to add a streaming library.
 
@@ -26,7 +26,7 @@ You need React 18 or later. Install the package:
 npm install @bazza-ui/react{{RELEASE_CHANNEL}}
 ```
 
-There's no styled version and no CSS to import. The parts work as they are, and every look is yours.
+The package has no CSS, and there's no styled copy to install. The examples on these pages come in two looks, one finished and one in plain black and white. Copy the one that's closer to yours, with its CSS.
 
 ## The smallest player
 
@@ -38,7 +38,7 @@ import { VideoPlayer } from '@bazza-ui/react/video-player'
 export function Player() {
   return (
     <VideoPlayer.Root>
-      <VideoPlayer.Video src="/film.mp4" playsInline />
+      <VideoPlayer.Video src="/video.mp4" playsInline />
     </VideoPlayer.Root>
   )
 }
@@ -46,7 +46,7 @@ export function Player() {
 
 Click the picture to play it and again to pause it. With the player focused, <kbd>Space</kbd> does the same.
 
-`playsInline` keeps the film on your page on an iPhone, where it would otherwise open in the phone's own player. `Video` takes the other props of a `<video>` too. [Sources](/docs/video-player/sources) covers formats and posters.
+`playsInline` keeps the video on your page on an iPhone, where it would otherwise open in the phone's own player. `Video` takes the other props of a `<video>` too. [Sources](/docs/video-player/sources) covers formats and posters.
 
 ## Anatomy
 
@@ -60,7 +60,7 @@ import styles from './player.module.css'
 export function Player() {
   return (
     <VideoPlayer.Root className={styles.root} preventIdleWhenPaused>
-      <VideoPlayer.Video className={styles.video} src="/film.mp4" playsInline />
+      <VideoPlayer.Video className={styles.video} src="/video.mp4" playsInline />
       <VideoPlayer.Controls className={styles.controls}>
         <VideoPlayer.PlayButton
           render={(props, { playing }) => (
@@ -88,23 +88,23 @@ export function Player() {
 }
 ```
 
-- `Root` knows what the film is doing. Every other part goes inside it.
+- `Root` knows what the video is doing. Every other part goes inside it.
 - `Video` is the `<video>`.
-- `Controls` holds the buttons, and hides them while the film plays.
+- `Controls` holds the buttons, and hides them while the video plays.
 - `PlayButton` and `FullscreenButton` are empty buttons. You put the icon in.
 - `SeekSlider` is the bar people drag, with [parts of its own](/docs/video-player/seek-bar#anatomy).
 
-**Without `preventIdleWhenPaused`, a new player shows no controls until someone points at it.** Keep it on `Root`, unless your controls [never hide](/docs/video-player/controls#keep-them-up).
+**Without `preventIdleWhenPaused`, a new player shows no controls until someone points at it.** Keep it on `Root`, unless your controls [never hide](/docs/video-player/buttons-and-sliders#keep-controls-visible).
 
 The rest you add when you need it:
 
 | Parts | What they add |
 | --- | --- |
-| `MuteButton`, `VolumeSlider`, `PlaybackRateButton`, `PictureInPictureButton` | [More buttons, and the volume](/docs/video-player/controls) |
+| `MuteButton`, `VolumeSlider`, `PlaybackRateButton`, `PictureInPictureButton` | [More buttons, and the volume](/docs/video-player/buttons-and-sliders) |
 | `SeekSliderBuffered`, `SeekSliderHover`, `SeekSliderPreviewTooltip`, `Thumbnail` | [What has loaded, and a preview while you point](/docs/video-player/seek-bar) |
 | `Track`, `Captions`, `CaptionsButton` | [Captions and subtitles](/docs/video-player/captions) |
-| `Poster` | [Something to show before the film](/docs/video-player/sources#show-a-poster) |
-| `Overlay` | [A layer between the film and its controls](/docs/video-player/styling#dim-the-film-behind-the-controls) |
+| `Poster` | [Something to show before the video](/docs/video-player/sources#show-a-poster) |
+| `Overlay` | [A layer between the video and its controls](/docs/video-player/styling#dim-the-video-behind-the-controls) |
 
 The [API reference](/docs/reference/video-player) has every prop of every part.
 
@@ -112,9 +112,9 @@ The [API reference](/docs/reference/video-player) has every prop of every part.
 
 The parts come without sizes or positions, so a bar without CSS has no height and can't be seen. This is the player above with its CSS:
 
-<Example name="video-player/basic" summary="A film with one dark bar over its lower edge: play, a seek bar, the time and fullscreen." height="min(24.5rem, 56.25vw)" />
+<Example name="video-player/basic" summary="A video with one bar over its lower edge: play, a seek bar, the time and fullscreen." height="min(24.5rem, 56.25vw)" />
 
-These are the lines that hold it together:
+Whatever the look, these lines hold it together:
 
 ```css title="src/player.module.css"
 .root {
@@ -128,7 +128,7 @@ These are the lines that hold it together:
   height: 100%;
 }
 
-/* Over the lower edge of the film */
+/* Over the lower edge of the video */
 .controls {
   position: absolute;
   inset: auto 0 0;
@@ -151,58 +151,57 @@ These are the lines that hold it together:
 .track {
   width: 100%;
   height: 4px;
-  background: rgb(255 255 255 / 30%);
+  background: rgb(128 128 128 / 50%);
 }
 
 .progress {
-  background: white;
+  background: currentColor;
 }
 
 .thumb {
   width: 0.75rem;
   height: 0.75rem;
-  border-radius: 50%;
-  background: white;
+  background: currentColor;
 }
 ```
 
-`aspect-ratio` saves the film's place while it loads, so the page doesn't jump. `touch-action: none` lets a finger drag the bar without scrolling the page.
+`aspect-ratio` saves the video's place while it loads, so the page doesn't jump. `touch-action: none` lets a finger drag the bar without scrolling the page.
 
-The controls don't have to lie on the film. In [Controls](/docs/video-player/controls), they sit in a bar under it.
+The controls don't have to lie over the picture. In [Buttons and sliders](/docs/video-player/buttons-and-sliders), they sit in a bar under the picture.
 
-## Start playing by itself
+## Autoplay
 
-Browsers refuse to start a film with sound before someone has used the page. Set `autoPlay` and `defaultMuted` together:
+Browsers refuse to start a video with sound before someone has used the page. Set `autoPlay` and `defaultMuted` together:
 
 ```tsx title="src/player.tsx"
 <VideoPlayer.Root autoPlay defaultMuted>
-  <VideoPlayer.Video src={film.src} playsInline />
+  <VideoPlayer.Video src="/video.mp4" playsInline />
 </VideoPlayer.Root>
 ```
 
 Put both on `Root`. When the browser still says no, the player stays paused, and `PlayButton` says "Play".
 
-- `muted` on `Video` does nothing here: `Root` decides, and the film starts with sound.
-- `defaultPlaying` and `playing` don't start the film. Only `autoPlay` does.
+- `muted` on `Video` does nothing here: `Root` decides, and the video starts with sound.
+- `defaultPlaying` and `playing` don't start the video. Only `autoPlay` does.
 
 After a muted start, the first press on `MuteButton` turns the sound all the way up, whatever `defaultVolume` says.
 
-## Play it again and again
+## Loop
 
-Put `loop` on `Video`:
+To play a video again and again, put `loop` on `Video`:
 
 ```tsx title="src/player.tsx"
-<VideoPlayer.Video src={film.src} loop playsInline />
+<VideoPlayer.Video src="/video.mp4" loop playsInline />
 ```
 
-A film that loops never ends, so `onEnded` isn't called.
+A video that loops never ends, so `onEnded` isn't called.
 
 ## Guides
 
-- [Controls](/docs/video-player/controls): every button, the volume, and when they hide.
+- [Buttons and sliders](/docs/video-player/buttons-and-sliders): every button, the volume, and when they hide.
 - [Seek bar](/docs/video-player/seek-bar): show what has loaded, and thumbnails on hover.
 - [Captions](/docs/video-player/captions): show them, style them, and offer several languages.
+- [Keyboard shortcuts](/docs/video-player/keyboard): the keys, and what a screen reader hears.
 - [Sources](/docs/video-player/sources): formats, posters, errors, and what doesn't play.
-- [State](/docs/video-player/state): read what the film is doing, and control it from your code.
-- [Keyboard](/docs/video-player/keyboard): the keys, and what a screen reader hears.
+- [State](/docs/video-player/state): read what the video is doing, and control it from your code.
 - [Styling](/docs/video-player/styling): fades, fullscreen, and an attribute for each state.

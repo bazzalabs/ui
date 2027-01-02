@@ -29,7 +29,7 @@ export default function IssueMenu() {
             <DropdownMenu.Surface content={content}>
               <DropdownMenu.Input placeholder="Change anything..." />
               <DropdownMenu.List>
-                <Rows />
+                <Items />
               </DropdownMenu.List>
             </DropdownMenu.Surface>
           </DropdownMenu.Popup>
@@ -71,7 +71,7 @@ function submenu(name: string, options: string[]): SubmenuDef {
             <DropdownMenu.Popup>
               <DropdownMenu.Surface content={nodes}>
                 <DropdownMenu.List>
-                  <Rows />
+                  <Items />
                 </DropdownMenu.List>
               </DropdownMenu.Surface>
             </DropdownMenu.Popup>
@@ -82,7 +82,7 @@ function submenu(name: string, options: string[]): SubmenuDef {
   }
 }
 
-function Rows() {
+function Items() {
   const { nodes, renderNode } = DropdownMenu.useDataList()
   return nodes.map(renderNode)
 }

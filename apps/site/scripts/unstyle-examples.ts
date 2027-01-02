@@ -196,10 +196,7 @@ function unstyleMenu(menu: Menu): Map<string, string> {
         ) {
           written.set(
             `${name}/${piece}.tsx`,
-            // Written for one menu, they work in every other.
-            readFileSync(join(sources, `${piece}.tsx`), 'utf8')
-              .replaceAll('dropdown-menu', menu)
-              .replaceAll('DropdownMenu', namespaceOf(menu)),
+            pieceFor(menu, readFileSync(join(sources, `${piece}.tsx`), 'utf8')),
           )
           found = true
         }
@@ -225,6 +222,29 @@ function unstyleMenu(menu: Menu): Map<string, string> {
       withHeader(file, text),
     ]),
   )
+}
+
+/** Context Menu has no `Loading` of its own. Dropdown Menu's works in it. */
+const loadingOf = (menu: Menu) =>
+  `${namespaceOf(menu === 'context-menu' ? 'dropdown-menu' : menu)}.Loading`
+
+/** A piece, which is written for Dropdown Menu, with the parts of another menu. */
+function pieceFor(menu: Menu, text: string) {
+  const namespace = namespaceOf(menu)
+  if (menu === 'dropdown-menu') return text
+  const own = text
+    .replace(/^ {2}DropdownMenu,\n/m, '')
+    .replaceAll('DropdownMenu.Loading', loadingOf(menu))
+    .replace(/\bDropdownMenu\.(?!Loading)/g, `${namespace}.`)
+  const imports = [
+    [namespace, menu],
+    ['DropdownMenu', 'dropdown-menu'],
+  ].flatMap(([name, from]) =>
+    own.includes(`${name}.`)
+      ? `import { ${name} } from '@bazza-ui/react/${from}'\n`
+      : [],
+  )
+  return own.replace(/^import /m, `${imports.join('')}import `)
 }
 
 function withHeader(file: string, text: string) {
@@ -328,6 +348,7 @@ function unstyle(
   miss: (what: string) => void,
 ): string {
   const namespace = namespaceOf(menu)
+  const loading = loadingOf(menu)
   const text = source.text
   const edits: Edit[] = []
   const edit = (start: number, end: number, text: string) =>
@@ -477,10 +498,20 @@ function unstyle(
         after = `<${namespace}.Empty className={styles.Empty}>${ownAdditions[menu]?.Empty?.children ?? noResults}</${namespace}.Empty>`
       // It ends with one of these too, for rows that are on their way.
       if (surface.includes('asyncContent=') && !has('Loading'))
-        after = `<${namespace}.Loading className={styles.Loading}><Spinner /></${namespace}.Loading>${after}`
+        after = `<${loading} className={styles.Loading}><Spinner /></${loading}>${after}`
     }
-    // The package's own connector knows its row's depth.
-    if (part === 'TreeConnector') removeAttributes(element, ['tree'])
+    // The package's own connector only needs to know how deep its item is.
+    const tree = attributes.get('tree')
+    if (part === 'TreeConnector' && tree)
+      edit(
+        tree.getStart(source),
+        tree.end,
+        tree.getText(source).replace(/^tree={(.*)}$/, 'depth={$1.depth}'),
+      )
+
+    // The styled list scrolls in a viewport around it, the package's own does it itself.
+    const viewport = attributes.get('viewportRef')
+    if (viewport) edit(viewport.name.getStart(source), viewport.name.end, 'ref')
 
     removeAttributes(element, ['className'])
     added +=
@@ -587,6 +618,7 @@ function unstyle(
 
   const from = (name: string) => {
     if (name === namespace) return `@bazza-ui/react/${menu}`
+    if (loading === `${name}.Loading`) return '@bazza-ui/react/dropdown-menu'
     if (name === 'clsx') return 'clsx'
     if (name in pieces) return `./${pieces[name]}`
     if (/^[A-Z]\w*Icon\b/.test(name)) return 'lucide-react'
@@ -599,6 +631,7 @@ function unstyle(
       !body.includes(`function ${name}(`)
     )
       taken.add(name)
+  if (body.includes(`<${loading}`)) taken.add(loading.replace('.Loading', ''))
   for (const icon of icons) if (added.includes(`<${icon} />`)) taken.add(icon)
   const imports = [...taken].map(
     (name) => `import { ${name} } from '${from(name)}'`,
@@ -660,8 +693,9 @@ function writeAll(folder: string, files: ReadonlyMap<string, string>) {
 if (process.argv[1] === import.meta.filename) {
   const files = unstyleExamples()
   const unstyled = join(examples, 'unstyled')
-  // One whose styled example is gone goes too.
-  rmSync(unstyled, { recursive: true, force: true })
+  // One whose styled example is gone goes too. The others are written by hand.
+  for (const menu of menus)
+    rmSync(join(unstyled, menu), { recursive: true, force: true })
   writeAll(unstyled, files)
   console.log(`Wrote ${files.size} files to registry/examples/unstyled`)
 }

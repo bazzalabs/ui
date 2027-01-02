@@ -39,7 +39,7 @@ export default function IssueMenu() {
                 placeholder="Change anything..."
               />
               <DropdownMenu.List className={styles.List}>
-                <Rows />
+                <Items />
                 <DropdownMenu.Empty className={styles.Empty}>
                   No matching options.
                 </DropdownMenu.Empty>
@@ -96,7 +96,7 @@ function submenu(name: string, options: string[]): SubmenuDef {
             <DropdownMenu.Popup className={styles.Popup}>
               <DropdownMenu.Surface content={nodes}>
                 <DropdownMenu.List className={styles.List}>
-                  <Rows />
+                  <Items />
                 </DropdownMenu.List>
               </DropdownMenu.Surface>
             </DropdownMenu.Popup>
@@ -107,7 +107,7 @@ function submenu(name: string, options: string[]): SubmenuDef {
   }
 }
 
-function Rows() {
+function Items() {
   const { nodes, renderNode } = DropdownMenu.useDataList()
   return nodes.map(renderNode)
 }

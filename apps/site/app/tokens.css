@@ -7,6 +7,8 @@
   --ink: #17181a;
   --body: #494b52;
   --quiet: #6b6d75;
+  /* The sidebar's links, but the open page's. */
+  --faint: #72747c;
   --line: #e6e6e9;
   --solid: #17181a;
   --on-solid: #fff;
@@ -62,6 +64,7 @@
   --ink: #f6f6f7;
   --body: #c3c4ca;
   --quiet: #93959d;
+  --faint: #7a7c84;
   --line: #26272b;
   --solid: #f1f1f2;
   --on-solid: #0a0a0b;
@@ -107,8 +110,10 @@
 }
 
 @theme inline {
-  --font-sans: var(--inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--inter-heading), ui-sans-serif, system-ui, sans-serif;
+  /* Timeless draws its regular at 420. */
+  --font-weight-normal: 420;
+  --font-sans: var(--sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--sans-heading), ui-sans-serif, system-ui, sans-serif;
   --font-mono:
     "Berkeley Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;

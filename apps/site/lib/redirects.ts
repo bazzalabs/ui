@@ -11,7 +11,7 @@ const to = (source: string, destination: string) => ({
 /** A page's older address, also as markdown. */
 const moved = (from: string, now: string) => [
   to(from, now),
-  to(`${from}.:extension(mdx?)`, `${now}.:extension`),
+  to(`${from}.:extension(mdx?)`, now.replace(/(?=#)|$/, '.:extension')),
 ]
 
 /** The menus that had a page for the styled menu and one for the primitive. */
@@ -19,37 +19,38 @@ const hadTwoPages = ['dropdown-menu', 'command-menu', 'suggestion-menu']
 
 /** The Filters pages there were, and the new one that has what each was about. */
 const oldFilters = {
-  installation: 'quick-start',
-  examples: 'introduction',
-  blocks: 'introduction',
-  'components/filter': 'build-the-bar',
-  'core/overview': 'introduction',
-  'core/anatomy': 'build-the-bar',
-  'core/concepts': 'introduction',
-  'column-builder': 'columns',
-  instance: 'state',
-  'state-management': 'state',
-  'faceted-values': 'counts-and-ranges',
-  'option-columns': 'options',
-  'filtering-data': 'filter-data',
-  i18n: 'translate',
-  'integrations/tanstack-table': 'tanstack-table',
-  'integrations/nuqs': 'state',
+  introduction: '',
+  installation: '/quick-start',
+  examples: '',
+  blocks: '',
+  'components/filter': '/filter-bar',
+  'core/overview': '',
+  'core/anatomy': '/filter-bar',
+  'core/concepts': '',
+  'column-builder': '/columns',
+  instance: '/state',
+  'state-management': '/state',
+  'faceted-values': '/options#show-counts-and-ranges',
+  'option-columns': '/options',
+  actions: '/state#change-filters-from-code',
+  'filtering-data': '/browser',
+  i18n: '/languages',
+  'integrations/tanstack-table': '/tanstack-table',
+  'integrations/nuqs': '/state#keep-filters-in-the-url',
 }
 
 /** Every address the site used to have. */
 export const redirects: Redirects = [
   to('/docs', '/docs/introduction'),
   ...moved('/docs/intro', '/docs/introduction'),
-  ...moved('/docs/getting-started', '/docs/installation'),
+  ...moved('/docs/getting-started', '/docs/get-started'),
   to('/llms.mdx/docs/:path+', '/docs/:path+.md'),
   ...moved('/docs/components', '/docs/introduction'),
   ...moved('/docs/primitives', '/docs/introduction'),
-  to('/filters', '/docs/filters/introduction'),
-  // It has a link for whoever still has that older component.
-  ...moved('/docs/data-table-filter', '/docs/filters/introduction'),
+  to('/filters', '/docs/filters'),
+  ...moved('/docs/data-table-filter', '/docs/filters/upgrade'),
   ...Object.entries(oldFilters).flatMap(([page, now]) =>
-    moved(`/docs/filters/${page}`, `/docs/filters/${now}`),
+    moved(`/docs/filters/${page}`, `/docs/filters${now}`),
   ),
   ...hadTwoPages.flatMap((menu) => [
     ...moved(`/docs/components/${menu}`, `/docs/${menu}`),

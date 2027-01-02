@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { prose } from '../components/prose'
-import { Shell, type SidebarPage } from '../components/shell'
+import { Shell, type SidebarGroup, type SidebarPage } from '../components/shell'
 
 const at = vi.hoisted(() => ({ pathname: '' }))
 vi.mock('next/navigation', () => ({ usePathname: () => at.pathname }))
@@ -21,23 +21,33 @@ const page = (name: string, title: string, more?: Partial<SidebarPage>) => ({
   name,
   title,
   url: `/docs/${name}`,
+  headings: [],
   isPrivate: false,
-  under: [],
   ...more,
 })
 
-const sections = [
+const groups: SidebarGroup[] = [
   {
-    title: 'Basics',
+    title: 'Start here',
     pages: [page('introduction', 'Introduction'), page('select', 'Select')],
     links: [{ title: 'Changelog', url: '/changelog/latest' }],
   },
   {
-    title: 'Menus',
+    title: 'Components',
     pages: [
-      page('menu', 'Menu', {
-        isPrivate: true,
-        under: [page('menu/captions', 'Captions')],
+      page('video', 'Video', {
+        groups: [
+          {
+            pages: [
+              page('video', 'Overview'),
+              page('video/captions', 'Captions', {
+                isPrivate: true,
+                tab: '/docs/reference/captions',
+              }),
+            ],
+            links: [],
+          },
+        ],
       }),
     ],
     links: [],
@@ -45,17 +55,65 @@ const sections = [
 ]
 
 const shell = () => (
-  <Shell sections={sections} content="content">
+  <Shell groups={groups} content="content">
     Page
   </Shell>
 )
 
-const link = (name: string) => screen.getByRole('link', { name })
+/** A link that a reader can get to: not in the sidebar that's out of sight. */
+const queryLink = (name: string) =>
+  screen
+    .queryAllByRole('link', { name })
+    .find((link) => !link.closest('[inert]'))
+const link = (name: string) => {
+  const found = queryLink(name)
+  if (!found) throw new Error(`There's no link ${name}`)
+  return found
+}
 
 test('the sidebar marks the open page', () => {
   render(shell())
   expect(link('Select').getAttribute('aria-current')).toBe('page')
   expect(link('Introduction').getAttribute('aria-current')).toBeNull()
+})
+
+test('the open page has its headings under it, and no other page has', () => {
+  const headings = [
+    { title: 'Installation', url: '#installation' },
+    { title: 'Anatomy', url: '#anatomy' },
+  ]
+  const open = [
+    {
+      links: [],
+      pages: [
+        page('select', 'Select', {
+          headings,
+          tab: '/docs/reference/select',
+          tabHeadings: [{ title: 'ItemLabel', url: '#itemlabel' }],
+        }),
+        page('combobox', 'Combobox', { headings }),
+      ],
+    },
+  ]
+  const both = () => (
+    <Shell groups={open} content="content">
+      Page
+    </Shell>
+  )
+  const { rerender } = render(both())
+  const lineOf = (heading: string) =>
+    link(heading).closest('.sidebar-pages > li')?.textContent
+  expect(lineOf('Anatomy')).toContain('Select')
+
+  at.pathname = '/docs/combobox'
+  rerender(both())
+  expect(lineOf('Anatomy')).toContain('Combobox')
+
+  // Its API reference has other headings.
+  at.pathname = '/docs/reference/select'
+  rerender(both())
+  expect(queryLink('Anatomy')).toBeUndefined()
+  expect(lineOf('ItemLabel')).toContain('Select')
 })
 
 test('the sidebar marks the changelog on every entry', () => {
@@ -64,16 +122,32 @@ test('the sidebar marks the changelog on every entry', () => {
   expect(link('Changelog').getAttribute('aria-current')).toBe('page')
 })
 
-test('a page under another one shows only in that one', () => {
+test("a component's pages open its own sidebar, with a way back", () => {
+  at.pathname = '/docs/video/captions'
   const { rerender } = render(shell())
-  const under = () => screen.queryByRole('link', { name: 'Captions' })
-  expect(under()).toBeNull()
-  for (const pathname of ['/docs/menu', '/docs/menu/captions']) {
-    at.pathname = pathname
-    rerender(shell())
-    expect(under()).not.toBeNull()
-  }
-  expect(link('Menu (private)').getAttribute('href')).toBe('/docs/menu')
+  expect(link('Captions (private)').getAttribute('aria-current')).toBe('page')
+  expect(queryLink('Introduction')).toBeUndefined()
+
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Back from Video to all docs' }),
+  )
+  expect(queryLink('Captions (private)')).toBeUndefined()
+  // You're still on one of its pages, and the focus is where you came from.
+  expect(link('Video').getAttribute('aria-current')).toBe('true')
+  expect(document.activeElement).toBe(link('Video'))
+
+  fireEvent.click(link('Video'))
+  expect(queryLink('Captions (private)')).toBeDefined()
+
+  at.pathname = '/docs/select'
+  rerender(shell())
+  expect(link('Select').getAttribute('aria-current')).toBe('page')
+})
+
+test("a tab beside a page is that page's line too", () => {
+  at.pathname = '/docs/reference/captions'
+  render(shell())
+  expect(link('Captions (private)').getAttribute('aria-current')).toBe('page')
 })
 
 test("the phone's menu keeps the page behind it out of reach, and Escape closes it", () => {

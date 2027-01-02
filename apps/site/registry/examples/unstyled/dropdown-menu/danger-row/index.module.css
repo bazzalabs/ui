@@ -132,6 +132,7 @@
 .Danger:not([data-highlighted]) {
   color: #dc2626;
 }
+
 .Danger[data-highlighted]::before {
   background-color: #dc2626;
 }

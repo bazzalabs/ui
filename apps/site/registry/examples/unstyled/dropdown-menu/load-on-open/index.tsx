@@ -46,7 +46,7 @@ export default function AssigneeMenu() {
                 placeholder="Find a person..."
               />
               <DropdownMenu.List className={styles.List}>
-                <Rows />
+                <Items />
                 <DropdownMenu.Loading className={styles.Loading}>
                   <Spinner />
                 </DropdownMenu.Loading>
@@ -63,7 +63,7 @@ export default function AssigneeMenu() {
 }
 // focus-end
 
-function Rows() {
+function Items() {
   const { nodes, renderNode } = DropdownMenu.useDataList()
   return nodes.map(renderNode)
 }

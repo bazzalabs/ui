@@ -1,50 +1,54 @@
 ---
-title: Keyboard
-summary: See every key a menu answers to, and choose where the highlight starts.
+title: Keyboard and focus
+summary: What each key does, and where the focus goes.
 kind: guide
 menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
 covers:
   - Surface.loop
   - Surface.autoHighlightFirst
+  - FocusZone
+  - Popup.initialFocus
+  - Popup.finalFocus
+  - Surface.skipAutoFocus
 ---
 
 Every menu works without a mouse, and you don't have to set anything up. Try these in this one:
 
-<Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio rows." />
+<Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio items." />
 
-## In every menu
+## Keys in every menu
 
 | Key | What it does |
 | --- | --- |
-| <kbd>↓</kbd> <kbd>↑</kbd> | Go to the next or the previous row |
+| <kbd>↓</kbd> <kbd>↑</kbd> | Go to the next or the previous item |
 | <kbd>Ctrl</kbd> <kbd>N</kbd>, <kbd>Ctrl</kbd> <kbd>P</kbd> | The same |
-| <kbd>Home</kbd> <kbd>End</kbd> | Go to the first or the last row |
-| <kbd>Enter</kbd> | Pick the highlighted row |
+| <kbd>Home</kbd> <kbd>End</kbd> | Go to the first or the last item |
+| <kbd>Enter</kbd> | Pick the highlighted item |
 | <kbd>Esc</kbd> | Close the menu |
 
-<kbd>Space</kbd> doesn't pick a row. All of them work while people type in the search field, so <kbd>Home</kbd> and <kbd>End</kbd> move the highlight there, not the cursor.
+<kbd>Space</kbd> doesn't pick an item. All of them work while people type in the search field, so <kbd>Home</kbd> and <kbd>End</kbd> move the highlight there, not the cursor.
 
-## In some menus
+## Keys in some menus
 
 | Key | What it does | Where |
 | --- | --- | --- |
-| <kbd>→</kbd>, <kbd>Ctrl</kbd> <kbd>L</kbd> | Open the [submenu](/docs/menus/submenus) of the row | Dropdown, Context |
-| <kbd>Enter</kbd> | Open the [subpage](/docs/menus/subpages) of the row | Dropdown, Context, Command |
+| <kbd>→</kbd>, <kbd>Ctrl</kbd> <kbd>L</kbd> | Open the [submenu](/docs/menus/submenus) of the item | Dropdown, Context |
+| <kbd>Enter</kbd> | Open the [subpage](/docs/menus/subpages) of the item | Dropdown, Context, Command |
 | <kbd>←</kbd>, <kbd>Ctrl</kbd> <kbd>H</kbd> | Go back from either | Dropdown, Context, Command |
 | <kbd>Backspace</kbd> | Go back from a subpage, if the search is empty | Command |
-| <kbd>Tab</kbd> | Go to the [buttons around the rows](/docs/menus/focus#put-buttons-around-the-rows), or leave | All but Suggestion |
-| A letter or a digit | Pick the row with that [shortcut](/docs/menus/items#add-a-shortcut) | Dropdown, Context, Command |
-| Any other character | Start a [hidden search](/docs/menus/search#hide-the-field-until-someone-types) | Where you turned that on |
-| <kbd>Shift</kbd> <kbd>↓</kbd> | Check a [range of rows](/docs/menus/checkboxes-and-radios#select-all-a-range-or-by-dragging) | Dropdown, Context, Command |
-| <kbd>Shift</kbd> <kbd>Enter</kbd> | Do the same from the last row you changed to this one | Dropdown, Context, Command |
+| <kbd>Tab</kbd> | Go to the [buttons around the items](#reach-the-buttons-around-the-items), or leave | All but Suggestion |
+| A letter or a digit | Pick the item with that [shortcut](/docs/menus/actions-and-links#add-a-shortcut), while the search is empty | Dropdown, Context, Command |
+| Any other character | Start a [hidden search](/docs/menus/search#hide-the-search-field-until-someone-types) | Where you turned that on |
+| <kbd>Shift</kbd> <kbd>↓</kbd> | Check a [range of items](/docs/menus/checkboxes-and-radios#select-a-range) | Dropdown, Context, Command |
+| <kbd>Shift</kbd> <kbd>Enter</kbd> | Do the same from the last item you changed to this one | Dropdown, Context, Command |
 
-Two of these can surprise. <kbd>Enter</kbd> opens a subpage and <kbd>→</kbd> a submenu, never the other way round. And <kbd>←</kbd> goes back even with text in the search: [Composition](/docs/composition#add-a-handler) shows how to stop that.
+Two of these can surprise. <kbd>Enter</kbd> opens a subpage and <kbd>→</kbd> a submenu, never the other way round. And <kbd>←</kbd> goes back even with text in the search: [Add a handler](/docs/menus/your-own-parts#add-a-handler) shows how to stop that.
 
 In a Suggestion Menu, every key that isn't in the first table stays with the text field, and so does any key pressed with <kbd>Shift</kbd>, <kbd>Alt</kbd> or <kbd>⌘</kbd>.
 
-No key does anything while someone is composing a character, as in Japanese or Chinese. <kbd>Enter</kbd> then finishes the word, and doesn't pick a row.
+No key does anything while someone is composing a character, as in Japanese or Chinese. <kbd>Enter</kbd> then finishes the word, and doesn't pick an item.
 
-## Open a menu
+## Keys that open a menu
 
 <kbd>Enter</kbd> and <kbd>Space</kbd> press the button of a Dropdown Menu, Command Menu or Select. The arrow keys don't open these three, and typing on a closed Select doesn't change it.
 
@@ -52,9 +56,9 @@ A Context Menu opens on <kbd>Shift</kbd> <kbd>F10</kbd> or the menu key, when fo
 
 Combobox opens as focus reaches its field. If you close it and stay there, <kbd>↓</kbd>, <kbd>↑</kbd> and <kbd>Enter</kbd> open it again. For a Command Menu, set a [`hotkey`](/docs/command-menu).
 
-## Stop at the last row
+## Stop at the last item
 
-After the last row the highlight goes back to the first. Set `loop` to `false` on `Surface` to stop there:
+After the last item the highlight goes back to the first. Set `loop` to `false` on `Surface` to stop there:
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.Surface loop={false}>
@@ -64,7 +68,7 @@ After the last row the highlight goes back to the first. Set `loop` to `false` o
 
 ## Choose where the highlight starts
 
-The first row is highlighted as the menu opens, so <kbd>Enter</kbd> picks it. If the first row is one people shouldn't pick by accident, start with none:
+The first item is highlighted as the menu opens, so <kbd>Enter</kbd> picks it. If the first item is one people shouldn't pick by accident, start with none:
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.Surface autoHighlightFirst={false}>
@@ -72,14 +76,14 @@ The first row is highlighted as the menu opens, so <kbd>Enter</kbd> picks it. If
 </DropdownMenu.Surface>
 ```
 
-`autoHighlightFirst` also takes the `value` of the row to start on. Select and Combobox take `"selected"` as well, for the value that's picked now.
+`autoHighlightFirst` also takes the `value` of the item to start on. Select and Combobox take `"selected"` as well, for the value that's picked now.
 
 <Styled>
-**The styled Select and Combobox start on the picked row already.** Without a pick, they start on the first.
+**The styled Select and Combobox start on the picked item already.** Without a pick, they start on the first.
 </Styled>
 
 <Unstyled>
-A Select that opens [over its button](/docs/select) starts on the picked row already.
+A Select that opens [over its button](/docs/select) starts on the picked item already.
 </Unstyled>
 
 ## Add a key of your own
@@ -96,4 +100,85 @@ Listen on `Popup`. This one opens the issue with <kbd>F2</kbd>:
 </DropdownMenu.Popup>
 ```
 
-The menu handles its own keys first, whatever else is held down. With <kbd>⌘</kbd> <kbd>Enter</kbd>, your code would run and the row would be picked too. Choose a key that isn't in the tables.
+The menu handles its own keys first, whatever else is held down. With <kbd>⌘</kbd> <kbd>Enter</kbd>, your code would run and the item would be picked too. Choose a key that isn't in the tables.
+
+## Where the focus is
+
+When a menu opens, focus moves into it: to its search field, or to the list if it has none. When it closes, focus goes back to the button. The items never have it. The arrow keys move a highlight, and focus stays where it is, so you can type and move at once.
+
+Suggestion Menu is the exception. Focus never leaves the text people are writing.
+
+## Reach the buttons around the items
+
+A [header or a footer](/docs/menus/actions-and-links#add-a-header-or-footer) is a **focus zone**, a part of the popup that <kbd>Tab</kbd> can reach. It goes from the search to each button and round again. For a zone without that look, such as a bar between two groups, use `FocusZone`:
+
+```tsx title="src/label-menu.tsx"
+<DropdownMenu.FocusZone className="toolbar">
+  <button type="button">Sort labels</button>
+</DropdownMenu.FocusZone>
+```
+
+In a menu without a zone, <kbd>Tab</kbd> closes the menu and moves on down the page. In a Command Menu it does nothing.
+
+Dropdown Menu, Context Menu and Command Menu have focus zones. In a Suggestion Menu, a header or footer is for the mouse only.
+
+If picking an item opens a dialog, give focus back when the dialog closes: see [Open a dialog from an item](/docs/menus/actions-and-links#open-a-dialog-from-an-item).
+
+## Choose where focus goes
+
+`finalFocus` on `Popup` takes a ref to the element that gets focus after closing. Say an item adds a comment, and you want the comment box ready:
+
+```tsx title="src/issue-menu.tsx"
+import { useRef } from 'react'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function IssueActions() {
+  const comment = useRef<HTMLTextAreaElement>(null)
+  return (
+    <>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup finalFocus={comment}>
+              <DropdownMenu.Surface>
+                <DropdownMenu.List>
+                  <DropdownMenu.Item>Comment</DropdownMenu.Item>
+                </DropdownMenu.List>
+              </DropdownMenu.Surface>
+            </DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+      <textarea ref={comment} />
+    </>
+  )
+}
+```
+
+It can also be a function that returns the element, or `false` to leave focus alone.
+
+`initialFocus` does the same for opening. The menu takes focus right after, so set `skipAutoFocus` on its `Surface` too:
+
+```tsx title="src/label-menu.tsx"
+import { useRef } from 'react'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export function LabelPopup() {
+  const add = useRef<HTMLButtonElement>(null)
+  return (
+    <DropdownMenu.Popup initialFocus={add}>
+      <DropdownMenu.Surface skipAutoFocus>
+        <DropdownMenu.List>…</DropdownMenu.List>
+        <DropdownMenu.Footer>
+          <button ref={add} type="button">
+            New label
+          </button>
+        </DropdownMenu.Footer>
+      </DropdownMenu.Surface>
+    </DropdownMenu.Popup>
+  )
+}
+```
+
+People expect a menu to be ready for the arrow keys. Move focus only when a button is what they came for.

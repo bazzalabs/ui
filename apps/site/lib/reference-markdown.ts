@@ -10,8 +10,9 @@ function code(text: string | undefined) {
 }
 
 /** A type that's over several lines, on one. */
-const type = ({ type }: Row) =>
-  code(type && oneLine(type).replace(/(?<=[([<]) |,? (?=[)\]>])/g, ''))
+const typeOnOneLine = (type: string) =>
+  oneLine(type).replace(/(?<=[([<]) |,? (?=[)\]>])/g, '')
+const type = ({ type }: Row) => code(type && typeOnOneLine(type))
 
 const table = (head: readonly string[], rows: readonly string[][]) => {
   const line = (cells: readonly string[]) =>

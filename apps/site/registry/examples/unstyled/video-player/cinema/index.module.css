@@ -1,0 +1,247 @@
+/* The video fills the player, and everything else lies on top of it. */
+.Root {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: black;
+  color: light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+  line-height: 1rem;
+}
+
+.Root:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Can't be seen. It takes the clicks while the controls are up. */
+.Overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.Controls {
+  position: absolute;
+  inset: auto 0 0;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+  transition: opacity 100ms ease-out;
+}
+
+.Controls[data-starting-style],
+.Controls[data-ending-style] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Controls {
+    transition: none;
+  }
+}
+
+.Row,
+.Volume {
+  display: flex;
+  align-items: center;
+}
+
+/* Everything after the time goes to the right. */
+.TimeDisplay {
+  margin: 0 auto 0 0.5rem;
+  white-space: nowrap;
+}
+
+.Button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.Button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (hover: hover) {
+  .Button:hover {
+    background-color: light-dark(#f5f5f5, #262626);
+  }
+}
+
+.Button:active {
+  background-color: light-dark(#e5e5e5, #404040);
+}
+
+.Button:disabled {
+  opacity: 0.5;
+}
+
+.Button:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: -2px;
+}
+
+.SeekSlider {
+  margin: 0 0.75rem;
+}
+
+.VolumeSlider {
+  width: 4rem;
+  margin: 0 0.5rem;
+}
+
+/* Taller than the line inside it, so it's easy to press. */
+.SeekSliderControl,
+.VolumeSliderControl {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  touch-action: none;
+}
+
+.SeekSliderTrack,
+.VolumeSliderTrack {
+  box-sizing: border-box;
+  width: 100%;
+  height: 0.5rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+}
+
+.SeekSliderBuffered {
+  background-color: light-dark(#e5e5e5, #404040);
+}
+
+.SeekSliderHover {
+  background-color: light-dark(#737373, #a3a3a3);
+}
+
+.SeekSliderProgress,
+.SeekSliderThumb,
+.VolumeSliderRange,
+.VolumeSliderThumb {
+  background-color: light-dark(#0a0a0a, white);
+}
+
+.SeekSliderThumb,
+.VolumeSliderThumb {
+  width: 0.5rem;
+  height: 1rem;
+}
+
+.SeekSliderThumb:has(:focus-visible),
+.VolumeSliderThumb:has(:focus-visible) {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+/* What the preview stands on. */
+.SeekSliderPreviewThumb {
+  top: 0.25rem;
+}
+
+/* The pointer goes through the preview, so moving up off the bar closes it. */
+.Root [data-seek-slider-preview-tooltip-positioner] {
+  pointer-events: none;
+}
+
+.SeekSliderPreviewTooltip {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+  box-shadow: 0.25rem 0.25rem 0 light-dark(rgb(0 0 0 / 12%), transparent);
+}
+
+.Thumbnail {
+  width: 10rem;
+}
+
+.Captions {
+  position: absolute;
+  inset: auto 0 1rem;
+  width: fit-content;
+  max-width: 85%;
+  margin-inline: auto;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+  font-size: clamp(0.875rem, 2.4cqi, 1.75rem);
+  line-height: 1.5;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.Captions:not([data-active]) {
+  display: none;
+}
+
+/* Up, out of the way of the controls. */
+.Root:not([data-idle]) .Captions {
+  bottom: 5rem;
+}
+
+/* A preview of another moment takes their place. */
+.Root:has(.SeekSlider[data-hovering]) .Captions {
+  display: none;
+}
+
+.Spinner {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: auto;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+  pointer-events: none;
+}
+
+.Root[data-waiting] .Spinner {
+  display: grid;
+}
+
+.Spinner svg {
+  width: 1rem;
+  height: 1rem;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* On a phone the volume keys do the work of the slider. */
+@container (width < 30rem) {
+  .VolumeSlider {
+    display: none;
+  }
+}
+
+@container (width < 22rem) {
+  .PictureInPictureButton,
+  .Thumbnail {
+    display: none;
+  }
+}

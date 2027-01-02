@@ -1,43 +1,54 @@
 ---
-title: Introduction
-summary: What bazza/ui has in it, and which part you need.
+title: bazza/ui
+summary: Six menus, a filter bar and a video player for React.
 kind: concept
 covers: []
 ---
 
-bazza/ui is a set of opinionated React components: six menus, a filter bar and a video player. They're for apps that have outgrown the basic ones.
+<HomeCards>
 
-Open this menu and type “a11y”. It finds Accessibility, which has that as a keyword:
+<HomeCard title="Menus" url="/docs/menus" icon="menus">
 
-<Example name="dropdown-menu/search" summary="A button that opens a list of labels with a search field above it." />
+The six menus share most of their parts and keys.
 
-The menu does the matching, the arrow keys and the placement. You write the rows and say what each one does.
+<HomeMenus />
 
-## Menus
+</HomeCard>
 
-The six menus share their parts. Learn one, and you know them all:
+<HomeCard title="Filters" url="/docs/filters" icon="filter">
 
-- [Dropdown Menu](/docs/dropdown-menu): choose an action or a setting from a button.
-- [Command Menu](/docs/command-menu): type a few letters and run anything in your app.
-- [Suggestion Menu](/docs/suggestion-menu): type `:` or `@` mid-sentence and pick from a list.
-- [Select](/docs/select): choose one value from a list, or several.
-- [Context Menu](/docs/context-menu): right-click something to see its actions.
-- [Combobox](/docs/combobox): start typing a value, then pick it.
+A filter bar for a table, a chart or a list: “Status is any of Todo, In progress”.
 
-If two of them could work, [Choose a menu](/docs/choose-a-menu) helps you decide.
+- [Add one, step by step](/docs/filters/quick-start)
+- [Say what people can filter by](/docs/filters/columns)
+- [Filter on a server](/docs/filters/server)
 
-## Filters
+</HomeCard>
 
-[Filters](/docs/filters/introduction) is a filter bar that reads like a sentence: “Status is any of Todo, In progress”. Click the middle to make it “is none of”, or the end to pick other statuses. Use it on a table, a chart or a list.
+<HomeCard title="Video Player" url="/docs/video-player" icon="video">
 
-## Video Player
+The parts of a player: a play button, a seek bar, captions. You arrange them over your own video.
 
-[Video Player](/docs/video-player) is the parts of a player: the play button, the seek bar, captions, fullscreen. You arrange them over your own film.
+- [Build a small player](/docs/video-player)
+- [Add buttons and sliders](/docs/video-player/buttons-and-sliders)
+- [Show captions](/docs/video-player/captions)
+
+</HomeCard>
+
+</HomeCards>
+
+## Start with a menu
+
+1. [Install your first menu](/docs/get-started). It takes one command, and a file with a button and two items.
+2. [Build a menu](/docs/build-a-menu) a part at a time, with icons, a submenu and a search.
+3. [Compare the six menus](/docs/menus) if you don't know which one you need.
+
+What the menus share is in the guides, such as [Submenus](/docs/menus/submenus), [Search](/docs/menus/search), [Loading items](/docs/menus/loading-items) and [Styling](/docs/menus/styling).
 
 ## Styled or unstyled
 
-A styled component is a file in your project, written with Tailwind, that you change like your own code. An unstyled one is a package without any CSS, and you bring yours.
+A **styled** component is a file in your project, written with Tailwind, that you change like your own code. An **unstyled** one is a package without any CSS, and you bring yours. Both have the same parts, so you can change your mind later.
 
-The menus come both ways, with the same parts. Filters is styled and Video Player is unstyled. The switch at the top of a page shows its code and examples one way or the other.
+On a page with code, the switch at the top shows it one way or the other. Video Player is only a package, and its examples come in two looks to start from.
 
-[Installation](/docs/installation) puts your first menu on a page. Everything here is free and MIT licensed.
+Everything here is free and MIT licensed.

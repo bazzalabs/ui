@@ -1,6 +1,6 @@
 ---
 title: Opening and closing
-summary: Open a menu from code, run something when it closes, or stop it from closing.
+summary: Open or close a menu from your code, and know why it closed.
 kind: guide
 menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
 covers:
@@ -24,7 +24,7 @@ A menu opens and closes by itself. Step in when something else on the page has t
 
 <Example name="dropdown-menu/save-on-close" summary="A menu of four labels with checkboxes. Clicking outside saves what's checked. Esc puts it back as it was." />
 
-This page is about the whole menu. To keep it open after one row, see [Keep the menu open](/docs/menus/items#keep-the-menu-open).
+This page is about the whole menu. To keep it open after one item, see [Keep the menu open](/docs/menus/actions-and-links#keep-the-menu-open).
 
 ## Open it from your own code
 
@@ -38,7 +38,7 @@ This page is about the whole menu. To keep it open after one row, see [Keep the 
 
 Now `setOpen(true)` opens it from anywhere, still beside its `Trigger`. To start open and leave the rest to the menu, use `defaultOpen`.
 
-A Dropdown Menu can also be opened from [another part of the page](/docs/dropdown-menu#open-it-from-code), without state of yours.
+A Dropdown Menu can also be opened from [another part of the page](/docs/dropdown-menu#open-it-from-another-part-of-the-page), without state of yours.
 
 ## Know why it closed
 
@@ -48,7 +48,7 @@ The second argument of `onOpenChange` has a `reason`:
 | --- | --- |
 | `trigger-press`, `trigger-hover` | They pressed its button, or hovered it |
 | `trigger-context-menu` | They right-clicked in a Context Menu |
-| `item-press` | They picked a row |
+| `item-press` | They picked an item |
 | `escape-key` | They pressed <kbd>Esc</kbd> |
 | `outside-press` | They clicked somewhere else |
 | `focus-out` | They tabbed out of the menu |
@@ -74,7 +74,19 @@ Call `cancel` on that second argument. This menu stays open when someone clicks 
 
 Leave people a way out: <kbd>Esc</kbd>, or a button.
 
-## Let a click elsewhere through
+## Scroll and click the page behind it
+
+While a **modal** menu is open, the page behind it doesn't scroll and can't be clicked. The first click outside only closes the menu. With `modal={false}`, the page stays live, and that click counts:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Root modal={false}>
+  <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
+</DropdownMenu.Root>
+```
+
+Dropdown Menu, Context Menu, Command Menu and Select are modal unless you say so. Combobox isn't, and Suggestion Menu never is.
+
+## Keep it open for some outside clicks
 
 Some things outside a menu belong with it, such as a toast with an Undo button. List those elements in `getDismissExemptElements`, and pressing them leaves the menu open:
 
@@ -86,9 +98,11 @@ Some things outside a menu belong with it, such as a toast with an Undo button. 
 </DropdownMenu.Root>
 ```
 
+A modal menu covers the page, so there this only reaches elements stacked above that cover.
+
 A press outside closes the menu as the mouse button goes down. To wait for the whole click, set `closeOnOutsidePress="click"`. Dropdown Menu, Context Menu and Select have it.
 
-## Wait for the animation
+## Run code after it closes
 
 `onOpenChange` runs as the menu starts to close. `onOpenChangeComplete` runs once it's gone. Use it to clear what the menu was showing, so nothing jumps while it fades:
 
@@ -102,9 +116,9 @@ A press outside closes the menu as the mouse button goes down. To wait for the w
 </DropdownMenu.Root>
 ```
 
-## Close it without keeping its state
+## Close it from your own code
 
-`actionsRef` lets you close a menu that you don't control:
+With `open` in state, call `setOpen(false)`. Without it, `actionsRef` lets you close the menu:
 
 ```tsx title="src/label-menu.tsx"
 import type { DropdownMenuRoot } from '@bazza-ui/react/dropdown-menu'
@@ -137,19 +151,7 @@ export function LabelMenu() {
 
 Command Menu and Suggestion Menu have no `actionsRef`. Control `open` there.
 
-## Leave the page usable
-
-While a **modal** menu is open, the page behind it doesn't scroll and can't be clicked. The first click outside only closes the menu. With `modal={false}`, the page stays live, and that click counts:
-
-```tsx title="src/issue-menu.tsx"
-<DropdownMenu.Root modal={false}>
-  <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
-</DropdownMenu.Root>
-```
-
-Dropdown Menu, Context Menu, Command Menu and Select are modal unless you say so. Combobox isn't, and Suggestion Menu never is.
-
-## Turn a menu off
+## Disable a menu
 
 `disabled` on `Root` stops the menu from opening, and turns its button off too. On `Trigger`, it does that to the button alone. Suggestion Menu has no such prop: don't attach it to the field.
 

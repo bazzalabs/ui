@@ -1,6 +1,6 @@
 ---
-title: Columns
-summary: Say what people can filter by, and what kind of value it is.
+title: Define columns
+summary: Say what people can filter by, and the type of its value.
 kind: guide
 covers:
   - createColumnConfigHelper
@@ -53,7 +53,7 @@ Every column needs these three, and `build` throws without them:
 - `displayName` is what people read.
 - `accessor` gets the value out of a row.
 
-Name the `id` after the field if you can. **`filterData` reads the field with the column's `id`, not the accessor.** [Filter your data](/docs/filters/filter-data#rows-with-objects-in-them) covers rows where that doesn't work.
+Name the `id` after the field if you can. **`filterData` reads the field with the column's `id`, not the accessor.** [Filter in the browser](/docs/filters/browser#rows-with-objects-in-them) covers rows where that doesn't work.
 
 Hand the list to the hook as `columnsConfig`:
 
@@ -67,7 +67,7 @@ const bar = useDataTableFilters({
 
 **A new `columnsConfig` on every render rebuilds every column.** Define it outside the component, or in a `useMemo`.
 
-## Pick a type
+## Choose a column type
 
 | Type | For | The value people pick |
 | --- | --- | --- |
@@ -78,13 +78,13 @@ const bar = useDataTableFilters({
 | `option` | A field with one value from a list, such as a status | One or more options |
 | `multiOption` | A field with several, such as labels | One or more options |
 
-The accessor has to give a value of that type: a `Date` for `date`, and an array of strings for `multiOption`. [Options](/docs/filters/options) covers the last two, and [Operators](/docs/filters/operators) lists what each type can do.
+The accessor has to give a value of that type: a `Date` for `date`, and an array of strings for `multiOption`. [Options and counts](/docs/filters/options) covers the last two, and [Operators](/docs/filters/operators) lists what each type can do.
 
 The [API reference](/docs/reference/filters#create-column-config-helper) has every method of a column.
 
-There's also `bigint`, for numbers too large for JavaScript's own. **The bar has no way to pick a `bigint` value, and `filterData` throws on one.** Use it when you make and apply those filters yourself, with [`bigIntFilterFn`](/docs/filters/filter-data#test-one-value).
+There's also `bigint`, for numbers too large for JavaScript's own. **The bar has no way to pick a `bigint` value, and `filterData` throws on one.** Use it when you make and apply those filters yourself, with [`bigIntFilterFn`](/docs/filters/browser#test-one-value).
 
-## Read an object
+## Read a value from an object
 
 A field is often an object, such as a status with an id and a name. Give back the part to filter by, which is the id:
 
@@ -120,11 +120,11 @@ export const issueColumns = [
 ]
 ```
 
-An element works too, as in `<CalendarIcon className="text-red-500" />`. The bar gives a component its size, and leaves an element as it is.
+An element works too, as in `<CalendarIcon color="red" />`. The bar gives a component its size, and leaves an element as it is.
 
-## Yes or no
+## Boolean columns
 
-A yes/no filter reads as a sentence about the row: "Issue is blocked". The last word is the column's `toggledStateName`:
+A boolean column is for yes or no. Its filter reads as a sentence about the row: "Issue is blocked". The last word is the column's `toggledStateName`:
 
 ```ts title="src/issue-columns.ts"
 column
@@ -149,7 +149,9 @@ const bar = useDataTableFilters({
 
 Set both, or the filter reads "is" with nothing around it. Picking the column in the menu adds "is" straight away, and a click on "is" turns it into "is not".
 
-**In the Dropdown Menu version, picking a yes/no column does nothing.** Use the default version, or add the filter with a [button of your own](/docs/filters/actions).
+<Styled>
+**In the Dropdown Menu version, picking a yes/no column does nothing.** Use the default version, or add the filter with a [button of your own](/docs/filters/state#change-filters-from-code).
+</Styled>
 
 ## Hide a column from the menu
 
@@ -165,11 +167,13 @@ column
   .build()
 ```
 
-The menu leaves the column out, and the bar still shows its filter. To keep that off the screen as well, [skip it in the list](/docs/filters/build-the-bar#leave-out-a-filter).
+The menu leaves the column out, and the bar still shows its filter. To keep that off the screen as well, [skip it in the list](/docs/filters/filter-bar#hide-a-filter-from-the-bar).
 
+<Styled>
 **The Dropdown Menu version shows hidden columns in its menu.** Leave the column out of `columnsConfig` there, and filter those rows yourself.
+</Styled>
 
-## Keep more with a column
+## Add your own data to a column
 
 `meta` holds anything else you want to know about a column, such as a hint. Say what's in it once:
 

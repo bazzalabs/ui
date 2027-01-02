@@ -1,13 +1,18 @@
 ---
 title: Quick start
-summary: Put a working filter bar above a table, step by step.
+summary: Put a filter bar above a table, step by step.
 kind: tutorial
-covers: [createColumnConfigHelper, useDataTableFilters, filterData]
+covers:
+  - createColumnConfigHelper
+  - useDataTableFilters
+  - filterData
 ---
 
 You'll make a table of issues with a filter bar above it. The rows are in the browser already, so there's no server in this one. Every file is here in full.
 
 ## Check your project
+
+<Styled>
 
 You need a React app set up with [shadcn/ui](https://ui.shadcn.com/docs/installation) and Tailwind CSS 4. Filters is built on shadcn's Radix components, and a new shadcn project now picks Base UI. Ask for Radix when you set it up:
 
@@ -15,9 +20,19 @@ You need a React app set up with [shadcn/ui](https://ui.shadcn.com/docs/installa
 npx shadcn@latest init -b radix
 ```
 
-**On Base UI, this version of Filters fails the type check.** Look at `style` in `components.json`: if it starts with `base-`, install the [Dropdown Menu version](/docs/filters/build-the-bar#pick-a-version) instead. The rest of this page is the same, apart from one import, and you point at Status instead of clicking it.
+**On Base UI, this version of Filters fails the type check.** Look at `style` in `components.json`: if it starts with `base-`, install the [Dropdown Menu version](/docs/filters/filter-bar#pick-a-version) instead. The rest of this page is the same, apart from one import, and you point at Status instead of clicking it.
+
+</Styled>
+
+<Unstyled>
+
+You need a React 19 app that can import CSS modules, as Vite and Next.js can. The samples find the bar at `@/components/ui/filter`. If your project has no `@`, write the path to the file instead.
+
+</Unstyled>
 
 ## Add Filters
+
+<Styled>
 
 This adds the bar's parts to your project:
 
@@ -25,7 +40,24 @@ This adds the bar's parts to your project:
 npx shadcn@latest add {{REGISTRY_URL}}/r/filters
 ```
 
-The parts go in `components/ui/filter`, and they're yours to change. What filters the rows comes from a package, `@bazza-ui/filters`. The command adds that too, with the shadcn components the bar uses.
+The parts go in `components/ui/filter`. The command also adds the `@bazza-ui/filters` package and the shadcn components the bar uses.
+
+</Styled>
+
+<Unstyled>
+
+The shadcn CLI doesn't have the unstyled bar. Install our two packages, and the two small ones the bar uses:
+
+```npm
+npm install @bazza-ui/filters{{RELEASE_CHANNEL}} @bazza-ui/react{{RELEASE_CHANNEL}} clsx lucide-react
+```
+
+Then copy the bar from the example at the top of [Filters](/docs/filters). Under it, press **Show all**, and put two of its files in `components/ui`:
+
+- `filter.tsx` has the parts.
+- `filter.module.css` has their looks.
+
+</Unstyled>
 
 ## Add some issues
 
@@ -79,11 +111,11 @@ export const issues: Issue[] = [
 ]
 ```
 
-Each field holds a plain value, such as `'todo'`. If your rows hold objects, [Filter your data](/docs/filters/filter-data#rows-with-objects-in-them) shows what to change.
+Each field holds a plain value, such as `'todo'`. If your rows hold objects, [Filter in the browser](/docs/filters/browser#rows-with-objects-in-them) shows what to change.
 
 ## Say what can be filtered
 
-A **column** is one thing people can filter by. Make one for each, with the kind of value it has:
+Make a column for each thing people can filter by, with the kind of value it has:
 
 ```ts title="src/issue-columns.ts"
 import { createColumnConfigHelper } from '@bazza-ui/filters'
@@ -132,9 +164,11 @@ export const issueColumns = [
 
 `option` is for a field with one value from a list, and `multiOption` for a field with several. Give each column the `id` of the field it's about: `filterData` finds the value by that name.
 
-## Put the bar together
+## Create a filter bar component
 
-The bar is a component you write once, out of the parts you installed:
+<Styled>
+
+The bar is a component you write once, out of the parts you just added:
 
 ```tsx title="src/filter-bar.tsx"
 import { Filter, type FilterProviderProps } from '@/components/ui/filter'
@@ -165,6 +199,41 @@ export function FilterBar<Row>(
 }
 ```
 
+</Styled>
+
+<Unstyled>
+
+The bar is a component you write once, out of the parts you just added:
+
+```tsx title="src/filter-bar.tsx"
+import { Filter, type FilterProviderProps } from '@/components/ui/filter'
+
+export function FilterBar<Row>(
+  props: Omit<FilterProviderProps<Row>, 'children'>,
+) {
+  return (
+    <Filter.Provider {...props}>
+      <Filter.Root>
+        <Filter.Menu />
+        <Filter.List>
+          {({ filter, column }) => (
+            <Filter.Item filter={filter} column={column}>
+              <Filter.Subject />
+              <Filter.Operator />
+              <Filter.Value />
+              <Filter.Remove />
+            </Filter.Item>
+          )}
+        </Filter.List>
+        <Filter.Actions />
+      </Filter.Root>
+    </Filter.Provider>
+  )
+}
+```
+
+</Unstyled>
+
 `Menu` is the button that adds a filter. `List` repeats what's in it for each filter someone has added, and `Actions` is the button that clears them all.
 
 ## Filter the rows
@@ -188,9 +257,9 @@ export function IssueTable() {
   const shown = filterData(issues, bar.filters)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-8">
+    <>
       <FilterBar {...bar} />
-      <table className="w-full text-left text-sm">
+      <table>
         <thead>
           <tr>
             <th>Title</th>
@@ -208,14 +277,16 @@ export function IssueTable() {
           ))}
         </tbody>
       </table>
-    </div>
+    </>
   )
 }
 ```
 
 `strategy: 'client'` says the rows are in the browser. The hook only keeps the filters: **without `filterData`, the bar changes and the table doesn't**.
 
-## Show it
+The table has no styles here. Give it the ones your tables have.
+
+## Render the table
 
 Render the table in your app. In a new Vite project that's this file:
 
@@ -239,8 +310,6 @@ In Next.js, render `<IssueTable />` in `app/page.tsx`.
 
 ## Next
 
-- [Columns](/docs/filters/columns) has the other types, such as dates and yes/no.
-- [Options](/docs/filters/options) adds icons, and options that come from your rows.
-- [Filter on a server](/docs/filters/server) is for a table that loads its rows.
-- [Filter state](/docs/filters/state) saves the filters in the address, so people can share a view.
-- [Build the bar](/docs/filters/build-the-bar) explains each part you just used.
+- [Define columns](/docs/filters/columns) has every type of column, and what else you can say about one.
+- [Filter on a server](/docs/filters/server) is for more rows than a browser should load.
+- [Styling](/docs/filters/styling) changes how the bar looks.

@@ -1,0 +1,238 @@
+---
+title: Loading items
+summary: Fetch the items as a menu opens, or search on your server as people type.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu]
+covers:
+  - Surface.asyncContent
+  - Surface.asyncContentMode
+  - Surface.asyncContentReveal
+  - DropdownMenu.Loading
+  - DropdownMenu.Loading.forceMount
+  - CommandMenu.Loading
+  - CommandMenu.Loading.forceMount
+  - SuggestionMenu.Loading
+  - SuggestionMenu.Loading.forceMount
+  - useLoader
+  - useAsyncMenuCoordinator
+  - createVanillaStaticLoader
+  - createVanillaQueryLoader
+  - createStaticLoader
+  - createQueryLoader
+  - createSWRStaticLoader
+  - createSWRQueryLoader
+  - createLoaderComponent
+  - createSWRLoaderComponent
+  - toAsyncLoaderResult
+  - toAsyncLoaderResultFromSWR
+---
+
+A **loader** fetches items for a menu. This one asks for the people as the menu opens:
+
+<Example name="dropdown-menu/load-on-open" summary="A menu to assign an issue. It shows a spinner for a second and a half, then four people." />
+
+Loaders work in Dropdown Menu, Context Menu, Command Menu and Suggestion Menu. They return items as [data](/docs/menus/items-from-data). In Combobox and Select, fetch in your own component: see [Search on your server](/docs/combobox#search-on-your-server).
+
+## Load when the menu opens
+
+Make the loader outside your component. Its `fetcher` returns the items:
+
+```tsx title="src/people-loader.tsx"
+import type { ItemDef } from '@bazza-ui/react/dropdown-menu'
+import { createVanillaStaticLoader } from '@bazza-ui/react/loaders'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export const peopleLoader = createVanillaStaticLoader({
+  fetcher: async () => {
+    const response = await fetch('/api/people')
+    const people: { name: string }[] = await response.json()
+    return people.map(
+      ({ name }): ItemDef => ({
+        kind: 'item',
+        value: name,
+        render: ({ props }) => (
+          <DropdownMenu.Item {...props}>{name}</DropdownMenu.Item>
+        ),
+      }),
+    )
+  },
+})
+```
+
+Give it to `Surface` as `asyncContent`. `Items` draws what it brings, the same way as [items from an array](/docs/menus/items-from-data#render-the-items):
+
+```tsx title="src/assignee-menu.tsx"
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+import { peopleLoader } from './people-loader'
+
+export function Items() {
+  const { nodes, renderNode } = DropdownMenu.useDataList()
+  return nodes.map(renderNode)
+}
+
+export function AssigneeSurface() {
+  return (
+    <DropdownMenu.Surface asyncContent={peopleLoader}>
+      <DropdownMenu.Input />
+      <DropdownMenu.List>
+        <Items />
+      </DropdownMenu.List>
+    </DropdownMenu.Surface>
+  )
+}
+```
+
+A search in the menu goes through the items that are in. This loader fetches again each time the menu opens. To keep the answer, use [the library you fetch with](#use-tanstack-query-or-swr).
+
+## Search on the server
+
+When there are too many items to fetch at once, let the server search. Type “login”:
+
+<Example name="dropdown-menu/search-the-server" summary="A menu to link an issue. Typing shows a spinner for a moment, then the issues that match." />
+
+`createVanillaQueryLoader` passes the search to its `fetcher`:
+
+```tsx title="src/issue-loader.tsx"
+import type { ItemDef } from '@bazza-ui/react/dropdown-menu'
+import { createVanillaQueryLoader } from '@bazza-ui/react/loaders'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+
+export const issueLoader = createVanillaQueryLoader({
+  fetcher: async (query, options) => {
+    const response = await fetch(
+      `/api/issues?search=${encodeURIComponent(query)}`,
+      { signal: options?.signal },
+    )
+    const issues: { id: string; title: string }[] = await response.json()
+    return issues.map(
+      ({ id, title }): ItemDef => ({
+        kind: 'item',
+        id,
+        value: title,
+        render: ({ props }) => (
+          <DropdownMenu.Item {...props}>{title}</DropdownMenu.Item>
+        ),
+      }),
+    )
+  },
+  minQueryLength: 2,
+  debounce: 200,
+  keepPreviousData: true,
+})
+```
+
+- `minQueryLength` is how many letters it takes. Shorter ones ask for an empty search, which can return recent issues. Set `initialQueryBehavior` to `false` to ask for nothing.
+- `debounce` waits until people stop typing, in milliseconds. There's no wait unless you set it.
+- `keepPreviousData` leaves the last results up while the next ones load.
+- `signal` stops a request that nobody needs any more.
+
+The menu searches the answer once more, and sorts it. If your server matches on something that isn't in the `value`, such as a description, those items would go. Set `filter` to `false` on `Surface` to show them all, in the server's order.
+
+## Show a loading state
+
+<Styled>
+The styled Dropdown Menu and Context Menu have a spinner in their `List` already. In a Command Menu, put a `Loading` in the `List`, after the items. `forceMount` keeps it there when nothing is loading.
+</Styled>
+
+<Unstyled>
+Put a `Loading` in the `List`. It's there while the first items are on their way. `forceMount` keeps it there, if you want to hide it with CSS instead:
+
+```tsx title="src/assignee-menu.tsx"
+<DropdownMenu.Loading>Loading people…</DropdownMenu.Loading>
+```
+
+Context Menu doesn't have the part. Use `isAnyInitialLoading` from `useAsyncMenuCoordinator` there.
+</Unstyled>
+
+`Empty` waits until the loader is done, so nobody reads “No matches” too early.
+
+## Show an error
+
+**When a fetch fails, the menu shows an empty list and no message.** Ask `useLoader` how it went, in a component inside the `Surface`:
+
+```tsx title="src/load-error.tsx"
+import { useLoader } from '@bazza-ui/react/dropdown-menu'
+
+export function LoadError() {
+  const loader = useLoader()
+  if (loader?.status !== 'error') return null
+  return <p role="alert">Couldn't load the list. Close the menu and try again.</p>
+}
+```
+
+`status` is one of `idle`, `debouncing`, `loading`, `refreshing`, `settled` and `error`. With `settled`, the loader is done with the current search.
+
+## Load items in a submenu
+
+Give a submenu or a subpage its loader as `asyncNodes`. Its `render` gets it back as `asyncContent`, for the `Surface` inside:
+
+```tsx title="src/issue-items.tsx"
+import { createVanillaStaticLoader } from '@bazza-ui/react/loaders'
+import { DropdownMenu } from '@/components/ui/dropdown-menu-preview'
+import { Items } from './assignee-menu'
+
+const peopleLoader = createVanillaStaticLoader({ fetcher: async () => [] })
+
+export const items = DropdownMenu.defineNodes([
+  {
+    kind: 'submenu',
+    value: 'Assign to',
+    asyncNodes: peopleLoader,
+    render: ({ props, asyncContent }) => (
+      <DropdownMenu.Submenu>
+        <DropdownMenu.SubmenuTrigger {...props}>Assign to</DropdownMenu.SubmenuTrigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Positioner>
+            <DropdownMenu.Popup>
+              <DropdownMenu.Surface asyncContent={asyncContent}>
+                <DropdownMenu.List>
+                  <Items />
+                </DropdownMenu.List>
+              </DropdownMenu.Surface>
+            </DropdownMenu.Popup>
+          </DropdownMenu.Positioner>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Submenu>
+    ),
+  },
+])
+```
+
+It loads when the submenu opens. Add `loadStrategy: 'eager'` to the loader to start as the first menu opens. If the first menu has a search, [set a minimum search length](/docs/menus/deep-search#set-a-minimum-search-length) too.
+
+In Suggestion Menu, only the `Surface` takes a loader.
+
+## Mix loaded items with your own
+
+A `Surface` can have both `content` and `asyncContent`. The loaded items take the place of yours when they arrive. Set `asyncContentMode` to `"append"` to add them below. Suggestion Menu does that from the start.
+
+With `asyncContentReveal` set to `"block"`, your own items wait too, and everything shows at once.
+
+## Use TanStack Query or SWR
+
+Both keep what they fetched, so the menu has its items at once the second time. Pass your hook instead of a `fetcher`:
+
+```tsx title="src/people-loader.tsx"
+import type { ItemDef } from '@bazza-ui/react/dropdown-menu'
+import { createStaticLoader } from '@bazza-ui/react/loaders'
+import { useQuery } from '@tanstack/react-query'
+
+declare function fetchPeopleItems(): Promise<ItemDef[]>
+
+export const peopleLoader = createStaticLoader({
+  useQuery: () =>
+    useQuery({ queryKey: ['people-items'], queryFn: fetchPeopleItems }),
+})
+```
+
+| | Load once | Search on the server |
+| --- | --- | --- |
+| `fetch` | `createVanillaStaticLoader` | `createVanillaQueryLoader` |
+| TanStack Query | `createStaticLoader` | `createQueryLoader` |
+| SWR | `createSWRStaticLoader` | `createSWRQueryLoader` |
+
+A loader is a plain object with a `type`, `"static"` or `"query"`, and a `Loader` component. To write one by hand, get that component from `createLoaderComponent` or `createSWRLoaderComponent`. For another library, write the component yourself, and use `toAsyncLoaderResult` or `toAsyncLoaderResultFromSWR` if its hook returns what one of these two does.
+
+**What's kept is the items, with their `render` and `onSelect` in them.** If those use props or state, they go on using the old ones. Keep loaded items free of both, and read what changes in a component inside the item.
+
+For more than one loader at a time, `useAsyncMenuCoordinator` has the state of all of them together, such as `isAnyLoading`.

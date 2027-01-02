@@ -36,7 +36,7 @@ export default function LinkIssueMenu() {
             <DropdownMenu.Surface asyncContent={issueLoader}>
               <DropdownMenu.Input placeholder="Search all issues..." />
               <DropdownMenu.List>
-                <Rows />
+                <Items />
               </DropdownMenu.List>
             </DropdownMenu.Surface>
           </DropdownMenu.Popup>
@@ -47,7 +47,7 @@ export default function LinkIssueMenu() {
 }
 // focus-end
 
-function Rows() {
+function Items() {
   const { nodes, renderNode } = DropdownMenu.useDataList()
   return nodes.map(renderNode)
 }

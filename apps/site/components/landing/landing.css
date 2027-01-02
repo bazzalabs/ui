@@ -16,6 +16,8 @@
   /* The pictures: the floor's light and dark ends, a window's edges, shadows and grain. */
   --shot-a: #fbfbfa;
   --shot-b: #d3d4d3;
+  /* In the light the floor's dark end shows as a grey band above the words, so it starts to leave higher up. */
+  --floor-leaves: 8%;
   --shot-rim: rgb(255 255 255 / 0.95);
   --shot-edge: rgb(20 20 24 / 0.1);
   --shot-cast: rgb(30 32 36 / 0.34);
@@ -33,6 +35,7 @@
   --key-side: #121316;
   --shot-a: #1d1e21;
   --shot-b: #060607;
+  --floor-leaves: 100%;
   --shot-rim: rgb(255 255 255 / 0.2);
   --shot-edge: rgb(255 255 255 / 0.1);
   --shot-cast: rgb(0 0 0 / 0.9);
@@ -360,12 +363,29 @@ html:has(.landing) {
 /* ---------- Pictures that come apart ---------- */
 .landing .ground {
   background:
+    linear-gradient(to left, var(--tile), transparent var(--side-fade, 0%)),
     linear-gradient(transparent 60%, var(--tile) 97%),
+    linear-gradient(transparent var(--floor-leaves), var(--tile) 97%),
     radial-gradient(120% 110% at 28% 12%, var(--shot-a), var(--shot-b));
 }
 /* The grain lies over the ground, so it has to leave with it, or it ends on a hard line above the words. */
 .landing .exploded-view .grain {
   mask-image: linear-gradient(#000 60%, transparent 97%);
+}
+/* Beside its words, a picture's floor and grain run into them too. The names of its layers don't: they're there to be read. */
+@media (min-width: 1024px) {
+  .landing .beside-words {
+    --side-fade: 15%;
+  }
+  .landing .beside-words .live-picture {
+    mask-image: linear-gradient(to left, transparent, #000 15%);
+  }
+  .landing .beside-words .exploded-view .grain {
+    mask-image:
+      linear-gradient(#000 60%, transparent 97%),
+      linear-gradient(to left, transparent, #000 15%);
+    mask-composite: intersect;
+  }
 }
 .landing .live-picture {
   transition:
@@ -584,9 +604,12 @@ html:has(.landing) {
   font-weight: 450;
   color: var(--ship-text-secondary);
 }
+/* The app's own highlight is a hair lighter than its menus in the dark, and the grain hides it. */
+:is(.dark .landing, .landing .dark) .ship {
+  --accent: rgb(255 255 255 / 0.11);
+}
 /* Popups stand out more in the dark, where they're close up. */
 .dark .landing .menu-pictures .ship {
-  --accent: rgb(255 255 255 / 0.11);
   --border: rgb(255 255 255 / 0.16);
 }
 .landing .menu-pictures [data-row] .truncate {

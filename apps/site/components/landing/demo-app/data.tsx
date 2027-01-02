@@ -26,12 +26,12 @@ export type Chat = {
 export const CURRENT_CHAT = 'search'
 // biome-ignore format: a table reads better with a chat to a line
 export const chats: Chat[] = [
-  { id: 'record', title: 'Record the new filter menu', state: 'reply', repo: 'bazza', model: 'claude', subagents: ['finished'], ago: '2m' },
+  { id: 'record', title: 'Record the new filter menu', state: 'reply', repo: 'bazza', model: 'claude', subagents: ['finished', 'failed'], ago: '2m' },
   { id: 'search', title: 'Search menus before they load', state: 'needed', repo: 'bazza', model: 'claude', subagents: ['working', 'finished'], ago: '6m' },
   { id: 'pair', title: 'Pair a phone once, reach every device', state: 'needed', repo: 'ship', model: 'gpt', subagents: ['failed'], ago: '11m' },
   { id: 'focus', title: 'Restore focus when a menu closes', state: 'reply', repo: 'bazza', model: 'gpt', subagents: [], ago: '14m' },
   { id: 'roles', title: 'Split roles into smaller permissions', state: 'draft', repo: 'admin', model: 'gemini', subagents: ['working'], ago: '18m' },
-  { id: 'settle', title: 'Settle a chat when its work merges', state: 'reply', repo: 'ship', model: 'claude', subagents: ['finished'], ago: '25m' },
+  { id: 'settle', title: 'Settle a chat when its work merges', state: 'reply', repo: 'ship', model: 'claude', subagents: ['finished', 'failed'], ago: '25m' },
   { id: 'narrow', title: 'Fix the sidebar in narrow windows', state: 'failed', repo: 'ship', model: 'gpt', subagents: ['failed'], ago: '31m' },
   { id: 'rows', title: 'Keep rows still while a menu loads', state: 'needed', repo: 'bazza', model: 'gemini', subagents: ['finished'], ago: '44m' },
   { id: 'export', title: 'Export invoices as a spreadsheet', state: 'reply', repo: 'admin', model: 'claude', subagents: [], ago: '1h' },
@@ -84,11 +84,56 @@ export const filterFields: { heading: string; fields: Field[] }[] = [
   },
 ]
 
-type Option = { name: string; icon: ReactNode }
+export type Option = { name: string; icon: ReactNode }
 const option = (name: string, icon: IconName, color?: string): Option => ({
   name,
   icon: <Icon name={icon} color={color} />,
 })
+const modelRows = modelIds.map((id) => ({
+  id: id as string,
+  name: models[id] as string,
+  icon: <ModelMark model={id} />,
+}))
+const repoRows = repoIds.map((id) => ({
+  name: repos[id].name,
+  icon: <RepoMark repo={id} />,
+}))
+const deviceRows = [
+  option('MacBook Pro', 'device'),
+  option('Mac mini', 'device'),
+  option('Linux box', 'device'),
+]
+/** What's in each of the filter menu's submenus, by the field's name. */
+const filterOptions: Record<string, (Option & { id?: string })[]> = {
+  Model: modelRows,
+  Subagents: subagentStates.map(({ id, name, icon, color }) => ({
+    id,
+    ...option(name, icon, color),
+  })),
+  Device: deviceRows,
+  Repository: repoRows,
+  'Pull request': [
+    option('Open', 'pull-request', 'green-text'),
+    option('Merged', 'git-branch', 'accent'),
+    option('Closed', 'pull-request', 'red-text'),
+    option('Failing checks', 'error', 'red-text'),
+  ],
+}
+/** The filter menu's deep search: the fields that match, then the options in their submenus. */
+export function searchFilters(query: string) {
+  const matches = (name: string) =>
+    name.toLowerCase().includes(query.toLowerCase())
+  const fields = filterFields.flatMap(({ fields }) => fields)
+  return {
+    fields: fields.filter(({ name }) => matches(name)),
+    options: fields.flatMap(({ name: field }) =>
+      (filterOptions[field] ?? [])
+        .filter(({ name }) => matches(name))
+        .map((found) => ({ id: found.name, ...found, field })),
+    ),
+  }
+}
+
 /** The submenus a deep search for “mi” reaches, and their rows. The first is already loaded. */
 export const searchedSubmenus: { name: string; rows: Option[] }[] = [
   {
@@ -102,25 +147,15 @@ export const searchedSubmenus: { name: string; rows: Option[] }[] = [
   },
   {
     name: 'Model',
-    rows: modelIds.map((id) => ({
-      name: models[id],
-      icon: <ModelMark model={id} />,
-    })),
+    rows: modelRows,
   },
   {
     name: 'Repository',
-    rows: repoIds.map((id) => ({
-      name: repos[id].name,
-      icon: <RepoMark repo={id} />,
-    })),
+    rows: repoRows,
   },
   {
     name: 'Device',
-    rows: [
-      option('MacBook Pro', 'device'),
-      option('Mac mini', 'device'),
-      option('Linux box', 'device'),
-    ],
+    rows: deviceRows,
   },
 ]
 export const isFound = (name: string) => name.toLowerCase().includes('mi')

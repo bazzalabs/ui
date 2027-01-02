@@ -1,4 +1,4 @@
-/* The film with a bar under it, so nothing ever covers the picture. */
+/* The video with a bar under it, so nothing ever covers the picture. */
 .Root {
   position: relative;
   display: flex;
@@ -37,6 +37,7 @@
 
 /* Keeps its height while nobody speaks, so the bar doesn't jump. */
 .CaptionLine {
+  box-sizing: content-box;
   min-height: 1.25rem;
   padding: 0.5rem 0.75rem 0;
   line-height: 1.25rem;

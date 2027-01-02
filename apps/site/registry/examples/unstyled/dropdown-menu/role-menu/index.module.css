@@ -148,10 +148,12 @@
     translate 100ms ease-out,
     opacity 100ms ease-out;
 }
+
 .SlideIn[data-starting-style]:not([data-submenu]),
 .SlideIn[data-ending-style]:not([data-submenu]) {
   translate: 0 -0.5rem;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .SlideIn[data-starting-style]:not([data-submenu]),
   .SlideIn[data-ending-style]:not([data-submenu]) {

@@ -5,7 +5,7 @@ export const GITHUB = 'https://github.com/kianbazza/ui'
 /** Every docs page the landing page links to. */
 export const docs = {
   start: '/docs/introduction',
-  filters: '/docs/filters/introduction',
+  filters: '/docs/filters',
   'dropdown-menu': '/docs/dropdown-menu',
   'command-menu': '/docs/command-menu',
   'suggestion-menu': '/docs/suggestion-menu',

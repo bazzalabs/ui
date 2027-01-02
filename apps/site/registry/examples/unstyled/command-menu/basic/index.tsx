@@ -9,11 +9,11 @@ import styles from './index.module.css'
 export default function AppCommands() {
   return (
     // focus-start
-    <CommandMenu.Root hotkey="mod+k">
+    <CommandMenu.Root hotkey="mod+j">
       {/* focus-end */}
       <CommandMenu.Trigger className={styles.Trigger}>
         Search commands
-        <Kbd.Root keys="mod+k" className={styles.Hotkey} />
+        <Kbd.Root keys="mod+j" className={styles.Hotkey} />
       </CommandMenu.Trigger>
       <CommandMenu.Portal>
         <CommandMenu.Backdrop className={styles.Backdrop} />

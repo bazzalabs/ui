@@ -1,0 +1,21 @@
+! command-menu, select, combobox | trees | Put items that belong together in a [group](/docs/menus/actions-and-links#group-items).
+
+@ dropdown-menu, context-menu, suggestion-menu
+- Dropdown Menu, Context Menu and Suggestion Menu have trees. The whole tree is always open: items don't fold.
++ The whole tree is always open: items don't fold.
+
+@ suggestion-menu
+- It takes the same `value`, `keywords`, `disabled`, `onSelect`, `closeOnClick`, `forceMount` and `shortcut` as an `Item`.
++ It takes the same `value`, `keywords`, `disabled`, `onSelect`, `closeOnClick` and `forceMount` as an `Item`.
+
+@ context-menu
+- <Example name="dropdown-menu/team-tree" summary="A menu to pick
++ <Example name="dropdown-menu/team-tree" summary="An area to right-click, which opens a menu to pick
+- Here, Docs is part of
++ Right-click the area below. Docs is part of
+
+@ suggestion-menu
+- <Example name="dropdown-menu/team-tree" summary="A menu to pick a team.
++ <Example name="dropdown-menu/team-tree" summary="A comment field. An “@” in it opens a list of teams.
+- Here, Docs is part of
++ Type “@” below. Docs is part of

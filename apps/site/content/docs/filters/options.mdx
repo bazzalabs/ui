@@ -1,6 +1,6 @@
 ---
-title: Options
-summary: Give a column its list of options, from your code, your rows or your server.
+title: Options and counts
+summary: Set what people can pick from, and count the rows for each option.
 kind: guide
 covers:
   - createColumnConfigHelper.options
@@ -8,15 +8,18 @@ covers:
   - createColumnConfigHelper.transformOptionsFn
   - createColumnConfigHelper.orderFn
   - useDataTableFilters.options
+  - useDataTableFilters.faceted
+  - createColumnConfigHelper.min
+  - createColumnConfigHelper.max
 ---
 
 An `option` or `multiOption` column has a list to pick from. Here the statuses are written out, with icons, and the people come from the rows:
 
 <Example name="filters/options" summary="A filter bar with two columns. Status has three options with icons, and Assignee has the people found in the rows, from A to Z." />
 
-## Write them out
+## List the options
 
-If you know the options, pass them to `options`. `column` is the helper from [Columns](/docs/filters/columns#make-a-column), and each status here is [an object with an `id`](/docs/filters/columns#read-an-object):
+If you know the options, pass them to `options`:
 
 ```ts title="src/issue-columns.ts"
 column
@@ -36,7 +39,7 @@ column
 
 An option no row has shows too, so people can see there's nothing with it.
 
-## Take them from the rows
+## Read options from the rows
 
 When every row is in the browser, the column can find its own options. Say how to turn a value into one with `transformValueToOptionFn`:
 
@@ -57,7 +60,7 @@ It gets one value, not a whole row. For a `multiOption` column that's one label,
 
 **A column without `options` and without this function throws when its options are first needed.** With `strategy: 'server'` a column can't look at the rows, so there it always needs options.
 
-## Load them
+## Load options from a server
 
 When the options come from a request, give them to the hook instead. The key is the column's `id`:
 
@@ -96,7 +99,7 @@ The hook's `options` replace the ones on the column. While they load, pass an em
 
 Keep the object the same between renders, in state or a `useMemo`. A new one rebuilds every column.
 
-## Put them in order
+## Sort the options
 
 Options show in the order you give them, or the order their values turn up in the rows. Sort them by `label` or by `count`:
 
@@ -115,7 +118,7 @@ This puts the label most issues have first, and sorts labels with the same count
 
 The options people have already picked come first when the list opens.
 
-## Change the list at the end
+## Change the finished list of options
 
 `transformOptionsFn` gets the finished list, sorted and with a `count` on each option, and gives back the one to show. This leaves out the labels nothing has:
 
@@ -132,4 +135,94 @@ column
   .build()
 ```
 
-[Counts and ranges](/docs/filters/counts-and-ranges) says where the counts come from.
+[Count rows in the browser](#count-rows-in-the-browser) says where the counts come from.
+
+## Show counts and ranges
+
+An option can say how many rows have it, and a number can have a slider from the lowest to the highest. Open Status for the counts, and Estimate for the slider:
+
+<Example name="filters/counts-and-ranges" summary="A filter bar whose numbers come from code. Status has 48 issues in Todo, 12 in In progress and 310 in Done. Estimate has a slider from 1 to 40." />
+
+## Count rows in the browser
+
+With `strategy: 'client'` there's nothing to set up. The hook counts the rows in `data`, and finds the lowest and highest number in them.
+
+It counts all the rows you give it, also the ones that don't match. The number beside Todo stays the same when someone also filters by label.
+
+[Sort the options](#sort-the-options) can use the counts too.
+
+## Set the range of a slider
+
+Give the column `min` and `max` when the range is known, as for a percentage:
+
+```ts title="src/issue-columns.ts"
+column
+  .number()
+  .id('estimate')
+  .displayName('Estimate')
+  .accessor((issue) => issue.estimate)
+  .min(0)
+  .max(40)
+  .build()
+```
+
+It takes both of them. With only one, the column goes by the rows, as if you'd set neither. People can still type a number outside them.
+
+## Send counts from a server
+
+With `strategy: 'server'` the hook has too few rows to count. Pass the numbers as `faceted`, by the column's `id`. An option column takes a `Map` of values and counts, and a number column its lowest and highest:
+
+```tsx title="src/issue-table.tsx"
+'use client'
+
+import { useDataTableFilters } from '@bazza-ui/filters'
+import { useMemo } from 'react'
+import type { Issue } from './data'
+import { FilterBar } from './filter-bar'
+import { issueColumns } from './issue-columns'
+
+/** What the server sends along with the rows. */
+interface Answer {
+  issues: Issue[]
+  counts: Record<'status' | 'labels', Record<string, number>>
+  estimate: [number, number]
+}
+
+export function IssueTable({ issues, counts, estimate }: Answer) {
+  const faceted = useMemo(
+    () => ({
+      status: new Map(Object.entries(counts.status)),
+      labels: new Map(Object.entries(counts.labels)),
+      estimate,
+    }),
+    [counts, estimate],
+  )
+  const bar = useDataTableFilters({
+    strategy: 'server',
+    data: issues,
+    columnsConfig: issueColumns,
+    faceted,
+  })
+  return <FilterBar {...bar} />
+}
+```
+
+The `useMemo` matters: a new `faceted` on every render rebuilds every column.
+
+**Name every option column in `faceted`, or leave `faceted` out.** A column that's missing from it also loses what you passed in the hook's `options`, and then throws. While the numbers load, give each one an empty `Map`:
+
+```tsx title="src/issue-table.tsx"
+const noCounts = { status: new Map(), labels: new Map() }
+```
+
+<Styled>
+In the default version, an option without a count says 0. Without `faceted` that's every option, so send the counts. The Dropdown Menu version shows no number then.
+</Styled>
+
+<Unstyled>
+Without `faceted`, no option shows a number. With it, an option that's missing from its `Map` says 0.
+</Unstyled>
+
+A number column without its two ends has no slider, and its fields still work.
+
+The numbers are yours, so they can follow the other filters. Count the rows that match all the filters but the one on the column itself.

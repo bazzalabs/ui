@@ -41,15 +41,15 @@ covers:
   - Root.dragSelection
 ---
 
-A `CheckboxItem` is a row that's on or off. A `RadioItem` is one of a group in which only one is on. Neither closes the menu, so people can change their mind:
+A `CheckboxItem` is on or off. In a group of `RadioItem`s, only one is on. Neither closes the menu, so people can change their mind:
 
 <Example name="dropdown-menu/labels" summary="A menu of six labels with checkboxes. The button says how many are on." />
 
 Dropdown Menu and Context Menu have both. Command Menu has checkboxes only. In [Select and Combobox](/docs/menus/forms#pick-several), `multiple` does this job.
 
-## Check several
+## Add a checkbox group
 
-Wrap the rows in a `CheckboxGroup`. It keeps an array with the `value` of each checked row:
+Wrap the items in a `CheckboxGroup`. It keeps an array with the `value` of each checked item:
 
 ```tsx title="src/label-menu.tsx"
 <DropdownMenu.CheckboxGroup value={labelIds} onValueChange={setLabelIds}>
@@ -62,13 +62,13 @@ Wrap the rows in a `CheckboxGroup`. It keeps an array with the `value` of each c
 </DropdownMenu.CheckboxGroup>
 ```
 
-Inside a group, each row needs a `value`, and the group decides what's checked. `checked` and `onCheckedChange` on the row do nothing there.
+Inside a group, each item needs a `value`, and the group decides what's checked. `checked` and `onCheckedChange` on the item do nothing there. `disabled` on a group is for all its items.
 
-A search looks at the `value`, not at the text. If yours are ids, give the rows their names as `keywords`.
+A search looks at the `value`, not at the text. If yours are ids, give the items their names as `keywords`.
 
-## Turn one thing on
+## Add a single checkbox
 
-A single setting needs no group. Use `checked` and `onCheckedChange` on the row itself:
+A single setting needs no group. Use `checked` and `onCheckedChange` on the item itself:
 
 ```tsx title="src/view-menu.tsx"
 import { useState } from 'react'
@@ -85,9 +85,11 @@ export function ArchivedRow() {
 }
 ```
 
-If nothing else needs to know, leave the state to the menu: `defaultChecked` on a row, or `defaultValue` on a group. It lasts until the menu closes, and then starts over.
+If nothing else needs to know, leave the state to the menu: `defaultChecked` on an item, or `defaultValue` on a group. It lasts until the menu closes, and then starts over.
 
-## Pick one
+A checkbox or radio item also takes `keywords`, `disabled`, `shortcut`, `onSelect` and [`forceMount`](/docs/menus/search#create-a-new-item-from-the-search), like an `Item`. `onSelect` runs after each click as well. To save a change, use the callback that has the new value.
+
+## Add a radio group
 
 A `RadioGroup` keeps one value, always a string:
 
@@ -108,11 +110,11 @@ A `RadioGroup` keeps one value, always a string:
 </DropdownMenu.RadioGroup>
 ```
 
-A search finds a radio row by its text, not by its `value`.
+A search finds a radio item by its text, not by its `value`.
 
-**In a menu that also has checkboxes, the arrow keys reach the radio rows last**, wherever you put them. So put the `RadioGroup` at the end of the list, or in a [submenu](/docs/menus/submenus).
+**In a menu that also has checkboxes, the arrow keys reach the radio items last**, wherever you put them. So put the `RadioGroup` at the end of the list, or in a [submenu](/docs/menus/submenus).
 
-## Draw the mark
+## Change the check mark
 
 <Styled>
 The styled indicators come with a box or a tick. To use another mark, put it inside:
@@ -121,11 +123,11 @@ The styled indicators come with a box or a tick. To use another mark, put it ins
 <DropdownMenu.RadioItemIndicator>●</DropdownMenu.RadioItemIndicator>
 ```
 
-A click on a styled checkbox toggles the row and leaves the menu open, even if the row has `closeOnClick`.
+A click on a styled checkbox toggles the item and leaves the menu open, even if the item has `closeOnClick`.
 </Styled>
 
 <Unstyled>
-`CheckboxItemIndicator` and `RadioItemIndicator` are empty, and only there while the row is on. Put your mark in them. With `keepMounted` they stay, so you can draw an empty box too:
+`CheckboxItemIndicator` and `RadioItemIndicator` are empty, and only there while the item is on. Put your mark in them. With `keepMounted` they stay, so you can draw an empty box too:
 
 ```tsx title="src/label-menu.tsx"
 <DropdownMenu.CheckboxItemIndicator keepMounted className="box">
@@ -136,13 +138,13 @@ A click on a styled checkbox toggles the row and leaves the menu open, even if t
 `data-checked` and `data-unchecked` tell the two apart in CSS.
 </Unstyled>
 
-## Select all, a range, or by dragging
+## Select all
 
-Try this one three ways. Check All columns. Click one column, then hold <kbd>Shift</kbd> and click another. Then press on a row and drag over the ones below:
+Check All columns to turn on the rest:
 
-<Example name="dropdown-menu/columns" summary="A menu of eight columns with checkboxes, and an All columns row above them." />
+<Example name="dropdown-menu/columns" summary="A menu of eight columns with checkboxes, and an All columns item above them." />
 
-All columns is a `CheckboxItem` above the group, with your own code behind it:
+Such an item is a `CheckboxItem` above the group, with your own code behind it:
 
 ```tsx title="src/label-menu.tsx"
 <DropdownMenu.CheckboxItem
@@ -157,11 +159,15 @@ All columns is a `CheckboxItem` above the group, with your own code behind it:
 </DropdownMenu.CheckboxItem>
 ```
 
-**Range selection** is on from the start. A click with <kbd>Shift</kbd> changes that row, and gives every row between it and the last one you clicked the same new state. Turn it off with `rangeSelection={false}` on the `Root`.
+## Select a range
+
+Click one checkbox item, then hold <kbd>Shift</kbd> and click another. Every item between them gets the same new state. This is **range selection**, and it's on from the start. Turn it off with `rangeSelection={false}` on the `Root`.
 
 On the keyboard, hold <kbd>Shift</kbd>, move with the arrows, then let go. <kbd>Esc</kbd> calls it off. Or move first, then press <kbd>Shift</kbd> <kbd>Enter</kbd>.
 
-**Drag selection** is off until you ask for it:
+## Drag to select
+
+With **drag selection**, people press on an item and drag over the ones below. It's off until you ask for it, as the columns menu does:
 
 ```tsx title="src/column-menu.tsx"
 <DropdownMenu.Root dragSelection="rubber-band">
@@ -169,12 +175,6 @@ On the keyboard, hold <kbd>Shift</kbd>, move with the arrows, then let go. <kbd>
 </DropdownMenu.Root>
 ```
 
-With `"rubber-band"`, dragging back undoes the rows you leave. With `"keep"`, a row stays changed once you've passed it. It works with a mouse or a pen. On a touch screen a drag scrolls.
+With `"rubber-band"`, dragging back undoes the items you leave. With `"keep"`, an item stays changed once you've passed it. It works with a mouse or a pen. On a touch screen a drag scrolls.
 
-`onValueChange` of the group runs once for the whole range or drag, so you save once.
-
-## Everything else rows do
-
-These rows take the `keywords`, `disabled`, `shortcut`, `onSelect` and `forceMount` of an [item](/docs/menus/items). `disabled` on a group is for all its rows.
-
-`onSelect` runs after each click as well. To save a change, use the callback that has the new value.
+`onValueChange` of the group runs once for a whole range or drag, so you save once.

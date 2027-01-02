@@ -1,6 +1,6 @@
 ---
 title: Subpages
-summary: Show more rows in the same popup, with a way back.
+summary: Show more items in the same popup, with a way back.
 kind: guide
 menus: [dropdown-menu, context-menu, command-menu]
 covers:
@@ -31,13 +31,13 @@ covers:
 
 A **subpage** takes the place of what's in the popup, until you go back. Pick Assign to, choose no one, and press <kbd>←</kbd>:
 
-<Example name="dropdown-menu/assign-subpage" summary="A menu with Assign to, Copy link and Archive. Assign to swaps the rows for a list of people, with a search field and a Back button." />
+<Example name="dropdown-menu/assign-subpage" summary="A menu with Assign to, Copy link and Archive. Assign to swaps the items for a list of people, with a search field and a Back button." />
 
-Dropdown Menu, Context Menu and Command Menu have subpages. The first two also have [submenus](/docs/menus/submenus), which open beside the menu. Take a subpage when there's no room for that, as on a phone, or when the second list is long.
+Dropdown Menu, Context Menu and Command Menu have subpages. Use one in place of a [submenu](/docs/menus/submenus) when there's no room beside the menu, as on a phone, or when the second list is long.
 
 ## Add a subpage
 
-Put a `Subpage` in the `Popup`, after the first `Surface`. It has a `Surface` of its own. A `SubpageTrigger` is the row that opens it, by its `pageId`:
+Put a `Subpage` in the `Popup`, after the first `Surface`. It has a `Surface` of its own. A `SubpageTrigger` is the item that opens it, by its `pageId`:
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.Popup>
@@ -62,13 +62,13 @@ Put a `Subpage` in the `Popup`, after the first `Surface`. It has a `Surface` of
 </DropdownMenu.Popup>
 ```
 
-A row in one subpage can open another. All of them go side by side in the `Popup`, not inside each other.
+An item in one subpage can open another. All of them go side by side in the `Popup`, not inside each other.
 
-`SubpageTrigger` takes the `value`, `keywords`, `disabled` and `forceMount` of an [item](/docs/menus/items). It opens on a click or <kbd>Enter</kbd>, never as the pointer passes. Nothing on it says that there's more, so end its text with “…” or give it an icon.
+`SubpageTrigger` takes `value`, `keywords`, `disabled` and `forceMount` like an `Item`. It opens on a click or <kbd>Enter</kbd>, never as the pointer passes. Nothing on it says that there's more, so end its text with “…” or give it an icon.
 
-The rows of a subpage exist only while it's open. It keeps its search and highlight while the menu is open, so people come back to where they were.
+The items of a subpage exist only while it's open. It keeps its search and highlight while the menu is open, so people come back to where they were.
 
-## Go back
+## Go back from a subpage
 
 <kbd>←</kbd> goes back one page. <kbd>Esc</kbd> does too in Dropdown Menu and Context Menu, and closes a Command Menu. Set `closeRootOnEsc` on the `Subpage` to choose for yourself:
 
@@ -80,7 +80,7 @@ The rows of a subpage exist only while it's open. It keeps its search and highli
 
 In a Command Menu, <kbd>Backspace</kbd> in an empty search field goes back as well. `backspaceGoesBack` on the `Input` turns that on or off in all three.
 
-**Someone on a phone has none of these keys.** Give them a `SubpageBack`, which is a button, in the [`Header`](/docs/menus/focus#put-buttons-around-the-rows):
+**Someone on a phone has none of these keys.** Give them a `SubpageBack`, which is a button, in the [`Header`](/docs/menus/actions-and-links#add-a-header-or-footer):
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.Header>
@@ -90,13 +90,13 @@ In a Command Menu, <kbd>Backspace</kbd> in an empty search field goes back as we
 
 To keep people on the page while something saves, set `disabled` on `SubpageBack`. The keys still go back.
 
-## Do something, then go back
+## Go back after an action
 
-`SubpageBackItem` is a row that goes back when you pick it. Its `onSelect` runs first. It takes the same `value`, `keywords`, `disabled` and `forceMount` as an item.
+A `SubpageBackItem` goes back when you pick it. Its `onSelect` runs first. It takes `value`, `keywords`, `disabled` and `forceMount` too.
 
-The menu knows a row by its `value`. Give a `SubpageTrigger` or `SubpageBackItem` an `id` if it needs another name, for example when two rows have the same `value`.
+The menu knows an item by its `value`. Give a `SubpageTrigger` or `SubpageBackItem` an `id` if it needs another name, for example when two items have the same `value`.
 
-If your code takes a while, use `onSelectAsync`. The menu waits for it, with the row disabled, and then goes back. This one saves a new label first:
+If your code takes a while, use `onSelectAsync`. The menu waits for it, with the item disabled, and then goes back. This one saves a new label first:
 
 ```tsx title="src/label-menu.tsx"
 <DropdownMenu.SubpageBackItem
@@ -111,9 +111,9 @@ If your code takes a while, use `onSelectAsync`. The menu waits for it, with the
 
 Return `false` to stay on the page. An error does the same, but the menu says nothing about it. Catch it, and tell people what went wrong.
 
-## Open a page from your own code
+## Open a subpage from your code
 
-A button in the popup can open a page too. `useSubpageStack` has what you need:
+A button in the popup can open a subpage too. `useSubpageStack` has what you need:
 
 ```tsx title="src/label-menu.tsx"
 import { useSubpageStack } from '@bazza-ui/react/dropdown-menu'

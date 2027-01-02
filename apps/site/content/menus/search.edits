@@ -1,0 +1,150 @@
+
+? add-a-search-field | Input | search field of its own | suggestion-menu
+? hide-the-search-field-until-someone-types | Input.hideUntilActive | hidden search field
+? create-a-new-item-from-the-search | Item.forceScore, Surface.search | item that creates what people typed | select, suggestion-menu
+? sort-by-best-match | commandScore, Surface.search | scoring function to sort with | command-menu, suggestion-menu
+
+@ dropdown-menu, context-menu, command-menu, select, combobox, suggestion-menu
+- Dropdown Menu, Context Menu, Command Menu and Select all have it. [Combobox](/docs/combobox) is a search field already, and [Suggestion Menu](/docs/suggestion-menu) searches with the text you type in your own field. What this page says about matching items holds for them too.
+
+@ dropdown-menu, context-menu
+- The styled Dropdown Menu and Context Menu have one in their `List` already, which says “No matching options.” Change the words in your copy of the file. If you add another, both show.
++ The styled `List` has one already, which says “No matching options.” Change the words in your copy of the file. If you add another, both show.
+
+@ command-menu, suggestion-menu, select, combobox
+- <Styled>
+- The styled Dropdown Menu and Context Menu have one in their `List` already, which says “No matching options.” Change the words in your copy of the file. If you add another, both show.
+- </Styled>
+
+@ command-menu
+- An `Input` above the `List` gives a menu a search field. Open this one and type “slow”:
++ A Command Menu is a search field with commands under it. Open this one and type “theme”:
+- <Example name="dropdown-menu/search" summary="A button that opens a list of ten labels with a search field above it. Typing hides the labels that don't match." />
++ <Example name="command-menu/basic" summary="A button that opens a dialog with a search field and five commands in two groups, Issues and App. The keys that open it are on the button." />
+
+@ select, combobox
+- An item matches on its [value](/docs/menus/actions-and-links#set-the-value), which is its text unless you set one, and on its [keywords](/docs/menus/actions-and-links#add-keywords).
++ An item matches on its name, and on its [keywords](/docs/menus/actions-and-links#add-keywords).
+- [Loading items](/docs/menus/loading-items) covers fetching them.
++ [Search on your server](/docs/combobox#search-on-your-server) has an example.
+- Menus with [items from data](/docs/menus/items-from-data) do this sorting for you. Only there does the `forceOrder` of an item do anything.
+
+@ select
+- An item's [shortcut](/docs/menus/actions-and-links#add-a-shortcut) comes first. If Duplicate has the shortcut `d`, typing “d” duplicates the issue and doesn't search.
+
+@ combobox
+- An `Input` above the `List` gives a menu a search field. Open this one and type “slow”:
++ The field of a Combobox is its search: what people type decides which items they see. Click this one and type “ha”:
+- <Example name="dropdown-menu/search" summary="A button that opens a list of ten labels with a search field above it. Typing hides the labels that don't match." />
++ <Example name="combobox/basic" summary="A text field that opens a list of five people. Typing narrows the list, and picking someone fills in their name." />
+- ## Add a search field
+- 
+- Put the `Input` inside the `Surface`, before the `List`:
+~
+- The field is ready to type in when the menu opens. While you type, the first match is highlighted, so <kbd>Enter</kbd> picks it.
++ <span id="add-a-search-field" />
++ 
++ While they type, the first match is highlighted, so <kbd>Enter</kbd> picks it.
+- When someone types a label that doesn't exist, give them an item that makes it.
+~
+- So do `CheckboxGroup` and `RadioGroup`, for `forceMount`.
++ When someone types a label that doesn't exist, give them an item that makes it: see [Accept a name that isn't listed](/docs/combobox#accept-a-name-that-isnt-listed).
++ 
++ That item has `forceMount`, which keeps it on show for every search. The arrow keys skip such an item while it doesn't match. On a `Group` it keeps the label.
+- For a long list, sort them yourself. Turn the menu's own matching off, and score each item with `commandScore`, the function it uses:
++ For a long list, sort them yourself. Keep the text in your own state, and turn the menu's own matching off. Then score each item with `commandScore`, the function it uses:
+-   const [search, setSearch] = useState('')
++   const [search, setSearch] = useState('')
++   const [picked, setPicked] = useState<string | null>(null)
++ 
++   // The field opens with the value in it. That's not a search.
++   const query = search === picked ? '' : search
+-       score: commandScore(label.name, search),
++       score: commandScore(label.name, query),
+-     <DropdownMenu.Surface
+-       filter={false}
+-       search={search}
+-       onSearchChange={setSearch}
+-       orderedItems={names}
+-     >
+-       <DropdownMenu.Input />
+-       <DropdownMenu.List>
+-         {names.map((name) => (
+-           <DropdownMenu.Item key={name} value={name}>
+-             {name}
+-           </DropdownMenu.Item>
+-         ))}
+-       </DropdownMenu.List>
+-     </DropdownMenu.Surface>
++     <DropdownMenu.Root
++       value={picked}
++       onValueChange={setPicked}
++       onInputValueChange={setSearch}
++     >
++       <DropdownMenu.Trigger>Label</DropdownMenu.Trigger>
++       <DropdownMenu.Portal>
++         <DropdownMenu.Positioner>
++           <DropdownMenu.Popup>
++             <DropdownMenu.Surface filter={false} orderedItems={names}>
++               <DropdownMenu.List>
++                 {names.map((name) => (
++                   <DropdownMenu.Item key={name} value={name}>
++                     {name}
++                   </DropdownMenu.Item>
++                 ))}
++               </DropdownMenu.List>
++             </DropdownMenu.Surface>
++           </DropdownMenu.Popup>
++         </DropdownMenu.Positioner>
++       </DropdownMenu.Portal>
++     </DropdownMenu.Root>
+- The field is empty each time the menu opens. To keep what was typed, set `clearSearchOnClose` to `false`:
++ What people typed is gone when the menu closes. To bring it back the next time, set `clearSearchOnClose` to `false`:
+- By default, the field empties after the closing animation, so the items don't jump back while the menu fades out.
+
+@ suggestion-menu
+- An `Input` above the `List` gives a menu a search field. Open this one and type “slow”:
++ What people type after the “@” is the search. Type “@ha” in this field:
+- <Example name="dropdown-menu/search" summary="A button that opens a list of ten labels with a search field above it. Typing hides the labels that don't match." />
++ <Example name="suggestion-menu/basic" summary="A comment field. An “@” in it opens a list of four people, and a “/” opens three commands: Assign to me, Mark as done and Copy link. Picking a person puts their name in the text." />
++ 
++ The first match is highlighted, so <kbd>Enter</kbd> picks it.
++ 
++ Matching is loose: letters count in order, with gaps between them. “prf” finds Performance, and accents and capitals make no difference. An item matches on its [value](/docs/menus/actions-and-links#set-the-value), which is its text unless you set one, and on its [keywords](/docs/menus/actions-and-links#add-keywords).
+- `Empty` shows when a search has no matches. A list that has no items to begin with doesn't show it.
++ `Empty` shows when a search has no matches. To close the menu instead, set [`noResults`](/docs/suggestion-menu#when-nothing-matches) on `Root`.
+- Without a `filter`, the menu uses `commandScore`, which is also exported as `defaultFilter`:
++ Without a `filter`, the menu matches as above:
+- This one lets people type “#bug” to find Bug:
++ This one lets people type “#bug” after the “@” to find Bug:
+- ## Keep the search when the menu closes
+~
+- By default, the field empties after the closing animation, so the items don't jump back while the menu fades out.
+
+@ command-menu
+- Every other kind of item takes both as well: `LinkItem`, `CheckboxItem`, `RadioItem`, `TreeItem`, `SubmenuTrigger` and `SubpageTrigger`. So do `CheckboxGroup` and `RadioGroup`, for `forceMount`.
++ Every other kind of item takes both as well: `LinkItem`, `CheckboxItem` and `SubpageTrigger`. So does `CheckboxGroup`, for `forceMount`.
+
+@ context-menu
+- Open this one and type “slow”:
++ Right-click this issue and type “slow”:
+- <Example name="dropdown-menu/search" summary="A button that opens a list of ten labels
++ <Example name="dropdown-menu/search" summary="An issue in a box. A right-click on it opens a list of ten labels
+- Open this menu and type “d”:
++ Right-click this issue and type “d”:
+- <Example name="dropdown-menu/hidden-input" summary="A menu
++ <Example name="dropdown-menu/hidden-input" summary="An issue in a box. A right-click on it opens a menu
+
+@ select
+- Open this menu and type “d”:
++ Open this menu and type “s”:
+- <Example name="dropdown-menu/hidden-input" summary="A menu with six issue actions and no search field. Typing a letter shows the field and the items that match.
++ <Example name="dropdown-menu/hidden-input" summary="A menu with six labels and no search field. Typing a letter shows the field and the labels that match.
+- a list of ten labels
++ a list of six labels
+
+@ command-menu
+-  Open this menu and type “d”:
+~
+- The field then stays until the menu closes. It's one prop on the `Input`:
++  It then stays until the menu closes. It's one prop on the `Input`:

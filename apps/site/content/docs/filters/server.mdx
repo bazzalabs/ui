@@ -1,6 +1,6 @@
 ---
 title: Filter on a server
-summary: Send the filters with your request, and show the rows that come back.
+summary: Send the filters with your request, and show what comes back.
 kind: guide
 covers:
   - useDataTableFilters.strategy
@@ -123,11 +123,13 @@ const bar = useDataTableFilters({
 })
 ```
 
-Put `noOptions` outside the component too. In the default version of the bar, every option now says 0. [Send the counts too](/docs/filters/counts-and-ranges#send-them-from-a-server), and it says how many rows have it.
+Put `noOptions` outside the component too.
+
+The options don't say how many rows have them yet<Styled>, and in the default version of the bar they all say 0</Styled>. For that, [send the counts too](/docs/filters/options#send-counts-from-a-server).
 
 ## Read the filters on the server
 
-The request has the list of filters as JSON, so its dates are strings. Never trust it as it is: check it with a function like [`readFilters`](/docs/filters/state#drop-what-no-longer-exists), which also makes the dates.
+The request has the list of filters as JSON, so its dates are strings. Never trust it as it is: check it with a function like [`readFilters`](/docs/filters/state#read-saved-filters), which also makes the dates.
 
 If the server has its rows in memory, `filterData` works there too. This is a route in Next.js:
 
@@ -142,7 +144,7 @@ export async function POST(request: Request) {
 }
 ```
 
-## Turn them into a query
+## Turn filters into a database query
 
 For a database, turn each filter into a condition and join them with `AND`. This makes SQL, with the values kept apart from the text:
 
@@ -189,4 +191,4 @@ export function where(filters: FiltersState) {
 
 The map does two jobs: it gives a column its name in the database, and it stops anyone from asking for one you didn't list.
 
-Add a case for each operator your columns have. [Operators](/docs/filters/operators#the-full-table) has them all. "Is" on a date means the whole day, so compare with its start and its end.
+Add a case for each operator your columns have. [Operators](/docs/filters/operators#all-operators) has them all. "Is" on a date means the whole day, so compare with its start and its end.

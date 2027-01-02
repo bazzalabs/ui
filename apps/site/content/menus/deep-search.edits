@@ -1,0 +1,67 @@
+! select, combobox | deep search | It has no submenus either, so its [search](/docs/menus/search) finds every item.
+= command-menu | Let a search on the first page find items inside its subpages.
+= suggestion-menu | Let a search find items inside the items of a tree.
+
+? leave-out-a-submenu-or-subpage | SubpageTrigger | submenus or subpages
+? set-a-minimum-search-length | SubpageTrigger | submenus or subpages
+
+@ dropdown-menu, context-menu
+- Dropdown Menu, Context Menu and Command Menu have it, for menus [made from data](/docs/menus/items-from-data). It's on as soon as you give `Surface` a `content` with a branch in it. In a Suggestion Menu, which has no branches, it reaches into groups and trees. Select and Combobox don't have it.
++ It's for menus [made from data](/docs/menus/items-from-data), and it's on as soon as you give `Surface` a `content` with a branch in it.
+
+@ command-menu
+- Dropdown Menu, Context Menu and Command Menu have it, for menus [made from data](/docs/menus/items-from-data). It's on as soon as you give `Surface` a `content` with a branch in it. In a Suggestion Menu, which has no branches, it reaches into groups and trees. Select and Combobox don't have it.
++ It's for menus [made from data](/docs/menus/items-from-data), and it's on as soon as you give `Surface` a `content` with subpages in it.
+- `isDeepSearchResult` is `false` when people open the submenu and see the item there
++ `isDeepSearchResult` is `false` when people open the subpage and see the item there
+- a menu also finds the items in its **branches**: its submenus and subpages. Type “ha” here. Hana Suzuki is in the submenu Assign to,
++ a menu also finds the items in its **branches**, the subpages. Type “ha” here. Hana Suzuki is in the subpage Assign to,
+- <Example name="dropdown-menu/search-everything" summary="A menu with the submenus
++ <Example name="dropdown-menu/search-everything" summary="A Command Menu with the subpages
+- with the submenu each comes from.
++ with the subpage each comes from.
+- It has the branches the item is in, and the items above it in a tree, but not its groups.
++ It has the branches the item is in, but not its groups.
+- ## Leave out a submenu or subpage
++ ## Leave out a subpage
+- away from their submenu, such as
++ away from their subpage, such as
+- **Set it if your submenus [load their items](/docs/menus/loading-items).**
++ **Set it if your subpages [load their items](/docs/menus/loading-items).**
+
+@ dropdown-menu, context-menu, command-menu
+- The styled files of all three menus export `LabelWithBreadcrumbs`, which draws the path as in the example.
++ The styled file exports `LabelWithBreadcrumbs`, which draws the path as in the example.
+
+@ suggestion-menu
+- With **deep search**, a menu also finds the items in its **branches**:
+~
+- Select and Combobox don't have it.
++ With **deep search**, a menu also finds the items inside its groups and trees. Type “@do” here. Docs is two levels down in the tree of Product:
++ 
++ <Example name="suggestion-menu/search-everything" summary="A comment field. An “@” in it opens a tree of six teams. Typing lists the teams that match, each with the teams it's in." />
++ 
++ It's for menus [made from data](/docs/menus/items-from-data), and it's on from the start. Suggestion Menu has no submenus or subpages, so this is as deep as it goes.
+- An item found inside a branch is a **deep result**. “Low” alone could be anything, so show its path.
++ An item of a tree may not say enough alone, so show its path.
+- `breadcrumbs` starts at the first menu. It has the branches the item is in, and the items above it in a tree, but not its groups. `isDeepSearchResult` is `false` when people open the submenu and see the item there, where the path would only repeat what they know.
++ `breadcrumbs` has the items above it in the tree, but not its groups. `isDeepSearchResult` is `false` without a search, when the path is there on screen.
+
+- The styled files of all three menus export `LabelWithBreadcrumbs`, which draws the path as in the example.
++ `LabelWithBreadcrumbs` draws the path as in the example. Import it from `menu-shared`, which installed with the menu.
+
+@ context-menu
+- People then see [`Loading`](/docs/menus/loading-items#show-a-loading-state) until the slowest one is in.
++ People then see [your loading state](/docs/menus/loading-items#show-a-loading-state) until the slowest one is in.
+- Type “ha” here. Hana
++ Right-click this issue and type “ha”. Hana
+- <Example name="dropdown-menu/search-everything" summary="A menu with
++ <Example name="dropdown-menu/search-everything" summary="An issue in a box. A right-click on it opens a menu with
+
+@ command-menu
+- - `radioGroupSearchBehavior` and `checkboxGroupSearchBehavior` take `'preserve-show-all'` too. If one item of the group matches, all of them show.
++ - `checkboxGroupSearchBehavior` takes `'preserve-show-all'` too. If one item of the group matches, all of them show.
+
+@ suggestion-menu
+- - `radioGroupSearchBehavior` and `checkboxGroupSearchBehavior` take `'preserve-show-all'` too. If one item of the group matches, all of them show.
+

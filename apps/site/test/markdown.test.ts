@@ -4,7 +4,8 @@ import { describe, expect, test } from 'vitest'
 import { nav } from '../content/nav'
 import { siteUrl } from '../lib/config'
 import { llmsFull, llmsIndex, pageMarkdown } from '../lib/markdown'
-import { findPage, isWritten, type Page, sidebar } from '../lib/source'
+import { pagesIn } from '../lib/nav'
+import { allPages, findPage, isWritten, type Page } from '../lib/source'
 import { proxy } from '../proxy'
 
 const page = (...slug: string[]): Page => {
@@ -32,7 +33,7 @@ describe('a page as markdown', () => {
     const introduction = page('introduction')
     if (!isWritten(introduction)) throw new Error('It has no text of its own')
     const text =
-      '[Start](/docs/installation#first) [Prop](/docs/reference/select#root.value) [Menu](/docs/select) [Gone](/docs/gone) [Out](https://example.com/docs/introduction)'
+      '[Start](/docs/get-started#first) [Prop](/docs/reference/select#root.value) [Menu](/docs/select) [Gone](/docs/gone) [Out](https://example.com/docs/introduction)'
     const linking = {
       ...introduction,
       content: {
@@ -44,19 +45,19 @@ describe('a page as markdown', () => {
       },
     }
     expect(await pageMarkdown(linking)).toContain(
-      '[Start](/docs/installation.md#first) [Prop](/docs/reference/select.md#root.value) [Menu](/docs/select.md) [Gone](/docs/gone) [Out](https://example.com/docs/introduction)',
+      '[Start](/docs/get-started.md#first) [Prop](/docs/reference/select.md#root.value) [Menu](/docs/select.md) [Gone](/docs/gone) [Out](https://example.com/docs/introduction)',
     )
   })
 })
 
 test("a reference page's links go to markdown too", async () => {
   expect(await pageMarkdown(page('reference', 'select'))).toContain(
-    '[Styling](/docs/styling.md)',
+    '[Styling](/docs/menus/styling.md)',
   )
 })
 
 test('install commands name this site', async () => {
-  expect(await pageMarkdown(page('filters', 'quick-start'))).toContain(
+  expect(await pageMarkdown(page('filters/quick-start'))).toContain(
     `npx shadcn@latest add ${siteUrl}/r/filters\n`,
   )
 })
@@ -65,11 +66,11 @@ test("llms.txt links every page's markdown once, in the sidebar's order", () => 
   const links = [
     ...llmsIndex().matchAll(/^- \[.+?\]\(\/docs\/(.+?)\.md\): .+$/gm),
   ].map(([, address]) => address)
-  expect(links).toEqual(nav.flatMap(({ pages }) => pages))
+  expect(links).toEqual(pagesIn(nav))
 })
 
 test("no page's markdown has a component left in it", async () => {
-  for (const found of sidebar.flatMap(({ pages }) => pages)) {
+  for (const found of allPages) {
     const prose = (await pageMarkdown(found)).replace(
       /^ *(`{3,}).*\n[\s\S]*?^ *\1$|`[^`]*`/gm,
       '',
@@ -80,9 +81,8 @@ test("no page's markdown has a component left in it", async () => {
 
 test("llms-full.txt has every page, in the sidebar's order", async () => {
   const full = await llmsFull()
-  const pages = sidebar.flatMap(({ pages }) => pages)
   let from = 0
-  for (const { content, url } of pages) {
+  for (const { content, url } of allPages) {
     const start = `# ${content.title}\n\n${content.summary}\n\n`
     const at = full.indexOf(start, from)
     expect(at, url).toBeGreaterThanOrEqual(from)

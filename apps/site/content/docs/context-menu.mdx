@@ -22,7 +22,7 @@ Nothing on the screen says the menu is there. Put the same actions behind a butt
 
 ## Installation
 
-If this is your first menu, [Installation](/docs/installation) says what your project needs.
+If this is your first menu, [Get started](/docs/get-started) says what your project needs.
 
 <Install menu="context-menu" />
 
@@ -59,26 +59,26 @@ export function IssueRow() {
 - `Portal` puts the menu at the end of the page, where nothing around the area can cut it off.
 - `Positioner` keeps the menu at the pointer.
 - `Popup` is the box people see.
-- `Surface` keeps the search and the highlighted row.
-- `List` holds the rows.
-- `Item` is a row.
+- `Surface` keeps the search and the highlighted item.
+- `List` holds the items.
+- `Item` is one of them.
 
-The rest you add when you need it. `Input` and `Header` go above `List`, `Footer` goes below it, and rows go inside:
+The rest you add when you need it. `Input` and `Header` go above `List`, `Footer` goes below it, and items go inside:
 
 | Parts | What they add |
 | --- | --- |
-| `LinkItem`, `Shortcut`, `Group`, `GroupLabel`, `Separator` | [Links, shortcuts and groups of rows](/docs/menus/items) |
+| `LinkItem`, `Shortcut`, `Group`, `GroupLabel`, `Separator` | [Links, shortcuts and groups of items](/docs/menus/actions-and-links) |
 | `Input`, `Empty` | [A search field, and a text for no results](/docs/menus/search) |
-| `CheckboxItem`, `CheckboxGroup`, `RadioItem`, `RadioGroup` | [Rows that keep a choice](/docs/menus/checkboxes-and-radios) |
-| `Submenu`, `SubmenuTrigger` | [A second menu beside a row](/docs/menus/submenus) |
-| `Subpage`, `SubpageTrigger`, `SubpageBack` | [Another set of rows in the same popup](/docs/menus/subpages) |
-| `Tree`, `TreeItem` | [Rows nested under other rows](/docs/menus/trees) |
-| `Header`, `Footer`, `FocusZone` | [Buttons and fields around the rows](/docs/menus/focus) |
-| `Arrow`, `Backdrop` | [An arrow to the pointer, and a layer behind the menu](/docs/menus/styling-and-animation) |
+| `CheckboxItem`, `CheckboxGroup`, `RadioItem`, `RadioGroup` | [Items that keep a choice](/docs/menus/checkboxes-and-radios) |
+| `Submenu`, `SubmenuTrigger` | [A second menu beside an item](/docs/menus/submenus) |
+| `Subpage`, `SubpageTrigger`, `SubpageBack` | [Another set of items in the same popup](/docs/menus/subpages) |
+| `Tree`, `TreeItem` | [Items nested under other items](/docs/menus/trees) |
+| `Header`, `Footer`, `FocusZone` | [Buttons and fields around the items](/docs/menus/keyboard#reach-the-buttons-around-the-items) |
+| `Arrow`, `Backdrop` | [An arrow to the pointer](/docs/menus/placement#add-an-arrow), and [a layer behind the menu](/docs/menus/styling#add-a-backdrop) |
 
 The [API reference](/docs/reference/context-menu) has every prop of every part.
 
-## Choose the area
+## Set the right-click area
 
 `Trigger` is a `div` around whatever you put in it. When a `div` doesn't fit, such as in a table, `render` makes it another element:
 
@@ -89,17 +89,17 @@ The [API reference](/docs/reference/context-menu) has every prop of every part.
 </ContextMenu.Trigger>
 ```
 
-It has the attribute `data-popup-open` while its menu is open. Give the row another background with it, so people see what the menu is about.
+It has the attribute `data-popup-open` while its menu is open. Give the area another background with it, so people see what the menu is about.
 
 An area can have another one inside it, such as an issue in a list. The inner one's menu opens. With `disabled`, an area shows the browser's own menu.
 
-## One menu for a whole list
+## Use one menu for a list
 
 A list of fifty issues doesn't need fifty menus. Put one `Trigger` around the list, and note which issue was under the pointer:
 
 <Example name="context-menu/issue-list" summary="A list of three issues in one area. A right-click on any of them opens the same menu, and its actions name the issue under the pointer." />
 
-`onContextMenu` on a row runs before the menu opens:
+`onContextMenu` on an issue runs before the menu opens:
 
 ```tsx title="src/issue-list.tsx"
 export function IssueList() {
@@ -139,7 +139,7 @@ export function IssueList() {
 }
 ```
 
-`onTouchStart` does the same for a finger. Leave no gaps between the rows: a right-click there opens the menu for the issue before.
+`onTouchStart` does the same for a finger. Leave no gaps between the issues: a right-click there opens the menu for the issue before.
 
 ## Fields and links inside the area
 
@@ -158,7 +158,7 @@ Stop the event on a field to give it the browser's menu back:
 </ContextMenu.Trigger>
 ```
 
-For a link, add a [row that opens it](/docs/menus/items#link-to-a-page) in a new tab.
+For a link, add an [item that opens it](/docs/menus/actions-and-links#link-to-a-page) in a new tab.
 
 Text in the area can't be selected, so that holding a finger on it doesn't. If people need to copy some of it, turn that back on:
 
@@ -174,9 +174,9 @@ The menu opens after half a second, where the finger is. Moving it more than 10 
 
 `Trigger` has the attribute `data-pressed` while a finger is down and the menu isn't open yet. Use it to show that something is about to happen, with a background or a small change in size.
 
-## Use the same rows in a Dropdown Menu
+## Use the same items in a Dropdown Menu
 
-Write the rows once, as a component that takes the part to use:
+Write the items once, as a component that takes the part to use:
 
 ```tsx title="src/issue-actions.tsx"
 interface IssueActionsProps {
@@ -198,7 +198,7 @@ Then put `<IssueActions issue={issue} Item={ContextMenu.Item} />` in the `List` 
 
 ## Open it from code
 
-Set `open` and `onOpenChange` on `Root`. A menu that nobody right-clicked has no pointer to open at, so it opens in the top left corner of the screen. Give `Positioner` an [`anchor`](/docs/menus/placement#place-it-against-something-else), or use a Dropdown Menu, which has a [handle](/docs/dropdown-menu#open-it-from-code) for this.
+Set `open` and `onOpenChange` on `Root`. A menu that nobody right-clicked has no pointer to open at, so it opens in the top left corner of the screen. Give `Positioner` an [`anchor`](/docs/menus/placement#anchor-it-to-another-element), or use a Dropdown Menu, which has a [handle](/docs/dropdown-menu#open-it-from-another-part-of-the-page) for this.
 
 Context Menu has no handle, no `openOnHover` and no `Loading`.
 
@@ -212,13 +212,13 @@ Context Menu has no handle, no `openOnHover` and no `Loading`.
 
 A Mac has neither key. That's one more reason to have the actions behind a button too.
 
-<kbd>Esc</kbd> closes the menu and puts focus back where it was. [Keyboard](/docs/menus/keyboard) has the keys for moving through the rows.
+<kbd>Esc</kbd> closes the menu and puts focus back where it was. [Keyboard and focus](/docs/menus/keyboard) has the keys for moving through the items.
 
 ## Guides
 
-What Context Menu shares with the other menus has a guide of its own. Besides the ones above:
+These guides cover what it shares with other menus:
 
-- [Opening and closing](/docs/menus/opening-and-closing): run code when the menu closes, or stop it from closing.
-- [Styling and animation](/docs/menus/styling-and-animation): change how it looks and moves.
-- [Data-first menus](/docs/menus/data-first): write the rows as data, and let one search reach into every submenu.
-- [Loading rows](/docs/menus/loading-rows): show rows that come from a server.
+- **Items**: [Actions and links](/docs/menus/actions-and-links), [Checkboxes and radios](/docs/menus/checkboxes-and-radios), [Submenus](/docs/menus/submenus), [Subpages](/docs/menus/subpages) and [Trees](/docs/menus/trees).
+- **Search and data**: [Search](/docs/menus/search), [Deep search](/docs/menus/deep-search), [Items from data](/docs/menus/items-from-data), [Loading items](/docs/menus/loading-items) and [Large lists](/docs/menus/large-lists).
+- **Behaviour**: [Opening and closing](/docs/menus/opening-and-closing), [Placement](/docs/menus/placement), [Keyboard and focus](/docs/menus/keyboard) and [Accessibility](/docs/menus/accessibility).
+- **Customize**: [Styling](/docs/menus/styling) and [Your own parts](/docs/menus/your-own-parts).

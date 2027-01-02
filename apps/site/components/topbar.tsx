@@ -1,22 +1,29 @@
-import { Fragment, type ReactNode } from 'react'
+import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { ThemeSwitch } from './theme-switch'
 
 /** Where the page is, and what a reader can do with it. */
 export const Topbar = ({
-  trail,
+  parent,
+  title,
   children,
 }: {
-  trail: readonly string[]
+  /** What the page is part of. */
+  parent?: { readonly title: string; readonly url: string }
+  title: string
   children?: ReactNode
 }) => (
   <header className="topbar">
     <p className="breadcrumb">
-      {[...new Set(trail)].map((step, index) => (
-        <Fragment key={step}>
-          {index > 0 && <span aria-hidden="true">/</span>}
-          <span>{step}</span>
-        </Fragment>
-      ))}
+      {parent && (
+        <>
+          <Link className="breadcrumb-link" href={parent.url}>
+            {parent.title}
+          </Link>
+          <span aria-hidden="true">/</span>
+        </>
+      )}
+      <span>{title}</span>
     </p>
     <div className="bar-actions">
       {children}

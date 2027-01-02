@@ -1,4 +1,4 @@
-/* The film fills the player, and everything else lies on top of it. */
+/* The video fills the player, and everything else lies on top of it. */
 .Root {
   position: relative;
   container-type: inline-size;

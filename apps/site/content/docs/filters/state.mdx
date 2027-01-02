@@ -1,14 +1,22 @@
 ---
-title: Filter state
-summary: Start with some filters, keep them yourself, and save them in the address.
+title: State
+summary: Keep the filters where you want them, and change them from your own code.
 kind: guide
 covers:
   - useDataTableFilters.defaultFilters
   - useDataTableFilters.filters
   - useDataTableFilters.onFiltersChange
+  - actions.setFilterValue
+  - actions.addFilterValue
+  - actions.removeFilterValue
+  - actions.setFilterOperator
+  - actions.removeFilter
+  - actions.removeAllFilters
+  - actions.batch
+  - createTypedDataTableFilters
 ---
 
-The hook keeps the filters for you, and gives them back as `bar.filters`. Keep them yourself when something else needs to change them, such as a saved view:
+The hook keeps the filters for you, and gives them back as `bar.filters`. Control the state yourself when something else needs to change it, such as a saved view:
 
 <Example name="filters/state" height="30rem" summary="A table of issues with two buttons. One opens a saved view with the issues labelled Bug, the other saves the filters that are on." />
 
@@ -27,11 +35,11 @@ const bar = useDataTableFilters({
 })
 ```
 
-`columnId` and `type` have to match a column. [Operators](/docs/filters/operators#the-full-table) lists what `operator` can be.
+`columnId` and `type` have to match a column. [Operators](/docs/filters/operators#all-operators) lists what `operator` can be.
 
-## Keep them yourself
+## Control the state
 
-Pass `filters` and `onFiltersChange`, as you would for an input:
+Pass `filters` and `onFiltersChange`, as you'd pass `value` and `onChange` to an input:
 
 ```tsx title="src/issue-table.tsx"
 'use client'
@@ -86,7 +94,7 @@ const bar = useDataTableFilters({
 })
 ```
 
-## Drop what no longer exists
+## Read saved filters
 
 Filters are plain data, so you can save them anywhere that takes JSON. Two things need care when you read them back. **The bar throws on a filter for a column you've since removed**, and dates come back as strings.
 
@@ -144,9 +152,9 @@ export function readFilters(saved: unknown): FiltersState {
 }
 ```
 
-## Save them in the address
+## Keep filters in the URL
 
-With the filters in the address, a reload keeps them and a link shares them. [nuqs](https://nuqs.dev) is a small library that works like `useState`, but keeps the value there. Add it:
+With the filters in the URL, a reload keeps them and a link shares them. [nuqs](https://nuqs.dev) is a small library that works like `useState`, but keeps the value there. Add it:
 
 ```npm
 npm install nuqs
@@ -169,7 +177,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
 
 In Next.js, import it from `nuqs/adapters/next/app` and put it around `children` in the root layout.
 
-Then swap `useState` for `useQueryState`, with `readFilters` to read what's in the address:
+Then swap `useState` for `useQueryState`, with `readFilters` to read what's in the URL:
 
 ```tsx title="src/issue-table.tsx"
 'use client'
@@ -181,10 +189,10 @@ import { FilterBar } from './filter-bar'
 import { issueColumns } from './issue-columns'
 import { readFilters } from './read-filters'
 
-const inAddress = parseAsJson(readFilters).withDefault([])
+const inUrl = parseAsJson(readFilters).withDefault([])
 
 export function IssueTable() {
-  const [filters, setFilters] = useQueryState('filters', inAddress)
+  const [filters, setFilters] = useQueryState('filters', inUrl)
   const bar = useDataTableFilters({
     strategy: 'client',
     data: issues,
@@ -202,8 +210,136 @@ export function IssueTable() {
 }
 ```
 
-The address now ends in `?filters=…`. It loses that part when the last filter goes.
+The URL now ends in `?filters=…`. It loses that part when the last filter goes.
 
-Next.js wants a `<Suspense>` around a component that reads the address. Without one, `next build` fails on a page it could make ahead of time.
+Next.js wants a `<Suspense>` around a component that reads the URL. Without one, `next build` fails on a page it could make ahead of time.
 
 A date is saved as a moment, not as a day. Someone in another time zone can get the day before or after.
+
+## Change filters from code
+
+The hook returns `actions`, the same ones the bar uses. Here a button outside the bar sets two filters at once:
+
+<Example name="filters/actions" height="30rem" summary="A table of issues with a button above the filter bar. It filters by the assignee Maya, and by the statuses Todo and In progress." />
+
+## Set a filter
+
+`setFilterValue` takes the column and all the values its filter should have. This makes each status in the table a button that filters by it:
+
+```tsx title="src/status-cell.tsx"
+import {
+  type Column,
+  type DataTableFilterActions,
+  getColumn,
+} from '@bazza-ui/filters'
+import type { Issue } from './data'
+
+interface StatusCellProps {
+  status: string
+  columns: Column<Issue>[]
+  actions: DataTableFilterActions
+}
+
+export function StatusCell({ status, columns, actions }: StatusCellProps) {
+  const column = getColumn(columns, 'status')
+  return (
+    <button
+      type="button"
+      onClick={() => actions.setFilterValue(column, [status])}
+    >
+      {status}
+    </button>
+  )
+}
+```
+
+`columns` and `actions` both come from the hook, as `bar.columns` and `bar.actions`. The filter gets an operator that fits the number of values, as [Operators](/docs/filters/operators#when-the-operator-changes) explains.
+
+## All actions
+
+| Action | What it does |
+| --- | --- |
+| `setFilterValue(column, values)` | Gives the filter these values, and adds it if there's none |
+| `addFilterValue(column, values)` | Adds options to the ones that are picked |
+| `removeFilterValue(column, values)` | Takes options away, and the filter with the last one |
+| `setFilterOperator(id, operator)` | Changes the operator of a filter that's there |
+| `removeFilter(id)` | Takes one filter away |
+| `removeAllFilters()` | Takes them all away |
+| `batch(change)` | Makes several changes as one |
+
+The first three take the column itself, the next two only its `id`. The [API reference](/docs/reference/filters#actions) has their types.
+
+- `addFilterValue` and `removeFilterValue` are for `option` and `multiOption` columns. They throw for the others.
+- `setFilterValue` does nothing with an empty list. Call `removeFilter` instead.
+- `setFilterOperator` doesn't check that the operator fits, so set the values first.
+
+## Make several changes at once
+
+Use `batch` for more than one change. Call the actions it hands you, not the ones from the hook:
+
+```tsx title="src/issue-table.tsx"
+function showOpenBugs() {
+  const status = getColumn(bar.columns, 'status')
+  const labels = getColumn(bar.columns, 'labels')
+  bar.actions.batch((actions) => {
+    actions.removeAllFilters()
+    actions.setFilterValue(status, ['todo', 'in-progress'])
+    actions.addFilterValue(labels, ['bug'])
+  })
+}
+```
+
+**When you [control the state](#control-the-state), two actions in a row lose the first change.** Both start from the filters of the last render. In a `batch` each starts from the one before it, and `onFiltersChange` runs once.
+
+## Track why a filter changed
+
+Every action takes one more argument, a `context` that goes to `onFiltersChange` with the change. Make a hook that knows its type with `createTypedDataTableFilters`, outside your component:
+
+```tsx title="src/tracked-table.tsx"
+'use client'
+
+import {
+  createTypedDataTableFilters,
+  type FiltersState,
+} from '@bazza-ui/filters'
+import { useState } from 'react'
+import { issues } from './data'
+import { FilterBar } from './filter-bar'
+import { issueColumns } from './issue-columns'
+
+const useIssueFilters = createTypedDataTableFilters<{ from: 'shortcut' }>()
+
+export function TrackedTable() {
+  const [filters, setFilters] = useState<FiltersState>([])
+  const bar = useIssueFilters({
+    strategy: 'client',
+    data: issues,
+    columnsConfig: issueColumns,
+    filters,
+    onFiltersChange: (_before, after, context) => {
+      if (context?.from === 'shortcut') console.log('A shortcut was used')
+      setFilters(after)
+    },
+  })
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => bar.actions.removeFilter('status', { from: 'shortcut' })}
+      >
+        Any status
+      </button>
+      <FilterBar {...bar} />
+    </>
+  )
+}
+```
+
+The function needs all three parameters to get the third.
+
+The bar's own parts don't say anything there.
+
+<Styled>
+There's one catch. **The button that clears the bar passes its click event as the `context`**, so check what's in it, as `from` does here.
+</Styled>

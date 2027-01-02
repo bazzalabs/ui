@@ -12,18 +12,30 @@ import {
 } from './filter-menu'
 import { ActiveFilters, type FilterState } from './filters'
 import { RepoMark, repos, StateMark } from './marks'
+import {
+  AppearancePage,
+  SettingsSidebar,
+  type SettingsState,
+  SizeMenu,
+} from './settings'
 
 export const APP_SIZE: [width: number, height: number] = [1360, 820]
 
 const RAIL_WIDTH = 52
 const SIDEBAR_WIDTH = 336
 const PANEL_LEFT = RAIL_WIDTH + SIDEBAR_WIDTH
+const PANEL_TOP = 36
+const PANEL_RIGHT = 8
 /** The chat's column in the panel. */
 const CHAT_INSET = 130
 const CHAT_WIDTH = 704
 const CHAT_ROW_HEIGHT = 43
 
-export type AppState = BaseState & FilterMenuState & FilterState & ComposerState
+export type AppState = BaseState &
+  FilterMenuState &
+  FilterState &
+  ComposerState &
+  SettingsState
 
 const iconButton = 'grid size-7 place-items-center rounded-[10px]'
 const raised: CSSProperties = {
@@ -31,8 +43,9 @@ const raised: CSSProperties = {
   boxShadow: '0 0 0 .5px var(--ship-border-strong), var(--ship-shadow-low)',
 }
 const primaryText = { color: 'var(--ship-text-primary)' }
+const current = { ...raised, ...primaryText }
 
-function TitleBar() {
+function TitleBar({ settings }: { settings?: boolean }) {
   const tab = 'flex h-7 w-52 items-center gap-2 rounded-lg px-2.5'
   return (
     <div className="absolute inset-x-0 top-0 h-9 text-[13px]">
@@ -67,8 +80,8 @@ function TitleBar() {
             boxShadow: 'var(--ship-shadow-low)',
           }}
         >
-          <Icon name="chat" />
-          Inbox
+          <Icon name={settings ? 'settings' : 'chat'} />
+          {settings ? 'Settings' : 'Inbox'}
         </span>
         <span className={cn(tab, 'text-muted-foreground')}>
           <Icon name="pull-request" />
@@ -92,7 +105,7 @@ const Badge = ({ count }: { count: number }) => (
 )
 
 /** The strip of icons down the left edge. */
-function Rail() {
+function Rail({ settings }: { settings?: boolean }) {
   const button = (
     name: IconName,
     { className, badge }: { className?: string; badge?: ReactNode } = {},
@@ -106,7 +119,7 @@ function Rail() {
     <div className="absolute bottom-2 left-0 top-9 flex w-13 flex-col items-center gap-2 pt-2 text-muted-foreground">
       <span
         className={cn(iconButton, 'relative')}
-        style={{ ...raised, ...primaryText }}
+        style={settings ? undefined : current}
       >
         <Icon name="inbox" size={15} />
         <Badge count={chats.length} />
@@ -127,7 +140,13 @@ function Rail() {
       {button('favorite')}
       {button('device', { className: 'mt-auto' })}
       {button('usage')}
-      {button('settings')}
+      <span
+        data-target="settings"
+        className={iconButton}
+        style={settings ? current : undefined}
+      >
+        <Icon name="settings" size={15} />
+      </span>
       <img
         src="/landing/kianbazza.png"
         alt=""
@@ -243,19 +262,26 @@ const InlineCode = ({ children }: { children: ReactNode }) => (
   </code>
 )
 
-/** The open chat: a question, an answer, a pull request and two subagents. */
-const ChatPanel = () => (
+/** Where the window's page is. */
+const Panel = ({ children }: { children: ReactNode }) => (
   <div
     className="absolute overflow-hidden rounded-xl"
     style={{
       left: PANEL_LEFT,
-      right: 8,
-      top: 36,
+      right: PANEL_RIGHT,
+      top: PANEL_TOP,
       bottom: 8,
       background: 'var(--ship-bg-base)',
       boxShadow: '0 0 0 .5px var(--ship-border-edge), var(--ship-shadow-low)',
     }}
   >
+    {children}
+  </div>
+)
+
+/** The open chat: a question, an answer, a pull request and two subagents. */
+const ChatPage = () => (
+  <>
     <div
       className="flex h-11 items-center gap-1.5 border-b px-4 text-[13px]"
       style={primaryText}
@@ -346,7 +372,7 @@ const ChatPanel = () => (
         so the next open is instant?
       </p>
     </div>
-  </div>
+  </>
 )
 
 /** The whole window. `children` are drawn over it, where the filter menu would open. */
@@ -357,6 +383,9 @@ export function AppWindow({
   state: AppState
   children?: ReactNode
 }) {
+  const { settings } = state
+  // Kept while settings show, so nothing pops in again on the way back.
+  const inInbox = { visibility: settings ? 'hidden' : undefined } as const
   const filtering =
     state.menuOpen || children || state.models?.length || state.failed
   return (
@@ -370,15 +399,32 @@ export function AppWindow({
           transform: 'translateZ(-1px)',
         }}
       >
-        <TitleBar />
-        <Rail />
-        <Sidebar state={state} />
-        <ChatPanel />
+        <TitleBar settings={settings} />
+        <Rail settings={settings} />
+        {settings ? (
+          <SettingsSidebar left={RAIL_WIDTH} width={SIDEBAR_WIDTH} />
+        ) : (
+          <Sidebar state={state} />
+        )}
+        <Panel>
+          {settings ? <AppearancePage state={state} /> : <ChatPage />}
+        </Panel>
       </div>
+      {settings && state.sizesOpen && (
+        <SizeMenu
+          state={state}
+          panel={[
+            PANEL_LEFT,
+            PANEL_TOP,
+            APP_SIZE[0] - PANEL_LEFT - PANEL_RIGHT,
+          ]}
+        />
+      )}
       <span
         data-target="filter-button"
         className={cn(iconButton, 'absolute')}
         style={{
+          ...inInbox,
           left: FILTER_MENU_LEFT,
           top: 44,
           background: filtering ? 'var(--ship-bg-tint)' : undefined,
@@ -389,7 +435,7 @@ export function AppWindow({
       </span>
       <div
         className="sidebar-chips absolute z-20 flex flex-col items-start gap-1"
-        style={{ left: RAIL_WIDTH + 8, top: 80 }}
+        style={{ ...inInbox, left: RAIL_WIDTH + 8, top: 80 }}
       >
         <ActiveFilters state={state} />
       </div>
@@ -397,6 +443,7 @@ export function AppWindow({
       <div
         className="absolute"
         style={{
+          ...inInbox,
           left: PANEL_LEFT + CHAT_INSET,
           bottom: 18,
           transform: 'translateZ(16px)',

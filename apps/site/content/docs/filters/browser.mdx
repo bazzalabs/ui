@@ -1,0 +1,115 @@
+---
+title: Filter in the browser
+summary: Turn a list of filters into the rows that match.
+kind: guide
+covers:
+  - filterData
+  - filterRow
+  - textFilterFn
+  - numberFilterFn
+  - bigIntFilterFn
+  - dateFilterFn
+  - booleanFilterFn
+  - optionFilterFn
+  - multiOptionFilterFn
+---
+
+The bar only makes a list of filters. When your rows are in the browser, `filterData` applies them:
+
+```tsx title="src/issue-table.tsx"
+const bar = useDataTableFilters({
+  strategy: 'client',
+  data: issues,
+  columnsConfig: issueColumns,
+})
+const shown = filterData(issues, bar.filters)
+```
+
+It gives a new list with the rows that match every filter, in the order they had. Draw `shown` in your table, and keep passing all the `issues` to the hook. That's where it finds [the counts and the options](/docs/filters/options).
+
+With thousands of rows, put the call in a `useMemo`, so that it only runs when the rows or the filters change:
+
+```tsx title="src/issue-table.tsx"
+const visible = useMemo(
+  () => filterData(issues, bar.filters),
+  [bar.filters],
+)
+```
+
+## Rows with objects in them
+
+**`filterData` reads `row[id]`, and doesn't know about your accessors.** For a column with the id `status` it takes `issue.status`. If that's an object, no row matches, and nothing warns you.
+
+Turn each row into the plain values its columns read, then test that with `filterRow`:
+
+```ts title="src/filter-issues.ts"
+import { type FiltersState, filterRow } from '@bazza-ui/filters'
+import type { Issue } from './data'
+import { issueColumns } from './issue-columns'
+
+/** An issue as its columns read it, by column id. */
+const valuesOf = (issue: Issue) =>
+  Object.fromEntries(
+    issueColumns.map(({ id, accessor }) => [id, accessor(issue)]),
+  )
+
+export const filterIssues = (issues: Issue[], filters: FiltersState) =>
+  issues.filter((issue) => filterRow(valuesOf(issue), filters))
+```
+
+`filterRow` says whether one row matches every filter. Now the accessors decide what's compared, so an `id` can be any name you like. Use `filterIssues` wherever you'd use `filterData`.
+
+## When a field is empty
+
+Decide what an empty field counts as, and give that instead:
+
+| Type | An empty field | What to give |
+| --- | --- | --- |
+| `text` | **`null` and `undefined` throw** | `''` |
+| `date` | **`null` counts as 1 January 1970** | `undefined`, which is on no day |
+| `option` | No filter matches it, `is not` included | A value of its own, such as `'nobody'` |
+| `multiOption` | The same, for `null` and `undefined` | `[]`, a list with nothing in it |
+| `number` | The same | Nothing, unless a missing number means 0 |
+| `boolean` | It's neither yes nor no | `false`, if that's what it means |
+
+With `filterRow` as above, the accessor is the place for it:
+
+```ts title="src/issue-columns.ts"
+column
+  .date()
+  .id('dueDate')
+  .displayName('Due date')
+  .accessor((issue) => issue.dueDate ?? undefined)
+  .build()
+```
+
+An `option` can have an entry for the empty ones as well, so people can look for issues with no assignee. [Options and counts](/docs/filters/options#read-options-from-the-rows) has one called Nobody.
+
+## Test one value
+
+Each type also has a function that tests one value against one filter. Use them for a filter your rows need special care for:
+
+| Type | Function |
+| --- | --- |
+| `text` | `textFilterFn` |
+| `number` | `numberFilterFn` |
+| `bigint` | `bigIntFilterFn` |
+| `date` | `dateFilterFn` |
+| `boolean` | `booleanFilterFn` |
+| `option` | `optionFilterFn` |
+| `multiOption` | `multiOptionFilterFn` |
+
+This one looks for a word in the title and in the names of the labels:
+
+```ts title="src/search-issue.ts"
+import { type FilterModel, textFilterFn } from '@bazza-ui/filters'
+import type { Issue } from './data'
+
+export const mentions = (issue: Issue, filter: FilterModel<'text'>) =>
+  textFilterFn(
+    [issue.title, ...issue.labels.map((label) => label.name)].join(' '),
+    filter,
+  )
+```
+
+**`filterData` and `filterRow` throw on a `bigint` filter.** Take those filters out of the list first, and test them with `bigIntFilterFn`.

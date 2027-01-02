@@ -4,12 +4,16 @@ import { shared } from './metadata'
 import { fullTitle, type Page } from './source'
 
 export function pageMetadata(page: Page): Metadata {
-  const { title, summary, audience } = page.content
+  const { title, summary } = page.content
   return {
-    title: fullTitle(page),
+    // The docs' own first page has the name of the site.
+    title:
+      title === 'bazza/ui' ? { absolute: 'bazza/ui docs' } : fullTitle(page),
     description: summary,
     ...shared(title, summary),
-    ...(audience === 'private' && { robots: { index: false, follow: false } }),
+    ...(page.content.audience === 'private' && {
+      robots: { index: false, follow: false },
+    }),
     alternates: {
       canonical: page.url,
       types: { 'text/markdown': markdownUrl(page) },

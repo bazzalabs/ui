@@ -1,6 +1,6 @@
 ---
 title: Captions
-summary: Show captions in your own style, turn them on and off, and offer several languages.
+summary: Show captions, style them, and offer several languages.
 kind: guide
 covers:
   - VideoPlayer.Track
@@ -18,7 +18,7 @@ covers:
 
 Captions come from a WebVTT file, and the player draws them as text you style. Play this one, then pick another language from the captions button:
 
-<Example name="video-player/captions-menu" summary="A film with captions over its lower edge. A button in the controls opens a menu with Off, English, Español and Français." height="min(24.5rem, 56.25vw)" />
+<Example name="video-player/captions-menu" summary="A video with captions over its lower edge. A button in the controls opens a menu with Off, English, Español and Français." height="min(24.5rem, 56.25vw)" />
 
 ## Show captions
 
@@ -26,9 +26,9 @@ Put a `Track` inside `Video`, and `Captions` where the text should go:
 
 ```tsx title="src/player.tsx"
 <VideoPlayer.Root>
-  <VideoPlayer.Video src={film.src} playsInline>
+  <VideoPlayer.Video src="/video.mp4" playsInline>
     <VideoPlayer.Track
-      src={film.captions}
+      src="/video.en.vtt"
       label="English"
       srcLang="en"
       default
@@ -38,7 +38,7 @@ Put a `Track` inside `Video`, and `Captions` where the text should go:
 </VideoPlayer.Root>
 ```
 
-- `src` is the address of the `.vtt` file.
+- `src` is the URL of the `.vtt` file.
 - `label` is the language's name, for a list people choose from.
 - `srcLang` is its code, such as `en` or `pt-BR`.
 - `default` turns the captions on from the start.
@@ -58,9 +58,9 @@ WEBVTT
 [Noon: a bell, far away]
 ```
 
-If the file is on another address, two things have to be true. Its server and the film's server both allow your site with a CORS header, and `Video` has `crossOrigin="anonymous"`. Otherwise no text shows.
+If the file is on another domain, two things have to be true. Its server and the video's server both allow your site with a CORS header, and `Video` has `crossOrigin="anonymous"`. Otherwise no text shows.
 
-## Turn them on and off
+## Turn captions on and off
 
 `CaptionsButton` does that for the first `Track`:
 
@@ -81,11 +81,11 @@ export function CaptionsButton() {
 }
 ```
 
-It's `disabled` when the film has no `Track`.
+It's `disabled` when the video has no `Track`.
 
 **Without `default`, the first press on the button shows no text.** The button says the captions are on, but they only appear after you turn them off and on again. Give the track `default`. To start with captions off, use a menu as below and start its state at `'off'`.
 
-## Choose a language
+## Offer several languages
 
 Give the player one `Track` at a time, the one people chose, and keep the choice in state:
 
@@ -105,11 +105,11 @@ export function Player() {
       ref={setPlayer}
       keyboardShortcuts={menuOpen ? 'none' : 'focused'}
     >
-      <VideoPlayer.Video src="/film.mp4" playsInline>
+      <VideoPlayer.Video src="/video.mp4" playsInline>
         {chosen && (
           <VideoPlayer.Track
             key={chosen.id}
-            src={`/film.${chosen.id}.vtt`}
+            src={`/video.${chosen.id}.vtt`}
             label={chosen.name}
             srcLang={chosen.id}
             default
@@ -155,17 +155,17 @@ export function Player() {
 The menu is a [Dropdown Menu](/docs/dropdown-menu) with a `RadioItem` for each language. Two lines make it work in a player:
 
 - `container={player}` puts the menu inside the player. Anywhere else, it can't be seen in fullscreen.
-- `keyboardShortcuts` is `'none'` while the menu is open. Otherwise the arrow keys would change the film too.
+- `keyboardShortcuts` is `'none'` while the menu is open. Otherwise the arrow keys would change the video too.
 
-If your controls hide, [keep them up](/docs/video-player/controls#keep-them-up) while the menu is open.
+If your controls hide, [keep them visible](/docs/video-player/buttons-and-sliders#keep-controls-visible) while the menu is open.
 
-## Use the built-in list
+## Use the built-in captions list
 
 `CaptionsMenu` is a list with "Off" and a button for each `Track`. It's always on the page: it has no button to open it and no arrow keys. Each `CaptionsMenuItem` takes the `track` it turns on, or `null` for off.
 
 **A language that isn't `default` shows no text the first time someone picks it here.** That makes this list hard to use for more than one language. Prefer your own menu.
 
-## Style the text
+## Style the captions
 
 `Captions` is a `div`, so style it like any other:
 
@@ -190,7 +190,7 @@ If your controls hide, [keep them up](/docs/video-player/controls#keep-them-up) 
 
 `data-active` is there while there's text, so the last rule hides an empty box. `white-space: pre-line` keeps the line breaks of the file.
 
-Clicks go through the text to the film. When the controls hide, you can [move the text down](/docs/video-player/styling#move-the-captions-with-the-controls).
+Clicks go through the text to the picture. When the controls hide, you can [move the text down](/docs/video-player/styling#move-the-captions-with-the-controls).
 
 What's in the file besides words doesn't count:
 
@@ -208,4 +208,4 @@ What's in the file besides words doesn't count:
 />
 ```
 
-Put the class on your own element here. With `render`, `Captions` [doesn't pass it on](/docs/video-player/styling#draw-a-part-yourself).
+Put the class on your own element here. With `render`, `Captions` [doesn't pass it on](/docs/video-player/styling#render-your-own-element).

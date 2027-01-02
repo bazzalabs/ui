@@ -1,0 +1,120 @@
+? close-it-from-your-own-code | Root.actionsRef | `actionsRef`
+? scroll-and-click-the-page-behind-it | Root.modal | `modal`, as the page stays live behind it
+
+@ dropdown-menu
+- A Dropdown Menu can also be opened from [another part of the page]
++ You can also open it from [another part of the page]
+
+@ context-menu, command-menu, suggestion-menu, select, combobox
+- A Dropdown Menu can also be opened from [another part of the page](/docs/dropdown-menu#open-it-from-another-part-of-the-page), without state of yours.
+
+@ dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox
+- A few reasons belong to one menu, such as `no-results` in Suggestion Menu. Your editor suggests the ones each menu has.
++ Your editor suggests the rest of them.
+- Command Menu and Suggestion Menu have no `actionsRef`. Control `open` there.
+
+@ dropdown-menu, context-menu, select
+- To wait for the whole click, set `closeOnOutsidePress="click"`. Dropdown Menu, Context Menu and Select have it.
++ To wait for the whole click, set `closeOnOutsidePress="click"`.
+
+@ command-menu, suggestion-menu, combobox
+-  To wait for the whole click, set `closeOnOutsidePress="click"`. Dropdown Menu, Context Menu and Select have it.
+
+@ dropdown-menu, context-menu, command-menu, select
+- Dropdown Menu, Context Menu, Command Menu and Select are modal unless you say so. Combobox isn't, and Suggestion Menu never is.
++ $Menu is modal unless you say so.
+
+@ dropdown-menu, command-menu, suggestion-menu, select, combobox
+- | `trigger-context-menu` | They right-clicked in a Context Menu |
+
+@ context-menu
+- | `trigger-press`, `trigger-hover` | They pressed its button, or hovered it |
+
+- | `trigger-context-menu` | They right-clicked in a Context Menu |
++ | `trigger-context-menu` | They right-clicked in its area |
+- Now `setOpen(true)` opens it from anywhere, still beside its `Trigger`. To start open and leave the rest to the menu, use `defaultOpen`.
++ Now `setOpen(true)` opens it from anywhere. **With no pointer to open at, it goes to the top left corner of the screen.** Give `Positioner` an [`anchor`](/docs/menus/placement#anchor-it-to-another-element) for that.
+- `disabled` on `Root` stops the menu from opening, and turns its button off too. On `Trigger`, it does that to the button alone. Suggestion Menu has no such prop: don't attach it to the field.
++ `disabled` on `Root` or on `Trigger` stops the menu from opening. A right-click then shows the browser's own menu.
+
+@ command-menu
+- | `trigger-press`, `trigger-hover` | They pressed its button, or hovered it |
++ | `trigger-press` | They pressed its button |
+- | `imperative-action` | Your code closed it |
++ | `imperative-action` | They pressed its hotkey |
+- **<kbd>Esc</kbd> in a submenu or a subpage also says `item-press`.** The submenu's own `onOpenChange` does say `escape-key`.
+
+- Now `setOpen(true)` opens it from anywhere, still beside its `Trigger`.
++ Now `setOpen(true)` opens it from anywhere, such as from a button elsewhere in your app.
+
+@ dropdown-menu, command-menu, select
+- On `Trigger`, it does that to the button alone. Suggestion Menu has no such prop: don't attach it to the field.
++ On `Trigger`, it does that to the button alone.
+
+@ suggestion-menu
+- A modal menu covers the page, so there this only reaches elements stacked above that cover.
+
+- | `trigger-press`, `trigger-hover` | They pressed its button, or hovered it |
+
+- **<kbd>Esc</kbd> in a submenu or a subpage also says `item-press`.** The submenu's own `onOpenChange` does say `escape-key`.
+
+- `open` and `onOpenChange` on `Root` work like `value` and `onChange` on an input:
++ Your field opens it, through the [handle](/docs/suggestion-menu#anatomy). To do it yourself, `open` and `onOpenChange` on `Root` work like `value` and `onChange` on an input:
+- Now `setOpen(true)` opens it from anywhere, still beside its `Trigger`. To start open and leave the rest to the menu, use `defaultOpen`.
++ Give it the text to search with as `query`, and the place to open at as `anchor`.
+- `disabled` on `Root` stops the menu from opening, and turns its button off too. On `Trigger`, it does that to the button alone. Suggestion Menu has no such prop: don't attach it to the field.
++ Don't attach the menu to the field while it shouldn't open.
+- That's why an uncontrolled checkbox starts over each time. Set `keepMounted`
++ Set `keepMounted`
+
+@ select, combobox
+- **<kbd>Esc</kbd> in a submenu or a subpage also says `item-press`.** The submenu's own `onOpenChange` does say `escape-key`.
+
+-               <DropdownMenu.Footer>
++               <div className="footer">
+-               </DropdownMenu.Footer>
++               </div>
+- That's why an uncontrolled checkbox starts over each time. Set `keepMounted`
++ Set `keepMounted`
+
+@ combobox
+- | `trigger-press`, `trigger-hover` | They pressed its button, or hovered it |
++ | `none` | They picked an item with <kbd>Enter</kbd>, or clicked the icon |
+- | `item-press` | They picked an item |
++ | `item-press` | They clicked an item |
+- still beside its `Trigger`.
++ still under its field.
+- With `modal={false}`, the page stays live, and that click counts:
++ A Combobox leaves the page live. To make it modal, set `modal`:
+- <DropdownMenu.Root modal={false}>
++ <DropdownMenu.Root modal>
+- Dropdown Menu, Context Menu, Command Menu and Select are modal unless you say so. Combobox isn't, and Suggestion Menu never is.
+
+- `disabled` on `Root` stops the menu from opening, and turns its button off too. On `Trigger`, it does that to the button alone. Suggestion Menu has no such prop: don't attach it to the field.
++ `disabled` on `Root` stops the menu from opening, and turns its field off too.
+
+@ context-menu
+- This one saves your labels when it closes,
++ Right-click this issue. The menu saves your labels when it closes,
+- <Example name="dropdown-menu/save-on-close" summary="A menu of four labels with checkboxes.
++ <Example name="dropdown-menu/save-on-close" summary="An issue in a box. A right-click on it opens four labels with checkboxes.
+
+@ command-menu
+- <Example name="dropdown-menu/save-on-close" summary="A menu
++ <Example name="dropdown-menu/save-on-close" summary="A Command Menu
+
+@ suggestion-menu
+-  This one saves your labels when it closes, unless you close it with <kbd>Esc</kbd>:
+- 
+- <Example name="dropdown-menu/save-on-close" summary="A menu of four labels with checkboxes. Clicking outside saves what's checked. Esc puts it back as it was." />
+
+
+@ select, combobox
+- <Example name="dropdown-menu/save-on-close" summary="A menu of four labels with checkboxes. Clicking
++ <Example name="dropdown-menu/save-on-close" summary="A menu of four labels, of which you can pick several. Clicking
+- saves what's checked.
++ saves what's picked.
+
+@ suggestion-menu, select, combobox
+- This page is about the whole menu. To keep it open after one item, see [Keep the menu open](/docs/menus/actions-and-links#keep-the-menu-open).
+

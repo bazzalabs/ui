@@ -10,7 +10,7 @@ import { readReference, referenceFile, referenceSource } from './reference'
 import { prepareSamples } from './samples'
 import { checkSite, hasExample } from './site'
 
-// `bun run docs:check` checks every page, `bun run docs:check menus/search` only
+// `bun run docs:check` checks every page, `bun run docs:check menus/submenus` only
 // those named. With `--shrink` it first takes what's done off `not-taught.ts`.
 const site = resolve(import.meta.dirname, '..')
 const content = join(site, 'content/docs')

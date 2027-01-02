@@ -50,7 +50,7 @@ const WorksIn = ({ menus: on }: { menus: Menu[] | 'every' }) => (
 
 export const Caption = ({ name, title, text, worksIn }: CaptionProps) => (
   <div className="flex flex-1 flex-col p-6 pt-3 sm:px-7 sm:pb-7">
-    <h4 className="text-[17px] font-medium tracking-[-0.015em] text-ink">
+    <h4 className="text-[17px] font-medium text-ink">
       <Named name={name} title={title} />
     </h4>
     <p className="mt-1.5 max-w-[52ch] text-[15px] leading-[1.55] text-quiet">

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./layers.css";
+@import "./hit-area.css";
 
 /* The enter and exit animations of the shadcn components that examples use. */
 @plugin "tailwindcss-animate";
@@ -26,9 +28,14 @@
     scroll-padding-block-start: calc(var(--bar-size) + 2rem);
   }
 
-  /* The search of a reference page is under the bar until there's room beside the page. */
+  /* The search of a reference page is under the bar. */
   html:has(.finder) {
     scroll-padding-block-start: calc(var(--bar-size) + 4.5rem);
+  }
+
+  /* So is the bar with the sections of a page. */
+  html:has(.here) {
+    scroll-padding-block-start: calc(var(--bar-size) + 4.75rem);
   }
 
   html.menu-open {
@@ -46,9 +53,11 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     font-size: 1rem;
-    font-weight: 400;
+    font-weight: 420;
     line-height: 1.5;
     font-feature-settings: normal;
+    /* How far Timeless is from a grotesk (0) to a sans (100). */
+    font-variation-settings: "STYL" 35;
     letter-spacing: normal;
   }
 
@@ -73,10 +82,8 @@
   .site {
     color: var(--body);
     font-size: 0.9375rem;
-    font-weight: 400;
+    font-weight: 420;
     line-height: 1.6;
-    font-feature-settings: "cv01", "ss03";
-    letter-spacing: -0.011em;
   }
 }
 
@@ -95,7 +102,9 @@
     .skip,
     .brand,
     .menu-button,
+    .search-button,
     .sidebar-link,
+    .tree-link,
     .bar-button,
     .toc-link,
     .turn-link,
@@ -109,6 +118,7 @@
     .row-summary,
     .row-name,
     .finder-input,
+    .guide-page,
     .example-toggle
   ):focus-visible {
     outline: 2px solid var(--blue);
@@ -167,7 +177,6 @@
     color: var(--ink);
     font-size: 1.0625rem;
     font-weight: 590;
-    letter-spacing: -0.012em;
   }
 
   .brand-project {
@@ -183,9 +192,34 @@
     cursor: pointer;
   }
 
+  .search-button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    block-size: 2.25rem;
+    margin: 1rem 0.875rem 0;
+    padding-inline: 0.5rem 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    color: var(--quiet);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .search-keys {
+    display: flex;
+    gap: 0.125rem;
+    margin-inline-start: auto;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+
   .sidebar-list {
     flex: 1;
     overflow-y: auto;
+    /* `treeSettles` keeps the open page's line in place. */
+    overflow-anchor: none;
     overscroll-behavior: contain;
     padding: 1.25rem 0.875rem 4rem;
     scrollbar-width: none;
@@ -218,16 +252,17 @@
   }
 
   .sidebar-link {
+    /* Over the gap to the one above */
+    --hit-area-t: -1px;
     display: flex;
     align-items: center;
     gap: 0.75rem;
     block-size: 2rem;
     padding-inline: 0.5rem 0.6875rem;
     border-radius: 0.5rem;
-    color: var(--quiet);
+    color: var(--faint);
     font-size: 0.875rem;
     font-weight: 510;
-    letter-spacing: -0.013em;
   }
 
   .sidebar-link[aria-current] {
@@ -238,10 +273,87 @@
     outline-offset: -2px;
   }
 
-  /* A page under a menu lines up with the menu's name. */
-  .sidebar-link[data-under] {
-    margin-block-start: 1px;
-    padding-inline-start: 2.25rem;
+  /* The headings of the open page, on a line that's dark as far as you've read */
+
+  .sidebar-tree {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+  }
+
+  .sidebar-tree[data-open="true"] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+
+  .sidebar-tree > ul {
+    min-block-size: 0;
+    padding-inline-start: 0.9375rem;
+    overflow: hidden;
+  }
+
+  .tree-item {
+    --stem: var(--line);
+    --tick: var(--line);
+    position: relative;
+    padding-inline-start: 0.875rem;
+  }
+
+  .tree-item:last-child {
+    padding-block-end: 0.375rem;
+  }
+
+  .tree-item[data-at] {
+    --stem: var(--quiet);
+  }
+
+  .tree-item[data-at="here"] {
+    --tick: var(--quiet);
+  }
+
+  .tree-item::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: 0.5625rem;
+    block-size: 0.875rem;
+    border-inline-start: 1px solid var(--stem);
+    border-block-end: 1px solid var(--tick);
+  }
+
+  .tree-item:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset: 0.875rem auto 0 0;
+    border-inline-start: 1px solid var(--line);
+  }
+
+  .tree-item[data-at="passed"]::after {
+    border-color: var(--stem);
+  }
+
+  .tree-link {
+    /* Over the line, to the edge of the sidebar's other links */
+    --hit-area-l: -1.8125rem;
+    display: block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    color: var(--quiet);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    text-wrap: pretty;
+  }
+
+  .tree-item:last-child > .tree-link {
+    --hit-area-b: -0.375rem;
+  }
+
+  .tree-link[aria-current] {
+    color: var(--ink);
+  }
+
+  .tree-link:focus-visible {
+    outline-offset: -2px;
   }
 
   .sidebar-lock {
@@ -282,11 +394,14 @@
     font-size: 0.875rem;
     font-weight: 510;
     line-height: 1.5;
-    letter-spacing: -0.013em;
   }
 
   .breadcrumb > * {
     flex: none;
+  }
+
+  .breadcrumb-link {
+    border-radius: 0.25rem;
   }
 
   .breadcrumb > :last-child {
@@ -329,6 +444,63 @@
   .copy-page-label {
     min-inline-size: 4.25rem;
     text-align: start;
+  }
+
+  /* The menu a guide is about */
+
+  .menu-switch {
+    padding-inline: 0.75rem 0.5rem;
+    color: var(--ink);
+  }
+
+  .menu-switch > .icon {
+    rotate: 90deg;
+  }
+
+  .menu-switch-place {
+    z-index: 3;
+  }
+
+  .menu-switch-popup {
+    min-inline-size: 15rem;
+    padding: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--page);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  }
+
+  .menu-switch-list:focus {
+    outline: none;
+  }
+
+  .menu-switch-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-block-size: 2rem;
+    padding-inline: 0.625rem;
+    border-radius: 0.5rem;
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 510;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+
+  .menu-switch-item[data-highlighted] {
+    background: var(--tile);
+  }
+
+  .menu-switch-item[data-disabled] {
+    color: var(--quiet);
+    cursor: default;
+  }
+
+  .menu-switch-none {
+    font-size: 0.75rem;
+    font-weight: 420;
   }
 
   /* The reader's look, which a script in the root layout puts on `html` before the first paint. */
@@ -416,7 +588,6 @@
     margin-block-start: 2.5rem;
     font-size: 1.0625rem;
     line-height: 1.5;
-    letter-spacing: -0.012em;
   }
 
   .md-h5,
@@ -748,7 +919,9 @@
 
   .md-table {
     inline-size: 100%;
-    border-collapse: collapse;
+    /* Not collapsed, or a cell that stays in view leaves its lines behind. */
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 0.9375rem;
   }
 
@@ -778,6 +951,25 @@
     padding-inline-end: 0;
   }
 
+  /* Across many columns, the line's name stays in view. */
+  .md-table:has(.md-th:nth-child(5)) :is(.md-th, .md-td):first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    background: var(--page);
+  }
+
+  /* Once it's over the others, a line says so. */
+  @media (max-width: 40rem) {
+    .md-table:has(.md-th:nth-child(5)) :is(.md-th, .md-td):first-child {
+      padding-inline-end: 0.75rem;
+      border-inline-end: 1px solid var(--line);
+    }
+
+    .md-table:has(.md-th:nth-child(5)) :is(.md-th, .md-td):nth-child(2) {
+      padding-inline-start: 0.75rem;
+    }
+  }
+
   /* A name stays whole: the table scrolls instead. */
   .md-table:not(.reference) .md-code {
     overflow-wrap: break-word;
@@ -804,6 +996,19 @@
     min-block-size: 12.5rem;
     padding: 2rem;
     overflow-x: auto;
+  }
+
+  /* Most are there before anyone could read this. */
+  .example-loading {
+    color: var(--quiet);
+    font-size: 0.875rem;
+    animation: example-loading 0.15s 0.3s backwards;
+  }
+
+  @keyframes example-loading {
+    from {
+      opacity: 0;
+    }
   }
 
   .example-toggle {
@@ -1259,7 +1464,151 @@
   }
 
   .sheet .toc-link {
-    padding-block: 0.375rem;
+    padding-block: 0.625rem;
+  }
+
+  /* The search over all the docs */
+
+  .search-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    background: rgb(0 0 0 / 0.3);
+  }
+
+  .dark .search-backdrop {
+    background: rgb(0 0 0 / 0.55);
+  }
+
+  /* Near the top, so it grows downwards as you type. */
+  .search {
+    position: fixed;
+    inset: min(16dvh, 9rem) auto auto 50%;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    inline-size: min(40rem, 100vw - 2rem);
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--page);
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.16);
+    overflow: hidden;
+    translate: -50%;
+  }
+
+  .search:focus {
+    outline: none;
+  }
+
+  .search-field {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.625rem;
+    padding-inline: 1rem;
+    border-block-end: 1px solid var(--line);
+    color: var(--quiet);
+  }
+
+  .search-input {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 3.25rem;
+    background: none;
+    color: var(--ink);
+    font-size: 1rem;
+  }
+
+  .search-input:focus {
+    outline: none;
+  }
+
+  .search-input::placeholder {
+    color: var(--quiet);
+    opacity: 1;
+  }
+
+  .search-close {
+    display: none;
+    padding-inline: 0.75rem;
+  }
+
+  .search-list {
+    max-block-size: min(26rem, 60dvh);
+    padding: 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 0.5rem;
+  }
+
+  .search-list:empty {
+    display: none;
+  }
+
+  .search-list:focus {
+    outline: none;
+  }
+
+  .search-group {
+    padding: 0.75rem 0.625rem 0.25rem;
+    color: var(--quiet);
+    font-size: 0.75rem;
+    font-weight: 510;
+    letter-spacing: 0;
+  }
+
+  .search-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: 0.5rem;
+    color: var(--quiet);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    letter-spacing: 0;
+    outline: none;
+  }
+
+  .search-item[data-highlighted] {
+    background: var(--tile);
+  }
+
+  .search-title {
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 510;
+    overflow-wrap: anywhere;
+  }
+
+  .search-title[data-kind="code"] {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .search-text {
+    flex-basis: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .search-mark {
+    border-radius: 0.125rem;
+    background: color-mix(in srgb, var(--blue) 18%, transparent);
+    color: inherit;
+  }
+
+  .search-note {
+    margin: 0;
+    padding: 1.5rem 1rem;
+    color: var(--quiet);
+    font-size: 0.875rem;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
   /* Changelog */
@@ -1308,8 +1657,20 @@
   .turn-label {
     color: var(--quiet);
     font-size: 0.8125rem;
-    font-weight: 400;
+    font-weight: 420;
     line-height: 1.5;
+  }
+
+  /*
+   * A bar that stays on the screen counts as covered by itself, so the page
+   * would scroll when the keyboard gets to it. Taller than the window, it doesn't.
+   */
+  .sidebar-head :is(a, button),
+  .search-button,
+  .topbar :is(a, button),
+  .here-button,
+  .finder-input {
+    scroll-margin-block-end: 100dvh;
   }
 
   /* On this page */
@@ -1329,8 +1690,10 @@
     color: var(--ink);
   }
 
+  /* There's more in this section than the outline shows. */
   .toc-item[data-depth="3"] {
     padding-inline-start: 0.75rem;
+    font-size: 0.8125rem;
   }
 
   .toc-item[data-depth="4"] {
@@ -1345,11 +1708,72 @@
     background: var(--ink);
   }
 
+  /* The same in a bar above the page, until there's room beside it */
+
+  .here {
+    position: sticky;
+    inset-block-start: var(--bar-size);
+    z-index: 1;
+    border-block-end: 1px solid var(--line);
+    background: var(--page);
+  }
+
+  .here-button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    inline-size: 100%;
+    block-size: 2.75rem;
+    padding-inline: 1.5rem;
+    color: var(--quiet);
+    font-size: 0.8125rem;
+    font-weight: 510;
+    letter-spacing: 0;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .here-button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .here-label {
+    flex: none;
+  }
+
+  .here-now {
+    overflow: hidden;
+    color: var(--ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .here-button > .icon {
+    inline-size: 0.75rem;
+    margin-inline-start: auto;
+    rotate: 90deg;
+  }
+
+  .here-sheet .toc-item[data-depth="2"] > .toc-link {
+    color: var(--ink);
+    font-weight: 510;
+  }
+
+  .here-sheet .toc-link[aria-current] {
+    margin-inline: -0.625rem;
+    padding-inline: 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--tile);
+  }
+
   /* Pointer and motion */
 
   @media (hover: hover) {
+    .search-button:hover,
     .sidebar-link:hover,
-    .toc-link:hover {
+    .breadcrumb-link:hover,
+    .toc-link:hover,
+    .tree-link:hover {
       color: var(--ink);
     }
 
@@ -1413,12 +1837,29 @@
     .toc-marker {
       transition: translate 150ms var(--ease);
     }
+
+    .sidebar-tree {
+      transition:
+        grid-template-rows 200ms var(--ease),
+        visibility 200ms;
+    }
   }
 
   /* Sizes */
 
+  @media (min-width: 60rem) {
+    html:has(.here) {
+      scroll-padding-block-start: calc(var(--bar-size) + 2rem);
+    }
+
+    .here,
+    .finder-parts {
+      display: none;
+    }
+  }
+
   @media (min-width: 80rem) {
-    .page-columns {
+    .page-columns:has(> .toc) {
       grid-template-columns: minmax(0, 40.625rem) 15.625rem;
       column-gap: 4.75rem;
     }
@@ -1434,54 +1875,17 @@
       background:
         linear-gradient(var(--line), var(--line)) left / 2px 100% no-repeat
         local;
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
       line-height: 1.5;
       letter-spacing: 0;
       scrollbar-width: none;
     }
   }
 
-  @media (min-width: 80rem) {
-    html:has(.finder) {
-      scroll-padding-block-start: calc(var(--bar-size) + 2rem);
-    }
-
-    .reference-page {
-      display: grid;
-      /* A list of parts longer than the page doesn't pull it apart. */
-      grid-template-rows: repeat(5, auto) 1fr;
-      max-inline-size: none;
-      margin-inline: 0;
-    }
-
-    .reference-page > :not(.finder) {
-      grid-column: 1;
-    }
-
-    .finder {
-      inset-block-start: 6rem;
-      grid-area: 1 / 2 / span 6 / auto;
-      flex-direction: column;
-      gap: 1rem;
-      align-self: start;
-      max-block-size: calc(100dvh - 7rem);
-      margin: 0;
-      padding: 0;
-    }
-
-    .finder-field {
-      flex: none;
-    }
-
-    .finder > .toc {
-      position: relative;
-      inset: auto;
-      align-self: stretch;
-      max-block-size: none;
-    }
-
-    .finder-parts {
-      display: none;
+  /* As much room before the text as the outline takes after it, so the text is in the middle as on other pages. */
+  @media (min-width: 102rem) {
+    .page-columns:has(> .toc) {
+      padding-inline-start: calc(1.5rem + 15.625rem + 4.75rem);
     }
   }
 
@@ -1506,6 +1910,47 @@
       margin-inline-end: -0.5rem;
       border-radius: 50%;
       color: var(--ink);
+    }
+
+    /* An icon beside the menu's button */
+    .search-button {
+      position: absolute;
+      inset: calc((var(--bar-size) - 3rem) / 2) 3.5rem auto auto;
+      justify-content: center;
+      inline-size: 3rem;
+      block-size: 3rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      color: var(--ink);
+    }
+
+    .search-label,
+    .search-keys {
+      display: none;
+    }
+
+    .search {
+      inset-block-start: 0.5rem;
+      inline-size: calc(100vw - 1rem);
+    }
+
+    .search-field {
+      padding-inline-end: 0.625rem;
+    }
+
+    .search-close {
+      display: inline-flex;
+    }
+
+    /* Over half of the screen can be the keyboard. */
+    .search-list {
+      max-block-size: calc(100dvh - 5rem);
+    }
+
+    .search-in {
+      flex-basis: 100%;
     }
 
     .menu-line {
@@ -1543,8 +1988,14 @@
       visibility: visible;
     }
 
+    /* The bar above the page has them. */
+    .sidebar-tree {
+      display: none;
+    }
+
     .sidebar-link {
-      block-size: 2.25rem;
+      block-size: 2.75rem;
+      font-size: 0.9375rem;
     }
 
     .topbar {
@@ -1552,6 +2003,12 @@
       padding-block-start: 0.5rem;
       padding-inline-end: 1.5rem;
       border-block-end: 0;
+    }
+
+    html:has(.here) .topbar {
+      block-size: calc(var(--bar-size) + 0.5rem);
+      padding-block-end: 0.5rem;
+      border-block-end: 1px solid var(--line);
     }
 
     .page-columns {
@@ -1571,16 +2028,47 @@
   }
 
   @media (max-width: 40rem) {
-    /* Beside the switch there's only room for the page's own name. */
-    .main:has([data-only]) .breadcrumb > :not(:last-child) {
+    /* The page's own name is its title, right below. */
+    .breadcrumb > :not(:first-child),
+    .topbar:has(.menu-switch) > .breadcrumb {
       display: none;
     }
 
-    .main:has([data-only]) .copy-page {
+    .topbar:has(.menu-switch) > .bar-actions {
+      flex: auto;
+      gap: 0.375rem;
+      min-inline-size: 0;
+    }
+
+    /* The longest name takes all there is, and a narrower phone cuts it short. */
+    .menu-switch {
+      flex: 0 1 auto;
+      gap: 0.25rem;
+      min-inline-size: 0;
+      padding-inline: 0.625rem 0.375rem;
+    }
+
+    .menu-switch > :first-child {
+      overflow: hidden;
+      line-height: 1.5;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .menu-switch + .look-switch > .look {
+      padding-inline: 0.5rem;
+    }
+
+    /* The two that change the page on one side, the others on the other. */
+    .menu-switch + .look-switch {
+      margin-inline-end: auto;
+    }
+
+    .copy-page {
       padding-inline: 0;
     }
 
-    .main:has([data-only]) .copy-page > .copy-page-label {
+    .copy-page > .copy-page-label {
       position: absolute;
       clip-path: inset(50%);
       inline-size: 1px;
@@ -1625,11 +2113,221 @@
     .md-h3 {
       font-size: 1.0625rem;
       line-height: 1.4;
-      letter-spacing: -0.012em;
     }
 
     .turn-link:only-child {
       grid-column: 1 / -1;
+    }
+  }
+
+  /* Two sidebars, one behind the other */
+
+  .sidebar-layers {
+    display: grid;
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .sidebar-layers > .sidebar-list {
+    grid-area: 1 / 1;
+    min-block-size: 0;
+  }
+
+  .sidebar-list[data-layer] {
+    transition-duration: 0.2s;
+    transition-property: opacity, translate, filter;
+    transition-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  .sidebar-list[data-layer]:not([data-layer="shown"]) {
+    opacity: 0;
+    visibility: hidden;
+    filter: blur(4px);
+    /* The one that comes in is visible at once, so it can take the focus. */
+    transition-property: opacity, translate, filter, visibility;
+  }
+
+  .sidebar-list[data-layer="ahead"] {
+    translate: -0.75rem;
+  }
+
+  .sidebar-list[data-layer="behind"] {
+    translate: 0.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar-list[data-layer]:not([data-layer="shown"]) {
+      translate: none;
+      filter: none;
+    }
+  }
+
+  .sidebar-link[data-opens] {
+    gap: 0.625rem;
+  }
+
+  .sidebar-next {
+    inline-size: 0.75rem;
+    margin-inline-start: auto;
+    color: var(--quiet);
+  }
+
+  .sidebar-back {
+    margin-block-end: 0.25rem;
+    padding-inline-start: 0.375rem;
+    gap: 0.4375rem;
+    cursor: pointer;
+  }
+
+  .sidebar-back > .icon {
+    inline-size: 0.75rem;
+    rotate: 180deg;
+  }
+
+  /* The component whose sidebar it is */
+  .sidebar-layer {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 590;
+  }
+
+  @media (max-width: 59.99rem) {
+    .sidebar-layer {
+      font-size: 1.0625rem;
+    }
+  }
+
+  /* More than one page under a title */
+
+  .doc-tabs {
+    display: flex;
+    gap: 1.25rem;
+    margin-block-start: 1.25rem;
+    overflow-x: auto;
+    border-block-end: 1px solid var(--line);
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .doc-tab {
+    flex: none;
+    padding-block: 0.625rem;
+    border-block-end: 1px solid #0000;
+    color: var(--quiet);
+    font-size: 0.875rem;
+    font-weight: 510;
+    line-height: 1.5rem;
+  }
+
+  .doc-tab[aria-current] {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .doc-tab:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+  }
+
+  @media (hover: hover) {
+    .doc-tab:hover {
+      color: var(--ink);
+    }
+  }
+
+  /* The first page */
+
+  .home-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 2rem calc(-1.125rem - 1px) 0;
+  }
+
+  .home-card {
+    padding: 1.125rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+  }
+
+  .home-card:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .home-title {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 590;
+  }
+
+  .home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0.25rem;
+  }
+
+  .home-link > .icon:last-child {
+    inline-size: 0.75rem;
+    color: var(--quiet);
+  }
+
+  .home-card > .md-p {
+    margin-block: 0.375rem 0;
+    font-size: 0.9375rem;
+  }
+
+  .home-menus {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0.75rem -0.625rem;
+  }
+
+  .home-menu {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.625rem;
+    border-radius: 0.5rem;
+    color: var(--quiet);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .home-menu svg {
+    flex: none;
+    margin-block-start: 0.0625rem;
+    color: var(--body);
+  }
+
+  .home-name {
+    display: block;
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 510;
+  }
+
+  @media (hover: hover) {
+    .home-menu:hover {
+      background: var(--tile);
+    }
+
+    .home-link:hover > .icon:last-child {
+      color: var(--ink);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .home-cards,
+    .home-menus {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-cards {
+      margin-inline: 0;
     }
   }
 }

@@ -1,0 +1,81 @@
+.Root {
+  position: relative;
+  width: 100%;
+  color: light-dark(#0a0a0a, white);
+  font-size: 0.875rem;
+  line-height: 1rem;
+}
+
+.Root:focus-visible {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+.Video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: black;
+}
+
+/* Taller than the line inside it, so it's easy to press. */
+.SeekSliderControl {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  touch-action: none;
+}
+
+.SeekSliderTrack {
+  box-sizing: border-box;
+  width: 100%;
+  height: 0.5rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+}
+
+.SeekSliderBuffered {
+  background-color: light-dark(#e5e5e5, #404040);
+}
+
+.SeekSliderHover {
+  background-color: light-dark(#737373, #a3a3a3);
+}
+
+.SeekSliderProgress,
+.SeekSliderThumb {
+  background-color: light-dark(#0a0a0a, white);
+}
+
+.SeekSliderThumb {
+  width: 0.5rem;
+  height: 1rem;
+}
+
+.SeekSliderThumb:has(:focus-visible) {
+  outline: 2px solid light-dark(#0a0a0a, white);
+  outline-offset: 2px;
+}
+
+/* What the preview stands on. */
+.SeekSliderPreviewThumb {
+  top: 0.25rem;
+}
+
+/* The pointer goes through the preview, so moving up off the bar closes it. */
+.Root [data-seek-slider-preview-tooltip-positioner] {
+  pointer-events: none;
+}
+
+.SeekSliderPreviewTooltip {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid light-dark(#0a0a0a, white);
+  background-color: light-dark(white, #0a0a0a);
+  box-shadow: 0.25rem 0.25rem 0 light-dark(rgb(0 0 0 / 12%), transparent);
+}
+
+.Thumbnail {
+  width: 10rem;
+}

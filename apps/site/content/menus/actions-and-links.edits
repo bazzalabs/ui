@@ -1,0 +1,153 @@
+= select, combobox | Group items, turn one off, and add icons and words to find it by.
+
+? run-an-action | LinkItem | items that run an action
+? keep-the-menu-open | Item.closeOnClick | way to stay open after one item
+? link-to-a-page | LinkItem | links
+? add-a-shortcut | Item.shortcut, Shortcut | shortcuts
+? open-a-dialog-from-an-item | LinkItem | items that open a dialog
+? add-a-header-or-footer | Header | header or footer
+
+@ dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox
+- This page is about Dropdown Menu, Context Menu, Command Menu and Suggestion Menu. In [Select](/docs/select) and [Combobox](/docs/combobox) an item stands for a value. They share only groups, separators, disabled items and keywords.
+
+@ dropdown-menu, context-menu, command-menu
+- In Suggestion Menu `shortcut` does nothing, because what you type there goes into your text.
+
+@ context-menu
+- This menu has both,
++ Right-click this issue for a menu that has both,
+- <Example name="dropdown-menu/rows" summary="A menu for an issue with icons and shortcuts, a link
++ <Example name="dropdown-menu/rows" summary="An issue in a box. A right-click on it opens a menu with icons and shortcuts, a link
+
+@ command-menu
+- <Example name="dropdown-menu/rows" summary="A menu for an issue with icons and shortcuts, a link
++ <Example name="dropdown-menu/rows" summary="A button that opens a dialog with a search field. Under it are items with icons, a link
+- [Checkboxes and radios](/docs/menus/checkboxes-and-radios) stay open without it.
++ [Checkboxes](/docs/menus/checkboxes-and-radios) stay open without it.
+
+@ suggestion-menu
+- This menu has both,
++ Type “/” in this field for a menu that has both,
+- <Example name="dropdown-menu/rows" summary="A menu for an issue with icons and shortcuts, a link
++ <Example name="dropdown-menu/rows" summary="A comment field. A “/” in it opens a menu with icons, a link
+- It runs for a click, for <kbd>Enter</kbd> and for a shortcut.
++ It runs for a click and for <kbd>Enter</kbd>.
+- [Checkboxes and radios](/docs/menus/checkboxes-and-radios) stay open without it.
+
+- all the text in the item, a `Shortcut`'s letter included.
++ all the text in the item.
+
+@ select, combobox
+- An `Item` does something when you pick it. A `LinkItem` goes to another page. This menu has both, and an item you can't pick yet:
++ An `Item` is a value people can pick. This menu has an icon in each, a group with a name, and an item you can't pick yet:
+
+- <DropdownMenu.Item disabled={issue.assignee === null}>
+-   Unassign
+- </DropdownMenu.Item>
++ <DropdownMenu.Item value="done" disabled={issue.isBlocked}>
++   Done
++ </DropdownMenu.Item>
+- To let people reach an item that does nothing, set `activatable={false}` instead. The item is highlighted like any other, which suits one that only explains something.
+
+- export function ArchiveItem() {
+-   return (
+-     <DropdownMenu.Item>
+-       <ArchiveIcon size={16} />
+-       Archive
+-     </DropdownMenu.Item>
++ export function ArchivedItem() {
++   return (
++     <DropdownMenu.Item value="archived" textValue="Archived">
++       <ArchiveIcon size={16} />
++       <DropdownMenu.ItemLabel>Archived</DropdownMenu.ItemLabel>
++     </DropdownMenu.Item>
+- <DropdownMenu.Item>Duplicate</DropdownMenu.Item>
+- <DropdownMenu.Separator />
+- <DropdownMenu.Group>
+-   <DropdownMenu.GroupLabel>Clean up</DropdownMenu.GroupLabel>
+-   <DropdownMenu.Item>Archive</DropdownMenu.Item>
+-   <DropdownMenu.Item>Delete</DropdownMenu.Item>
+- </DropdownMenu.Group>
++ <DropdownMenu.Item value="todo">Todo</DropdownMenu.Item>
++ <DropdownMenu.Separator />
++ <DropdownMenu.Group>
++   <DropdownMenu.GroupLabel>Closed</DropdownMenu.GroupLabel>
++   <DropdownMenu.Item value="done">Done</DropdownMenu.Item>
++   <DropdownMenu.Item value="cancelled">Cancelled</DropdownMenu.Item>
++ </DropdownMenu.Group>
+- <DropdownMenu.Item keywords={['remove', 'trash']}>
+-   Delete
+- </DropdownMenu.Item>
++ <DropdownMenu.Item value="done" keywords={['closed', 'finished']}>
++   Done
++ </DropdownMenu.Item>
+- Now “trash” finds Delete, and the item still says Delete.
++ Now “closed” finds Done, and the item still says Done.
+
+@ select
+- <Example name="dropdown-menu/rows" summary="A menu for an issue with icons and shortcuts, a link to GitHub, and a labelled group whose last item is disabled." />
++ <Example name="select/rows" summary="A button that says In progress. It opens four statuses with icons, two of them in a group called Closed, where Cancelled is disabled." />
+
+- An item's `value` is its name inside the menu.
+~
+- If you set it on one item of a menu, set it on all of them.
++ An item's `value` is what you get when someone picks it. If that isn't the name people should see, [give each value a name](/docs/select#give-each-value-a-name).
+
+@ combobox
+- <Example name="dropdown-menu/rows" summary="A menu for an issue with icons and shortcuts, a link to GitHub, and a labelled group whose last item is disabled." />
++ <Example name="combobox/rows" summary="A field that says In progress. It opens four statuses with icons, two of them in a group called Closed, where Cancelled is disabled." />
+
+- An item's `value` is its name inside the menu.
+~
+- If you set it on one item of a menu, set it on all of them.
++ An item's `value` is what you get when someone picks it. If that isn't the name people should see, [give each value a name](/docs/combobox#give-each-value-a-name).
+- The part called `Icon` isn't for this. It's for the chevron in the menu's button.
++ The part called `Icon` isn't for this. It's for the chevron in the field.
+
+@ context-menu, command-menu, suggestion-menu
+- The part called `Icon` isn't for this. It's for the chevron in the menu's button.
+
+@ dropdown-menu, context-menu
+- , but not in a Suggestion Menu. Select and Combobox have no header or footer.
++ .
+
+@ command-menu
+- To do both, use [`closeAll`](/docs/menus/your-own-parts#build-your-own-part).
++ To do both, [keep `open` in your own state](/docs/menus/opening-and-closing#open-it-from-your-own-code).
+- , but not in a Suggestion Menu. Select and Combobox have no header or footer.
++ .
+- <Example name="dropdown-menu/rename-dialog" summary="A menu
++ <Example name="dropdown-menu/rename-dialog" summary="A Command Menu
+- <Example name="dropdown-menu/keep-open" summary="A zoom menu.
++ <Example name="dropdown-menu/keep-open" summary="A Command Menu for zooming.
+- <Example name="dropdown-menu/footer" summary="A label menu with a search field, five checkboxes,
++ <Example name="dropdown-menu/footer" summary="A Command Menu with five labels as checkboxes,
+
+@ context-menu
+- Send it back to the menu's button, here with
++ Send it back to the area people right-clicked, here with
+- Put the dialog beside the menu, and open it in `onSelect`:
++ Put the dialog beside the menu, and open it in `onSelect`. Right-click this issue and pick Rename:
+- <Example name="dropdown-menu/rename-dialog" summary="A menu
++ <Example name="dropdown-menu/rename-dialog" summary="An issue in a box. A right-click on it opens a menu
+- <Example name="dropdown-menu/keep-open" summary="A zoom menu.
++ <Example name="dropdown-menu/keep-open" summary="An area to right-click, which opens a zoom menu.
+- <Example name="dropdown-menu/footer" summary="A label menu
++ <Example name="dropdown-menu/footer" summary="An issue in a box. A right-click on it opens a label menu
+
+@ suggestion-menu
+- Put the dialog beside the menu, and open it in `onSelect`:
+~
+- In Radix and shadcn/ui, send focus back with `onCloseAutoFocus` on the content.
++ Open the dialog in `onSelect`. Two things matter:
++ 
++ - **A dialog inside the menu goes away with it.** Render it next to `Root`, with its own `open` state.
++ - **Send focus back to your text field when the dialog closes**, so people can go on writing. Base UI's `Dialog` has `finalFocus` for that. In Radix and shadcn/ui it's `onCloseAutoFocus` on the content.
+- Set `closeOnClick` to `false` for something people do several times. Open this menu and press <kbd>Enter</kbd> on Zoom in a few times:
+~
+- The first two items have the prop, and the last one doesn't:
++ Set `closeOnClick` to `false` for something people do several times:
+- <Example name="dropdown-menu/footer" summary="A label menu with a search field, five checkboxes, and a footer with the buttons Clear and Edit labels.
++ <Example name="dropdown-menu/footer" summary="A comment field. An “@” in it opens a list of four people, and a footer with the button Invite someone.
+-  To do both, use [`closeAll`](/docs/menus/your-own-parts#build-your-own-part). <kbd>Tab</kbd> [goes to the buttons](/docs/menus/keyboard#reach-the-buttons-around-the-items), but not in a Suggestion Menu. Select and Combobox have no header or footer.
++  <kbd>Tab</kbd> doesn't reach it, so keep to buttons that people can also find elsewhere.

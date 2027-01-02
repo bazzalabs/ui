@@ -28,8 +28,8 @@ export function SectionHeading({
         className={cn(
           'max-w-[19em] font-normal',
           sub
-            ? 'text-[clamp(1.5rem,2.1vw,2rem)] leading-[1.18] tracking-[-0.03em]'
-            : 'text-[clamp(1.875rem,3.1vw,3rem)] leading-[1.08] tracking-[-0.04em]',
+            ? 'text-[clamp(1.5rem,2.1vw,2rem)] leading-[1.18] tracking-[-0.02em]'
+            : 'text-[clamp(1.875rem,3.1vw,3rem)] leading-[1.08] tracking-[-0.025em]',
         )}
       >
         <Named name={name} title={text} />

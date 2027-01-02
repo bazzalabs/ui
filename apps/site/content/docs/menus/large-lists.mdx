@@ -1,8 +1,8 @@
 ---
 title: Large lists
-summary: Keep a menu fast when it has thousands of rows.
+summary: Keep a menu fast with thousands of items.
 kind: guide
-menus: [dropdown-menu, context-menu, suggestion-menu, select, combobox]
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu]
 covers:
   - Root.virtualized
   - Root.onHighlightChange
@@ -41,39 +41,45 @@ covers:
   - ContextMenu.CheckboxGroupValue.value
   - ContextMenu.CheckboxGroupValue.onValueChange
   - ContextMenu.CheckboxGroupValue.disabled
+  - Select.List.scrollContainerRef
+  - Select.Root.virtualized
+  - Select.Root.onHighlightChange
+  - Combobox.List.scrollContainerRef
+  - Combobox.Root.virtualized
+  - Combobox.Root.onHighlightChange
 ---
 
-A **virtualized** list draws only the rows you can see, and swaps them as you scroll. This menu has 5,000 issues. Hold <kbd>↓</kbd>, press <kbd>End</kbd>, or search for a number:
+A **virtualized** list draws only the items you can see, and swaps them as you scroll. This menu has 5,000 issues. Hold <kbd>↓</kbd>, press <kbd>End</kbd>, or search for a number:
 
 <Example name="dropdown-menu/large-list" summary="A menu with a search field and 5,000 issues, of which about ten are on the page at a time." />
 
-A few hundred rows are fine without this. From about a thousand, there's a pause as the menu opens. That's the time to read on.
+A few hundred items are fine without this. From about a thousand, there's a pause as the menu opens. That's the time to read on.
 
 Command Menu can't do it. Show the best matches there, and leave out the rest.
 
-## Turn it on
+## Virtualize the list
 
 <Styled>
-Give the rows to `Surface` as `content`, and set `virtualized` on `List`, as in the example. This takes rows you [define in an array](/docs/menus/data-first). Rows written as elements are all drawn.
+Give the items to `Surface` as `content`, and set `virtualized` on `List`, as in the example. This takes items you [define in an array](/docs/menus/items-from-data). Items written as elements are all drawn.
 
-`estimateSize` is the height of a row before it's measured, `36` pixels to begin with. Set it if yours are much taller, or the scrollbar moves in jumps. `overscan` is how many rows to draw beyond the edges, `5` to begin with.
+`estimateSize` is the height of an item before it's measured, `36` pixels to begin with. Set it if yours are much taller, or the scrollbar moves in jumps. `overscan` is how many items to draw beyond the edges, `5` to begin with.
 
-Dropdown Menu and Context Menu have these props. In the other menus, do it yourself.
+Dropdown Menu and Context Menu have these props. In the other menus, [use your own virtualizer](#use-your-own-virtualizer).
 </Styled>
 
 <Unstyled>
-The example has a `VirtualList`, a file of about 200 lines that you can copy from its code. It takes the rows you give `Surface` as `content`, groups and labels included. See [Data-first menus](/docs/menus/data-first) for how to define them.
+The example has a `VirtualList`, a file of about 200 lines that you can copy from its code. It takes the items you give `Surface` as `content`, groups and labels included. [Items from data](/docs/menus/items-from-data) covers how to define them.
 
-For a plain list, the short version below does.
+For a plain list, the shorter version in the next section does.
 </Unstyled>
 
-## Do it yourself
+## Use your own virtualizer
 
-You need a library that works out which rows to draw, such as [TanStack Virtual](https://tanstack.com/virtual). The menu needs to know three things:
+You need a library that works out which items to draw, such as [TanStack Virtual](https://tanstack.com/virtual). The menu needs to know three things:
 
-- `virtualized` on `Root` says that most rows won't be on the page.
-- `items` has every row that can be reached, with at least a `value`. The arrow keys go by this list, so search it yourself and pass what's left.
-- `onHighlightChange` tells you which row to scroll to.
+- `virtualized` on `Root` says that most items won't be on the page.
+- `items` has every item that can be reached, with at least a `value`. The arrow keys go by this list, so search it yourself and pass what's left.
+- `onHighlightChange` tells you which item to scroll to.
 
 This is a whole menu:
 
@@ -92,6 +98,7 @@ export function LinkIssueMenu({ issues }: { issues: { value: string }[] }) {
     count: items.length,
     getScrollElement: () => list,
     estimateSize: () => 32,
+    useFlushSync: false,
   })
 
   return (
@@ -144,9 +151,11 @@ export function LinkIssueMenu({ issues }: { issues: { value: string }[] }) {
 
 Scroll only for the keyboard. If you do it for the pointer too, the list moves away from under it.
 
+Without `useFlushSync: false`, React logs a warning as the arrow keys scroll the list.
+
 The list in this sample scrolls by itself. If something around it does, give that element's ref to `scrollContainerRef` on `List`.
 
-## In the other menus
+## Virtualize the other menus
 
 Context Menu and Suggestion Menu work the same way. So does a `Submenu`, which takes the three props itself.
 
@@ -162,9 +171,9 @@ Select and Combobox call the list `virtualItems`, because `items` already holds 
 </Select.Root>
 ```
 
-## Keep groups together
+## Group virtualized items
 
-A virtualized list can't wrap rows in a `Group`, as most of the group isn't there. Wrap each row in a `GroupValue` instead, with the same `groupId`:
+A virtualized list can't wrap items in a `Group`, as most of the group isn't there. Wrap each item in a `GroupValue` instead, with the same `groupId`:
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.GroupValue groupId="done" label="Done">
@@ -172,6 +181,6 @@ A virtualized list can't wrap rows in a `Group`, as most of the group isn't ther
 </DropdownMenu.GroupValue>
 ```
 
-`label` is what a screen reader calls the group. `positional` says whether the row is the first or the last of it, which the menu can't tell from the rows it has.
+`label` is what a screen reader calls the group. `positional` says whether the item is the first or the last of it, which the menu can't tell from the items it has.
 
-`CheckboxGroupValue` and `RadioGroupValue` do the same for rows that share a value. They take the `value`, `onValueChange` and `disabled` of the group. A `CheckboxGroupValue` needs the same `groupId` on each row too.
+`CheckboxGroupValue` and `RadioGroupValue` do the same for items that share a value. They take the `value`, `onValueChange` and `disabled` of the group. A `CheckboxGroupValue` needs the same `groupId` on each item too.

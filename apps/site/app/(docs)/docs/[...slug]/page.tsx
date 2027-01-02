@@ -1,12 +1,17 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LookSwitch } from '@/components/look-switch'
-import { PageBar, PageTurn } from '@/components/page-frame'
+import { FollowMenu, MenuSwitch } from '@/components/menu-switch'
+import { DocTabs, PageBar, PageTurn } from '@/components/page-frame'
 import { pageParts } from '@/components/page-parts'
-import { Toc } from '@/components/toc'
+import { OnThisPage } from '@/components/toc'
 import { Toaster } from '@/components/ui/sonner'
+import { chosenMenu } from '@/lib/asked-menu'
+import { contentOf } from '@/lib/content'
+import { tellGuide } from '@/lib/guides'
+import { menus } from '@/lib/menus'
 import { pageMetadata } from '@/lib/page-metadata'
-import { findPage, isWritten, pageParams } from '@/lib/source'
+import { allPages, findPage, isWritten } from '@/lib/source'
 
 type Props = PageProps<'/docs/[...slug]'>
 
@@ -14,32 +19,46 @@ export const dynamicParams = false
 
 /** The pages of the reference have a route of their own. */
 export const generateStaticParams = () =>
-  pageParams().filter(({ slug }) => slug[0] !== 'reference')
+  allPages.filter(isWritten).map(({ name }) => ({ slug: name.split('/') }))
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const page = findPage((await params).slug)
-  if (!page) notFound()
-  return pageMetadata(page)
+async function open({ params }: Props) {
+  return findPage((await params).slug) ?? notFound()
 }
 
-export default async function DocsPage({ params }: Props) {
-  const page = findPage((await params).slug)
-  if (!page || !isWritten(page)) notFound()
-  const { content } = page
-  const { body: Body, toc } = await content.load()
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  return pageMetadata(await open(props))
+}
+
+export default async function DocsPage(props: Props) {
+  const page = await open(props)
+  const chosen = await chosenMenu()
+  const { body: Body, toc } = await contentOf(page, chosen)
+  const guide = tellGuide(page.name, chosen)
+  const own = menus.find((menu) => menu === page.name)
   return (
     <>
-      <PageBar page={page}>
+      <PageBar page={page} menu={guide && chosen}>
+        {guide && (
+          <MenuSwitch
+            shown={guide.menu}
+            offered={guide.offered}
+            chosen={chosen}
+          />
+        )}
         <LookSwitch />
       </PageBar>
+      {own && <FollowMenu menu={own} />}
+      <OnThisPage items={toc} />
       <div className="page-columns">
         <article>
-          <h1 className="page-title">{content.title}</h1>
-          <p className="page-summary">{content.summary}</p>
+          <h1 className="page-title">{page.content.title}</h1>
+          <p className="page-summary">
+            {guide?.summary ?? page.content.summary}
+          </p>
+          <DocTabs page={page} />
           <Body components={pageParts} />
           <PageTurn page={page} />
         </article>
-        {toc.length > 0 && <Toc items={toc} />}
       </div>
       {/* Examples say what they did in a toast. */}
       <div className="preview">

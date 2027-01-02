@@ -1,0 +1,357 @@
+---
+title: Styling
+summary: Change how a menu looks, how big it is and how it moves.
+kind: guide
+menus: [dropdown-menu, context-menu, command-menu, suggestion-menu, select, combobox]
+covers:
+  - ScrollUpArrow
+  - ScrollUpArrow.keepMounted
+  - ScrollUpArrow.scrollSpeed
+  - ScrollDownArrow
+  - ScrollDownArrow.keepMounted
+  - ScrollDownArrow.scrollSpeed
+  - Backdrop
+  - Icon
+  - Backdrop.showOn
+  - List.measureRowWidth
+  - List.maxRowWidth
+  - List.remeasureDependencies
+---
+
+Every part of a menu is one element, and takes a `className` and a `style`. What people do with the menu shows up on those elements as data attributes, so CSS can follow along. Highlight Delete in this menu:
+
+<Example name="dropdown-menu/danger-row" summary="A menu with Archive and Delete. Delete is red, and white on red while it's highlighted." />
+
+## Change every menu, or one
+
+<Styled>
+The file that installed with the menu is yours. A change in `components/ui/dropdown-menu-preview.tsx` shows in every Dropdown Menu of your app, so that's where your own colours and sizes belong.
+
+For one menu, put classes on its parts. They win over the ones in the file:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Item className="text-red-600">Delete</DropdownMenu.Item>
+```
+
+**The background of a highlighted item is on its `::before`**, a little smaller than the item. Colour it with `data-highlighted:before:bg-red-600`.
+</Styled>
+
+<Unstyled>
+The parts come without any CSS, apart from where the popup goes. Write a small component around each part you style, and use those in your app:
+
+```tsx title="src/ui/menu-item.tsx"
+import { DropdownMenu } from '@bazza-ui/react/dropdown-menu'
+import type { ComponentProps } from 'react'
+import styles from './menu.module.css'
+
+export function MenuItem(props: ComponentProps<typeof DropdownMenu.Item>) {
+  return <DropdownMenu.Item {...props} className={styles.item} />
+}
+```
+
+A part has no `z-index` and no outline of its own either. A menu that opens behind a sticky header needs a `z-index` on its `Positioner`.
+</Unstyled>
+
+## Style a state
+
+An attribute is there while the state lasts, and gone after. These are the ones you'll use most:
+
+| Attribute | On | While |
+| --- | --- | --- |
+| `data-highlighted` | Every item | The pointer or the arrow keys are on it |
+| `data-disabled` | Every item | It can't be picked |
+| `data-checked`, `data-unchecked` | `CheckboxItem`, `RadioItem` and their indicators | It's on or off |
+| `data-selected` | `Item` in Select and Combobox, and its `ItemIndicator` | It's the picked value |
+| `data-popup-open` | `Trigger`, `SubmenuTrigger` | What it opens is open |
+| `data-side`, `data-align` | `Popup`, `Positioner`, `Arrow` | The menu is on that side |
+| `data-starting-style`, `data-ending-style` | `Popup`, `Backdrop` | The menu is opening or closing |
+
+In Tailwind they're variants, such as `data-highlighted:bg-accent`. In CSS they're selectors:
+
+```css title="src/menu.module.css"
+.item[data-highlighted] {
+  background: #e5e5e5;
+}
+
+.item[data-disabled] {
+  opacity: 0.5;
+}
+```
+
+Use `data-highlighted` instead of `:hover`. The arrow keys don't move the pointer, so `:hover` misses them.
+
+The [API reference](/docs/reference/dropdown-menu) has every attribute of each part.
+
+## Set a class or style from the state
+
+`className` and `style` can also be a function. It gets the state of the part:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Item
+  style={({ highlighted }) => ({ fontWeight: highlighted ? 600 : 400 })}
+>
+  Archive
+</DropdownMenu.Item>
+```
+
+<Styled>
+**Most parts of the styled Dropdown Menu, Command Menu and Select ignore a `className` function**, without an error. Use an attribute there. A `style` function works in all six.
+
+The styled `List` has no `render`, except in Select and Combobox.
+</Styled>
+
+## Use the menu's CSS variables
+
+The menu measures the room it has, and tells you in CSS variables:
+
+| Variable | On | What it holds |
+| --- | --- | --- |
+| `--anchor-width`, `--anchor-height` | `Positioner` and all in it | The size of the button or field |
+| `--available-width`, `--available-height` | `Positioner` and all in it | The room between it and the edge of the screen |
+| `--transform-origin` | `Positioner` and all in it | The point a scale should grow from |
+| `--row-width` | `Popup` and all in it | The widest item there has been |
+| `--tree-depth` | `TreeItem`, `TreeConnector` | How deep the item is in a [tree](/docs/menus/trees) |
+
+This makes a menu at least as wide as its button:
+
+```css title="src/menu.module.css"
+.popup {
+  min-width: var(--anchor-width);
+}
+```
+
+`--row-width` is there because a search hides items. Without it, the menu would get narrower as you type.
+
+Command Menu is a dialog in the middle of the screen, so it has no `Positioner` and only `--row-width`.
+
+## Target a part by its name
+
+Each part carries its own name as an attribute. It helps when you can't reach the element with a class, as in a menu someone else wrote:
+
+```css title="src/app.css"
+[bazzaui-dropdown-menu-group-label] {
+  text-transform: uppercase;
+}
+```
+
+The name is `bazzaui-`, then the menu, then the part.
+
+## Style the items
+
+This menu has items of two lines, and slides down as it opens:
+
+<Example name="dropdown-menu/role-menu" summary="A menu to pick a role. Each item has a name with a line under it that says what the role can do." />
+
+`Item`, `CheckboxItem`, `SubmenuTrigger` and the other kinds can share one rule:
+
+```css title="src/menu.module.css"
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.item[data-highlighted] {
+  background: #e5e5e5;
+}
+```
+
+Leave transitions off the highlight. Someone holding <kbd>↓</kbd> goes through thirty items a second, and a colour that fades is always a few items behind.
+
+**Don't put a gap between items with `margin` or `gap`.** The pointer falls into it, and the highlight stops there. Use padding, and draw the highlight a little smaller than the item:
+
+```css title="src/menu.module.css"
+.item {
+  position: relative;
+  z-index: 0;
+}
+
+.item::before {
+  content: "";
+  position: absolute;
+  inset: 1px 4px;
+  z-index: -1;
+  border-radius: 6px;
+}
+
+.item[data-highlighted]::before {
+  background: #e5e5e5;
+}
+```
+
+<Styled>
+The styled items work that way already.
+</Styled>
+
+## Add a chevron to the button
+
+A chevron tells people that a button opens something. Put yours in an `Icon`, in the `Trigger`:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Trigger>
+  Issue actions
+  <DropdownMenu.Icon className="chevron">⌄</DropdownMenu.Icon>
+</DropdownMenu.Trigger>
+```
+
+It has `data-popup-open` while the menu is open, so you can turn it over:
+
+```css title="src/app.css"
+.chevron[data-popup-open] {
+  rotate: 180deg;
+}
+```
+
+In a [Combobox](/docs/combobox), a click on it opens the list.
+
+## Set the width and height
+
+<Styled>
+The list is as wide as its widest item, from 200 to 500 pixels. It's up to 342 pixels high, or 320 in a Suggestion Menu. In a Command Menu it's 420, or 60% of the window if that's less.
+
+Three props on `List` are the styled file's own:
+
+- `maxHeight` changes the height, as a number of pixels or a CSS length. With [`virtualized`](/docs/menus/large-lists), only pixels work.
+- `withScrollFade` set to `false` takes off the fade at the ends of a long list.
+- `viewportRef` gives you the element that scrolls, which is around the `List`. A `virtualized` list doesn't fill it in.
+
+For another width, put a class on `List`, such as `w-80`.
+</Styled>
+
+<Unstyled>
+A list has no height of its own, so a long one runs off the screen. Limit it, and let it scroll:
+
+```css title="src/menu.module.css"
+.list {
+  width: max(var(--row-width, 0px), 200px);
+  max-height: min(340px, var(--available-height));
+  overflow-y: auto;
+}
+```
+</Unstyled>
+
+The menu measures its widest item and sets `--row-width`. Two props on `List` change that:
+
+- `maxRowWidth` is the most it will say, in pixels. An item with a very long title then doesn't stretch the menu.
+- `measureRowWidth` set to `false` turns measuring off, for a list with a fixed width.
+
+An item with a `value` is measured once. If its text can get longer while the menu is open, list what changes it in `remeasureDependencies`:
+
+```tsx title="src/view-menu.tsx"
+<DropdownMenu.List remeasureDependencies={[view]}>
+  <DropdownMenu.Item value="view">Showing {view}</DropdownMenu.Item>
+</DropdownMenu.List>
+```
+
+## Animate opening and closing
+
+`Popup` has `data-starting-style` for the first frame of opening, and `data-ending-style` while it closes. Say what the menu looks like then, and add a transition:
+
+```css title="src/menu.module.css"
+.popup {
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 120ms ease-out,
+    scale 120ms ease-out;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.96;
+}
+```
+
+The menu stays on the page until the transition is over. `--transform-origin` makes it grow from its button. Command Menu has no button, so leave that line out there.
+
+People open menus all day, so keep it under 200 milliseconds. Take the movement out for those who asked their computer for less of it:
+
+```css title="src/menu.module.css"
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    transition: opacity 120ms ease-out;
+    scale: 1 !important;
+  }
+}
+```
+
+Submenus open and close as the highlight moves along the items. An animation there feels slow, so leave them out with `.popup:not([data-submenu])`.
+
+## Add scroll arrows
+
+`ScrollUpArrow` and `ScrollDownArrow` show that there are more items, and scroll while the pointer rests on them. All menus have them but Command Menu.
+
+<Styled>
+**They don't show up in the styled menus.** They watch the `List`, and in the styled ones an element around it scrolls. Use the fade that's there already.
+</Styled>
+
+Put them beside a `List` that scrolls, in the `Surface`, with an icon in each:
+
+```tsx title="src/sprint-menu.tsx"
+import { DropdownMenu } from '@bazza-ui/react/dropdown-menu'
+import { ChevronDownIcon } from 'lucide-react'
+
+export function SprintSurface() {
+  return (
+    <DropdownMenu.Surface>
+      <DropdownMenu.List className="list">…</DropdownMenu.List>
+      <DropdownMenu.ScrollDownArrow className="scroll-arrow">
+        <ChevronDownIcon size={16} />
+      </DropdownMenu.ScrollDownArrow>
+    </DropdownMenu.Surface>
+  )
+}
+```
+
+They come without a look or a place. Lay them over the first and the last item, or the list will jump as they come and go. Here, `0` is the edge of the popup:
+
+```css title="src/app.css"
+.scroll-arrow {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  background: white;
+}
+```
+
+With a search field on top, the upper arrow would cover it. Wrap the `List` and the arrows in a `<div>` with `position: relative`.
+
+An arrow is gone when there's nothing more that way. To fade it out instead, set `keepMounted` and use `data-visible="false"` in your CSS. `scrollSpeed` is in pixels a frame, and starts at `10`.
+
+They're for a mouse. Someone who opens the menu by touch doesn't get them.
+
+## Add a backdrop
+
+`Backdrop` is an empty element that's there while a menu is open. Put it in the `Portal`, before the `Positioner`:
+
+```tsx title="src/issue-menu.tsx"
+<DropdownMenu.Portal>
+  <DropdownMenu.Backdrop className="backdrop" />
+  <DropdownMenu.Positioner>…</DropdownMenu.Positioner>
+</DropdownMenu.Portal>
+```
+
+Then say how it looks, and how it comes and goes:
+
+```css title="src/app.css"
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 20%);
+  transition: opacity 120ms ease-out;
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+```
+
+Clicks go through it, so it's only for the eye. What stops them is [`modal`](/docs/menus/opening-and-closing#scroll-and-click-the-page-behind-it), which most menus are from the start.
+
+A submenu can have a `Backdrop` of its own. It shows once someone is in the submenu. Set `showOn` to `"open"` to show it as soon as the submenu opens.
+
+The styled Command Menu has a `Backdrop` already, without a colour: give it one with `className`. In a Command Menu, a click on it closes the menu. Suggestion Menu has none.

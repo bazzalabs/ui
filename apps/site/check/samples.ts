@@ -23,6 +23,7 @@ interface Sample {
   /** `title="src/sort-menu.tsx"`. */
   readonly file: string
   readonly code: string
+  readonly only?: Look
 }
 
 /** The files a page's reader has at one point: a new version starts when the page shows a file again. */
@@ -58,13 +59,20 @@ const DATA = 'src/data.ts'
 const given: ReadonlyMap<string, string> = new Map([
   [
     DATA,
-    `export { issues, statuses, priorities, people, labels, film } from '${MADE_UP}/scope'
+    `export { issues, statuses, priorities, people, labels } from '${MADE_UP}/scope'
 export type * from '${MADE_UP}/scope'`,
   ],
   ['src/filter-bar.tsx', `export { FilterBar } from '${MADE_UP}/scope'`],
   ['src/read-filters.ts', `export { readFilters } from '${MADE_UP}/scope'`],
   ['src/issue-columns.ts', `export { issueColumns } from '${MADE_UP}/scope'`],
 ])
+
+/** What a sample says in the unstyled look. The bar of Filters is a file the reader copies from an example. */
+const inUnstyled = (code: string) =>
+  toUnstyled(code).replaceAll(
+    "'@/components/ui/filter'",
+    "'@/registry/examples/unstyled/filters/filter'",
+  )
 
 /** What else a part may use without its import, since that's in its file, which the page may not show. */
 const imports: readonly (readonly [name: string, from: string])[] = [
@@ -90,7 +98,8 @@ const uses = (code: string, name: string) =>
 
 /**
  * Prepares the TypeScript samples of every page to be compiled against the
- * packages in this repo, once with styled menus and once with unstyled ones.
+ * packages in this repo, once with the styled menus and filter bar and once with
+ * the unstyled ones. What's in `<Styled>` or `<Unstyled>` is only for that one.
  *
  * - A sample with an `import` is a file. The files a page names import each
  *   other. Shown again, a file replaces the earlier one for what comes after.
@@ -109,14 +118,18 @@ export function prepareSamples(
     ],
   ])
   const made: (Made & { readonly look: Look })[] = []
-  for (const [page, blocks] of pages)
-    for (const [index, version] of versionsOf(
-      samplesOf(page, blocks),
-    ).entries())
-      add(`${page}/${index}`, version)
+  for (const [page, blocks] of pages) {
+    const samples = samplesOf(page, blocks)
+    for (const look of looks)
+      for (const [index, version] of versionsOf(
+        samples.filter(({ only = look }) => only === look),
+      ).entries())
+        add(look, `${look}/${page}/${index}`, version)
+  }
   return { files, read }
 
-  function add(folder: string, { files: shown, stale, parts }: Version) {
+  function add(look: Look, folder: string, version: Version) {
+    const { files: shown, stale, parts } = version
     const all = [
       ...[...shown.values()].map(
         (sample): Made => ({
@@ -129,17 +142,22 @@ export function prepareSamples(
         joinParts(file, shown.get(file)?.code ?? '', samples),
       ),
     ]
-    const sameUnstyled = all.every(({ text }) => toUnstyled(text) === text)
-    for (const look of looks) {
-      if (look === 'unstyled' && sameUnstyled) continue
-      for (const [name, text] of given)
-        files.set(`${look}/${folder}/${name}`, text)
-      for (const file of all) {
-        const name = `${look}/${folder}/${file.name}`
-        const text = look === 'styled' ? file.text : toUnstyled(file.text)
-        files.set(name, text)
-        made.push({ name, text, samples: file.samples, look })
-      }
+    // It was compiled for the styled look already.
+    if (
+      look === 'unstyled' &&
+      all.every(
+        ({ text, samples }) =>
+          inUnstyled(text) === text &&
+          !samples.some(({ sample }) => sample.only),
+      )
+    )
+      return
+    for (const [name, text] of given) files.set(`${folder}/${name}`, text)
+    for (const file of all) {
+      const name = `${folder}/${file.name}`
+      const text = look === 'styled' ? file.text : inUnstyled(file.text)
+      files.set(name, text)
+      made.push({ name, text, samples: file.samples, look })
     }
   }
 
@@ -206,10 +224,10 @@ const reasonOf = ({
 }
 
 const samplesOf = (page: string, blocks: readonly CodeBlock[]): Sample[] =>
-  blocks.flatMap(({ lang, meta, line, value }) => {
+  blocks.flatMap(({ lang, meta, line, value, only }) => {
     const file = /\btitle="([^"]+)"/.exec(meta)?.[1]
     return /^tsx?$/.test(lang) && file && !/\bfragment\b/.test(meta)
-      ? [{ page, line, file, code: value }]
+      ? [{ page, line, file, code: value, only }]
       : []
   })
 

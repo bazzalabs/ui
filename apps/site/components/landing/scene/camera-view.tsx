@@ -74,12 +74,14 @@ export function CameraView({
 
   const {
     target,
-    at: [x, y],
+    at,
+    atSmall = at,
     rotate: [rotateX, rotateY, rotateZ],
     scale,
     focus,
     light = '28% 12%',
   } = camera
+  const [x, y] = fit === minScale ? atSmall : at
   const transition = still ? 'none' : undefined
 
   return (
@@ -90,7 +92,7 @@ export function CameraView({
       className="absolute inset-0 select-none overflow-hidden"
       style={{
         clipPath: 'inset(0 0 1px)',
-        background: `radial-gradient(120% 110% at ${light}, var(--shot-a), var(--shot-b))`,
+        background: `linear-gradient(transparent var(--floor-leaves), var(--tile) 97%), radial-gradient(120% 110% at ${light}, var(--shot-a), var(--shot-b))`,
       }}
     >
       <div

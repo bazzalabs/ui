@@ -9,7 +9,7 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import { parse as parseYaml, type YAMLParseError } from 'yaml'
-import { menus } from '../lib/menus'
+import { type Look, menus } from '../lib/menus'
 import { type PageMeta, pageComponents, pageMeta } from '../lib/page-format'
 import {
   fillerPhrases,
@@ -41,6 +41,8 @@ export interface CodeBlock extends At {
   readonly lang: string
   readonly meta: string
   readonly value: string
+  /** The look it's for, when it's inside `<Styled>` or `<Unstyled>`. */
+  readonly only?: Look
 }
 
 export interface CheckedPage {
@@ -55,6 +57,11 @@ export interface CheckedPage {
   readonly blocks: readonly CodeBlock[]
   /** Everything it writes as code, in blocks and in sentences. */
   readonly code: string
+}
+
+const lookOf: Partial<Record<string, Look>> = {
+  Styled: 'styled',
+  Unstyled: 'unstyled',
 }
 
 type Report = (line: number, rule: string, message: string) => void
@@ -134,7 +141,11 @@ export function checkPage(source: string): CheckedPage {
   const links: { line: number; url: string }[] = []
   const blocks: CodeBlock[] = []
   const inline: string[] = []
+  const lookParts: { look: Look; end: number }[] = []
   visit(tree, (node) => {
+    const look =
+      node.type === 'mdxJsxFlowElement' && node.name && lookOf[node.name]
+    if (look) lookParts.push({ look, end: node.position?.end.line ?? 0 })
     if (node.type === 'link' || node.type === 'definition')
       links.push({ line: lineOf(node), url: node.url })
     if (node.type === 'inlineCode') inline.push(node.value)
@@ -144,6 +155,8 @@ export function checkPage(source: string): CheckedPage {
         meta: node.meta ?? '',
         line: lineOf(node),
         value: node.value,
+        // They come in the order of the page, and aren't in each other.
+        only: lookParts.findLast(({ end }) => lineOf(node) < end)?.look,
       })
   })
 
@@ -200,7 +213,10 @@ export function checkPage(source: string): CheckedPage {
 function checkHeadings(tree: Root, meta: PageMeta | undefined, report: Report) {
   const anchors = new Set<string>()
   visit(tree, 'heading', (heading: Heading, _, parent) => {
-    const anchor = slug(textOf(heading))
+    // A page put together from others says some of its addresses itself.
+    const [, words = '', id] =
+      /^(.*?)(?: \[#([\w-]+)\])?$/.exec(textOf(heading)) ?? []
+    const anchor = id ?? slug(words)
     if (anchors.has(anchor))
       report(
         lineOf(heading),

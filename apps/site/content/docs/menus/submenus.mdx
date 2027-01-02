@@ -1,6 +1,6 @@
 ---
 title: Submenus
-summary: Open a second menu from a row, and set when it opens and closes.
+summary: Open a second menu beside an item.
 kind: guide
 menus: [dropdown-menu, context-menu]
 covers:
@@ -25,15 +25,15 @@ covers:
   - SubmenuTriggerIndicator
 ---
 
-A **submenu** is a menu that opens beside a row of another one. Move the pointer to Assign to, or press <kbd>→</kbd> on it, and pick a person:
+A **submenu** is a menu that opens beside an item of another one. Move the pointer to Assign to, or press <kbd>→</kbd> on it, and pick a person:
 
-<Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio rows." />
+<Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio items." />
 
-Dropdown Menu and Context Menu have submenus. Command Menu has [subpages](/docs/menus/subpages) instead, which also suit a phone better. A submenu needs room beside its menu, and on a narrow screen it covers the row it came from. The other three have neither.
+Dropdown Menu and Context Menu have submenus. Command Menu has [subpages](/docs/menus/subpages) instead, which also suit a phone better. A submenu needs room beside its menu, and on a narrow screen it covers the item it came from. The other three menus have neither.
 
 ## Add a submenu
 
-Wrap the row and its menu in `Submenu`. `SubmenuTrigger` is the row. What follows is a menu like any other, from `Portal` down:
+Wrap the item and its menu in `Submenu`. `SubmenuTrigger` is the item. What follows is a menu like any other, from `Portal` down:
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.Submenu>
@@ -56,14 +56,14 @@ Wrap the row and its menu in `Submenu`. `SubmenuTrigger` is the row. What follow
 </DropdownMenu.Submenu>
 ```
 
-Picking a row closes the whole menu. A submenu can hold another submenu, though people lose their way after two.
+Picking an item closes the whole menu. A submenu can hold another submenu, though people lose their way after two.
 
 <Styled>
 The styled `SubmenuTrigger` draws the small arrow at its end.
 </Styled>
 
 <Unstyled>
-Put an icon in a `SubmenuTriggerIndicator` at the end of the row, to show that it opens something:
+Put an icon in a `SubmenuTriggerIndicator` at the end of the item, to show that it opens something:
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.SubmenuTrigger>
@@ -73,17 +73,17 @@ Put an icon in a `SubmenuTriggerIndicator` at the end of the row, to show that i
 ```
 </Unstyled>
 
-`SubmenuTrigger` takes the `value`, `keywords`, `disabled` and `forceMount` of an [item](/docs/menus/items), and an `id` for its element. It has no `onSelect`: a row that opens a submenu does nothing else.
+`SubmenuTrigger` takes `value`, `keywords`, `disabled` and `forceMount` like an `Item`, and an `id` for its element. It has no `onSelect`: an item that opens a submenu does nothing else.
 
 ## Search in a submenu
 
-Each submenu has a search of its own. Put an [`Input`](/docs/menus/search) in its `Surface`, as Assign to has above.
+Each submenu has a search of its own. Put an [`Input`](/docs/menus/search#add-a-search-field) in its `Surface`, as Assign to has above.
 
-A search in the first menu finds the row “Assign to”, but not the people behind it. For that, use [deep search](/docs/menus/deep-search).
+A search in the first menu finds the item “Assign to”, but not the people behind it. For that, use [deep search](/docs/menus/deep-search).
 
-## Set when it opens
+## Change when a submenu opens
 
-A submenu opens as soon as the pointer reaches its row, and 150 ms after the arrow keys do. Use `delay` to change either, in milliseconds:
+It opens as soon as the pointer reaches its item, and 150 ms after the arrow keys do. Use `delay` to change either, in milliseconds:
 
 ```tsx title="src/issue-menu.tsx"
 <DropdownMenu.SubmenuTrigger delay={{ pointer: 100, keyboard: 300 }}>
@@ -93,11 +93,11 @@ A submenu opens as soon as the pointer reaches its row, and 150 ms after the arr
 
 With `openOnHighlight={false}`, it waits for a click or <kbd>→</kbd>. <kbd>Enter</kbd> doesn't open a submenu.
 
-## Set when it closes
+## Change when a submenu closes
 
-The pointer can cut the corner on its way into the submenu. The menu sees where it's headed, and keeps the submenu open while it crosses other rows.
+The pointer can cut the corner on its way into the submenu. The menu sees where it's headed, and keeps the submenu open while it crosses other items.
 
-A submenu closes when the pointer goes elsewhere. `closeDelay` makes it wait, and `closeOnPointerLeave={false}` keeps it open until another row is highlighted.
+A submenu closes when the pointer goes elsewhere. `closeDelay` makes it wait, and `closeOnPointerLeave={false}` keeps it open until another item is highlighted.
 
 <kbd>Esc</kbd> closes everything. To close only the submenu, set `closeRootOnEsc` to `false` on it:
 
@@ -107,8 +107,8 @@ A submenu closes when the pointer goes elsewhere. `closeDelay` makes it wait, an
 </DropdownMenu.Submenu>
 ```
 
-## Control it yourself
+## Control a submenu
 
 `Submenu` takes `open`, `onOpenChange`, `defaultOpen`, `onOpenChangeComplete`, `disabled` and `actionsRef`. They work as they do on the menu itself: see [Opening and closing](/docs/menus/opening-and-closing).
 
-It's never modal on its own, and only its `SubmenuTrigger` opens it. A submenu opens to the right of its row. [Placement](/docs/menus/placement#place-a-submenu) says how to change that.
+It's never modal on its own, and only its `SubmenuTrigger` opens it. A submenu opens to the right of its item. [Placement](/docs/menus/placement#place-a-submenu) says how to change that.

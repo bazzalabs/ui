@@ -4,10 +4,12 @@ import type { Branch } from '@/lib/anatomy'
 import {
   findable,
   type List,
+  namesIn,
   type Row,
   rowId,
   type Section,
   sectionId,
+  tokens,
 } from '@/lib/reference'
 import {
   alsoIn,
@@ -314,10 +316,6 @@ function Opening({ row, id, links }: { row: Row; id: string; links: Links }) {
     </div>
   )
 }
-
-/** Names, and what looks like one and isn't: a comment or a value in quotes. */
-const tokens = /\/\/.*|'[^'\n]*'|[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g
-const namesIn = (type: string) => new Set(type.match(tokens))
 
 /** A type, with a link on each name that has a place of its own. */
 function TypeText({

@@ -100,7 +100,7 @@ export const entries: readonly EntryPage[] = [
   {
     name: 'loaders',
     title: 'Loaders',
-    summary: 'The functions that fetch rows for a menu.',
+    summary: 'The functions that fetch items for a menu.',
     imports: ['@bazza-ui/react/loaders'],
   },
   {
@@ -112,20 +112,20 @@ export const entries: readonly EntryPage[] = [
   },
   {
     name: 'video-player',
-    title: 'Video Player',
+    title: 'Parts and hooks',
     summary: 'Every part, prop, hook and type of Video Player.',
     imports: ['@bazza-ui/react/video-player'],
     namespace: 'VideoPlayer',
   },
   {
     name: 'filters',
-    title: 'Filters',
+    title: 'Hook and columns',
     summary: 'The hook, column builder, operators and types behind Filters.',
     imports: ['@bazza-ui/filters'],
   },
   {
     name: 'filters-component',
-    title: 'Filters component',
+    title: 'Filter bar parts',
     summary: 'Every part and prop of the component you install.',
     imports: ['@/components/ui/filter', '@/components/ui/filter/dropdown-menu'],
     namespace: 'Filter',
@@ -152,6 +152,11 @@ export function rowId(section: Section, { title }: List, { name }: Row) {
   const under = title === 'State' || title === 'Returns' ? kebab(title) : []
   return [sectionId(section), under, name].flat().join('.')
 }
+
+/** Names, and what looks like one and isn't: a comment or a value in quotes. */
+export const tokens =
+  /\/\/.*|'[^'\n]*'|[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g
+export const namesIn = (type: string) => new Set(type.match(tokens))
 
 /** What a section or row on the page carries the names in that the search finds it by. */
 export const findable = (...names: readonly string[]) => ({

@@ -35,7 +35,7 @@ const content = DropdownMenu.defineNodes([
   group('Your team', ['Amara Okafor', 'Diego Santos', 'Lena Fischer']),
 ])
 
-function Rows() {
+function Items() {
   const { nodes, renderNode } = DropdownMenu.useDataList()
   return nodes.map(renderNode)
 }
@@ -59,7 +59,7 @@ export default function AssigneeMenu() {
                 placeholder="Find a person..."
               />
               <DropdownMenu.List className={styles.List}>
-                <Rows />
+                <Items />
                 <DropdownMenu.Empty className={styles.Empty}>
                   No matching options.
                 </DropdownMenu.Empty>

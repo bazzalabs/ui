@@ -1,0 +1,234 @@
+@ context-menu
+- Every menu works without a mouse, and you don't have to set anything up. Try these in this one:
++ The menu works without a mouse, and you don't have to set anything up. Right-click this issue, then let go of the mouse:
+- <Example name="dropdown-menu/issue-submenus" summary="A menu
++ <Example name="dropdown-menu/issue-submenus" summary="An issue in a box. A right-click on it opens a menu
+- <kbd>Enter</kbd> and <kbd>Space</kbd> press the button of a Dropdown Menu, Command Menu or Select. The arrow keys don't open these three, and typing on a closed Select doesn't change it.
+
+- A Context Menu opens on
++ The menu opens on
+- Combobox opens as focus reaches its field. If you close it and stay there, <kbd>↓</kbd>, <kbd>↑</kbd> and <kbd>Enter</kbd> open it again. For a Command Menu, set a [`hotkey`](/docs/command-menu).
+
+@ dropdown-menu, context-menu, command-menu
+- ## Keys in some menus
++ ## Keys for parts you add
+
+@ dropdown-menu, context-menu
+- | Key | What it does | Where |
+~
+- In a Suggestion Menu, every key that isn't in the first table stays with the text field, and so does any key pressed with <kbd>Shift</kbd>, <kbd>Alt</kbd> or <kbd>⌘</kbd>.
++ | Key | What it does |
++ | --- | --- |
++ | <kbd>→</kbd>, <kbd>Ctrl</kbd> <kbd>L</kbd> | Open the [submenu](/docs/menus/submenus) of the item |
++ | <kbd>Enter</kbd> | Open the [subpage](/docs/menus/subpages) of the item |
++ | <kbd>←</kbd>, <kbd>Ctrl</kbd> <kbd>H</kbd> | Go back from either |
++ | <kbd>Tab</kbd> | Go to the [buttons around the items](#reach-the-buttons-around-the-items), or leave |
++ | A letter or a digit | Pick the item with that [shortcut](/docs/menus/actions-and-links#add-a-shortcut) |
++ | Any other character | Start a [hidden search](/docs/menus/search#hide-the-search-field-until-someone-types), if you turned that on |
++ | <kbd>Shift</kbd> <kbd>↓</kbd> | Check a [range of items](/docs/menus/checkboxes-and-radios#select-a-range) |
++ | <kbd>Shift</kbd> <kbd>Enter</kbd> | Do the same from the last item you changed to this one |
++ 
++ Two of these can surprise. <kbd>Enter</kbd> opens a subpage and <kbd>→</kbd> a submenu, never the other way round. And <kbd>←</kbd> goes back even with text in the search: [Add a handler](/docs/menus/your-own-parts#add-a-handler) shows how to stop that.
+
+@ dropdown-menu, command-menu, select
+- Every menu works without a mouse,
++ The menu works without a mouse,
+
+@ dropdown-menu
+- <kbd>Enter</kbd> and <kbd>Space</kbd> press the button of a Dropdown Menu, Command Menu or Select. The arrow keys don't open these three, and typing on a closed Select doesn't change it.
+- 
+- A Context Menu opens on <kbd>Shift</kbd> <kbd>F10</kbd> or the menu key, when focus is in its `Trigger`. Give the `Trigger` a `tabIndex` of `0` if nothing in it takes focus. A Mac has neither key, so offer the same actions behind a button too.
+- 
+- Combobox opens as focus reaches its field. If you close it and stay there, <kbd>↓</kbd>, <kbd>↑</kbd> and <kbd>Enter</kbd> open it again. For a Command Menu, set a [`hotkey`](/docs/command-menu).
++ <kbd>Enter</kbd> and <kbd>Space</kbd> press its button. The arrow keys don't open it.
+
+@ command-menu
+- <Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio items." />
++ <Example name="command-menu/subpage" summary="A dialog with Assign to, Duplicate and Archive. Assign to swaps the items for a list of four people, with its own search field and a Back button." />
+- | Key | What it does | Where |
+~
+- In a Suggestion Menu, every key that isn't in the first table stays with the text field, and so does any key pressed with <kbd>Shift</kbd>, <kbd>Alt</kbd> or <kbd>⌘</kbd>.
++ | Key | What it does |
++ | --- | --- |
++ | <kbd>Enter</kbd> | Open the [subpage](/docs/menus/subpages) of the item |
++ | <kbd>←</kbd>, <kbd>Ctrl</kbd> <kbd>H</kbd> | Go back from it |
++ | <kbd>Backspace</kbd> | The same, if the search is empty |
++ | <kbd>Tab</kbd> | Go to the [buttons around the items](#reach-the-buttons-around-the-items). Without any, it does nothing |
++ | A letter or a digit | Pick the item with that [shortcut](/docs/menus/actions-and-links#add-a-shortcut), while the search is empty |
++ | <kbd>Shift</kbd> <kbd>↓</kbd> | Check a [range of items](/docs/menus/checkboxes-and-radios#select-a-range) |
++ | <kbd>Shift</kbd> <kbd>Enter</kbd> | Do the same from the last item you changed to this one |
++ 
++ One of these can surprise. <kbd>←</kbd> goes back even with text in the search: [Add a handler](/docs/menus/your-own-parts#add-a-handler) shows how to stop that.
+- <kbd>Enter</kbd> and <kbd>Space</kbd> press the button of a Dropdown Menu, Command Menu or Select. The arrow keys don't open these three, and typing on a closed Select doesn't change it.
+- 
+- A Context Menu opens on <kbd>Shift</kbd> <kbd>F10</kbd> or the menu key, when focus is in its `Trigger`. Give the `Trigger` a `tabIndex` of `0` if nothing in it takes focus. A Mac has neither key, so offer the same actions behind a button too.
+- 
+- Combobox opens as focus reaches its field. If you close it and stay there, <kbd>↓</kbd>, <kbd>↑</kbd> and <kbd>Enter</kbd> open it again. For a Command Menu, set a [`hotkey`](/docs/command-menu).
++ Set a [`hotkey`](/docs/command-menu#open-it-with-a-hotkey) to open it from anywhere on the page. <kbd>Enter</kbd> and <kbd>Space</kbd> press its button, if it has one.
+
+@ suggestion-menu
+- Every menu works without a mouse, and you don't have to set anything up. Try these in this one:
++ The menu works without a mouse, and you don't have to set anything up. Type “@” here and try these:
+- <Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio items." />
++ <Example name="suggestion-menu/basic" summary="A comment field. An “@” in it opens a list of four people, and a “/” opens three commands: Assign to me, Mark as done and Copy link. Picking a person puts their name in the text." />
+- All of them work while people type in the search field, so <kbd>Home</kbd> and <kbd>End</kbd> move the highlight there, not the cursor.
++ All of them work while people type, so <kbd>Home</kbd> and <kbd>End</kbd> move the highlight, not the cursor.
+- ## Keys in some menus
+~
+- In a Suggestion Menu, every key that isn't in the first table stays with the text field,
++ Every other key stays with the text field,
+- <kbd>Enter</kbd> and <kbd>Space</kbd> press the button of a Dropdown Menu, Command Menu or Select. The arrow keys don't open these three, and typing on a closed Select doesn't change it.
+- 
+- A Context Menu opens on <kbd>Shift</kbd> <kbd>F10</kbd> or the menu key, when focus is in its `Trigger`. Give the `Trigger` a `tabIndex` of `0` if nothing in it takes focus. A Mac has neither key, so offer the same actions behind a button too.
+- 
+- Combobox opens as focus reaches its field. If you close it and stay there, <kbd>↓</kbd>, <kbd>↑</kbd> and <kbd>Enter</kbd> open it again. For a Command Menu, set a [`hotkey`](/docs/command-menu).
++ The menu opens as people type one of its [triggers](/docs/suggestion-menu#choose-what-opens-it), such as “@”.
+- Listen on `Popup`. This one opens the issue with <kbd>F2</kbd>:
+~
+- The menu handles its own keys first, whatever else is held down.
++ Focus is in your own field, so listen there. The menu handles its own keys first, whatever else is held down.
+
+@ select
+- <Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio items." />
++ <Example name="select/basic" summary="A button that says In progress. It opens a list of five statuses, and shows the one you pick." />
+- ## Keys in some menus
+~
+- In a Suggestion Menu, every key that isn't in the first table stays with the text field, and so does any key pressed with <kbd>Shift</kbd>, <kbd>Alt</kbd> or <kbd>⌘</kbd>.
++ <kbd>Tab</kbd> closes the menu and moves on down the page. Any other character starts a [hidden search](/docs/menus/search#hide-the-search-field-until-someone-types), if you turned that on.
+- <kbd>Enter</kbd> and <kbd>Space</kbd> press the button of a Dropdown Menu, Command Menu or Select. The arrow keys don't open these three, and typing on a closed Select doesn't change it.
+- 
+- A Context Menu opens on <kbd>Shift</kbd> <kbd>F10</kbd> or the menu key, when focus is in its `Trigger`. Give the `Trigger` a `tabIndex` of `0` if nothing in it takes focus. A Mac has neither key, so offer the same actions behind a button too.
+- 
+- Combobox opens as focus reaches its field. If you close it and stay there, <kbd>↓</kbd>, <kbd>↑</kbd> and <kbd>Enter</kbd> open it again. For a Command Menu, set a [`hotkey`](/docs/command-menu).
++ <kbd>Enter</kbd> and <kbd>Space</kbd> press its button. The arrow keys don't open it, and typing on a closed Select doesn't change it.
+
+@ combobox
+- Every menu works without a mouse, and you don't have to set anything up. Try these in this one:
++ The menu works without a mouse, and you don't have to set anything up. Try these in this one:
+- <Example name="dropdown-menu/issue-submenus" summary="A menu for an issue. Assign to opens a list of people with a search field, and Status opens four radio items." />
++ <Example name="combobox/basic" summary="A text field that opens a list of five people. Typing narrows the list, and picking someone fills in their name." />
+- All of them work while people type in the search field, so
++ All of them work while people type, so
+- ## Keys in some menus
+~
+- In a Suggestion Menu, every key that isn't in the first table stays with the text field, and so does any key pressed with <kbd>Shift</kbd>, <kbd>Alt</kbd> or <kbd>⌘</kbd>.
++ <kbd>Tab</kbd> closes the menu and leaves the field.
+- <kbd>Enter</kbd> and <kbd>Space</kbd> press the button of a Dropdown Menu, Command Menu or Select. The arrow keys don't open these three, and typing on a closed Select doesn't change it.
+- 
+- A Context Menu opens on <kbd>Shift</kbd> <kbd>F10</kbd> or the menu key, when focus is in its `Trigger`. Give the `Trigger` a `tabIndex` of `0` if nothing in it takes focus. A Mac has neither key, so offer the same actions behind a button too.
+- 
+- Combobox opens as focus reaches its field. If you close it and stay there, <kbd>↓</kbd>, <kbd>↑</kbd> and <kbd>Enter</kbd> open it again. For a Command Menu, set a [`hotkey`](/docs/command-menu).
++ The menu opens as focus reaches its field, unless you [turn that off](/docs/combobox#decide-when-it-opens). If people close it and stay there, <kbd>↓</kbd>, <kbd>↑</kbd> and <kbd>Enter</kbd> open it again.
+- Listen on `Popup`. This one opens the issue with <kbd>F2</kbd>:
++ Focus is in the field, so listen there. This one opens the issue with <kbd>F2</kbd>:
+- <DropdownMenu.Popup
+-   onKeyDown={(event) => {
+-     if (event.key === 'F2') openIssue(issue.id)
+-   }}
+- >
+-   …
+- </DropdownMenu.Popup>
++ <Combobox.Input
++   aria-label="Assignee"
++   onKeyDown={(event) => {
++     if (event.key === 'F2') openIssue(issue.id)
++   }}
++ />
+
+@ dropdown-menu, context-menu, command-menu, suggestion-menu
+-  Select and Combobox take `"selected"` as well, for the value that's picked now.
+- 
+- <Styled>
+- **The styled Select and Combobox start on the picked item already.** Without a pick, they start on the first.
+- </Styled>
+- 
+- <Unstyled>
+- A Select that opens [over its button](/docs/select) starts on the picked item already.
+- </Unstyled>
+
+@ select, combobox
+- `autoHighlightFirst` also takes the `value` of the item to start on. Select and Combobox take `"selected"` as well, for the value that's picked now.
++ `autoHighlightFirst` also takes the `value` of the item to start on, or `"selected"` for the value that's picked now.
+- **The styled Select and Combobox start on the picked item already.** Without a pick, they start on the first.
++ **The styled menu starts on the picked item already.** Without a pick, it starts on the first.
+
+@ select
+- A Select that opens [over its button](/docs/select) starts on the picked item already.
++ A menu that opens [over its button](/docs/select#open-the-menu-below-the-button) starts on the picked item already.
+
+@ combobox
+- 
+- <Unstyled>
+- A Select that opens [over its button](/docs/select) starts on the picked item already.
+- </Unstyled>
+
+@ dropdown-menu, context-menu, command-menu, select, combobox, suggestion-menu
+- ## Keys in every menu
++ ## Keys in the list
+
+? reach-the-buttons-around-the-items | Header | header or footer
+? choose-where-focus-goes | Surface.skipAutoFocus | focus of its own, as people keep typing in your field
+
+@ dropdown-menu, context-menu, command-menu, select, combobox
+- Suggestion Menu is the exception. Focus never leaves the text people are writing.
+
+
+@ dropdown-menu, context-menu
+-  In a Command Menu it does nothing.
+
+- Dropdown Menu, Context Menu and Command Menu have focus zones. In a Suggestion Menu, a header or footer is for the mouse only.
+
+
+@ context-menu
+- focus goes back to the button. The items never have it.
++ focus goes back to its `Trigger` if that can take focus, as with a `tabIndex` of `0`. The items never have it.
+
+@ command-menu
+- When a menu opens, focus moves into it: to its search field, or to the list if it has none. When it closes, focus goes back to the button.
++ When the menu opens, focus moves to its search field. When it closes, focus goes back to where it was.
+- In a menu without a zone, <kbd>Tab</kbd> closes the menu and moves on down the page. In a Command Menu it does nothing.
++ In a menu without a zone, <kbd>Tab</kbd> does nothing.
+- Dropdown Menu, Context Menu and Command Menu have focus zones. In a Suggestion Menu, a header or footer is for the mouse only.
+
+
+@ suggestion-menu
+- When a menu opens, focus moves into it: to its search field, or to the list if it has none. When it closes, focus goes back to the button. The items never have it. The arrow keys move a highlight, and focus stays where it is, so you can type and move at once.
+- 
+- Suggestion Menu is the exception. Focus never leaves the text people are writing.
++ Focus never leaves the text people are writing. The arrow keys move a highlight through the items, so people can type and move at once.
+- A [header or a footer](/docs/menus/actions-and-links#add-a-header-or-footer) is a **focus zone**
+~
+- If picking an item opens a dialog, give focus back
++ A [header or a footer](/docs/menus/actions-and-links#add-a-header-or-footer) is for the mouse only, as <kbd>Tab</kbd> doesn't reach it. Keep to buttons that people can also find elsewhere.
++ 
++ If picking an item opens a dialog, give focus back
+
+@ select
+- Say an item adds a comment, and you want the comment box ready:
++ Say people explain a new status, and you want the comment box ready:
+- export function IssueActions() {
++ export function StatusSelect() {
+-         <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
++         <DropdownMenu.Trigger aria-label="Status">
++           <DropdownMenu.Value />
++         </DropdownMenu.Trigger>
+-                   <DropdownMenu.Item>Comment</DropdownMenu.Item>
++                   <DropdownMenu.Item value="done">Done</DropdownMenu.Item>
+
+@ combobox
+- When a menu opens, focus moves into it: to its search field, or to the list if it has none. When it closes, focus goes back to the button. The items never have it. The arrow keys move a highlight, and focus stays where it is, so you can type and move at once.
++ Focus is in the field, and stays there while the menu opens and closes. The items never have it. The arrow keys move a highlight, so people can type and move at once.
+- Say an item adds a comment, and you want the comment box ready:
++ Say people explain why they picked someone, and you want the comment box ready:
+- export function IssueActions() {
++ export function AssigneeCombobox() {
+-         <DropdownMenu.Trigger>Issue actions</DropdownMenu.Trigger>
++         <DropdownMenu.Trigger>Assignee</DropdownMenu.Trigger>
+-                   <DropdownMenu.Item>Comment</DropdownMenu.Item>
++                   <DropdownMenu.Item value="hana">Hana Suzuki</DropdownMenu.Item>
+
+@ select, combobox
+- `initialFocus` does the same for opening.
+~
+- People expect a menu to be ready for the arrow keys. Move focus only when a button is what they came for.
+

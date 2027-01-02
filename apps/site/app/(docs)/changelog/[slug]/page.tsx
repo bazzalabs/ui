@@ -47,7 +47,10 @@ export default async function ChangelogPage({ params }: Props) {
   const { body: Body, toc } = await entry.content.load()
   return (
     <>
-      <Topbar trail={['Changelog', title]} />
+      <Topbar
+        parent={{ title: 'Changelog', url: '/changelog/latest' }}
+        title={title}
+      />
       <div className="page-columns">
         <article>
           <p className="entry-date">{inWords(publishedAt)}</p>
